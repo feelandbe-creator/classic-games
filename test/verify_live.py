@@ -162,7 +162,49 @@ def main():
         check("라이브 모바일", "☰ 드로어 열림", mp.evaluate("() => document.body.classList.contains('sidebar-open')"))
         mp.locator("#site-sidebar a[href='freecell.html']").click(); mp.wait_for_timeout(600)
         check("라이브 모바일", "드로어 → 프리셀 이동 · 52장", "freecell.html" in mp.url and mp.locator("#board .playing-card").count() == 52)
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(150)
+        fc = mp.evaluate("""() => { const b = document.getElementById('board'); const s = b.parentElement; const r = b.getBoundingClientRect();
+          return {headHidden: document.querySelector('.game-head').getBoundingClientRect().height === 0, toggle: document.getElementById('mobileHeadToggle').getBoundingClientRect().height > 0,
+                  top: r.top, bottom: r.bottom, sw: s.scrollWidth, cw: s.clientWidth, cardW: parseFloat(getComputedStyle(b).getPropertyValue('--cw')), gap: getComputedStyle(b).getPropertyValue('--gap')}; }""")
+        check("라이브 모바일", "컴팩트 게임 화면(머리 접힘·보드 상단 시작·가로 스크롤 0)",
+              fc["headHidden"] and fc["toggle"] and fc["top"] <= 240 and fc["sw"] <= fc["cw"] + 1 and fc["cardW"] >= 43 and float(fc["gap"].replace("px", "")) <= 3, str(fc))
+        check("라이브 모바일", "원탭 이동 기본 ON", mp.locator("#btn-onetap").get_attribute("aria-pressed") == "true")
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-freecell.png"))
+        mp.locator('#tabRow .col[data-c="0"] .playing-card').last.tap(); mp.wait_for_timeout(250)
+        check("라이브 모바일", "원탭 이동: 카드 한 번 탭 → 자동 이동", mp.locator("#stat-moves").text_content() == "1" and mp.locator(".playing-card.selected").count() == 0,
+              f"moves={mp.locator('#stat-moves').text_content()} msg={mp.locator('#status-msg').text_content()}")
+        mp.locator("#btn-undo").tap(); mp.wait_for_timeout(120)
+
+        # 라이브 모바일: 지뢰찾기 고급 16×30 세로 회전
+        mp.goto(LIVE + "minesweeper.html", wait_until="load"); mp.wait_for_timeout(500)
+        mp.locator("#btn-expert").tap(); mp.wait_for_timeout(300)
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
+        ms = mp.evaluate("""() => { const b = document.getElementById('msBoard'); const s = document.getElementById('msScroll'); const r = b.getBoundingClientRect();
+          return {orient: b.dataset.orient, cols: b.dataset.cols, rows: b.dataset.rows, count: b.querySelectorAll('.ms-cell').length, cell: parseFloat(getComputedStyle(b).getPropertyValue('--cell')),
+                  sw: s.scrollWidth, cw: s.clientWidth, right: r.right, docSW: document.documentElement.scrollWidth}; }""")
+        check("라이브 모바일", "지뢰찾기 고급 16×30 세로 회전 · 가로 스크롤 0",
+              ms["orient"] == "rotated" and ms["cols"] == "16" and ms["rows"] == "30" and ms["count"] == 480 and ms["sw"] <= ms["cw"] + 1 and ms["docSW"] <= 391 and ms["right"] <= 390 and ms["cell"] >= 18, str(ms))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-minesweeper-expert.png"))
+
+        # 라이브 모바일: 스도쿠 한 화면 맞춤
+        mp.goto(LIVE + "sudoku.html", wait_until="load"); mp.wait_for_timeout(600)
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(150)
+        su = mp.evaluate("""() => { const g = document.getElementById('sudokuGrid').getBoundingClientRect(); const btns = Array.from(document.querySelectorAll('.numpad-btn')).map(b => b.getBoundingClientRect());
+          return {gridBottom: g.bottom, numpadBottom: Math.max(...btns.map(b => b.bottom)), memoBottom: document.getElementById('btn-memo').getBoundingClientRect().bottom,
+                  right: Math.max(...btns.map(b => b.right)), docSW: document.documentElement.scrollWidth}; }""")
+        check("라이브 모바일", "스도쿠: 보드·키패드·메모 토글 한 화면(390×844) 안", su["gridBottom"] <= 844 and su["numpadBottom"] <= 844 and su["memoBottom"] <= 844 and su["right"] <= 390 and su["docSW"] <= 391,
+              str({k: round(v) if isinstance(v, (int, float)) else v for k, v in su.items()}))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-sudoku.png"))
+
+        # 라이브 모바일: 클론다이크·스파이더 가로 스크롤 없음
+        for page_name, cards, min_cw in [("klondike", 28, 49), ("spider", 54, 33)]:
+            mp.goto(LIVE + page_name + ".html", wait_until="load"); mp.wait_for_timeout(500)
+            mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(150)
+            info = mp.evaluate("""() => { const b = document.getElementById('board'); const s = b.parentElement; const cols = Array.from(document.querySelectorAll('#tabRow .col')).map(c => c.getBoundingClientRect().right);
+              return {tab: document.querySelectorAll('#tabRow .playing-card').length, sw: s.scrollWidth, cw: s.clientWidth, maxRight: Math.max(...cols), cardW: parseFloat(getComputedStyle(b).getPropertyValue('--cw')), top: b.getBoundingClientRect().top, docSW: document.documentElement.scrollWidth}; }""")
+            check("라이브 모바일", f"{page_name}: {cards}장 · 가로 스크롤 0 · 열 잘림 0 · 카드 폭 {min_cw}px 이상",
+                  info["tab"] == cards and info["sw"] <= info["cw"] + 1 and info["maxRight"] <= 390 and info["cardW"] >= min_cw and info["top"] <= 240 and info["docSW"] <= 391, str(info))
+            mp.screenshot(path=str(PROJECT / f"preview-live-mobile-{page_name}.png"))
         mctx.close()
         browser.close()
 
