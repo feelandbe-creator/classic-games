@@ -162,14 +162,46 @@
     render(); setDefaultMsg(); stats();
   }
 
-  function autoMove(src, card) {
-    if (canFound(card)) return move(src, { z: 'b', s: card.s });
-    // 파운데이션이 안 되면 옮길 수 있는 캐스케이드 줄로
-    for (var c = 0; c < 7; c++) {
-      if (src.z === 't' && src.c === c) continue;
-      if (canDropOnCol(card, state.tab[c])) return move(src, { z: 't', c: c });
+  // ---------- 자동 이동(더블클릭 · 원탭) ----------
+  // 우선순위: 1) 파운데이션 → 2) 이어 붙일 수 있는 타블로 열 → 3) 빈 타블로 열(킹만)
+  function bestAutoDest(src) {
+    var cards = sourceCards(src);
+    if (!cards.length) return null;
+    var card = cards[0];
+    if (src.z === 't' && !isValidSeq(state.tab[src.c], src.i)) return null;
+    // 1) 파운데이션 (한 장만)
+    if (cards.length === 1 && canFound(card)) return { z: 'b', s: card.s };
+    // 2) 이어 붙일 수 있는 타블로 열 (빈 열 제외, 뒤집힌 카드를 드러내는 수 우선)
+    var best = null, bestScore = -1;
+    for (var d = 0; d < 7; d++) {
+      if (src.z === 't' && d === src.c) continue;
+      var col = state.tab[d];
+      if (!col.length) continue;
+      if (!canDropOnCol(card, col)) continue;
+      var sc = 60 - cards.length;
+      if (src.z === 't' && src.i > 0 && !state.tab[src.c][src.i - 1].faceUp) sc += 20;
+      if (sc > bestScore) { bestScore = sc; best = d; }
     }
-    return false;
+    if (best !== null) return { z: 't', c: best };
+    // 3) 빈 타블로 열 — K(킹)만, 원래 열이 통째로 비게 되는 이동은 제외
+    if (card.r === 13) {
+      for (var e = 0; e < 7; e++) {
+        if (src.z === 't' && e === src.c) continue;
+        if (state.tab[e].length === 0) {
+          if (src.z === 't' && src.i === 0) continue;
+          return { z: 't', c: e };
+        }
+      }
+    }
+    return null;
+  }
+  function autoMove(src) {
+    var dst = bestAutoDest(src);
+    if (!dst) return false;
+    var card = sourceCards(src)[0];
+    if (!move(src, dst)) return false;
+    if (!state.won) setMsg(MD.cardText(card) + ' 카드를 ' + (dst.z === 'b' ? '파운데이션으로' : (dst.c + 1) + '번째 줄로') + ' 자동 이동했습니다.');
+    return true;
   }
 
   function findHint() {
@@ -316,14 +348,16 @@
   function layout() {
     var host = board.parentElement;
     var bw = (host && host.clientWidth) || board.clientWidth || 360;
-    var gap = bw < 560 ? 5 : 8;
-    var r = MD.calcCardWidth(board, 7, gap, bw < 560 ? 42 : 48, 106);
+    var mobile = bw <= 720;
+    var gap = mobile ? 2 : 8;
+    var r = MD.calcCardWidth(board, 7, gap, 42, 106);
     lastCw = r.cw; lastCh = r.ch;
     lastFanUp = Math.round(r.ch * 0.27);
     lastFanDown = Math.round(r.ch * 0.13);
     board.style.setProperty('--gap', gap + 'px');
     board.style.setProperty('--cw', r.cw + 'px');
     board.style.setProperty('--ch', r.ch + 'px');
+    inner.style.padding = r.pad + 'px';
     inner.style.width = (r.pad * 2 + r.cw * 7 + gap * 6) + 'px';
   }
 
@@ -429,7 +463,10 @@
     }
   }
   function setMsg(t) { if (elMsg) elMsg.textContent = t; }
-  function setDefaultMsg() { setMsg('덱을 눌러 카드를 뽑고, 카드를 클릭·드래그해 옮기세요. 더블클릭하면 자동으로 이동합니다.'); }
+  function setDefaultMsg() {
+    if (MD.oneTapOn()) setMsg('카드를 한 번 탭하면 알맞은 곳으로 자동 이동합니다. 덱을 눌러 카드를 뽑고, 직접 옮기려면 끌어다 놓으세요.');
+    else setMsg('덱을 눌러 카드를 뽑고, 카드를 클릭·드래그해 옮기세요. 더블클릭하면 자동으로 이동합니다.');
+  }
   function syncDrawButtons() {
     if (btnDraw1) btnDraw1.setAttribute('aria-pressed', state && state.drawMode === 1 ? 'true' : 'false');
     if (btnDraw3) btnDraw3.setAttribute('aria-pressed', state && state.drawMode === 3 ? 'true' : 'false');
@@ -470,16 +507,21 @@
     var key = src.z + ':' + (src.z === 't' ? src.c : '') + ':' + src.i;
     var now = (window.performance && performance.now) ? performance.now() : Date.now();
     var isTop = src.z === 'waste' || src.i === state.tab[src.c].length - 1;
-    if (lastTap && lastTap.key === key && now - lastTap.t < 400 && isTop) {
+    var oneTap = MD.oneTapOn();
+    if (!oneTap && lastTap && lastTap.key === key && now - lastTap.t < 400 && isTop) {
       lastTap = null; hint = null; sel = null;
-      var card = src.z === 'waste' ? state.waste[state.waste.length - 1] : state.tab[src.c][src.i];
-      if (!card || !autoMove(src, card)) { render(); setDefaultMsg(); }
+      if (!autoMove(src)) { render(); setDefaultMsg(); }
       return;
     }
-    lastTap = { key: key, t: now };
+    if (!oneTap) lastTap = { key: key, t: now };
     var dst = parseDst(el);
     if (sel && dst && !samePlace(sel, src)) { if (move(sel, dst)) return; }
     if (sel && samePlace(sel, src)) { sel = null; hint = null; render(); setDefaultMsg(); return; }
+    // 원탭 이동: 선택이 없을 때 카드를 한 번만 탭하면 알맞은 목적지로 즉시 이동
+    if (oneTap && !sel) {
+      hint = null;
+      if (autoMove(src)) return;
+    }
     sel = src; hint = null; render(); setDefaultMsg();
   }
   function tapZone(el) {
@@ -552,11 +594,11 @@
     var z = cardEl.dataset.z;
     hint = null;
     if (z === 'waste') {
-      if (state.waste.length) autoMove({ z: 'waste' }, state.waste[state.waste.length - 1]);
+      if (state.waste.length) autoMove({ z: 'waste' });
     } else if (z === 't') {
       var c = +cardEl.dataset.c, i = +cardEl.dataset.i;
       if (i !== state.tab[c].length - 1) return;
-      autoMove({ z: 't', c: c, i: i }, state.tab[c][i]);
+      autoMove({ z: 't', c: c, i: i });
     }
   });
 
@@ -582,6 +624,7 @@
   if (seedInput) seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); goSeed(); } });
   if (btnDraw1) btnDraw1.addEventListener('click', function () { setDrawMode(1); });
   if (btnDraw3) btnDraw3.addEventListener('click', function () { setDrawMode(3); });
+  MD.bindOneTapToggle(document.getElementById('btn-onetap'), function () { if (state && !state.won) { render(); setDefaultMsg(); } });
 
   window.addEventListener('resize', function () { if (state) render(); });
   document.addEventListener('keydown', function (e) {

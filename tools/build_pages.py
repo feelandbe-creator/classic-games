@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261221a"
+VERSION = "20261221b"
 MAIL = "j2doc@naver.com"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기 5종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
@@ -159,7 +159,8 @@ def header(page):
     nav_items = [("index.html#games", "게임 전체", page == "home"), ("about.html", "소개", page == "about"),
                  ("contact.html", "문의", page == "contact"), ("privacy.html", "개인정보처리방침", page == "privacy")]
     nav = "".join(f'<a href="{href}"{" aria-current=\"page\"" if cur else ""}>{label}</a>' for href, label, cur in nav_items)
-    return f"""<body data-page="{page}">
+    tab_attr = ' data-tab="play"' if page in GAME_BY_ID else ''
+    return f"""<body data-page="{page}"{tab_attr}>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <div class="bg-deco" aria-hidden="true"></div>
   <header class="site-header">
@@ -276,7 +277,7 @@ def tabs():
 
 def game_head(g, breadcrumb_group):
     chips = "".join(f'<span class="chip {cls}">{txt}</span>' for cls, txt in g["chips"])
-    return f"""<section class="game-head">
+    return f"""<section class="game-head" id="gameHead">
       <div class="wrap">
         <nav class="breadcrumb" aria-label="위치 경로">
           <a href="index.html">홈</a><span class="sep">›</span>
@@ -292,7 +293,13 @@ def game_head(g, breadcrumb_group):
           </div>
         </div>
       </div>
-    </section>"""
+    </section>
+    <button type="button" class="mobile-head-toggle" id="mobileHeadToggle" aria-expanded="false" aria-controls="gameHead" aria-label="{g['short']} 게임 소개·정보 펼치기">
+      <span class="mht-ico {g['icoClass']}">{ICONS[g['ico']]}</span>
+      <span class="mht-title">{g['short']}</span>
+      <span class="mht-more">소개·정보</span>
+      <span class="mht-arrow" aria-hidden="true">▾</span>
+    </button>"""
 
 
 def guide_panel(sections, lead):
@@ -374,8 +381,9 @@ GUIDE["freecell"] = [
 """),
     ("🖱️", "조작 방법", """
 <ol class="guide-steps">
+  <li><b>원탭(1-Tap) 이동</b> — 모바일에서는 <b>원탭 이동</b>이 기본으로 켜져 있어 카드를 한 번만 탭하면 ① 파운데이션 → ② 이어 붙일 수 있는 열 → ③ 빈 열·빈 프리셀 순으로 가장 알맞은 곳으로 즉시 이동합니다. 상단 ‘⋯’(더 보기) 안의 ‘원탭 이동’ 단추로 끄고 켤 수 있습니다.</li>
   <li><b>클릭 이동</b> — 옮길 카드(또는 묶음의 맨 위 카드)를 클릭해 선택한 뒤, 목적지 줄·프리셀·파운데이션을 클릭합니다.</li>
-  <li><b>더블클릭</b> — 카드를 두 번 누르면 파운데이션으로 올릴 수 있으면 자동으로 올라가고, 안 되면 빈 프리셀 칸으로 옮겨집니다.</li>
+  <li><b>더블클릭</b> — 카드를 두 번 누르면 파운데이션 → 이어 붙일 수 있는 열 → 빈 프리셀 순으로 자동 이동합니다.</li>
   <li><b>드래그 앤 드롭</b> — 카드를 꾹 누른 채 목적지까지 끌어 놓습니다. 마우스와 터치 모두 지원합니다.</li>
   <li><b>게임 번호</b> — 1부터 1,000,000 사이의 번호를 입력하면 같은 번호에서 항상 같은 카드 배치가 나옵니다.</li>
   <li><b>오늘의 도전</b> — 매일 자정에 바뀌는 오늘의 번호로 시작합니다. 완료하면 홈의 데일리 챌린지에 표시됩니다.</li>
@@ -426,6 +434,7 @@ GUIDE["klondike"] = [
     ("🖱️", "조작 방법", """
 <ol class="guide-steps">
   <li><b>덱 누르기</b> — 덱(또는 빈 덱 자리)을 누르면 카드를 뽑거나 버린 카드를 되돌립니다. 키보드 <b>Space</b>로도 뽑을 수 있습니다.</li>
+  <li><b>원탭(1-Tap) 이동</b> — 모바일에서는 <b>원탭 이동</b>이 기본으로 켜져 있어 카드·버린 카드를 한 번만 탭하면 ① 파운데이션 → ② 이어 붙일 수 있는 열 → ③ 빈 열(K) 순으로 가장 알맞은 곳으로 즉시 이동합니다. ‘⋯’(더 보기) 안의 ‘원탭 이동’ 단추로 끄고 켤 수 있습니다.</li>
   <li><b>클릭 이동</b> — 카드를 클릭해 선택한 뒤 목적지를 클릭합니다.</li>
   <li><b>더블클릭</b> — 카드를 두 번 누르면 파운데이션(또는 옮길 수 있는 타블로 줄)으로 자동 이동합니다.</li>
   <li><b>드래그 앤 드롭</b> — 카드(묶음)를 끌어 목적지에 놓습니다. 마우스와 터치를 모두 지원합니다.</li>
@@ -474,6 +483,7 @@ GUIDE["spider"] = [
 """),
     ("🖱️", "조작 방법", """
 <ol class="guide-steps">
+  <li><b>원탭(1-Tap) 이동</b> — 모바일에서는 <b>원탭 이동</b>이 기본으로 켜져 있어 카드를 한 번만 탭하면 같은 수트로 이어 붙일 수 있는 열을 우선으로, 이어 붙일 수 있는 다른 열이나 빈 열로 즉시 이동합니다. ‘⋯’(더 보기) 안의 ‘원탭 이동’ 단추로 끄고 켤 수 있습니다.</li>
   <li><b>클릭 이동</b> — 옮길 묶음의 맨 위 카드를 클릭해 선택한 뒤, 목적지 열을 클릭합니다.</li>
   <li><b>더블클릭</b> — 카드를 두 번 누르면 옮길 수 있는 열(같은 수트 우선)로 자동 이동합니다.</li>
   <li><b>드래그 앤 드롭</b> — 묶음을 끌어 목적지 열에 놓습니다. 마우스와 터치를 모두 지원합니다.</li>
@@ -556,7 +566,7 @@ GUIDE["minesweeper"] = [
 <ul class="tip-list">
   <li><b>초급</b> — 9×9, 지뢰 10개. 처음 시작하기 좋습니다.</li>
   <li><b>중급</b> — 16×16, 지뢰 40개. 추리의 재미가 본격적으로 살아납니다.</li>
-  <li><b>고급</b> — 30×16, 지뢰 99개. 넓은 보드에서 긴 추리와 집중력을 요구합니다.</li>
+  <li><b>고급</b> — 30×16, 지뢰 99개. 넓은 보드에서 긴 추리와 집중력을 요구합니다. 모바일(폭 720px 이하)이나 세로 화면에서는 가로로 잘리지 않도록 자동으로 <b>16열 × 30행 세로 배치</b>로 회전해 보여 줍니다.</li>
 </ul>
 """),
     ("🎯", "공략 팁", """
@@ -609,24 +619,28 @@ PLAY = {}
 
 PLAY["freecell"] = f"""
       <div class="game-toolbar">
-        <div class="toolbar-group">
+        <div class="toolbar-group tb-primary">
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
-          <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="toolbar-group">
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
+          <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
+        </div>
+        <div class="toolbar-group tb-extra">
           <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
         <div class="toolbar-spacer"></div>
-        <div class="toolbar-group">
-          <span class="stat-pill green" id="stat-game">게임 #</span>
-          <span class="stat-pill">이동 <b id="stat-moves">0</b></span>
-          <span class="stat-pill">시간 <b id="stat-time">00:00</b></span>
-          <span class="stat-pill gold" id="stat-streak">0승 · 연승 0</span>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
+          <span class="stat-pill tb-core">이동 <b id="stat-moves">0</b></span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-streak">0승 · 연승 0</span>
         </div>
       </div>
 {BOARD_CARD.format(cls='freecell')}
@@ -635,28 +649,34 @@ PLAY["freecell"] = f"""
 
 PLAY["klondike"] = f"""
       <div class="game-toolbar">
-        <div class="toolbar-group">
+        <div class="toolbar-group tb-primary">
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
           <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
+          <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
         </div>
-        <div class="seg" role="group" aria-label="뽑기 방식">
-          <button type="button" class="seg-btn" id="btn-draw1" aria-pressed="true">1장 뽑기</button>
-          <button type="button" class="seg-btn" id="btn-draw3" aria-pressed="false">3장 뽑기</button>
+        <div class="toolbar-group tb-extra">
+          <div class="seg" role="group" aria-label="뽑기 방식">
+            <button type="button" class="seg-btn" id="btn-draw1" aria-pressed="true">1장 뽑기</button>
+            <button type="button" class="seg-btn" id="btn-draw3" aria-pressed="false">3장 뽑기</button>
+          </div>
         </div>
-        <div class="toolbar-group">
+        <div class="toolbar-group tb-extra">
           <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
         <div class="toolbar-spacer"></div>
-        <div class="toolbar-group">
-          <span class="stat-pill green" id="stat-game">게임 #</span>
-          <span class="stat-pill">이동 <b id="stat-moves">0</b></span>
-          <span class="stat-pill">시간 <b id="stat-time">00:00</b></span>
-          <span class="stat-pill gold" id="stat-wins">0승 · 연승 0</span>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
+          <span class="stat-pill tb-core">이동 <b id="stat-moves">0</b></span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
         </div>
       </div>
 {BOARD_CARD.format(cls='klondike')}
@@ -665,30 +685,36 @@ PLAY["klondike"] = f"""
 
 PLAY["spider"] = f"""
       <div class="game-toolbar">
-        <div class="toolbar-group">
+        <div class="toolbar-group tb-primary">
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="seg" role="group" aria-label="난이도 (수트 수)">
-          <button type="button" class="seg-btn" id="btn-suit1" aria-pressed="true">1수트 쉬움</button>
-          <button type="button" class="seg-btn" id="btn-suit2" aria-pressed="false">2수트 보통</button>
-          <button type="button" class="seg-btn" id="btn-suit4" aria-pressed="false">4수트 어려움</button>
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
         </div>
-        <div class="toolbar-group">
+        <div class="toolbar-group tb-extra">
+          <div class="seg" role="group" aria-label="난이도 (수트 수)">
+            <button type="button" class="seg-btn" id="btn-suit1" aria-pressed="true">1수트 쉬움</button>
+            <button type="button" class="seg-btn" id="btn-suit2" aria-pressed="false">2수트 보통</button>
+            <button type="button" class="seg-btn" id="btn-suit4" aria-pressed="false">4수트 어려움</button>
+          </div>
+        </div>
+        <div class="toolbar-group tb-extra">
           <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
         <div class="toolbar-spacer"></div>
-        <div class="toolbar-group">
-          <span class="stat-pill green" id="stat-mode">1수트 (쉬움)</span>
-          <span class="stat-pill" id="stat-game">게임 #</span>
-          <span class="stat-pill">이동 <b id="stat-moves">0</b></span>
-          <span class="stat-pill">시간 <b id="stat-time">00:00</b></span>
-          <span class="stat-pill">세트 <b id="stat-sets">0 / 8</b></span>
-          <span class="stat-pill gold" id="stat-wins">0승 · 연승 0</span>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-mode">1수트 (쉬움)</span>
+          <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
+          <span class="stat-pill tb-core">이동 <b id="stat-moves">0</b></span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+          <span class="stat-pill tb-wide">세트 <b id="stat-sets">0 / 8</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
         </div>
       </div>
 {BOARD_CARD.format(cls='spider')}
@@ -717,7 +743,7 @@ PLAY["sudoku"] = """
             <h3>숫자 입력</h3>
             <div class="numpad" id="numpad"></div>
             <div class="tool-toggle-row">
-              <button type="button" class="toggle-btn gold" id="btn-memo" aria-pressed="false">✏️ 메모 (연필)</button>
+              <button type="button" class="toggle-btn gold" id="btn-memo" aria-pressed="false">✏️ 메모<span class="tb-hide"> (연필)</span></button>
               <button type="button" class="toggle-btn" id="btn-mistake" aria-pressed="true">✓ 실수 체크</button>
               <button type="button" class="toggle-btn" id="btn-undo">↶ 되돌리기</button>
               <button type="button" class="toggle-btn" id="btn-erase">지우기</button>
@@ -740,21 +766,21 @@ PLAY["sudoku"] = """
 
 PLAY["minesweeper"] = """
       <div class="game-toolbar">
-        <div class="toolbar-group">
+        <div class="toolbar-group tb-primary">
           <div class="seg" role="group" aria-label="난이도">
-            <button type="button" class="seg-btn" id="btn-beginner" aria-pressed="true">초급 9×9</button>
-            <button type="button" class="seg-btn" id="btn-intermediate" aria-pressed="false">중급 16×16</button>
-            <button type="button" class="seg-btn" id="btn-expert" aria-pressed="false">고급 30×16</button>
+            <button type="button" class="seg-btn" id="btn-beginner" aria-pressed="true">초급 <span class="seg-dim">9×9</span></button>
+            <button type="button" class="seg-btn" id="btn-intermediate" aria-pressed="false">중급 <span class="seg-dim">16×16</span></button>
+            <button type="button" class="seg-btn" id="btn-expert" aria-pressed="false">고급 <span class="seg-dim">30×16</span></button>
           </div>
-          <button type="button" class="toggle-btn ms-flag-toggle" id="btn-flag" aria-pressed="false">🚩 깃발 모드</button>
+          <button type="button" class="toggle-btn ms-flag-toggle" id="btn-flag" aria-pressed="false">🚩 깃발<span class="tb-hide"> 모드</span></button>
           <button type="button" class="ms-face" id="ms-face" aria-label="새 게임 (같은 난이도로 다시 시작)">🙂</button>
         </div>
         <div class="toolbar-spacer"></div>
-        <div class="toolbar-group">
-          <span class="stat-pill green" id="stat-level">초급 9×9</span>
-          <span class="stat-pill">남은 지뢰 <b id="stat-mines">10</b></span>
-          <span class="stat-pill">시간 <b id="stat-time">00:00</b></span>
-          <span class="stat-pill gold" id="stat-wins">0승 · 최고 —</span>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-level">초급 9×9</span>
+          <span class="stat-pill tb-core"><span class="tb-hide">남은 </span>지뢰 <b id="stat-mines">10</b></span>
+          <span class="stat-pill tb-core"><span class="tb-hide">시간 </span><b id="stat-time">00:00</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 최고 —</span>
         </div>
       </div>
       <div class="board-wrap ms-wrap">

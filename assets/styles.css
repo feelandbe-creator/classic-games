@@ -407,6 +407,9 @@ a { color: inherit; }
    ========================================================================= */
 
 .game-head { padding: 22px 0 0; }
+/* 모바일(<=720px)에서만 보이는 접힌 게임 머리 토글 · 툴바 더 보기 단추 */
+.mobile-head-toggle { display: none; }
+.tb-more { display: none; }
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 12px; }
 .breadcrumb a { color: var(--muted); text-decoration: none; }
 .breadcrumb a:hover { color: var(--brand-text); }
@@ -1034,6 +1037,83 @@ a { color: inherit; }
   .ms-board-shell { padding: 6px; }
   .overlay-card { padding: 18px 16px; }
   .recent-item .ri-date { margin-left: 0; flex-basis: 100%; }
+}
+
+@media (max-width: 720px) {
+  /* ---- 모바일 컴팩트 게임 화면: 첫 화면부터 게임판이 크게 시작 ---- */
+  .mobile-head-toggle {
+    display: flex; width: calc(100% - 24px); margin: 8px 12px 0; align-items: center; gap: 8px;
+    min-height: 34px; padding: 5px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 800;
+    box-shadow: var(--shadow); text-align: left; cursor: pointer;
+  }
+  .mht-ico { width: 24px; height: 24px; border-radius: 8px; flex: none; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-text); }
+  .mht-ico svg { width: 16px; height: 16px; }
+  .mht-ico.gold { background: var(--gold-soft); color: var(--gold); }
+  .mht-ico.red { background: var(--red-soft); color: var(--red-ink); }
+  .mht-ico.teal { background: var(--teal-soft); color: var(--teal); }
+  .mht-ico.violet { background: var(--violet-soft); color: var(--violet); }
+  .mht-title { color: var(--ink-strong); font-weight: 800; }
+  .mht-more { margin-left: auto; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+  .mht-arrow { color: var(--muted); font-size: 12px; line-height: 1; transition: transform 0.15s; }
+  .mobile-head-toggle[aria-expanded="true"] .mht-arrow { transform: rotate(180deg); }
+  /* 게임 플레이 탭일 때만 머리를 접는다. 펼치면 제목·설명·배지 표시(브레드크럼은 숨김) */
+  body[data-tab="play"] .game-head { display: none; }
+  body[data-tab="play"] .game-head.open { display: block; padding-top: 8px; }
+  body[data-tab="play"] .game-head.open .breadcrumb { display: none; }
+  body:not([data-tab="play"]) .mobile-head-toggle { display: none; }
+  .tabs-bar { margin-top: 8px; }
+  .game-head .game-lead { font-size: 13px; }
+
+  /* 게임 플레이 영역: 좌우 여백 최소화로 카드·보드 폭 최대 확보 */
+  .play-section { padding: 8px 0 8px; }
+  .play-section > .wrap { padding: 0 6px; }
+  .game-board { border-radius: 16px; }
+  .board-scroll { border-radius: 16px; padding-bottom: 0; }
+  .game-overlay { border-radius: 16px; }
+
+  /* 툴바: 핵심 컨트롤 1줄(새 게임 · 되돌리기 · 힌트 · 이동/시간) + ⋯ 더 보기 */
+  .game-toolbar { flex-wrap: nowrap; align-items: center; gap: 4px; margin-bottom: 6px; }
+  .game-toolbar .tb-primary, .game-toolbar .tb-stats { flex-wrap: nowrap; gap: 4px; min-width: 0; }
+  .game-toolbar .tb-extra, .game-toolbar .tb-wide { display: none; }
+  .game-toolbar .toolbar-spacer { display: none; }
+  .game-toolbar .tb-stats { margin-left: auto; }
+  .game-toolbar.expanded { flex-wrap: wrap; row-gap: 6px; }
+  .game-toolbar.expanded .tb-extra { display: flex; }
+  .game-toolbar.expanded .tb-wide { display: inline-flex; }
+  .game-toolbar .btn.small { min-height: 32px; padding: 4px 8px; font-size: 12px; gap: 3px; border-radius: 9px; }
+  .game-toolbar .stat-pill { min-height: 30px; padding: 3px 8px; font-size: 11.5px; gap: 4px; }
+  .game-toolbar .tb-more { display: inline-flex; padding: 4px 7px; }
+  .game-toolbar .seg { padding: 2px; gap: 2px; border-radius: 9px; }
+  .game-toolbar .seg-btn { padding: 5px 8px; font-size: 11.5px; min-height: 28px; border-radius: 7px; }
+  .game-toolbar .toggle-btn { min-height: 32px; padding: 4px 9px; font-size: 12px; border-radius: 9px; }
+  .game-toolbar .ms-face { width: 36px; height: 32px; border-radius: 9px; }
+  .game-toolbar .num-input { height: 32px; width: 88px; padding: 4px 8px; font-size: 12px; }
+  .tb-hide, .seg-dim { display: none; }
+
+  /* 지뢰찾기: 보드 테두리 여백 최소화(칸 크기 최대) */
+  .ms-board-shell { padding: 2px; border-radius: 12px; }
+  .ms-board { padding: 3px; border-radius: 8px; }
+  .ms-legend { font-size: 11.5px; gap: 4px 10px; margin-top: 8px; }
+
+  /* 스도쿠: 9×9 보드 + 1~9 키패드 + 메모 토글이 390×844 한 화면에 들어오도록 압축 */
+  .sudoku-layout { gap: 8px; }
+  .sudoku-board-card { padding: 5px; border-radius: 14px; }
+  .sudoku-grid { border-width: 2px; border-radius: 6px; }
+  .sudoku-side { gap: 8px; }
+  .sudoku-panel { padding: 8px; border-radius: 14px; }
+  .sudoku-panel h3 { display: none; }
+  .numpad { gap: 4px; }
+  .numpad-btn { min-height: 40px; border-radius: 10px; font-size: 18px; padding: 2px 0 1px; }
+  .numpad-btn small { font-size: 9px; }
+  .numpad-btn.erase { font-size: 11.5px; }
+  .numpad-btn.erase svg { width: 16px; height: 16px; }
+  .tool-toggle-row { gap: 4px; margin-top: 6px; flex-wrap: nowrap; }
+  .tool-toggle-row .toggle-btn { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 4px 4px; font-size: 11.5px; gap: 3px; justify-content: center; white-space: nowrap; border-radius: 9px; }
+  .sudoku-info-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .sudoku-info { padding: 6px 9px; }
+  .sudoku-info b { font-size: 15px; }
+  .sudoku-keys { display: none; }
 }
 
 @media (max-width: 390px) {

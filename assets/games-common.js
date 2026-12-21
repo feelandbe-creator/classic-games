@@ -264,11 +264,48 @@
     var host = (board && board.parentElement) ? board.parentElement : board;
     var bw = host ? host.clientWidth : 0;
     if (!bw) bw = 360;
-    var pad = bw < 520 ? 10 : 14;
+    // 모바일(<=720px)은 게임판 좌우 패딩을 3px로 최소화해 카드 폭·터치 영역을 최대로 확보
+    var pad = bw <= 720 ? 3 : 14;
     var avail = bw - pad * 2;
-    var cw = Math.floor((avail - gap * (cols - 1)) / cols);
-    cw = Math.max(min, Math.min(max, cw));
+    // 어떤 화면 폭에서도 열이 잘리거나 가로 스크롤이 생기지 않도록 가용 폭 안에 맞춘다.
+    var fit = Math.floor((avail - gap * (cols - 1)) / cols);
+    var cw = Math.max(12, Math.min(max, fit));
     return { cw: cw, ch: Math.round(cw * 1.4), pad: pad, bw: bw };
+  }
+
+  // ---- 모바일 · 원탭 이동 설정 ----
+  // 모바일(폭 <= 720px 또는 터치 기기)에서는 기본 ON, 데스크톱에서는 기본 OFF.
+  // 사용자가 '원탭 이동' 단추로 바꾼 값은 localStorage['md:onepoint'] 에 저장된다.
+  function isMobileLike() {
+    try {
+      if (window.matchMedia) {
+        if (window.matchMedia('(max-width: 720px)').matches) return true;
+        if (window.matchMedia('(pointer: coarse)').matches) return true;
+      }
+    } catch (e) { /* noop */ }
+    return (window.innerWidth || 1024) <= 720;
+  }
+  function oneTapOn() {
+    var v = get('onepoint', null);
+    if (v === true || v === 1 || v === '1' || v === 'on') return true;
+    if (v === false || v === 0 || v === '0' || v === 'off') return false;
+    return isMobileLike();
+  }
+  function bindOneTapToggle(btn, onChange) {
+    if (!btn) return;
+    function sync() {
+      var on = oneTapOn();
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.classList.toggle('on', on);
+    }
+    btn.addEventListener('click', function () {
+      var next = !oneTapOn();
+      set('onepoint', next ? '1' : '0');
+      sync();
+      if (onChange) onChange(next);
+      toast(next ? '원탭 이동 켜짐 — 카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다.' : '원탭 이동 꺼짐 — 카드를 탭해 선택한 뒤 대상을 탭하세요.');
+    });
+    sync();
   }
 
   // ---- 드래그 고스트 (손가락·마우스 공용) ----
@@ -309,6 +346,7 @@
     resetStreak: resetStreak, getRecent: getRecent, isDailyDone: isDailyDone,
     fmtTime: fmtTime, toast: toast, showOverlay: showOverlay, hideOverlay: hideOverlay,
     createCardEl: createCardEl, calcCardWidth: calcCardWidth,
+    isMobileLike: isMobileLike, oneTapOn: oneTapOn, bindOneTapToggle: bindOneTapToggle,
     showGhost: showGhost, moveGhost: moveGhost, removeGhost: removeGhost, closestEl: closestEl
   };
 })();

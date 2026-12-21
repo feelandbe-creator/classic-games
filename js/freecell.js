@@ -140,16 +140,46 @@
     return true;
   }
 
-  function autoMove(card, src) {
-    // 1) 파운데이션
-    if (canFound(card)) return move(src, { z: 'b', s: card.s });
-    // 2) 빈 프리셀
-    if (src.z === 't') {
-      for (var k = 0; k < 4; k++) {
-        if (state.free[k] === null) return move(src, { z: 'f', i: k });
+  // ---------- 자동 이동(더블클릭 · 원탭) ----------
+  // 우선순위: 1) 파운데이션 → 2) 이어 붙일 수 있는 캐스케이드 열 → 3) 빈 열 → 4) 빈 프리셀
+  function bestAutoDest(src) {
+    var cards = sourceCards(src);
+    if (!cards.length) return null;
+    var card = cards[0];
+    if (src.z === 't' && !isValidSeq(state.tab[src.c], src.i)) return null;
+    // 1) 파운데이션 (한 장만)
+    if (cards.length === 1 && canFound(card)) return { z: 'b', s: card.s };
+    // 2) 이어 붙일 수 있는 캐스케이드 열 (빈 열 제외)
+    var best = null, bestScore = -1;
+    for (var d = 0; d < 8; d++) {
+      if (src.z === 't' && d === src.c) continue;
+      var col = state.tab[d];
+      if (!col.length) continue;
+      if (!canDropOnCol(card, col)) continue;
+      var sc = 10 + Math.max(0, 8 - col.length);
+      if (sc > bestScore) { bestScore = sc; best = d; }
+    }
+    if (best !== null) return { z: 't', c: best };
+    // 3) 빈 캐스케이드 열 (원래 열이 통째로 비게 되는 이동은 제외)
+    if (src.z === 't' && cards.length < state.tab[src.c].length) {
+      for (var e = 0; e < 8; e++) {
+        if (e === src.c || state.tab[e].length) continue;
+        return { z: 't', c: e };
       }
     }
-    return false;
+    // 4) 빈 프리셀 (캐스케이드의 카드 한 장)
+    if (src.z === 't' && cards.length === 1) {
+      for (var k = 0; k < 4; k++) if (state.free[k] === null) return { z: 'f', i: k };
+    }
+    return null;
+  }
+  function autoMove(src) {
+    var dst = bestAutoDest(src);
+    if (!dst) return false;
+    var card = sourceCards(src)[0];
+    if (!move(src, dst)) return false;
+    if (!state.won) setMsg(MD.cardText(card) + ' 카드를 ' + (dst.z === 'b' ? '파운데이션으로' : dst.z === 'f' ? '빈 프리셀로' : (dst.c + 1) + '번째 줄로') + ' 자동 이동했습니다.');
+    return true;
   }
 
   // ---------- Undo ----------
@@ -340,15 +370,17 @@
   function layout() {
     var host = board.parentElement;
     var bw = (host && host.clientWidth) || board.clientWidth || 360;
-    var gap = bw < 560 ? 5 : 8;
-    var r = MD.calcCardWidth(board, 8, gap, bw < 560 ? 36 : 46, 98);
+    var mobile = bw <= 720;
+    var gap = mobile ? 2 : 8;
+    var r = MD.calcCardWidth(board, 8, gap, 26, 98);
     lastCw = r.cw;
     lastFanUp = Math.round(r.ch * 0.27);
     lastFanDown = lastFanUp;
     board.style.setProperty('--gap', gap + 'px');
     board.style.setProperty('--cw', r.cw + 'px');
     board.style.setProperty('--ch', r.ch + 'px');
-    inner.style.width = (r.pad * 2 + r.cw * 8 + gap * 8) + 'px';
+    inner.style.padding = r.pad + 'px';
+    inner.style.width = (r.pad * 2 + r.cw * 8 + gap * 7) + 'px';
     return r;
   }
 
@@ -436,7 +468,8 @@
   }
   function setMsg(t) { if (elMsg) elMsg.textContent = t; }
   function setDefaultMsg() {
-    setMsg('카드를 클릭해 옮기거나 드래그하세요. 더블클릭하면 파운데이션·빈 프리셀로 자동 이동합니다.');
+    if (MD.oneTapOn()) setMsg('카드를 한 번 탭하면 알맞은 곳으로 자동 이동합니다. 직접 옮기려면 끌어다 놓거나 원탭 이동을 끄세요.');
+    else setMsg('카드를 클릭해 옮기거나 드래그하세요. 더블클릭하면 파운데이션·빈 프리셀로 자동 이동합니다.');
   }
 
   // ---------- 포인터(클릭 · 드래그 · 더블클릭) ----------
@@ -468,18 +501,23 @@
     var key = src.z + ':' + (src.z === 't' ? src.c : '') + ':' + src.i;
     var now = (window.performance && performance.now) ? performance.now() : Date.now();
     var isTop = src.z === 'f' || src.i === state.tab[src.c].length - 1;
-    if (lastTap && lastTap.key === key && now - lastTap.t < 400 && isTop) {
+    var oneTap = MD.oneTapOn();
+    if (!oneTap && lastTap && lastTap.key === key && now - lastTap.t < 400 && isTop) {
       lastTap = null; hint = null; sel = null;
-      var card = src.z === 'f' ? state.free[src.i] : state.tab[src.c][src.i];
-      if (!card || !autoMove(card, src)) { render(); setDefaultMsg(); }
+      if (!autoMove(src)) { render(); setDefaultMsg(); }
       return;
     }
-    lastTap = { key: key, t: now };
+    if (!oneTap) lastTap = { key: key, t: now };
     var dst = parseDst(cardEl);
     if (sel && dst && !samePlace(sel, src)) {
       if (move(sel, dst)) return;
     }
     if (sel && samePlace(sel, src)) { sel = null; hint = null; render(); setDefaultMsg(); return; }
+    // 원탭 이동: 선택이 없을 때 카드를 한 번만 탭하면 알맞은 목적지로 즉시 이동
+    if (oneTap && !sel) {
+      hint = null;
+      if (autoMove(src)) return;
+    }
     sel = src; hint = null; render(); setDefaultMsg();
   }
   function tapZone(zoneEl) {
@@ -563,10 +601,10 @@
       var c = +cardEl.dataset.c, i = +cardEl.dataset.i;
       if (i !== state.tab[c].length - 1) return;
       hint = null;
-      autoMove(state.tab[c][i], { z: 't', c: c, i: i });
+      autoMove({ z: 't', c: c, i: i });
     } else if (z === 'f') {
       hint = null;
-      autoMove(state.free[+cardEl.dataset.i], { z: 'f', i: +cardEl.dataset.i });
+      autoMove({ z: 'f', i: +cardEl.dataset.i });
     }
   });
 
@@ -605,6 +643,7 @@
   });
   if (btnSeed) btnSeed.addEventListener('click', goSeed);
   if (seedInput) seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); goSeed(); } });
+  MD.bindOneTapToggle(document.getElementById('btn-onetap'), function () { if (state && !state.won) { render(); setDefaultMsg(); } });
 
   window.addEventListener('resize', function () { if (state) render(); });
   document.addEventListener('keydown', function (e) {

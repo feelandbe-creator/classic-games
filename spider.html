@@ -6,12 +6,12 @@
   <title>스파이더 솔리테어 | MindDeck</title>
   <meta name="description" content="스파이더 솔리테어를 무료로 즐기세요. 1수트(쉬움)·2수트(보통)·4수트(어려움) 난이도, 클릭·드래그 이동, 무제한 되돌리기, 힌트, 자동 세트 제거, 오늘의 도전을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261221a">
+  <link rel="manifest" href="manifest.json?v=20261221b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261221a">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261221b">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="스파이더 솔리테어 | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/spider.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261221a">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261221b">
   <script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261221a">
+  <link rel="stylesheet" href="assets/styles.css?v=20261221b">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -101,7 +101,7 @@
 }
   </script>
 </head>
-<body data-page="spider">
+<body data-page="spider" data-tab="play">
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <div class="bg-deco" aria-hidden="true"></div>
   <header class="site-header">
@@ -146,7 +146,7 @@
     </div>
   </aside>
 <main id="main">
-    <section class="game-head">
+    <section class="game-head" id="gameHead">
       <div class="wrap">
         <nav class="breadcrumb" aria-label="위치 경로">
           <a href="index.html">홈</a><span class="sep">›</span>
@@ -163,6 +163,12 @@
         </div>
       </div>
     </section>
+    <button type="button" class="mobile-head-toggle" id="mobileHeadToggle" aria-expanded="false" aria-controls="gameHead" aria-label="스파이더 게임 소개·정보 펼치기">
+      <span class="mht-ico red"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 8.6V4.2M8.8 10 5 6.8M15.2 10 19 6.8M8.8 14 5 17.2M15.2 14 19 17.2M9 12H4.2M15 12h4.8M12 15.4v4.4"/></svg></span>
+      <span class="mht-title">스파이더</span>
+      <span class="mht-more">소개·정보</span>
+      <span class="mht-arrow" aria-hidden="true">▾</span>
+    </button>
     <section class="tabs-bar" aria-label="페이지 탭">
       <div class="wrap">
         <div class="tabs" role="tablist" aria-label="게임 페이지 구역">
@@ -175,30 +181,36 @@
     <section class="play-section" id="panel-play" role="tabpanel" aria-labelledby="tab-play" aria-label="스파이더 솔리테어 게임 플레이">
       <div class="wrap">
       <div class="game-toolbar">
-        <div class="toolbar-group">
+        <div class="toolbar-group tb-primary">
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="seg" role="group" aria-label="난이도 (수트 수)">
-          <button type="button" class="seg-btn" id="btn-suit1" aria-pressed="true">1수트 쉬움</button>
-          <button type="button" class="seg-btn" id="btn-suit2" aria-pressed="false">2수트 보통</button>
-          <button type="button" class="seg-btn" id="btn-suit4" aria-pressed="false">4수트 어려움</button>
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
         </div>
-        <div class="toolbar-group">
+        <div class="toolbar-group tb-extra">
+          <div class="seg" role="group" aria-label="난이도 (수트 수)">
+            <button type="button" class="seg-btn" id="btn-suit1" aria-pressed="true">1수트 쉬움</button>
+            <button type="button" class="seg-btn" id="btn-suit2" aria-pressed="false">2수트 보통</button>
+            <button type="button" class="seg-btn" id="btn-suit4" aria-pressed="false">4수트 어려움</button>
+          </div>
+        </div>
+        <div class="toolbar-group tb-extra">
           <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
         <div class="toolbar-spacer"></div>
-        <div class="toolbar-group">
-          <span class="stat-pill green" id="stat-mode">1수트 (쉬움)</span>
-          <span class="stat-pill" id="stat-game">게임 #</span>
-          <span class="stat-pill">이동 <b id="stat-moves">0</b></span>
-          <span class="stat-pill">시간 <b id="stat-time">00:00</b></span>
-          <span class="stat-pill">세트 <b id="stat-sets">0 / 8</b></span>
-          <span class="stat-pill gold" id="stat-wins">0승 · 연승 0</span>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-mode">1수트 (쉬움)</span>
+          <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
+          <span class="stat-pill tb-core">이동 <b id="stat-moves">0</b></span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+          <span class="stat-pill tb-wide">세트 <b id="stat-sets">0 / 8</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
         </div>
       </div>
 
@@ -250,6 +262,7 @@
 </section>
         <section><h2><span class="h-ico" aria-hidden="true">🖱️</span>조작 방법</h2>
 <ol class="guide-steps">
+  <li><b>원탭(1-Tap) 이동</b> — 모바일에서는 <b>원탭 이동</b>이 기본으로 켜져 있어 카드를 한 번만 탭하면 같은 수트로 이어 붙일 수 있는 열을 우선으로, 이어 붙일 수 있는 다른 열이나 빈 열로 즉시 이동합니다. ‘⋯’(더 보기) 안의 ‘원탭 이동’ 단추로 끄고 켤 수 있습니다.</li>
   <li><b>클릭 이동</b> — 옮길 묶음의 맨 위 카드를 클릭해 선택한 뒤, 목적지 열을 클릭합니다.</li>
   <li><b>더블클릭</b> — 카드를 두 번 누르면 옮길 수 있는 열(같은 수트 우선)로 자동 이동합니다.</li>
   <li><b>드래그 앤 드롭</b> — 묶음을 끌어 목적지 열에 놓습니다. 마우스와 터치를 모두 지원합니다.</li>
@@ -292,8 +305,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261221a" defer></script>
-  <script src="assets/games-common.js?v=20261221a" defer></script>
-  <script src="js/spider.js?v=20261221a" defer></script>
+  <script src="assets/site.js?v=20261221b" defer></script>
+  <script src="assets/games-common.js?v=20261221b" defer></script>
+  <script src="js/spider.js?v=20261221b" defer></script>
 </body>
 </html>

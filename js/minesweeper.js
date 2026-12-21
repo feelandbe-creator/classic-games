@@ -50,8 +50,20 @@
     MD.hideOverlay(overlay);
     render();
     stats();
-    setMsg('첫 칸을 누르면 지뢰가 배치됩니다. 첫 클릭(주변 8칸 포함)은 항상 안전합니다.');
+    if (isRotated()) setMsg('고급 30×16 보드를 세로 화면에 맞게 16열 × 30행 세로 배치로 자동 회전했습니다. 첫 칸을 누르면 지뢰가 배치됩니다(첫 클릭 안전).');
+    else setMsg('첫 칸을 누르면 지뢰가 배치됩니다. 첫 클릭(주변 8칸 포함)은 항상 안전합니다.');
     syncButtons();
+  }
+
+  // 모바일(폭 <= 720px) 또는 세로 화면에서는 고급(30×16)을 16열 × 30행 세로 배치로 자동 회전
+  function isMobileView() {
+    if (window.innerWidth <= 720) return true;
+    try { if (window.matchMedia && window.matchMedia('(max-width: 720px)').matches) return true; } catch (e) { /* noop */ }
+    return false;
+  }
+  function isRotated() {
+    if (!state || state.mode !== 'expert') return false;
+    return isMobileView() || window.innerHeight > window.innerWidth;
   }
 
   function neighbors(idx) {
@@ -207,19 +219,34 @@
     var avail = msScroll ? msScroll.clientWidth : 360;
     if (!avail) avail = 360;
     var gap = 2;
-    var inner = Math.max(200, avail - 30); // 셸 패딩·보드 패딩·테두리
-    var cell = Math.floor((inner - gap * (state.w - 1)) / state.w);
-    var minCell = state.mode === 'expert' ? 24 : 16;
+    var mobile = isMobileView();
+    var rot = isRotated();
+    var cols = rot ? state.h : state.w; // 고급 세로 회전: 16열 × 30행
+    // ms-scroll 안쪽 여분: 모바일(셸 2 + 테두리 1 + 보드 3)*2 = 12px, 데스크톱(셸 10 + 테두리 1 + 보드 6)*2 = 34px
+    var chrome = mobile ? 12 : 34;
+    var inner = Math.max(120, avail - chrome);
+    var cell = Math.floor((inner - gap * (cols - 1)) / cols);
+    var minCell = rot ? 16 : 16;
     cell = Math.max(minCell, Math.min(MODES[state.mode].maxCell, cell));
     msBoard.style.setProperty('--cell', cell + 'px');
-    msBoard.style.gridTemplateColumns = 'repeat(' + state.w + ', var(--cell))';
+    msBoard.style.gridTemplateColumns = 'repeat(' + cols + ', var(--cell))';
+    msBoard.dataset.orient = rot ? 'rotated' : 'normal';
+    msBoard.dataset.cols = String(cols);
+    msBoard.dataset.rows = String(rot ? state.w : state.h);
   }
 
   function render() {
     if (!state) return;
     layout();
+    var rot = isRotated();
     var html = '';
-    for (var i = 0; i < state.cells.length; i++) {
+    for (var pos = 0; pos < state.cells.length; pos++) {
+      // 세로 회전 시 화면(16열 × 30행)의 (행 dr, 열 dc) → 논리 보드(30열 × 16행)의 (행 dc, 열 dr)
+      var i = pos;
+      if (rot) {
+        var dr = Math.floor(pos / state.h), dc = pos % state.h;
+        i = dc * state.w + dr;
+      }
       var c = state.cells[i];
       var cls = ['ms-cell'];
       var content = '';
@@ -254,7 +281,7 @@
   function stats() {
     if (!state) return;
     var cfg = MODES[state.mode];
-    if (elLevel) elLevel.textContent = cfg.name + ' ' + cfg.w + '×' + cfg.h;
+    if (elLevel) elLevel.textContent = cfg.name + ' ' + (isRotated() ? state.h + '×' + state.w + ' 세로' : cfg.w + '×' + cfg.h);
     if (elMines) elMines.textContent = String(state.mines - state.flags);
     if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
     if (elWins) {

@@ -133,6 +133,8 @@
         tab.setAttribute('tabindex', on ? '0' : '-1');
         if (panels[i]) panels[i].hidden = !on;
       });
+      // 모바일 컴팩트 레이아웃: '게임 플레이' 탭일 때만 게임 머리를 접는다 (CSS body[data-tab="play"])
+      document.body.dataset.tab = TAB_KEYS[idx];
       if (focusTab) tabs[idx].focus();
       if (updateHash && window.history && window.history.replaceState) {
         var h = idx === 0 ? '' : '#tab=' + TAB_KEYS[idx];
@@ -161,6 +163,29 @@
     var m0 = /[#&]tab=([a-z]+)/.exec(window.location.hash || '');
     if (m0 && TAB_KEYS.indexOf(m0[1]) !== -1) selectTab(m0[1], false, false);
   }
+
+  // ---- 모바일: 접힌 게임 머리(제목·설명·배지) 펼치기 토글 ----
+  var headToggle = document.getElementById('mobileHeadToggle');
+  var gameHead = document.getElementById('gameHead');
+  if (headToggle && gameHead) {
+    headToggle.addEventListener('click', function () {
+      var open = gameHead.classList.toggle('open');
+      headToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var more = headToggle.querySelector('.mht-more');
+      if (more) more.textContent = open ? '접기' : '소개·정보';
+      if (open && gameHead.scrollIntoView) gameHead.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  // ---- 모바일: 툴바 '⋯' 더 보기 토글 ----
+  Array.prototype.forEach.call(document.querySelectorAll('.game-toolbar .tb-more'), function (btn) {
+    btn.addEventListener('click', function () {
+      var tb = btn.closest ? btn.closest('.game-toolbar') : btn.parentNode.parentNode;
+      if (!tb) return;
+      var open = tb.classList.toggle('expanded');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
 
   // ---- FAQ 아코디언: 한 번에 하나만 열기 (선택 사항) ----
   document.addEventListener('click', function (e) {
