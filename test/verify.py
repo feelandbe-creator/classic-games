@@ -1,0 +1,747 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""MindDeck — Playwright 전수 검증 스크립트
+
+(1) projects/ 루트를 로컬 HTTP 서버로 띄워 GitHub Pages 프로젝트 경로(/classic-games/)로 서빙
+(2) 데스크톱(1440×900) · 모바일(390×844) · 라이트/다크 모드에서
+    - 9개 페이지 HTTP 200 · 콘솔 에러 0 · 외부 요청 0
+    - 5종 게임 실제 조작: 카드 클릭/더블클릭/드래그/힌트/Undo/시드, 스도쿠 입력/메모/실수/키보드,
+      지뢰찾기 첫 클릭 안전/깃발/우클릭/깃발 모드/난이도/패배 흐름
+    - 탭 전환(게임 플레이 | 규칙 및 공략 | FAQ), 테마 3단 전환, 모바일 드로어
+(3) 검증 스크린샷을 projects/classic-games/preview-*.png 로 저장
+
+실행 예:
+  LD_LIBRARY_PATH=/workspace/.build-tools/sysroot/usr/lib/x86_64-linux-gnu \
+  PLAYWRIGHT_BROWSERS_PATH=/workspace/.build-tools/pw \
+  PYTHONPATH=/workspace/.build-tools/pylib \
+  python3 projects/classic-games/test/verify.py
+"""
+import json
+import sys
+import threading
+import time
+import traceback
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+TEST = Path(__file__).resolve().parent
+PROJECT = TEST.parent
+PROJECTS_ROOT = PROJECT.parent
+BASE = None
+
+results = []      # (category, name, ok, detail)
+console_errors = []
+failed_requests = []
+external_requests = []
+
+
+def check(cat, name, ok, detail=""):
+    results.append((cat, name, bool(ok), detail))
+    mark = "PASS" if ok else "FAIL"
+    print(f"[{mark}] {cat} · {name}" + (f" — {detail}" if detail else ""))
+    return bool(ok)
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def start_server():
+    handler = partial(QuietHandler, directory=str(PROJECTS_ROOT))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{port}/classic-games/"
+
+
+def attach_listeners(page, tag):
+    def on_console(msg):
+        if msg.type == "error":
+            console_errors.append(f"{tag}: {msg.text}")
+    def on_pageerror(err):
+        console_errors.append(f"{tag}: pageerror: {err}")
+    def on_request(req):
+        url = req.url
+        if url.startswith("data:") or url.startswith("blob:"):
+            return
+        if not url.startswith(BASE):
+            external_requests.append(f"{tag}: {url}")
+    def on_response(res):
+        if res.status >= 400:
+            failed_requests.append(f"{tag}: {res.status} {res.url}")
+    def on_requestfailed(req):
+        failed_requests.append(f"{tag}: FAILED {req.url} {req.failure}")
+    page.on("console", on_console)
+    page.on("pageerror", on_pageerror)
+    page.on("request", on_request)
+    page.on("response", on_response)
+    page.on("requestfailed", on_requestfailed)
+
+
+def goto(page, path, tag):
+    resp = page.goto(BASE + path, wait_until="load")
+    page.wait_for_timeout(350)
+    status = resp.status if resp else 0
+    if status != 200:
+        failed_requests.append(f"{tag}: HTTP {status} {path}")
+    return status
+
+
+def shot(page, name, full=False):
+    path = PROJECT / f"preview-{name}.png"
+    page.screenshot(path=str(path), full_page=full)
+    return path
+
+
+def scroll_to_play(page):
+    page.evaluate("""() => {
+      const el = document.querySelector('.tabs-bar') || document.querySelector('.play-section');
+      if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72);
+    }""")
+    page.wait_for_timeout(120)
+
+
+# ---------------------------------------------------------------------------
+def test_index_desktop(page):
+    cat = "홈(데스크톱)"
+    st = goto(page, "index.html", "index")
+    check(cat, "HTTP 200", st == 200, f"status={st}")
+    check(cat, "게임 카드 5개", page.locator(".game-card").count() == 5, str(page.locator(".game-card").count()))
+    check(cat, "데일리 링크 4개", page.locator(".daily-link").count() == 4)
+    check(cat, "데일리 날짜 표시", "월" in (page.locator("#daily-date").text_content() or ""))
+    nums = page.evaluate("""() => Array.from(document.querySelectorAll('[data-daily-num]')).map(e => e.textContent)""")
+    check(cat, "오늘의 도전 번호 표시", all(x and ("#" in x or "퍼즐" in x) for x in nums), str(nums))
+    check(cat, "기록 카드 5개", page.locator("#recordsGrid .record-card").count() == 5)
+    check(cat, "FAQ 아코디언", page.locator("#home-faq .faq-item").count() >= 5)
+    shot(page, "home")
+    # 테마 3단 전환
+    page.locator(".theme-switch-btn[data-theme-value='dark']").click()
+    page.wait_for_timeout(150)
+    dark_state = page.evaluate("() => ({theme: document.documentElement.dataset.theme, choice: document.documentElement.dataset.themeChoice, stored: localStorage.getItem('md:theme'), bg: getComputedStyle(document.body).backgroundColor})")
+    check(cat, "다크 모드 전환", dark_state["theme"] == "dark" and dark_state["choice"] == "dark" and dark_state["stored"] == "dark", str(dark_state))
+    check(cat, "다크 모드 배경색", dark_state["bg"] == "rgb(11, 18, 32)", dark_state["bg"])
+    shot(page, "home-dark")
+    page.locator(".theme-switch-btn[data-theme-value='light']").click()
+    page.wait_for_timeout(100)
+    light_state = page.evaluate("() => ({theme: document.documentElement.dataset.theme, stored: localStorage.getItem('md:theme')})")
+    check(cat, "라이트 모드 전환", light_state["theme"] == "light" and light_state["stored"] == "light", str(light_state))
+    page.locator(".theme-switch-btn[data-theme-value='system']").click()
+    check(cat, "시스템 테마 선택", page.evaluate("() => document.documentElement.dataset.themeChoice") == "system")
+
+
+def test_freecell(page):
+    cat = "프리셀"
+    st = goto(page, "freecell.html", "freecell")
+    check(cat, "HTTP 200", st == 200)
+    check(cat, "카드 52장 렌더링", page.locator("#board .playing-card").count() == 52, str(page.locator("#board .playing-card").count()))
+    check(cat, "열 8개 · 프리셀 4칸 · 파운데이션 4칸",
+          page.locator("#tabRow .col").count() == 8 and page.locator("#topRow .slot-free").count() == 4 and page.locator("#topRow .foundation-pile").count() == 4)
+    check(cat, "오늘의 도전으로 시작", "오늘의 도전" in (page.locator("#stat-game").text_content() or ""))
+    shot(page, "freecell")
+
+    # 1) 드래그 앤 드롭: 첫 열 맨 위 카드 → 빈 프리셀 0
+    src = page.locator('#tabRow .col[data-c="0"] .playing-card').last
+    dst = page.locator("#topRow .slot-free").first
+    sb = src.bounding_box(); db = dst.bounding_box()
+    page.mouse.move(sb["x"] + sb["width"] / 2, sb["y"] + sb["height"] * 0.3)
+    page.mouse.down()
+    page.mouse.move(sb["x"] + sb["width"] / 2 + 25, sb["y"] - 15, steps=4)
+    page.mouse.move(db["x"] + db["width"] / 2, db["y"] + db["height"] / 2, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(150)
+    check(cat, "드래그 앤 드롭 이동", page.locator("#topRow .slot-free").first.locator(".playing-card").count() == 1 and page.locator("#stat-moves").text_content() == "1",
+          f"moves={page.locator('#stat-moves').text_content()}")
+    page.locator("#btn-undo").click(); page.wait_for_timeout(100)
+    check(cat, "드래그 이동 Undo", page.locator("#topRow .slot-free .playing-card").count() == 0 and page.locator("#stat-moves").text_content() == "0")
+
+    # 2) 더블클릭 자동 이동 (파운데이션 또는 빈 프리셀)
+    before = page.locator("#topRow .slot-free .playing-card").count() + page.locator("#topRow .foundation-pile .playing-card").count()
+    page.locator('#tabRow .col[data-c="1"] .playing-card').last.dblclick()
+    page.wait_for_timeout(200)
+    after = page.locator("#topRow .slot-free .playing-card").count() + page.locator("#topRow .foundation-pile .playing-card").count()
+    check(cat, "더블클릭 자동 이동(파운데이션/빈 셀)", after == before + 1, f"{before}→{after}")
+    page.locator("#btn-undo").click(); page.wait_for_timeout(100)
+
+    # 3) 클릭 선택 → 클릭 이동 (두 번째 열 맨 위 카드 → 빈 프리셀 1)
+    card = page.locator('#tabRow .col[data-c="1"] .playing-card').last
+    card.click(); page.wait_for_timeout(100)
+    check(cat, "클릭 선택 표시", page.locator(".playing-card.selected").count() >= 1)
+    page.locator("#topRow .slot-free").nth(1).click(); page.wait_for_timeout(150)
+    check(cat, "클릭 이동(선택→프리셀)", page.locator("#topRow .slot-free").nth(1).locator(".playing-card").count() == 1 and page.locator("#stat-moves").text_content() == "1")
+    page.locator("#btn-undo").click(); page.wait_for_timeout(100)
+
+    # 4) 힌트 → 추천 이동 실행 → Undo
+    page.locator("#btn-hint").click(); page.wait_for_timeout(150)
+    msg = page.locator("#status-msg").text_content() or ""
+    hint_els = page.locator(".hint-from, .hint-to").count()
+    check(cat, "힌트 표시", "힌트" in msg and hint_els >= 2, f"msg={msg[:40]} els={hint_els}")
+    if page.locator(".hint-to").count() > 0:
+        page.locator(".hint-to").first.click(); page.wait_for_timeout(200)
+    check(cat, "힌트 이동 실행", int(page.locator("#stat-moves").text_content() or "0") >= 1, f"moves={page.locator('#stat-moves').text_content()}")
+    page.locator("#btn-undo").click(); page.wait_for_timeout(100)
+    check(cat, "힌트 이동 Undo", page.locator("#stat-moves").text_content() == "0")
+
+    # 5) 게임 번호(시드) 결정성
+    page.locator("#seed-input").fill("12345")
+    page.locator("#btn-seed").click(); page.wait_for_timeout(200)
+    check(cat, "시드 번호 시작", "#12345" in (page.locator("#stat-game").text_content() or ""), page.locator("#stat-game").text_content())
+    seq1 = page.evaluate("() => Array.from(document.querySelectorAll('#tabRow .playing-card')).map(e => e.dataset.card)")
+    page.locator("#btn-new").click(); page.wait_for_timeout(200)
+    check(cat, "새 게임은 다른 번호", "#12345" not in (page.locator("#stat-game").text_content() or ""), page.locator("#stat-game").text_content())
+    page.locator("#seed-input").fill("12345"); page.locator("#btn-seed").click(); page.wait_for_timeout(200)
+    seq2 = page.evaluate("() => Array.from(document.querySelectorAll('#tabRow .playing-card')).map(e => e.dataset.card)")
+    check(cat, "같은 번호 = 같은 배치", len(seq1) == 52 and seq1 == seq2)
+    # 6) 자동 완성 버튼 동작(예외 없음) + 오늘의 도전 버튼
+    page.locator("#btn-auto").click(); page.wait_for_timeout(250)
+    page.locator("#btn-daily").click(); page.wait_for_timeout(200)
+    check(cat, "오늘의 도전 버튼", "오늘의 도전" in (page.locator("#stat-game").text_content() or ""))
+    # 7) 탭 3종
+    test_tabs(page, cat, "프리셀")
+    page.locator("#tab-play").click(); page.wait_for_timeout(150)
+
+
+def test_klondike(page):
+    cat = "클론다이크"
+    st = goto(page, "klondike.html", "klondike")
+    check(cat, "HTTP 200", st == 200)
+    check(cat, "열 7개 · 타블로 28장 + 덱 24장", page.locator("#tabRow .col").count() == 7 and page.locator("#tabRow .playing-card").count() == 28 and page.locator(".stock-pile .playing-card").count() == 1,
+          f"cols={page.locator('#tabRow .col').count()} tableau={page.locator('#tabRow .playing-card').count()}")
+    check(cat, "초기 덱 24장", page.locator(".stock-badge").text_content() == "24", page.locator(".stock-badge").text_content())
+    shot(page, "klondike")
+
+    # 1장 뽑기 + Undo
+    page.locator(".stock-pile").click(); page.wait_for_timeout(150)
+    check(cat, "1장 뽑기", page.locator(".stock-badge").text_content() == "23" and page.locator(".waste-pile .playing-card").count() == 1,
+          f"badge={page.locator('.stock-badge').text_content()} waste={page.locator('.waste-pile .playing-card').count()}")
+    page.locator("#btn-undo").click(); page.wait_for_timeout(150)
+    check(cat, "뽑기 Undo", page.locator(".stock-badge").text_content() == "24" and page.locator(".waste-pile .playing-card").count() == 0)
+
+    # 3장 뽑기 전환 + 뽑기
+    page.locator("#btn-draw3").click(); page.wait_for_timeout(250)
+    check(cat, "3장 뽑기 전환", page.locator("#btn-draw3").get_attribute("aria-pressed") == "true")
+    check(cat, "전환 후 새 게임", page.locator(".stock-badge").text_content() == "24" and page.locator("#stat-moves").text_content() == "0")
+    page.locator(".stock-pile").click(); page.wait_for_timeout(150)
+    check(cat, "3장 뽑기(3장 넘어감)", page.locator(".stock-badge").text_content() == "21" and page.locator(".waste-pile .playing-card").count() == 3,
+          f"badge={page.locator('.stock-badge').text_content()} waste={page.locator('.waste-pile .playing-card').count()}")
+    page.locator("#btn-undo").click(); page.wait_for_timeout(120)
+
+    # 카드 선택/해제
+    top = page.locator('#tabRow .col[data-c="6"] .playing-card').last
+    top.click(); page.wait_for_timeout(100)
+    check(cat, "카드 선택", page.locator(".playing-card.selected").count() == 1)
+    top.click(); page.wait_for_timeout(100)
+    check(cat, "같은 카드 다시 클릭 → 선택 해제", page.locator(".playing-card.selected").count() == 0)
+
+    # 힌트
+    page.locator("#btn-hint").click(); page.wait_for_timeout(150)
+    msg = page.locator("#status-msg").text_content() or ""
+    check(cat, "힌트 표시", "힌트" in msg, msg[:50])
+    if page.locator(".hint-to").count() > 0:
+        page.locator(".hint-to").first.click(); page.wait_for_timeout(200)
+        check(cat, "힌트 이동 실행", int(page.locator("#stat-moves").text_content() or "0") >= 1)
+        page.locator("#btn-undo").click(); page.wait_for_timeout(120)
+    else:
+        check(cat, "힌트(덱 뽑기 안내)", "덱" in msg or "뽑" in msg, msg[:60])
+
+    # 덱 소진 후 재활용: 시드 고정 후 덱 끝까지 뽑기 (1장 모드로 전환)
+    page.locator("#btn-draw1").click(); page.wait_for_timeout(200)
+    for _ in range(24):
+        page.locator(".stock-pile").click()
+        page.wait_for_timeout(15)
+    page.wait_for_timeout(150)
+    check(cat, "덱 24장 모두 뽑기", page.locator(".stock-pile.empty").count() == 1)
+    page.locator(".stock-pile").click(); page.wait_for_timeout(200)
+    check(cat, "빈 덱 → 버린 카드 재활용", page.locator(".stock-badge").text_content() == "24" and page.locator(".waste-pile .playing-card").count() == 0,
+          f"badge={page.locator('.stock-badge').text_content()}")
+
+    test_tabs(page, cat, "클론다이크")
+    page.locator("#tab-play").click(); page.wait_for_timeout(120)
+
+
+def test_spider(page):
+    cat = "스파이더"
+    st = goto(page, "spider.html", "spider")
+    check(cat, "HTTP 200", st == 200)
+    check(cat, "열 10개 · 배치 카드 54장", page.locator("#tabRow .col").count() == 10 and page.locator("#tabRow .playing-card").count() == 54,
+          f"cols={page.locator('#tabRow .col').count()} cards={page.locator('#tabRow .playing-card').count()}")
+    check(cat, "앞면 카드 10장", page.locator("#tabRow .playing-card:not(.back)").count() == 10)
+    check(cat, "덱 나눔 5회 남음", page.locator(".sp-stock .stock-badge").text_content() == "5", page.locator(".sp-stock .stock-badge").text_content())
+    shot(page, "spider")
+
+    # 덱 나누기 + Undo
+    page.locator(".sp-stock").click(); page.wait_for_timeout(200)
+    check(cat, "덱 나누기(10장 배치)", page.locator(".sp-stock .stock-badge").text_content() == "4" and page.locator("#tabRow .playing-card").count() == 64,
+          f"badge={page.locator('.sp-stock .stock-badge').text_content()} cards={page.locator('#tabRow .playing-card').count()}")
+    page.locator("#btn-undo").click(); page.wait_for_timeout(150)
+    check(cat, "덱 나누기 Undo", page.locator(".sp-stock .stock-badge").text_content() == "5" and page.locator("#tabRow .playing-card").count() == 54)
+
+    # 난이도(수트 수) 전환
+    def suit_set():
+        return page.evaluate("() => Array.from(new Set(Array.from(document.querySelectorAll('#tabRow .playing-card')).map(e => (e.dataset.card||'').split('-')[1]))).sort().join(',')")
+    check(cat, "1수트(쉬움) 구성", suit_set() == "0", suit_set())
+    page.locator("#btn-suit2").click(); page.wait_for_timeout(300)
+    check(cat, "2수트(보통) 전환", "2수트" in (page.locator("#stat-mode").text_content() or "") and suit_set() == "0,1", f"{page.locator('#stat-mode').text_content()} / {suit_set()}")
+    page.locator("#btn-suit4").click(); page.wait_for_timeout(300)
+    check(cat, "4수트(어려움) 전환", "4수트" in (page.locator("#stat-mode").text_content() or "") and suit_set() == "0,1,2,3", f"{page.locator('#stat-mode').text_content()} / {suit_set()}")
+    page.locator("#btn-suit1").click(); page.wait_for_timeout(300)
+    check(cat, "1수트로 복귀", suit_set() == "0")
+
+    # 선택/해제 · 힌트
+    top = page.locator('#tabRow .col[data-c="0"] .playing-card').last
+    top.click(); page.wait_for_timeout(100)
+    check(cat, "카드 선택", page.locator(".playing-card.selected").count() >= 1)
+    page.wait_for_timeout(450)
+    top.click(); page.wait_for_timeout(100)
+    check(cat, "선택 해제", page.locator(".playing-card.selected").count() == 0)
+    page.locator("#btn-hint").click(); page.wait_for_timeout(150)
+    msg = page.locator("#status-msg").text_content() or ""
+    check(cat, "힌트 표시", "힌트" in msg, msg[:60])
+    if page.locator(".hint-to").count() > 0:
+        page.locator(".hint-to").first.click(); page.wait_for_timeout(200)
+        check(cat, "힌트 이동 실행", int(page.locator("#stat-moves").text_content() or "0") >= 1, f"moves={page.locator('#stat-moves').text_content()}")
+        page.locator("#btn-undo").click(); page.wait_for_timeout(120)
+        check(cat, "힌트 이동 Undo", page.locator("#stat-moves").text_content() == "0")
+    else:
+        check(cat, "힌트(덱 나누기 안내)", "덱" in msg, msg[:60])
+
+    # 시드 결정성
+    page.locator("#seed-input").fill("777"); page.locator("#btn-seed").click(); page.wait_for_timeout(250)
+    check(cat, "시드 번호 시작", "#777" in (page.locator("#stat-game").text_content() or ""))
+    s1 = page.evaluate("() => Array.from(document.querySelectorAll('#tabRow .playing-card')).map(e => e.dataset.card)")
+    page.locator("#btn-daily").click(); page.wait_for_timeout(200)
+    page.locator("#seed-input").fill("777"); page.locator("#btn-seed").click(); page.wait_for_timeout(250)
+    s2 = page.evaluate("() => Array.from(document.querySelectorAll('#tabRow .playing-card')).map(e => e.dataset.card)")
+    check(cat, "같은 번호 = 같은 배치", len(s1) == 54 and s1 == s2)
+
+    test_tabs(page, cat, "스파이더")
+    page.locator("#tab-play").click(); page.wait_for_timeout(120)
+
+
+def test_sudoku(page):
+    cat = "스도쿠"
+    t0 = time.time()
+    st = goto(page, "sudoku.html", "sudoku")
+    dt = time.time() - t0
+    check(cat, "HTTP 200", st == 200)
+    check(cat, "81칸 렌더링", page.locator("#sudokuGrid .s-cell").count() == 81)
+    check(cat, "오늘의 퍼즐로 시작", "오늘의 퍼즐" in (page.locator("#stat-level").text_content() or ""))
+    given1 = page.evaluate("() => Array.from(document.querySelectorAll('.s-cell')).map((c,i) => c.classList.contains('given') ? i+':'+c.textContent.trim() : '').filter(Boolean)")
+    check(cat, "오늘의 퍼즐 힌트 수(보통 수준)", 24 <= len(given1) <= 40, f"{len(given1)}개, {dt:.2f}s")
+    check(cat, "퍼즐 생성 속도(< 5s)", dt < 5.0, f"{dt:.2f}s")
+    shot(page, "sudoku")
+
+    # 데일리 결정성: 새로고침 후 같은 퍼즐
+    page.reload(wait_until="load"); page.wait_for_timeout(300)
+    given2 = page.evaluate("() => Array.from(document.querySelectorAll('.s-cell')).map((c,i) => c.classList.contains('given') ? i+':'+c.textContent.trim() : '').filter(Boolean)")
+    check(cat, "오늘의 퍼즐 결정론(새로고침 동일)", given1 == given2, f"{len(given1)} vs {len(given2)}")
+
+    # 난이도 3단계
+    counts = {}
+    for key, btn in [("easy", "#btn-easy"), ("medium", "#btn-medium"), ("hard", "#btn-hard")]:
+        t = time.time()
+        page.locator(btn).click(); page.wait_for_timeout(120)
+        c = page.locator("#sudokuGrid .s-cell.given").count()
+        counts[key] = (c, round(time.time() - t, 2))
+    check(cat, "쉬움/보통/어려움 난이도", counts["easy"][0] >= 36 and 26 <= counts["medium"][0] <= 38 and 22 <= counts["hard"][0] <= 33 and counts["easy"][0] > counts["medium"][0] > counts["hard"][0], str(counts))
+
+    # 쉬움으로 돌아가 입력·메모·실수·Undo·키보드 검증
+    page.locator("#btn-easy").click(); page.wait_for_timeout(250)
+    empty_idx = page.evaluate("""() => Array.from(document.querySelectorAll('.s-cell')).findIndex(c => !c.classList.contains('given') && !c.querySelector('.sv') && !c.querySelector('.s-notes span.on'))""")
+    check(cat, "빈칸 찾기", empty_idx >= 0, f"idx={empty_idx}")
+    page.locator(f".s-cell[data-i='{empty_idx}']").click(); page.wait_for_timeout(80)
+    check(cat, "칸 선택 표시", page.locator(".s-cell.sel").count() == 1 and page.evaluate("() => document.querySelector('.s-cell.sel')?.dataset.i") == str(empty_idx))
+    # 같은 행에 주어진 숫자를 빈칸에 넣어 실수 유도
+    wrong_info = page.evaluate("""(idx) => {
+      const cells = Array.from(document.querySelectorAll('.s-cell'));
+      const row = Math.floor(idx / 9);
+      for (let j = row * 9; j < row * 9 + 9; j++) {
+        if (j !== idx && cells[j].classList.contains('given')) return { d: Number(cells[j].textContent.trim()) };
+      }
+      return null;
+    }""", empty_idx)
+    if wrong_info:
+        d = wrong_info["d"]
+        page.locator(f".numpad-btn[data-n='{d}']").click(); page.wait_for_timeout(150)
+        check(cat, "숫자 입력 + 실수 체크", page.locator(f".s-cell[data-i='{empty_idx}'].wrong").count() == 1 and "1회" in (page.locator("#stat-mistakes").text_content() or ""),
+              f"digit={d} mistakes={page.locator('#stat-mistakes').text_content()}")
+        check(cat, "채운 칸 증가", "/ 81" in (page.locator("#stat-filled").text_content() or "") and not (page.locator("#stat-filled").text_content() or "").startswith("0 "))
+        page.locator("#btn-undo").click(); page.wait_for_timeout(120)
+        check(cat, "입력 Undo", page.locator(f".s-cell[data-i='{empty_idx}'].wrong").count() == 0 and page.locator("#stat-mistakes").text_content() == "0회")
+
+    # 메모(연필) 모드
+    page.locator("#btn-memo").click(); page.wait_for_timeout(80)
+    check(cat, "메모 모드 켜짐", page.locator("#btn-memo").get_attribute("aria-pressed") == "true")
+    page.locator(f".s-cell[data-i='{empty_idx}']").click()
+    page.locator(".numpad-btn[data-n='5']").click(); page.wait_for_timeout(120)
+    check(cat, "메모 숫자 표기", page.locator(f".s-cell[data-i='{empty_idx}'] .s-notes span.on").count() == 1 and page.locator(f".s-cell[data-i='{empty_idx}'] .s-notes span.on").text_content().strip() == "5")
+    page.locator(f".s-cell[data-i='{empty_idx}'] .s-notes span.on")  # noop
+    page.locator("#btn-memo").click(); page.wait_for_timeout(80)
+
+    # 키보드: 화살표 이동 · 숫자 입력 · 지우기
+    page.locator(f".s-cell[data-i='{empty_idx}']").click()
+    page.keyboard.press("ArrowRight"); page.wait_for_timeout(80)
+    moved_to = page.evaluate("() => document.querySelector('.s-cell.sel')?.dataset.i")
+    check(cat, "키보드 화살표 이동", moved_to == str(empty_idx + 1), f"{empty_idx}→{moved_to}")
+    page.keyboard.press("ArrowLeft"); page.wait_for_timeout(60)
+    page.keyboard.press("7"); page.wait_for_timeout(120)
+    check(cat, "키보드 숫자 입력", page.locator(f".s-cell[data-i='{empty_idx}'] .sv").count() == 1)
+    page.keyboard.press("Backspace"); page.wait_for_timeout(100)
+    check(cat, "키보드 지우기", page.locator(f".s-cell[data-i='{empty_idx}'] .sv").count() == 0)
+    page.locator("#btn-undo").click(); page.wait_for_timeout(100)
+
+    # 타이머 동작
+    page.wait_for_timeout(1200)
+    check(cat, "타이머 동작", (page.locator("#stat-time").text_content() or "") != "00:00", page.locator("#stat-time").text_content())
+
+    # 하이라이트: 같은 숫자 칸 강조
+    given_idx = page.evaluate("() => Array.from(document.querySelectorAll('.s-cell')).findIndex(c => c.classList.contains('given'))")
+    page.locator(f".s-cell[data-i='{given_idx}']").click(); page.wait_for_timeout(80)
+    check(cat, "숫자·행열박스 하이라이트", page.locator(".s-cell.same").count() >= 1 and page.locator(".s-cell.peer").count() >= 15,
+          f"same={page.locator('.s-cell.same').count()} peer={page.locator('.s-cell.peer').count()}")
+
+    # 실수 체크 토글
+    page.locator("#btn-mistake").click(); page.wait_for_timeout(80)
+    check(cat, "실수 체크 끄기", page.locator("#btn-mistake").get_attribute("aria-pressed") == "false")
+    page.locator("#btn-mistake").click(); page.wait_for_timeout(80)
+    check(cat, "실수 체크 켜기", page.locator("#btn-mistake").get_attribute("aria-pressed") == "true")
+
+    test_tabs(page, cat, "스도쿠")
+    page.locator("#tab-play").click(); page.wait_for_timeout(120)
+
+
+def test_minesweeper(page):
+    cat = "지뢰찾기"
+    st = goto(page, "minesweeper.html", "minesweeper")
+    check(cat, "HTTP 200", st == 200)
+    check(cat, "초급 9×9 = 81칸", page.locator("#msBoard .ms-cell").count() == 81)
+    check(cat, "남은 지뢰 10", page.locator("#stat-mines").text_content() == "10")
+
+    # 첫 클릭 안전 + 연쇄 열림 + 타이머
+    page.locator('#msBoard .ms-cell[data-i="40"]').click(); page.wait_for_timeout(200)
+    revealed = page.locator("#msBoard .ms-cell.revealed").count()
+    exploded = page.locator("#msBoard .ms-cell.exploded").count()
+    first_cell_revealed = page.locator('#msBoard .ms-cell[data-i="40"].revealed').count()
+    check(cat, "첫 클릭 안전 보장", first_cell_revealed == 1 and exploded == 0, f"revealed={revealed} exploded={exploded}")
+    check(cat, "빈칸 연쇄 열림", revealed >= 1)
+    shot(page, "minesweeper")
+    page.wait_for_timeout(1200)
+    check(cat, "타이머 동작", (page.locator("#stat-time").text_content() or "") != "00:00", page.locator("#stat-time").text_content())
+
+    # 우클릭 깃발 (아직 열리지 않은 칸 사용)
+    hid_idx = page.evaluate("() => Array.from(document.querySelectorAll('#msBoard .ms-cell')).findIndex(c => !c.classList.contains('revealed'))")
+    flag_cell = page.locator(f'#msBoard .ms-cell[data-i="{hid_idx}"]')
+    flag_cell.click(button="right"); page.wait_for_timeout(100)
+    check(cat, "우클릭 깃발", "flag" in (flag_cell.get_attribute("class") or "") and page.locator("#stat-mines").text_content() == "9")
+    flag_cell.click(button="right"); page.wait_for_timeout(100)
+    check(cat, "우클릭 깃발 해제", "flag" not in (flag_cell.get_attribute("class") or "") and page.locator("#stat-mines").text_content() == "10")
+
+    # 깃발 모드 (모바일용)
+    hid2 = page.evaluate("() => Array.from(document.querySelectorAll('#msBoard .ms-cell')).findIndex(c => !c.classList.contains('revealed'))")
+    page.locator("#btn-flag").click(); page.wait_for_timeout(80)
+    check(cat, "깃발 모드 켜짐", page.locator("#btn-flag").get_attribute("aria-pressed") == "true")
+    page.locator(f'#msBoard .ms-cell[data-i="{hid2}"]').click(); page.wait_for_timeout(100)
+    check(cat, "깃발 모드 탭 → 깃발", "flag" in (page.locator(f'#msBoard .ms-cell[data-i="{hid2}"]').get_attribute("class") or "") and page.locator("#stat-mines").text_content() == "9")
+    page.locator(f'#msBoard .ms-cell[data-i="{hid2}"]').click(); page.wait_for_timeout(100)
+    page.locator("#btn-flag").click(); page.wait_for_timeout(80)
+    check(cat, "깃발 모드 끄기", page.locator("#btn-flag").get_attribute("aria-pressed") == "false")
+
+    # 난이도 전환
+    page.locator("#btn-intermediate").click(); page.wait_for_timeout(200)
+    check(cat, "중급 16×16 · 지뢰 40", page.locator("#msBoard .ms-cell").count() == 256 and page.locator("#stat-mines").text_content() == "40")
+    page.locator("#btn-expert").click(); page.wait_for_timeout(200)
+    check(cat, "고급 30×16 · 지뢰 99", page.locator("#msBoard .ms-cell").count() == 480 and page.locator("#stat-mines").text_content() == "99")
+    page.wait_for_timeout(2300)
+    shot(page, "minesweeper-expert")
+    page.locator("#btn-beginner").click(); page.wait_for_timeout(200)
+    check(cat, "초급 복귀", page.locator("#msBoard .ms-cell").count() == 81 and page.locator("#stat-mines").text_content() == "10")
+
+    # 패배 흐름: 첫 클릭 후 안전하지 않은 칸을 차례로 클릭해 지뢰 밟기
+    page.locator('#msBoard .ms-cell[data-i="40"]').click(); page.wait_for_timeout(120)
+    lost = False
+    for _ in range(40):
+        nxt = page.evaluate("""() => Array.from(document.querySelectorAll('#msBoard .ms-cell')).findIndex(c => !c.classList.contains('revealed') && !c.classList.contains('flag'))""")
+        if nxt < 0:
+            break
+        page.locator(f'#msBoard .ms-cell[data-i="{nxt}"]').click()
+        page.wait_for_timeout(40)
+        if page.locator("#overlay").is_visible():
+            lost = True
+            break
+    check(cat, "지뢰 밟으면 패배 오버레이", lost and "지뢰를 밟았습니다" in (page.locator("#overlay").text_content() or ""))
+    if lost:
+        page.locator("#overlay button", has_text="다시 도전").click(); page.wait_for_timeout(200)
+        check(cat, "다시 도전 → 새 보드", not page.locator("#overlay").is_visible() and page.locator("#msBoard .ms-cell.revealed").count() == 0)
+
+    test_tabs(page, cat, "지뢰찾기")
+    page.locator("#tab-play").click(); page.wait_for_timeout(120)
+
+
+def test_tabs(page, cat, game_name):
+    # 가이드 탭
+    page.locator("#tab-guide").click(); page.wait_for_timeout(150)
+    guide_visible = page.locator("#panel-guide").is_visible()
+    play_hidden = not page.locator("#panel-play").is_visible()
+    guide_len = page.evaluate("() => document.getElementById('panel-guide').textContent.replace(/\\s+/g,' ').length")
+    check(cat, f"탭 전환: 규칙 및 공략 ({game_name})", guide_visible and play_hidden and guide_len > 800, f"{guide_len}자")
+    # FAQ 탭
+    page.locator("#tab-faq").click(); page.wait_for_timeout(150)
+    faq_visible = page.locator("#panel-faq").is_visible()
+    faq_count = page.locator("#panel-faq .faq-item").count()
+    faq_len = page.evaluate("() => document.getElementById('panel-faq').textContent.replace(/\\s+/g,' ').length")
+    check(cat, f"탭 전환: FAQ ({game_name})", faq_visible and faq_count >= 5 and faq_len > 500, f"faq={faq_count} {faq_len}자")
+    # FAQ 아코디언 열기
+    page.locator("#panel-faq .faq-item summary").first.click(); page.wait_for_timeout(80)
+    check(cat, f"FAQ 아코디언 열림 ({game_name})", page.locator("#panel-faq .faq-item[open]").count() >= 1)
+    # 안내 탭이고 board가 DOM에 존재하는지
+    dom_ok = page.evaluate("() => !!document.getElementById('panel-play') && !!document.getElementById('panel-guide') && !!document.getElementById('panel-faq')")
+    check(cat, "규칙·FAQ가 DOM에 포함(애드센스 대비)", dom_ok)
+    page.locator("#tab-play").click(); page.wait_for_timeout(100)
+    check(cat, f"탭 복귀: 게임 플레이 ({game_name})", page.locator("#panel-play").is_visible() and not page.locator("#panel-guide").is_visible())
+
+
+def test_static_pages(page):
+    cat = "안내 페이지"
+    for path, keyword in [("about.html", "사이트 소개"), ("privacy.html", "개인정보처리방침"), ("contact.html", "문의하기")]:
+        st = goto(page, path, path)
+        text = page.locator("main").text_content() or ""
+        check(cat, f"{path} HTTP 200 · 본문", st == 200 and keyword in text, f"{len(text)}자")
+    goto(page, "contact.html", "contact")
+    href = page.evaluate("() => Array.from(document.querySelectorAll('main a[href^=\"mailto:\"]')).map(a => a.getAttribute('href'))")
+    check(cat, "문의 메일 j2doc@naver.com 표기", any("j2doc@naver.com" in h for h in href), str(href[:2]))
+    # 전 페이지 한의원 명칭 미표기 확인
+    bad = []
+    for f in PROJECT.glob("*.html"):
+        if "한의원" in f.read_text(encoding="utf-8"):
+            bad.append(f.name)
+    check(cat, "공개 페이지에 한의원 명칭 없음", not bad, str(bad))
+
+
+def test_home_records(page):
+    cat = "홈 기록 반영"
+    goto(page, "index.html", "index-rec")
+    # 미리보기용 예시 기록을 테스트 브라우저 저장소에만 넣어 기록 UI를 확인한다.
+    page.evaluate("""() => {
+      if (!window.MD) return;
+      MD.recordWin('freecell', {time: 215, daily: true, label: '프리셀 · 오늘의 도전'});
+      MD.recordWin('klondike', {time: 142, daily: false, label: '클론다이크 #224996'});
+      MD.recordWin('spider', {time: 380, daily: false, mode: '2', label: '스파이더 2수트'});
+      MD.recordWin('sudoku', {time: 312, mode: 'easy', daily: false, label: '스도쿠 · 쉬움'});
+      MD.recordWin('minesweeper', {time: 41, mode: 'beginner', label: '지뢰찾기 · 초급'});
+    }""")
+    page.reload(wait_until="load"); page.wait_for_timeout(400)
+    total_wins = page.evaluate("() => Array.from(document.querySelectorAll('#recordsGrid .rc-stats b')).map(b => b.textContent)")
+    check(cat, "기록 카드 렌더링", page.locator("#recordsGrid .record-card").count() == 5 and len(total_wins) >= 10)
+    recent = page.locator("#recentList .recent-item").count()
+    check(cat, "최근 플레이 기록 표시", recent >= 1, f"{recent}건")
+    check(cat, "게임 카드 하단 기록 요약", page.locator("[data-card-stat]").count() == 5)
+    page.locator("#records").scroll_into_view_if_needed(); page.wait_for_timeout(200)
+    shot(page, "home-records")
+
+
+def test_dark_game(page):
+    cat = "다크 모드 게임"
+    goto(page, "freecell.html", "freecell-dark")
+    page.locator(".theme-switch-btn[data-theme-value='dark']").click(); page.wait_for_timeout(200)
+    bg = page.evaluate("() => getComputedStyle(document.body).backgroundColor")
+    board = page.evaluate("() => getComputedStyle(document.querySelector('.game-board')).backgroundImage")
+    check(cat, "프리셀 다크 모드 적용", bg == "rgb(11, 18, 32)" and "gradient" in board, f"bg={bg}")
+    shot(page, "freecell-dark")
+    # 새로고침 후에도 다크 유지 + 콘솔 에러 없음
+    page.reload(wait_until="load"); page.wait_for_timeout(300)
+    check(cat, "다크 모드 유지(새로고침)", page.evaluate("() => document.documentElement.dataset.theme") == "dark")
+    # 다크 모드 스도쿠·지뢰찾기·클론다이크·스파이더 렌더
+    for path in ["klondike.html", "spider.html", "sudoku.html", "minesweeper.html"]:
+        goto(page, path, path)
+        check(cat, f"{path} 다크 렌더", page.evaluate("() => document.documentElement.dataset.theme") == "dark" and page.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(11, 18, 32)")
+    goto(page, "sudoku.html", "sudoku-dark"); shot(page, "sudoku-dark")
+    goto(page, "minesweeper.html", "ms-dark"); page.locator('#msBoard .ms-cell[data-i="40"]').click(); page.wait_for_timeout(150); shot(page, "minesweeper-dark")
+    goto(page, "spider.html", "spider-dark"); shot(page, "spider-dark")
+    goto(page, "klondike.html", "klondike-dark"); shot(page, "klondike-dark")
+    # 라이트로 되돌리기
+    page.locator(".theme-switch-btn[data-theme-value='light']").click(); page.wait_for_timeout(100)
+
+
+def test_guide_screenshot(page):
+    goto(page, "freecell.html", "freecell-guide")
+    page.locator("#tab-guide").click(); page.wait_for_timeout(200)
+    shot(page, "guide-tab")
+
+
+def test_mobile(browser):
+    cat = "모바일(390×844)"
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    attach_listeners(page, "mobile")
+
+    st = goto(page, "index.html", "m-index")
+    check(cat, "홈 HTTP 200", st == 200)
+    check(cat, "모바일 홈 가로 넘침 없음", page.evaluate("() => document.documentElement.scrollWidth <= 391"), str(page.evaluate("() => document.documentElement.scrollWidth")))
+    shot(page, "mobile-home")
+
+    # 드로어 열기/닫기
+    check(cat, "드로어 초기 닫힘", "open" not in (page.locator("#site-sidebar").get_attribute("class") or ""))
+    page.locator("#nav-toggle").click(); page.wait_for_timeout(320)
+    check(cat, "☰ 드로어 열림", page.evaluate("() => document.body.classList.contains('sidebar-open')") and page.locator("#site-sidebar").evaluate("el => el.classList.contains('open')"))
+    shot(page, "mobile-drawer")
+    page.locator("#sidebar-close").click(); page.wait_for_timeout(320)
+    check(cat, "드로어 닫힘", not page.evaluate("() => document.body.classList.contains('sidebar-open')"))
+    # 드로어 링크로 이동
+    page.locator("#nav-toggle").click(); page.wait_for_timeout(300)
+    page.locator("#site-sidebar a[href='freecell.html']").click(); page.wait_for_timeout(400)
+    check(cat, "드로어 → 프리셀 이동", "freecell.html" in page.url and not page.evaluate("() => document.body.classList.contains('sidebar-open')"))
+
+    # 모바일 프리셀
+    check(cat, "프리셀 52장 · 가로 넘침 없음", page.locator("#board .playing-card").count() == 52 and page.evaluate("() => document.documentElement.scrollWidth <= 391"),
+          f"sw={page.evaluate('() => document.documentElement.scrollWidth')}")
+    cw = page.evaluate("() => getComputedStyle(document.getElementById('board')).getPropertyValue('--cw')")
+    check(cat, "모바일 카드 폭 자동 조정", cw.strip().endswith("px") and float(cw.replace("px", "")) >= 34, cw)
+    shot(page, "mobile-freecell")
+    # 모바일 탭(터치)으로 카드 선택 → 프리셀 이동
+    page.locator('#tabRow .col[data-c="0"] .playing-card').last.tap(); page.wait_for_timeout(120)
+    sel_ok = page.locator(".playing-card.selected").count() >= 1
+    page.locator("#topRow .slot-free").first.tap(); page.wait_for_timeout(150)
+    check(cat, "모바일 탭 선택 → 이동", sel_ok and page.locator("#topRow .slot-free .playing-card").count() == 1)
+    page.locator("#btn-undo").tap(); page.wait_for_timeout(100)
+
+    # 모바일 스도쿠
+    goto(page, "sudoku.html", "m-sudoku")
+    check(cat, "모바일 스도쿠 81칸 · 넘침 없음", page.locator("#sudokuGrid .s-cell").count() == 81 and page.evaluate("() => document.documentElement.scrollWidth <= 391"),
+          f"sw={page.evaluate('() => document.documentElement.scrollWidth')}")
+    eidx = page.evaluate("() => Array.from(document.querySelectorAll('.s-cell')).findIndex(c => !c.classList.contains('given'))")
+    page.locator(f".s-cell[data-i='{eidx}']").tap(); page.wait_for_timeout(100)
+    page.locator(".numpad-btn[data-n='1']").tap(); page.wait_for_timeout(120)
+    check(cat, "모바일 스도쿠 터치 입력", page.locator(f".s-cell[data-i='{eidx}'] .sv").count() == 1)
+    scroll_to_play(page)
+    shot(page, "mobile-sudoku")
+
+    # 모바일 지뢰찾기
+    goto(page, "minesweeper.html", "m-ms")
+    check(cat, "모바일 지뢰찾기 81칸", page.locator("#msBoard .ms-cell").count() == 81 and page.evaluate("() => document.documentElement.scrollWidth <= 391"))
+    page.locator('#msBoard .ms-cell[data-i="40"]').tap(); page.wait_for_timeout(150)
+    check(cat, "모바일 지뢰찾기 첫 탭 안전", page.locator('#msBoard .ms-cell[data-i="40"].revealed').count() == 1 and page.locator(".ms-cell.exploded").count() == 0)
+    page.locator("#btn-flag").tap(); page.wait_for_timeout(100)
+    page.locator('#msBoard .ms-cell[data-i="0"]').tap(); page.wait_for_timeout(100)
+    check(cat, "모바일 깃발 모드 탭 → 깃발", "flag" in (page.locator('#msBoard .ms-cell[data-i="0"]').get_attribute("class") or ""))
+    page.locator("#btn-flag").tap(); page.wait_for_timeout(80)
+    page.wait_for_timeout(2300)
+    scroll_to_play(page)
+    shot(page, "mobile-minesweeper")
+    # 모바일 고급: 가로 스크롤 허용
+    page.locator("#btn-expert").tap(); page.wait_for_timeout(200)
+    overflow = page.evaluate("() => { const s = document.getElementById('msScroll'); return {sw: s.scrollWidth, cw: s.clientWidth}; }")
+    check(cat, "모바일 고급 보드 가로 스크롤", page.locator("#msBoard .ms-cell").count() == 480 and overflow["sw"] > overflow["cw"], str(overflow))
+    shot(page, "mobile-minesweeper-expert")
+
+    # 모바일 클론다이크·스파이더
+    goto(page, "klondike.html", "m-klondike")
+    check(cat, "모바일 클론다이크 렌더 · 넘침 없음", page.locator("#tabRow .playing-card").count() == 28 and page.locator(".stock-pile .playing-card").count() == 1 and page.evaluate("() => document.documentElement.scrollWidth <= 391"),
+          f"sw={page.evaluate('() => document.documentElement.scrollWidth')}")
+    shot(page, "mobile-klondike")
+    goto(page, "spider.html", "m-spider")
+    check(cat, "모바일 스파이더 렌더(가로 스크롤 보드)", page.locator("#tabRow .playing-card").count() == 54 and page.evaluate("() => document.getElementById('boardInner').getBoundingClientRect().width > 300"))
+    shot(page, "mobile-spider")
+
+    # 모바일 테마 단추가 화면 안에 들어오는지
+    goto(page, "index.html", "m-index2")
+    box = page.locator("#theme-switch").bounding_box()
+    check(cat, "모바일 헤더 테마 단추 배치", box and box["x"] >= 0 and box["x"] + box["width"] <= 390, str(box))
+    ctx.close()
+
+
+def test_html_static():
+    cat = "정적 검사"
+    missing = []
+    for f in PROJECT.glob("*.html"):
+        txt = f.read_text(encoding="utf-8")
+        if "j2doc@naver.com" not in txt:
+            missing.append(f.name)
+    check(cat, "모든 페이지 문의 메일 표기", not missing, str(missing))
+    # 필수 페이지 존재
+    need = ["index.html", "about.html", "privacy.html", "contact.html", "freecell.html", "klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "manifest.json", "sw.js"]
+    absent = [n for n in need if not (PROJECT / n).exists()]
+    check(cat, "필수 파일 11종 존재", not absent, str(absent))
+    # 외부 리소스(CDN) 미참조
+    ext = []
+    for f in list(PROJECT.glob("*.html")) + list((PROJECT / "assets").glob("*")) + list((PROJECT / "js").glob("*")):
+        if f.suffix not in (".html", ".css", ".js"):
+            continue
+        t = f.read_text(encoding="utf-8", errors="ignore")
+        for bad in ["googleapis", "gstatic", "cdn.jsdelivr", "unpkg.com", "cdnjs", "pagead2.googlesyndication"]:
+            if bad in t:
+                ext.append(f"{f.name}:{bad}")
+    check(cat, "외부 라이브러리/CDN 미사용", not ext, str(ext))
+    # 회원가입/결제 폼 없음
+    m = json.loads((PROJECT / "manifest.json").read_text(encoding="utf-8"))
+    check(cat, "PWA manifest", m.get("name") and m.get("start_url") and len(m.get("icons", [])) >= 4)
+
+
+def main():
+    global BASE
+    srv, BASE = start_server()
+    print("Serving:", BASE)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            # ---- 데스크톱 1440×900 ----
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            page = ctx.new_page()
+            attach_listeners(page, "desktop")
+            test_index_desktop(page)
+            test_freecell(page)
+            test_klondike(page)
+            test_spider(page)
+            test_sudoku(page)
+            test_minesweeper(page)
+            test_static_pages(page)
+            test_home_records(page)
+            test_guide_screenshot(page)
+            ctx.close()
+
+            # ---- 다크 모드 ----
+            ctx2 = browser.new_context(viewport={"width": 1440, "height": 900})
+            pg2 = ctx2.new_page()
+            attach_listeners(pg2, "dark")
+            test_dark_game(pg2)
+            ctx2.close()
+
+            # ---- 모바일 390×844 ----
+            test_mobile(browser)
+
+            browser.close()
+    finally:
+        srv.shutdown()
+
+    print("\n===== 요약 =====")
+    passed = sum(1 for r in results if r[2])
+    failed = [r for r in results if not r[2]]
+    print(f"검사 항목: {len(results)} · 통과 {passed} · 실패 {len(failed)}")
+    print(f"콘솔 에러: {len(console_errors)}건")
+    for e in console_errors[:20]:
+        print("  CONSOLE ERROR:", e)
+    print(f"요청 실패(HTTP>=400/실패): {len(failed_requests)}건")
+    for e in failed_requests[:20]:
+        print("  REQUEST:", e)
+    print(f"외부 요청: {len(external_requests)}건")
+    for e in external_requests[:10]:
+        print("  EXTERNAL:", e)
+    if failed:
+        print("실패 목록:")
+        for r in failed:
+            print("  -", r[0], "·", r[1], "—", r[3])
+    ok = not failed and not console_errors and not failed_requests and not external_requests
+    print("RESULT:", "ALL PASS" if ok else "FAILED")
+    # 결과 JSON 저장
+    (TEST / "verify-result.json").write_text(json.dumps({
+        "passed": passed, "failed": len(failed), "total": len(results),
+        "consoleErrors": console_errors, "failedRequests": failed_requests, "externalRequests": external_requests,
+        "failures": [{"cat": r[0], "name": r[1], "detail": r[3]} for r in failed],
+        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

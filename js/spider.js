@@ -1,0 +1,522 @@
+// =========================================================================
+// MindDeck — 스파이더 솔리테어 (Spider Solitaire)
+// 1수트(쉬움) · 2수트(보통) · 4수트(어려움) / 클릭 · 드래그 · Undo · 힌트 · 자동 세트 제거
+// =========================================================================
+(function () {
+  'use strict';
+  var MD = window.MD;
+  if (!MD) return;
+
+  var board = document.getElementById('board');
+  var inner = document.getElementById('boardInner');
+  var topRow = document.getElementById('topRow');
+  var tabRow = document.getElementById('tabRow');
+  var overlay = document.getElementById('overlay');
+  var elMsg = document.getElementById('status-msg');
+  var elGame = document.getElementById('stat-game');
+  var elMode = document.getElementById('stat-mode');
+  var elMoves = document.getElementById('stat-moves');
+  var elTime = document.getElementById('stat-time');
+  var elSets = document.getElementById('stat-sets');
+  var elWins = document.getElementById('stat-wins');
+  var seedInput = document.getElementById('seed-input');
+  var btnSuit1 = document.getElementById('btn-suit1');
+  var btnSuit2 = document.getElementById('btn-suit2');
+  var btnSuit4 = document.getElementById('btn-suit4');
+
+  var SEL = window.MD || {};
+  var state = null;
+  var history = [];
+  var sel = null;
+  var hint = null;
+  var lastTap = null;
+  var lastCw = 0, lastCh = 0, lastFanUp = 0, lastFanDown = 0;
+  var suitPref = [1, 2, 4].indexOf(MD.get('spider:suits', 1)) !== -1 ? MD.get('spider:suits', 1) : 1;
+  var SUIT_NAMES = { 1: '1수트 (쉬움)', 2: '2수트 (보통)', 4: '4수트 (어려움)' };
+
+  function makeSpiderDeck(suits, rng) {
+    var deck = [];
+    var suitList;
+    var copies;
+    if (suits === 1) { suitList = [0]; copies = 8; }
+    else if (suits === 2) { suitList = [0, 1]; copies = 4; }
+    else { suitList = [0, 1, 2, 3]; copies = 2; }
+    for (var c = 0; c < copies; c++) {
+      for (var si = 0; si < suitList.length; si++) {
+        for (var r = 1; r <= 13; r++) {
+          deck.push({ id: 'ABCD'[suitList[si]] + r + '-' + c, r: r, s: suitList[si], faceUp: false });
+        }
+      }
+    }
+    return MD.shuffle(deck, rng);
+  }
+
+  function deal(seed, isDaily) {
+    if (state && state.moves > 0 && !state.won) MD.resetStreak('spider');
+    var rng = MD.mulberry32(Math.imul(seed, 2654435761) >>> 0);
+    var deck = makeSpiderDeck(suitPref, rng);
+    var tab = [];
+    for (var c = 0; c < 10; c++) tab.push([]);
+    for (var i = 0; i < 54; i++) {
+      var card = deck.pop();
+      card.faceUp = false;
+      tab[i % 10].push(card);
+    }
+    for (var c2 = 0; c2 < 10; c2++) tab[c2][tab[c2].length - 1].faceUp = true;
+    var stock = deck;
+    for (var k = 0; k < stock.length; k++) stock[k].faceUp = false;
+    state = {
+      seed: seed, daily: !!isDaily, suits: suitPref, stock: stock, tab: tab,
+      completed: [], moves: 0, elapsed: 0, won: false, _t0: null
+    };
+    history = []; sel = null; hint = null; lastTap = null;
+    MD.hideOverlay(overlay);
+    render(); setDefaultMsg(); stats(); syncSuitButtons();
+    if (seedInput) seedInput.value = String(seed);
+  }
+
+  function snapshot() {
+    return JSON.stringify({
+      seed: state.seed, suits: state.suits, stock: state.stock, tab: state.tab,
+      completed: state.completed, moves: state.moves, elapsed: getElapsed(), won: state.won
+    });
+  }
+  function restore(snap) {
+    var s = JSON.parse(snap);
+    state.seed = s.seed; state.suits = s.suits; state.stock = s.stock; state.tab = s.tab;
+    state.completed = s.completed; state.moves = s.moves; state.elapsed = s.elapsed; state.won = s.won;
+    state._t0 = (s.elapsed > 0 && !s.won) ? Date.now() : null;
+  }
+  function getElapsed() { return state ? state.elapsed + (state._t0 ? (Date.now() - state._t0) / 1000 : 0) : 0; }
+  function startTimer() { if (!state._t0 && !state.won) state._t0 = Date.now(); }
+  function stopTimer() { state.elapsed = getElapsed(); state._t0 = null; }
+
+  function canDropOnCol(card, col) {
+    if (!col.length) return true;
+    var top = col[col.length - 1];
+    return top.faceUp && top.r === card.r + 1;
+  }
+  function isValidSeq(col, i) {
+    if (i < 0 || i >= col.length || !col[i].faceUp) return false;
+    for (var k = i; k < col.length - 1; k++) {
+      if (!col[k + 1].faceUp) return false;
+      if (col[k].s !== col[k + 1].s) return false;
+      if (col[k].r !== col[k + 1].r + 1) return false;
+    }
+    return true;
+  }
+  function flipExposed(col) {
+    while (col.length && !col[col.length - 1].faceUp) col[col.length - 1].faceUp = true;
+  }
+  function isCompleteRun(col) {
+    var n = col.length;
+    if (n < 10) return false;
+    for (var k = n - 10; k < n; k++) {
+      if (!col[k].faceUp) return false;
+      if (col[k].s !== col[n - 1].s) return false;
+      if (col[k].r !== 13 - (k - (n - 10))) return false; // K .. A
+    }
+    return true;
+  }
+  function checkCompleteSets() {
+    var removed = 0;
+    for (var pass = 0; pass < 10; pass++) {
+      var any = false;
+      for (var c = 0; c < 10; c++) {
+        var col = state.tab[c];
+        if (isCompleteRun(col)) {
+          var suit = col[col.length - 1].s;
+          col.length -= 10;
+          state.completed.push(suit);
+          flipExposed(col);
+          removed++; any = true;
+        }
+      }
+      if (!any) break;
+    }
+    return removed;
+  }
+
+  function move(src, dst) {
+    if (!src || !dst || dst.z !== 't') return false;
+    if (src.c === dst.c) return false;
+    var col = state.tab[src.c];
+    if (!isValidSeq(col, src.i)) return false;
+    var cards = col.slice(src.i);
+    if (!canDropOnCol(cards[0], state.tab[dst.c])) return false;
+
+    history.push(snapshot());
+    col.length = src.i;
+    state.tab[dst.c].push.apply(state.tab[dst.c], cards);
+    flipExposed(col);
+    state.moves++; startTimer(); sel = null; hint = null; lastTap = null;
+    var removed = checkCompleteSets();
+    if (removed) setMsg(removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)');
+    if (state.completed.length >= 8) { win(); return true; }
+    render();
+    if (!removed) setDefaultMsg();
+    return true;
+  }
+
+  function dealStock() {
+    if (state.won) return;
+    if (!state.stock.length) { MD.toast('덱에 남은 카드가 없습니다.'); return; }
+    for (var i = 0; i < 10; i++) {
+      if (!state.tab[i].length) { MD.toast('빈 줄이 있으면 새 카드를 나눌 수 없습니다. 빈 줄을 먼저 채우세요.'); return; }
+    }
+    history.push(snapshot());
+    var n = Math.min(10, state.stock.length);
+    for (var c = 0; c < n; c++) {
+      var card = state.stock.pop();
+      card.faceUp = true;
+      state.tab[c].push(card);
+    }
+    state.moves++; startTimer(); sel = null; hint = null;
+    var removed = checkCompleteSets();
+    if (state.completed.length >= 8) { win(); return; }
+    render(); stats();
+    setMsg(removed ? removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)' : '10줄에 새 카드를 1장씩 나눴습니다. 덱에 ' + state.stock.length + '장 남았습니다.');
+    if (state.stock.length === 0) MD.toast('마지막 덱까지 나눴습니다.');
+  }
+
+  function undo() {
+    if (!history.length) { MD.toast('되돌릴 수 있는 이동이 없습니다.'); return; }
+    restore(history.pop());
+    sel = null; hint = null;
+    MD.hideOverlay(overlay);
+    render(); setDefaultMsg(); stats();
+  }
+
+  function autoMove(src) {
+    var cards = state.tab[src.c].slice(src.i);
+    if (!cards.length) return false;
+    // 같은 수트 목적지 우선 → 비어 있지 않은 줄 → 빈 줄
+    var best = -1, bestScore = -1;
+    for (var d = 0; d < 10; d++) {
+      if (d === src.c) continue;
+      if (!canDropOnCol(cards[0], state.tab[d])) continue;
+      var sc = state.tab[d].length ? (state.tab[d][state.tab[d].length - 1].s === cards[0].s ? 10 : 5) : 0;
+      if (sc > bestScore) { bestScore = sc; best = d; }
+    }
+    if (best === -1) return false;
+    return move(src, { z: 't', c: best });
+  }
+
+  function findHint() {
+    var best = null;
+    function consider(src, dst, score, text) {
+      if (!best || score > best.score) best = { src: src, dst: dst, score: score, text: text };
+    }
+    for (var c = 0; c < 10; c++) {
+      var col = state.tab[c];
+      for (var i = 0; i < col.length; i++) {
+        if (!col[i].faceUp) continue;
+        if (!isValidSeq(col, i)) continue;
+        var seq = col.slice(i);
+        for (var d = 0; d < 10; d++) {
+          if (d === c) continue;
+          if (!canDropOnCol(seq[0], state.tab[d])) continue;
+          var dest = state.tab[d];
+          var emptyDest = dest.length === 0;
+          if (emptyDest && i === 0) continue;
+          var sc = 0;
+          if (!emptyDest) {
+            sc += 20;
+            if (dest[dest.length - 1].s === seq[0].s) sc += 45; // 같은 수트 이어 붙이기
+            var combined = dest.concat(seq);
+            if (isCompleteRun(combined)) sc += 200;
+          }
+          if (i > 0 && !col[i - 1].faceUp) sc += 30; // 뒤집힌 카드 공개
+          if (i === 0) sc += 8; // 빈 줄 확보
+          sc -= seq.length;
+          consider({ z: 't', c: c, i: i }, { z: 't', c: d }, sc, MD.cardText(seq[0]) + (seq.length > 1 ? ' ' + seq.length + '장 묶음' : ' 카드') + '을 ' + (d + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : '') + '로 옮기세요.');
+        }
+      }
+    }
+    if (best) return best;
+    var hasEmpty = state.tab.some(function (col) { return col.length === 0; });
+    if (state.stock.length && !hasEmpty) return { src: { z: 'stock' }, dst: null, score: 1, text: '덱을 눌러 10줄에 새 카드를 1장씩 나눠 주세요.' };
+    return null;
+  }
+
+  function showHint() {
+    hint = findHint();
+    if (!hint) { setMsg('가능한 이동이 없습니다. 되돌리기나 새 게임을 시도해 보세요.'); MD.toast('가능한 이동을 찾지 못했습니다.'); render(); return; }
+    if (hint.src.z === 'stock') { sel = null; hint = null; render(); setMsg('힌트: ' + hint.text); MD.toast(hint.text); return; }
+    sel = hint.src; render(); setMsg('힌트: ' + hint.text);
+  }
+
+  function win() {
+    stopTimer();
+    state.won = true; sel = null; hint = null;
+    MD.hideOverlay(overlay);
+    render();
+    var t = Math.round(state.elapsed);
+    MD.recordWin('spider', { time: t, daily: state.daily, mode: String(state.suits), label: '스파이더 ' + state.suits + '수트' + (state.daily ? ' · 오늘의 도전' : ' #' + state.seed) });
+    var st = MD.getStats().spider;
+    setMsg('축하합니다! 8세트를 모두 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
+    MD.showOverlay(overlay, {
+      icon: '🕷️', title: '8세트 완성!',
+      text: SUIT_NAMES[state.suits] + ' 게임을 클리어했습니다.',
+      stats: [
+        { label: '시간', value: MD.fmtTime(t) },
+        { label: '이동', value: state.moves + '수' },
+        { label: '연승', value: st.streak + '승' }
+      ],
+      buttons: [
+        { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+        { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('spider'), true); } },
+        { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
+      ]
+    });
+    stats();
+  }
+
+  // ---------- 렌더링 ----------
+  function layout() {
+    var host = board.parentElement;
+    var bw = (host && host.clientWidth) || board.clientWidth || 360;
+    var gap = bw < 620 ? 4 : 6;
+    var minCw = bw < 620 ? 42 : 48;
+    var r = MD.calcCardWidth(board, 10, gap, minCw, 88);
+    lastCw = r.cw; lastCh = r.ch;
+    lastFanDown = Math.round(r.ch * 0.14);
+    lastFanUp = Math.round(r.ch * 0.26);
+    board.style.setProperty('--gap', gap + 'px');
+    board.style.setProperty('--cw', r.cw + 'px');
+    board.style.setProperty('--ch', r.ch + 'px');
+    inner.style.width = (r.pad * 2 + r.cw * 10 + gap * 9) + 'px';
+  }
+
+  function render() {
+    if (!state) return;
+    layout();
+    topRow.innerHTML = '';
+    // 덱
+    var stockPile = document.createElement('div');
+    stockPile.className = 'sp-stock' + (state.stock.length ? '' : ' empty');
+    stockPile.dataset.z = 'stock';
+    stockPile.setAttribute('role', 'button');
+    stockPile.setAttribute('aria-label', '새 카드 나누기 (' + state.stock.length + '장 남음)');
+    if (state.stock.length) {
+      var dealsLeft = Math.ceil(state.stock.length / 10);
+      for (var k = 0; k < Math.min(3, dealsLeft); k++) {
+        var bc = MD.createCardEl({ r: 1, s: 0 }, false);
+        bc.style.left = (k * 3) + 'px'; bc.style.top = (k * -2) + 'px'; bc.style.zIndex = String(k + 1);
+        bc.style.display = 'block';
+        stockPile.appendChild(bc);
+      }
+      var sb = document.createElement('span'); sb.className = 'stock-badge'; sb.textContent = String(dealsLeft);
+      stockPile.appendChild(sb);
+    }
+    if (hint && hint.src && hint.src.z === 'stock') stockPile.classList.add('hint-to');
+    topRow.appendChild(stockPile);
+
+    // 완성 세트 슬롯 8개
+    var sets = document.createElement('div');
+    sets.className = 'sp-sets';
+    sets.setAttribute('aria-label', '완성한 세트 ' + state.completed.length + ' / 8');
+    for (var s = 0; s < 8; s++) {
+      var slot = document.createElement('div');
+      slot.className = 'set-slot';
+      if (s < state.completed.length) {
+        var su = state.completed[s];
+        slot.classList.add('filled', MD.isRed(su) ? 'red' : 'black');
+        slot.innerHTML = MD.suitSymbol(su);
+      } else {
+        slot.textContent = '·';
+      }
+      sets.appendChild(slot);
+    }
+    topRow.appendChild(sets);
+
+    // 캐스케이드 10줄
+    tabRow.innerHTML = '';
+    for (var c = 0; c < 10; c++) {
+      var colEl = document.createElement('div');
+      colEl.className = 'col';
+      colEl.dataset.z = 't'; colEl.dataset.c = String(c);
+      var col = state.tab[c];
+      var y = 0, lastOff = 0;
+      for (var i = 0; i < col.length; i++) {
+        var card = col[i];
+        var el = MD.createCardEl(card, card.faceUp);
+        el.style.top = y + 'px';
+        el.style.zIndex = String(i + 1);
+        if (card.faceUp) {
+          el.dataset.z = 't'; el.dataset.c = String(c); el.dataset.i = String(i);
+          el.setAttribute('aria-label', MD.cardName(card));
+          if (sel && sel.z === 't' && sel.c === c && i >= sel.i) el.classList.add('selected');
+          if (hint && hint.src && hint.src.z === 't' && hint.src.c === c && i >= hint.src.i) el.classList.add('hint-from');
+          if (hint && hint.dst && hint.dst.z === 't' && hint.dst.c === c && i === col.length - 1) el.classList.add('hint-to');
+        }
+        colEl.appendChild(el);
+        lastOff = card.faceUp ? lastFanUp : lastFanDown;
+        y += lastOff;
+      }
+      colEl.style.height = (col.length ? (y - lastOff + lastCh + 2) : lastCh) + 'px';
+      if (hint && hint.dst && hint.dst.z === 't' && hint.dst.c === c && col.length === 0) colEl.classList.add('hint-to');
+      tabRow.appendChild(colEl);
+    }
+    stats();
+  }
+
+  function stats() {
+    if (!state) return;
+    if (elGame) elGame.textContent = (state.daily ? '오늘의 도전 #' : '게임 #') + state.seed;
+    if (elMode) elMode.textContent = SUIT_NAMES[state.suits];
+    if (elMoves) elMoves.textContent = String(state.moves);
+    if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
+    if (elSets) elSets.textContent = state.completed.length + ' / 8';
+    if (elWins) {
+      var st = MD.getStats().spider;
+      elWins.textContent = (st.wins || 0) + '승 · 연승 ' + (st.streak || 0);
+    }
+  }
+  function setMsg(t) { if (elMsg) elMsg.textContent = t; }
+  function setDefaultMsg() { setMsg('같은 수트의 내림차순 묶음만 옮길 수 있습니다. 덱을 누르면 10줄에 카드를 1장씩 나눠 줍니다.'); }
+  function syncSuitButtons() {
+    if (btnSuit1) btnSuit1.setAttribute('aria-pressed', state && state.suits === 1 ? 'true' : 'false');
+    if (btnSuit2) btnSuit2.setAttribute('aria-pressed', state && state.suits === 2 ? 'true' : 'false');
+    if (btnSuit4) btnSuit4.setAttribute('aria-pressed', state && state.suits === 4 ? 'true' : 'false');
+  }
+  function setSuits(n) {
+    if (suitPref === n && state && state.suits === n) return;
+    suitPref = n; MD.set('spider:suits', n);
+    deal(state ? state.seed : MD.dailyNumber('spider'), state ? state.daily : false);
+    MD.toast(SUIT_NAMES[n] + '로 새 게임을 시작했습니다.');
+  }
+
+  // ---------- 포인터 ----------
+  function parseSrc(el) {
+    var z = el.dataset.z;
+    if (z === 't') {
+      var c = +el.dataset.c, i = +el.dataset.i;
+      if (!isValidSeq(state.tab[c], i)) return null;
+      return { z: 't', c: c, i: i };
+    }
+    return null;
+  }
+  function parseDst(el) {
+    if (!el) return null;
+    var z = el.dataset.z;
+    if (z === 't') return { z: 't', c: +el.dataset.c };
+    if (z === 'stock') return { z: 'stock' };
+    return null;
+  }
+  function samePlace(a, b) {
+    if (!a || !b || a.z !== b.z || a.z !== 't') return false;
+    return a.c === b.c && (b.i == null || a.i === b.i);
+  }
+  function tapSrc(el, src) {
+    var key = src.z + ':' + src.c + ':' + src.i;
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if (lastTap && lastTap.key === key && now - lastTap.t < 400) {
+      lastTap = null; hint = null; sel = null;
+      if (!autoMove(src)) { render(); setDefaultMsg(); }
+      return;
+    }
+    lastTap = { key: key, t: now };
+    var dst = parseDst(el);
+    if (sel && dst && !samePlace(sel, src)) { if (move(sel, dst)) return; }
+    if (sel && samePlace(sel, src)) { sel = null; hint = null; render(); setDefaultMsg(); return; }
+    sel = src; hint = null; render(); setDefaultMsg();
+  }
+  function tapZone(el) {
+    var dst = parseDst(el);
+    if (!dst) return;
+    if (dst.z === 'stock') { sel = null; dealStock(); return; }
+    if (sel) { if (move(sel, dst)) return; sel = null; hint = null; render(); setDefaultMsg(); return; }
+    setDefaultMsg();
+  }
+
+  inner.addEventListener('pointerdown', function (e) {
+    if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
+    var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
+    var zoneEl = e.target.closest ? e.target.closest('[data-z]') : null;
+    if (cardEl && !cardEl.dataset.z) cardEl = null;
+    if (!cardEl && !zoneEl) return;
+    var src = cardEl ? parseSrc(cardEl) : null;
+    if (cardEl && !src && cardEl.dataset.z === 't') cardEl = null;
+    var sx = e.clientX, sy = e.clientY;
+    var dragging = false, ghost = null, hiddenEls = [];
+
+    function onMove(ev) {
+      if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 7 && !dragging) return;
+      if (!src) return;
+      if (!dragging) {
+        dragging = true;
+        var cards = state.tab[src.c].slice(src.i);
+        var offs = cards.map(function (_, i) { return i * lastFanUp; });
+        ghost = MD.showGhost(cards, cards.map(function () { return true; }), ev.clientX, ev.clientY, offs, lastCw);
+        for (var i = src.i; i < state.tab[src.c].length; i++) {
+          var el = inner.querySelector('.playing-card[data-z="t"][data-c="' + src.c + '"][data-i="' + i + '"]');
+          if (el) { el.classList.add('drag-hidden'); hiddenEls.push(el); }
+        }
+      }
+      MD.moveGhost(ghost, ev.clientX, ev.clientY);
+    }
+    function cleanup() {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      MD.removeGhost(ghost);
+      hiddenEls.forEach(function (el) { el.classList.remove('drag-hidden'); });
+    }
+    function onCancel() { cleanup(); }
+    function onUp(ev) {
+      cleanup();
+      if (dragging) {
+        var target = MD.closestEl(ev.clientX, ev.clientY, '[data-z]');
+        var dst = parseDst(target);
+        if (dst && dst.z === 't' && src && !samePlace(src, dst)) { if (move(src, dst)) return; }
+        setDefaultMsg(); return;
+      }
+      if (cardEl && src) tapSrc(cardEl, src);
+      else if (zoneEl) tapZone(zoneEl);
+    }
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  });
+
+  inner.addEventListener('dblclick', function (e) {
+    var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
+    if (!cardEl || cardEl.dataset.z !== 't') return;
+    var c = +cardEl.dataset.c, i = +cardEl.dataset.i;
+    if (!isValidSeq(state.tab[c], i)) return;
+    hint = null;
+    autoMove({ z: 't', c: c, i: i });
+  });
+
+  function newRandom() { deal(1 + Math.floor(Math.random() * 1000000), false); }
+  function goSeed() {
+    if (!seedInput) return;
+    var n = parseInt(seedInput.value, 10);
+    if (!isFinite(n) || n < 1 || n > 1000000) { MD.toast('게임 번호는 1~1,000,000 사이의 숫자로 입력해 주세요.'); return; }
+    deal(n, n === MD.dailyNumber('spider'));
+  }
+  var btnNew = document.getElementById('btn-new');
+  var btnDaily = document.getElementById('btn-daily');
+  var btnUndo = document.getElementById('btn-undo');
+  var btnHint = document.getElementById('btn-hint');
+  var btnSeed = document.getElementById('btn-seed');
+  if (btnNew) btnNew.addEventListener('click', newRandom);
+  if (btnDaily) btnDaily.addEventListener('click', function () { deal(MD.dailyNumber('spider'), true); });
+  if (btnUndo) btnUndo.addEventListener('click', undo);
+  if (btnHint) btnHint.addEventListener('click', showHint);
+  if (btnSeed) btnSeed.addEventListener('click', goSeed);
+  if (seedInput) seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); goSeed(); } });
+  if (btnSuit1) btnSuit1.addEventListener('click', function () { setSuits(1); });
+  if (btnSuit2) btnSuit2.addEventListener('click', function () { setSuits(2); });
+  if (btnSuit4) btnSuit4.addEventListener('click', function () { setSuits(4); });
+
+  window.addEventListener('resize', function () { if (state) render(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  });
+  setInterval(function () { if (state && !state.won) stats(); }, 500);
+
+  deal(MD.dailyNumber('spider'), true);
+})();

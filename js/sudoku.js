@@ -1,0 +1,468 @@
+// =========================================================================
+// MindDeck — 스도쿠 (Sudoku)
+// 쉬움 / 보통 / 어려움 + 오늘의 퍼즐(결정론적 시드 · 유일해 보장)
+// 메모(연필) 모드 · 숫자 하이라이트 · 실수 체크 · Undo · 타이머 · 키보드 입력
+// =========================================================================
+(function () {
+  'use strict';
+  var MD = window.MD;
+  if (!MD) return;
+
+  var gridEl = document.getElementById('sudokuGrid');
+  var numpadEl = document.getElementById('numpad');
+  var overlay = document.getElementById('overlay');
+  var elMsg = document.getElementById('status-msg');
+  var elLevel = document.getElementById('stat-level');
+  var elTime = document.getElementById('stat-time');
+  var elMistakes = document.getElementById('stat-mistakes');
+  var elFilled = document.getElementById('stat-filled');
+  var elWins = document.getElementById('stat-wins');
+  var btnMemo = document.getElementById('btn-memo');
+  var btnMistake = document.getElementById('btn-mistake');
+  var btnUndo = document.getElementById('btn-undo');
+  var btnNew = document.getElementById('btn-new');
+  var btnDaily = document.getElementById('btn-daily');
+  var btnErase = document.getElementById('btn-erase');
+  var btnEasy = document.getElementById('btn-easy');
+  var btnMed = document.getElementById('btn-medium');
+  var btnHard = document.getElementById('btn-hard');
+
+  var DIFFS = {
+    easy: { name: '쉬움', clues: 40 },
+    medium: { name: '보통', clues: 32 },
+    hard: { name: '어려움', clues: 27 },
+    daily: { name: '오늘의 퍼즐', clues: 32 }
+  };
+  var POP = new Uint8Array(512);
+  for (var pi = 0; pi < 512; pi++) { var x = pi, cnt = 0; while (x) { cnt += x & 1; x >>= 1; } POP[pi] = cnt; }
+
+  var PEERS = [];
+  (function () {
+    for (var i = 0; i < 81; i++) {
+      var r = Math.floor(i / 9), c = i % 9, br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+      var arr = [];
+      for (var j = 0; j < 81; j++) {
+        if (j === i) continue;
+        var r2 = Math.floor(j / 9), c2 = j % 9;
+        if (r2 === r || c2 === c || (Math.floor(r2 / 3) * 3 === br && Math.floor(c2 / 3) * 3 === bc)) arr.push(j);
+      }
+      PEERS.push(arr);
+    }
+  })();
+
+  // ---------- 스도쿠 생성기 (결정론적 · 유일해 검증) ----------
+  function boxOf(i) { var r = Math.floor(i / 9), c = i % 9; return Math.floor(r / 3) * 3 + Math.floor(c / 3); }
+
+  function countSolutions(puzzle, limit) {
+    var rows = new Int32Array(9), cols = new Int32Array(9), boxes = new Int32Array(9);
+    var work = puzzle.slice();
+    for (var i = 0; i < 81; i++) {
+      var v = work[i];
+      if (v) {
+        var bit = 1 << (v - 1);
+        rows[Math.floor(i / 9)] |= bit; cols[i % 9] |= bit; boxes[boxOf(i)] |= bit;
+      }
+    }
+    var count = 0;
+    function bt() {
+      if (count >= limit) return;
+      var best = -1, bestMask = 0, bestCnt = 10;
+      for (var i2 = 0; i2 < 81; i2++) {
+        if (work[i2] !== 0) continue;
+        var r = Math.floor(i2 / 9), c = i2 % 9, b = boxOf(i2);
+        var free = (~(rows[r] | cols[c] | boxes[b])) & 0x1FF;
+        var n = POP[free];
+        if (n === 0) return;
+        if (n < bestCnt) { bestCnt = n; best = i2; bestMask = free; if (n === 1) break; }
+      }
+      if (best === -1) { count++; return; }
+      var r3 = Math.floor(best / 9), c3 = best % 9, b3 = boxOf(best);
+      for (var d = 1; d <= 9; d++) {
+        var bit2 = 1 << (d - 1);
+        if (!(bestMask & bit2)) continue;
+        work[best] = d; rows[r3] |= bit2; cols[c3] |= bit2; boxes[b3] |= bit2;
+        bt();
+        work[best] = 0; rows[r3] &= ~bit2; cols[c3] &= ~bit2; boxes[b3] &= ~bit2;
+        if (count >= limit) return;
+      }
+    }
+    bt();
+    return count;
+  }
+
+  function fillSolution(rng) {
+    var grid = new Array(81).fill(0);
+    var rows = new Int32Array(9), cols = new Int32Array(9), boxes = new Int32Array(9);
+    var cands = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    function bt() {
+      var best = -1, bestMask = 0, bestCnt = 10;
+      for (var i = 0; i < 81; i++) {
+        if (grid[i] !== 0) continue;
+        var r = Math.floor(i / 9), c = i % 9, b = boxOf(i);
+        var free = (~(rows[r] | cols[c] | boxes[b])) & 0x1FF;
+        var n = POP[free];
+        if (n === 0) return false;
+        if (n < bestCnt) { bestCnt = n; best = i; bestMask = free; if (n === 1) break; }
+      }
+      if (best === -1) return true;
+      var r2 = Math.floor(best / 9), c2 = best % 9, b2 = boxOf(best);
+      var list = [];
+      for (var d = 1; d <= 9; d++) if (bestMask & (1 << (d - 1))) list.push(d);
+      MD.shuffle(list, rng);
+      for (var k = 0; k < list.length; k++) {
+        var val = list[k], bit = 1 << (val - 1);
+        grid[best] = val; rows[r2] |= bit; cols[c2] |= bit; boxes[b2] |= bit;
+        if (bt()) return true;
+        grid[best] = 0; rows[r2] &= ~bit; cols[c2] &= ~bit; boxes[b2] &= ~bit;
+      }
+      return false;
+    }
+    bt();
+    return grid;
+  }
+
+  function generatePuzzle(seed, targetClues) {
+    var rng = MD.mulberry32(seed >>> 0);
+    var solution = fillSolution(rng);
+    var puzzle = solution.slice();
+    var order = [];
+    for (var i = 0; i < 81; i++) order.push(i);
+    MD.shuffle(order, rng);
+    var clues = 81;
+    for (var k = 0; k < order.length && clues > targetClues; k++) {
+      var idx = order[k];
+      if (puzzle[idx] === 0) continue;
+      var mirror = 80 - idx;
+      var backup = puzzle[idx];
+      var mBackup = puzzle[mirror];
+      var removedMirror = false;
+      puzzle[idx] = 0;
+      if (mirror !== idx && puzzle[mirror] !== 0) { puzzle[mirror] = 0; removedMirror = true; }
+      if (countSolutions(puzzle, 2) !== 1) {
+        puzzle[idx] = backup;
+        if (removedMirror) puzzle[mirror] = mBackup;
+      } else {
+        clues -= removedMirror ? 2 : 1;
+      }
+    }
+    return { puzzle: puzzle, solution: solution, clues: clues };
+  }
+
+  // ---------- 상태 ----------
+  var state = null;
+  var history = [];
+  var diffPref = ['easy', 'medium', 'hard'].indexOf(MD.get('sudoku:diff', 'easy')) !== -1 ? MD.get('sudoku:diff', 'easy') : 'easy';
+  var tickTimer = null;
+
+  function startGame(mode, seed) {
+    var diff = DIFFS[mode] ? mode : 'easy';
+    var isDaily = diff === 'daily';
+    var target = DIFFS[diff].clues;
+    var gen = generatePuzzle(seed >>> 0, target);
+    state = {
+      mode: diff, daily: isDaily, seed: seed >>> 0,
+      puzzle: gen.puzzle, solution: gen.solution, grid: gen.puzzle.slice(),
+      notes: new Array(81).fill(0), wrong: new Array(81).fill(false),
+      selected: -1, memo: false, mistakeCheck: true, mistakes: 0,
+      moves: 0, elapsed: 0, won: false, _t0: null
+    };
+    history = [];
+    MD.hideOverlay(overlay);
+    render();
+    setMsg('칸을 선택하고 숫자를 누르거나 키보드로 입력하세요. 메모(연필) 모드로 후보 숫자를 적을 수 있습니다.');
+    stats();
+    syncButtons();
+  }
+
+  function getElapsed() { return state ? state.elapsed + (state._t0 ? (Date.now() - state._t0) / 1000 : 0) : 0; }
+  function startTimer() { if (!state._t0 && !state.won) state._t0 = Date.now(); }
+  function stopTimer() { state.elapsed = getElapsed(); state._t0 = null; }
+
+  function snapshot() {
+    return JSON.stringify({
+      grid: state.grid, notes: state.notes, wrong: state.wrong,
+      mistakes: state.mistakes, moves: state.moves, elapsed: getElapsed()
+    });
+  }
+  function restore(snap) {
+    var s = JSON.parse(snap);
+    state.grid = s.grid; state.notes = s.notes; state.wrong = s.wrong;
+    state.mistakes = s.mistakes; state.moves = s.moves; state.elapsed = s.elapsed;
+    state._t0 = (s.elapsed > 0 ? Date.now() : null);
+    state.won = false;
+  }
+
+  function isGiven(i) { return state.puzzle[i] !== 0; }
+
+  function inputNumber(n) {
+    if (!state || state.won) return;
+    var i = state.selected;
+    if (i < 0) { MD.toast('먼저 숫자를 넣을 칸을 선택하세요.'); return; }
+    if (isGiven(i)) { MD.toast('처음에 주어진 숫자는 바꿀 수 없습니다.'); return; }
+    var bit = 1 << (n - 1);
+    if (state.memo) {
+      if (state.grid[i] !== 0) return;
+      history.push(snapshot());
+      state.notes[i] ^= bit;
+      state.moves++; startTimer();
+      render();
+      return;
+    }
+    history.push(snapshot());
+    if (state.grid[i] === n) {
+      state.grid[i] = 0; state.wrong[i] = false;
+    } else {
+      state.grid[i] = n;
+      state.notes[i] = 0;
+      var p = PEERS[i];
+      for (var k = 0; k < p.length; k++) state.notes[p[k]] &= ~bit;
+      if (state.mistakeCheck && n !== state.solution[i]) {
+        state.wrong[i] = true;
+        state.mistakes++;
+        setMsg('실수! ' + n + '은(는) 이 칸의 정답이 아닙니다. (실수 ' + state.mistakes + '회)');
+      } else {
+        state.wrong[i] = false;
+        setMsg('숫자 ' + n + '을(를) 입력했습니다.');
+      }
+    }
+    state.moves++; startTimer();
+    if (isSolved()) { win(); return; }
+    render(); stats();
+  }
+
+  function eraseCell() {
+    if (!state || state.won) return;
+    var i = state.selected;
+    if (i < 0) return;
+    if (isGiven(i)) { MD.toast('처음에 주어진 숫자는 지울 수 없습니다.'); return; }
+    if (state.grid[i] === 0 && state.notes[i] === 0) return;
+    history.push(snapshot());
+    state.grid[i] = 0; state.notes[i] = 0; state.wrong[i] = false;
+    state.moves++;
+    render();
+  }
+
+  function undo() {
+    if (!state) return;
+    if (!history.length) { MD.toast('되돌릴 수 있는 입력이 없습니다.'); return; }
+    restore(history.pop());
+    MD.hideOverlay(overlay);
+    render(); stats();
+    setMsg('마지막 입력을 되돌렸습니다.');
+  }
+
+  function isSolved() {
+    for (var i = 0; i < 81; i++) if (state.grid[i] !== state.solution[i]) return false;
+    return true;
+  }
+
+  function win() {
+    stopTimer();
+    state.won = true; state.selected = -1;
+    render(); stats();
+    var t = Math.round(state.elapsed);
+    var levelName = DIFFS[state.mode].name;
+    MD.recordWin('sudoku', { time: t, mode: state.daily ? 'daily' : state.mode, daily: state.daily, label: '스도쿠 · ' + levelName + (state.daily ? '' : ' (' + state.mode + ')') });
+    var st = MD.getStats().sudoku;
+    var bestKey = state.daily ? 'daily' : state.mode;
+    setMsg('축하합니다! 스도쿠를 완성했습니다 — ' + MD.fmtTime(t) + ' · 실수 ' + state.mistakes + '회');
+    MD.showOverlay(overlay, {
+      icon: '🎉', title: '스도쿠 완성!',
+      text: levelName + ' 퍼즐을 모두 채웠습니다.',
+      stats: [
+        { label: '시간', value: MD.fmtTime(t) },
+        { label: '난이도', value: levelName },
+        { label: '실수', value: state.mistakes + '회' },
+        { label: '이 난이도 최고', value: MD.fmtTime(st.bestTime ? st.bestTime[bestKey] : null) }
+      ],
+      buttons: [
+        { label: '새 퍼즐', cls: 'primary', onClick: function () { startGame(diffPref, newSeed()); } },
+        { label: '오늘의 퍼즐', cls: '', onClick: startDaily },
+        { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
+      ]
+    });
+  }
+
+  function newSeed() { return (Math.floor(Math.random() * 0xFFFFFFFF) >>> 0); }
+  function startDaily() { startGame('daily', MD.dailySeedInt('sudoku')); }
+
+  // ---------- 렌더링 ----------
+  function conflicts() {
+    var bad = {};
+    var rows = {}, cols = {}, boxes = {};
+    for (var i = 0; i < 81; i++) {
+      var v = state.grid[i];
+      if (!v) continue;
+      var r = Math.floor(i / 9), c = i % 9, b = boxOf(i);
+      var keys = ['r' + r + ':' + v, 'c' + c + ':' + v, 'b' + b + ':' + v];
+      for (var k = 0; k < keys.length; k++) {
+        if (!rows[keys[k]]) rows[keys[k]] = [];
+        rows[keys[k]].push(i);
+      }
+    }
+    for (var key in rows) {
+      if (rows[key].length > 1) rows[key].forEach(function (idx) { bad[idx] = true; });
+    }
+    return bad;
+  }
+
+  function render() {
+    if (!state) return;
+    var sel = state.selected;
+    var selVal = 0;
+    if (sel >= 0) selVal = state.grid[sel] || state.puzzle[sel] || 0;
+    var selRow = sel >= 0 ? Math.floor(sel / 9) : -1, selCol = sel >= 0 ? sel % 9 : -1, selBox = sel >= 0 ? boxOf(sel) : -1;
+    var bad = conflicts();
+    var html = '';
+    for (var i = 0; i < 81; i++) {
+      var r = Math.floor(i / 9), c = i % 9, b = boxOf(i);
+      var cls = ['s-cell'];
+      if (c % 3 === 2 && c !== 8) cls.push('b-right');
+      if (r % 3 === 2 && r !== 8) cls.push('b-bottom');
+      if (c === 8) cls.push('no-right');
+      if (r === 8) cls.push('no-bottom');
+      var val = state.grid[i];
+      var given = isGiven(i);
+      if (given) cls.push('given');
+      else if (val) cls.push('user');
+      if (state.mistakeCheck && state.wrong[i]) cls.push('wrong');
+      if (i === sel) cls.push('sel');
+      else if (sel >= 0) {
+        if (r === selRow || c === selCol || b === selBox) cls.push('peer');
+        if (selVal && (val || (given ? state.puzzle[i] : 0)) === selVal) cls.push('same');
+      }
+      if (bad[i] && !state.wrong[i]) cls.push('conflict');
+      var content = '';
+      if (val) content = '<span class="sv">' + val + '</span>';
+      else if (state.notes[i]) {
+        var notes = state.notes[i];
+        content = '<span class="s-notes">';
+        for (var n = 1; n <= 9; n++) content += '<span class="' + ((notes & (1 << (n - 1))) ? 'on' : '') + '">' + ((notes & (1 << (n - 1))) ? n : '') + '</span>';
+        content += '</span>';
+      }
+      var aria = '행 ' + (r + 1) + ' 열 ' + (c + 1) + ', ' + (given ? '주어진 숫자 ' + state.puzzle[i] : val ? '입력한 숫자 ' + val : state.notes[i] ? '메모 있음' : '빈칸');
+      html += '<button type="button" class="' + cls.join(' ') + '" data-i="' + i + '" aria-label="' + aria + '"' + (i === sel ? ' aria-pressed="true"' : '') + '>' + content + '</button>';
+    }
+    gridEl.innerHTML = html;
+    // 숫자 패드 남은 개수
+    if (numpadEl) {
+      var counts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      for (var k = 0; k < 81; k++) if (state.grid[k]) counts[state.grid[k]]++;
+      for (var num = 1; num <= 9; num++) {
+        var btn = numpadEl.querySelector('[data-n="' + num + '"]');
+        if (!btn) continue;
+        var left = Math.max(0, 9 - counts[num]);
+        var small = btn.querySelector('small');
+        if (small) small.textContent = left === 0 ? '완료' : '남은 ' + left;
+        btn.classList.toggle('done', left === 0);
+        btn.classList.toggle('memo-on', state.memo);
+      }
+    }
+    stats();
+    syncButtons();
+  }
+
+  var TICK = null;
+  function stats() {
+    if (!state) return;
+    if (elLevel) elLevel.textContent = DIFFS[state.mode].name;
+    if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
+    if (elMistakes) elMistakes.textContent = state.mistakes + '회';
+    if (elFilled) {
+      var filled = 0;
+      for (var i = 0; i < 81; i++) if (state.grid[i]) filled++;
+      elFilled.textContent = filled + ' / 81';
+    }
+    if (elWins) elWins.textContent = (MD.getStats().sudoku.wins || 0) + '승';
+  }
+  function setMsg(t) { if (elMsg) elMsg.textContent = t; }
+  function syncButtons() {
+    if (btnMemo) btnMemo.setAttribute('aria-pressed', state && state.memo ? 'true' : 'false');
+    if (btnMistake) btnMistake.setAttribute('aria-pressed', state && state.mistakeCheck ? 'true' : 'false');
+    if (btnEasy) btnEasy.setAttribute('aria-pressed', state && state.mode === 'easy' ? 'true' : 'false');
+    if (btnMed) btnMed.setAttribute('aria-pressed', state && state.mode === 'medium' ? 'true' : 'false');
+    if (btnHard) btnHard.setAttribute('aria-pressed', state && state.mode === 'hard' ? 'true' : 'false');
+    if (btnDaily) btnDaily.setAttribute('aria-pressed', state && state.mode === 'daily' ? 'true' : 'false');
+    if (btnUndo) btnUndo.disabled = !history.length;
+  }
+
+  function toggleMemo() {
+    if (!state) return;
+    state.memo = !state.memo;
+    render();
+    setMsg(state.memo ? '메모(연필) 모드가 켜졌습니다. 후보 숫자를 작게 적을 수 있습니다.' : '메모 모드가 꺼졌습니다. 이제 칸에 정답 숫자를 입력합니다.');
+  }
+  function toggleMistake() {
+    if (!state) return;
+    state.mistakeCheck = !state.mistakeCheck;
+    for (var i = 0; i < 81; i++) {
+      if (!isGiven(i) && state.grid[i] !== 0) state.wrong[i] = state.mistakeCheck && state.grid[i] !== state.solution[i];
+    }
+    render();
+    setMsg(state.mistakeCheck ? '실수 체크가 켜졌습니다. 틀린 숫자는 빨간색으로 표시되고 실수 횟수가 올라갑니다.' : '실수 체크가 꺼졌습니다. 자유롭게 숫자를 시험해 볼 수 있습니다.');
+  }
+
+  // ---------- 입력 이벤트 ----------
+  if (gridEl) gridEl.addEventListener('click', function (e) {
+    var cell = e.target.closest ? e.target.closest('.s-cell') : null;
+    if (!cell) return;
+    state.selected = +cell.dataset.i;
+    render();
+  });
+
+  if (numpadEl) {
+    var padHtml = '';
+    for (var n = 1; n <= 9; n++) {
+      padHtml += '<button type="button" class="numpad-btn" data-n="' + n + '" aria-label="숫자 ' + n + ' 입력"><span>' + n + '</span><small>남은 9</small></button>';
+    }
+    padHtml += '<button type="button" class="numpad-btn erase" data-erase="1" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-6-8 6-8Z"/><path d="m12 9 5 6M17 9l-5 6"/></svg>지우기</button>';
+    numpadEl.innerHTML = padHtml;
+    numpadEl.addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('.numpad-btn') : null;
+      if (!btn) return;
+      if (btn.dataset.erase) eraseCell();
+      else inputNumber(+btn.dataset.n);
+    });
+  }
+
+  if (btnMemo) btnMemo.addEventListener('click', toggleMemo);
+  if (btnMistake) btnMistake.addEventListener('click', toggleMistake);
+  if (btnUndo) btnUndo.addEventListener('click', undo);
+  if (btnErase) btnErase.addEventListener('click', eraseCell);
+  if (btnNew) btnNew.addEventListener('click', function () { startGame(diffPref, newSeed()); });
+  if (btnDaily) btnDaily.addEventListener('click', startDaily);
+  function setDiff(d) {
+    diffPref = d; MD.set('sudoku:diff', d);
+    startGame(d, newSeed());
+  }
+  if (btnEasy) btnEasy.addEventListener('click', function () { setDiff('easy'); });
+  if (btnMed) btnMed.addEventListener('click', function () { setDiff('medium'); });
+  if (btnHard) btnHard.addEventListener('click', function () { setDiff('hard'); });
+
+  document.addEventListener('keydown', function (e) {
+    if (!state || state.won) return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key >= '1' && e.key <= '9') { e.preventDefault(); inputNumber(+e.key); return; }
+    if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); eraseCell(); return; }
+    if (e.key === 'n' || e.key === 'N') { e.preventDefault(); toggleMemo(); return; }
+    if (e.key.indexOf('Arrow') === 0) {
+      e.preventDefault();
+      var sel = state.selected;
+      if (sel < 0) { state.selected = 0; render(); return; }
+      var r = Math.floor(sel / 9), c = sel % 9;
+      if (e.key === 'ArrowUp') r = (r + 8) % 9;
+      else if (e.key === 'ArrowDown') r = (r + 1) % 9;
+      else if (e.key === 'ArrowLeft') c = (c + 8) % 9;
+      else if (e.key === 'ArrowRight') c = (c + 1) % 9;
+      state.selected = r * 9 + c;
+      render();
+    }
+  });
+
+  window.addEventListener('resize', function () { /* CSS가 셀 크기를 조절합니다 */ });
+  tickTimer = setInterval(function () { if (state && !state.won) stats(); }, 500);
+
+  startDaily();
+})();

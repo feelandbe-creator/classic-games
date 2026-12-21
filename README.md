@@ -1,0 +1,94 @@
+# MindDeck — 고전 카드·두뇌 게임 사이트
+
+프리셀(FreeCell), 클론다이크 솔리테어, 스파이더 솔리테어, 스도쿠, 지뢰찾기 5종을 설치·회원가입 없이 브라우저에서 바로 즐기는 무료 고전 카드·두뇌 게임 사이트입니다.
+
+- 라이브 URL: https://feelandbe-creator.github.io/classic-games/
+- 저장소: https://github.com/feelandbe-creator/classic-games
+- 임시 브랜드명: **MindDeck** (전용 `.com` 도메인·브랜드 확정 시 교체 가능하도록 구성)
+
+모든 카드 그림(SVG), 게임 규칙·판정 로직, 스도쿠 퍼즐 생성기까지 **외부 라이브러리·CDN·타사 이미지·사운드 없이 100% 자체 제작**했습니다. 페이지는 정적 HTML/CSS/JS이며 GitHub Pages에서 그대로 서빙됩니다.
+
+## 수록 게임 5종
+
+| 게임 | 파일 | 주요 기능 |
+| --- | --- | --- |
+| 프리셀 | `freecell.html` | 4 프리셀 + 4 파운데이션 + 8 캐스케이드, 클릭·더블클릭(파운데이션/빈 셀)·드래그, 무제한 Undo, 힌트, 자동 완성, 게임 번호(1~1,000,000 시드), 오늘의 도전, 승수·연승 로컬 저장 |
+| 클론다이크 솔리테어 | `klondike.html` | 1장/3장 뽑기 전환, 클릭·더블클릭·드래그, Undo, 힌트, 자동 완성, 게임 번호, 오늘의 도전, 빈 덱 재활용 |
+| 스파이더 솔리테어 | `spider.html` | 1수트(쉬움)·2수트(보통)·4수트(어려움), 같은 수트 내림차순 묶음 이동, 덱 5회 나눔(빈 열 있으면 불가), K→A 세트 자동 제거, Undo, 힌트, 게임 번호, 오늘의 도전 |
+| 스도쿠 | `sudoku.html` | 쉬움·보통·어려움 + 오늘의 퍼즐(날짜 시드, 유일해 보장), 메모(연필) 모드, 숫자·행열박스 하이라이트, 실수 체크, Undo, 키보드 입력, 타이머 |
+| 지뢰찾기 | `minesweeper.html` | 초급(9×9·10)·중급(16×16·40)·고급(30×16·99), 첫 클릭 안전 보장(주변 8칸 포함), 우클릭 깃발, 모바일 깃발 모드, 코드(두 번 누르기), 타이머·남은 지뢰 수 |
+
+### 공통 UI
+
+- 데스크톱 고정 좌측 사이드바(256px) + 모바일 `☰` 왼쪽 드로어
+- `시스템 | 라이트 | 다크` 3단 슬라이드 테마 단추 (`localStorage['md:theme']`, 첫 페인트 전 적용)
+- 눈이 편한 딥 그린 펠트 카드판, 다크 모드 전용 색상 토큰
+- 게임 페이지 상단 탭: `게임 플레이` | `규칙 및 공략` | `FAQ` — 첫 화면은 게임판이 바로 보이고, 규칙·공략·FAQ는 DOM에 충실히 포함(애드센스 승인 대비 콘텐츠), `#tab=guide` / `#tab=faq` 해시 지원
+- 모든 기록(승리·연승·최고 기록·최근 플레이·오늘의 도전 완료)은 `localStorage`에만 저장 — 서버 전송 없음
+- PWA: `manifest.json` + `sw.js`(오프라인 캐시, HTML network-first, 정적 자산 stale-while-revalidate)
+- 외부 요청 0건: 외부 폰트·CDN·분석 도구·광고 스크립트 미포함
+
+## 파일 구조
+
+```
+projects/classic-games/
+├── index.html            홈(게임 카드 5종 · 오늘의 데일리 챌린지 · 내 기록 · 최근 플레이 · 안내)
+├── freecell.html         프리셀
+├── klondike.html         클론다이크 솔리테어
+├── spider.html           스파이더 솔리테어
+├── sudoku.html           스도쿠
+├── minesweeper.html      지뢰찾기
+├── about.html            사이트 소개
+├── privacy.html          개인정보처리방침
+├── contact.html          문의 (j2doc@naver.com)
+├── manifest.json         PWA 매니페스트
+├── sw.js                 서비스 워커 (오프라인 캐시)
+├── robots.txt · sitemap.xml · .nojekyll
+├── assets/
+│   ├── styles.css        전체 스타일시트 (라이트/다크 토큰 · 카드 · 게임판 · 반응형)
+│   ├── site.js           테마 3단 전환 · 사이드바 드로어 · 탭 · 토스트 · SW 등록
+│   ├── games-common.js   카드 모델/SVG · 시드 난수 · localStorage 기록 · 오버레이 · 드래그 고스트
+│   ├── favicon.svg · icon-192.png · icon-512.png · apple-touch-icon.png
+├── js/
+│   ├── freecell.js · klondike.js · spider.js · sudoku.js · minesweeper.js
+│   └── home.js           홈(데일리 번호·기록 요약·최근 플레이)
+├── tools/
+│   ├── build_pages.py    공통 레이아웃 + 게임별 규칙·FAQ로 HTML 9종 생성
+│   └── make_icons.py     PWA 아이콘 PNG 생성
+├── test/
+│   ├── verify.py         Playwright 전수 검증 스크립트(152항목)
+│   └── verify-result.json
+└── preview-*.png         검증 스크린샷
+```
+
+## 검증 (Playwright)
+
+```bash
+LD_LIBRARY_PATH=/workspace/.build-tools/sysroot/usr/lib/x86_64-linux-gnu \
+PLAYWRIGHT_BROWSERS_PATH=/workspace/.build-tools/pw \
+PYTHONPATH=/workspace/.build-tools/pylib \
+python3 projects/classic-games/test/verify.py
+```
+
+- 데스크톱(1440×900) · 모바일(390×844) · 라이트/다크 모드
+- 9개 페이지 HTTP 200, 콘솔 에러 0, 요청 실패 0, 외부 요청 0
+- 5종 게임 실제 조작: 프리셀 드래그/더블클릭/클릭 이동/힌트/Undo/시드 결정성, 클론다이크 1·3장 뽑기/재활용/힌트/Undo, 스파이더 덱 나눔/수트 전환/힌트/Undo/시드, 스도쿠 난이도·데일리 결정성/입력/메모/실수 체크/키보드/하이라이트/Undo/타이머, 지뢰찾기 첫 클릭 안전/깃발/우클릭/깃발 모드/난이도/패배·재도전
+- 탭 전환(규칙 및 공략 · FAQ · 아코디언), 테마 3단 전환, 모바일 드로어, 가로 넘침 검사
+- 최종 결과: **152 / 152 통과** (`test/verify-result.json`)
+
+## 배포
+
+GitHub Pages(`main` 브랜치 루트)로 `https://feelandbe-creator.github.io/classic-games/`에 서빙됩니다. 모든 경로는 상대 경로이고 `manifest.json`도 `start_url: "./index.html"`, `scope: "./"`로 프로젝트 하위 경로에 맞춰져 있습니다.
+
+## 브랜드·도메인 교체 시 손볼 곳
+
+1. `tools/build_pages.py`의 `BRAND`, `SITE`(사이트 URL), `MAIL` 후 재실행: `python3 projects/classic-games/tools/build_pages.py`
+2. `manifest.json`의 `name` / `short_name`
+3. `sw.js`의 `VERSION`(캐시 갱신용)과 `CACHE_PREFIX`
+4. `assets/favicon.svg`, `assets/icon-*.png`(또는 `tools/make_icons.py` 수정 후 재생성)
+5. `robots.txt` · `sitemap.xml`의 URL
+
+## 문의
+
+- 이메일: j2doc@naver.com
+- 공개 페이지에는 운영자 개인 정보나 한의원 명칭을 표기하지 않습니다.
