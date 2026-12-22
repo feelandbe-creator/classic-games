@@ -106,17 +106,23 @@ def main():
         # ---- 홈 ----
         resp = page.goto(LIVE, wait_until="load"); page.wait_for_timeout(600)
         check("라이브 홈", "HTTP 200 · 타이틀", resp.status == 200 and "MindDeck" in page.title(), page.title())
-        check("라이브 홈", "게임 카드 8개 · 데일리 링크 7개",
-              page.locator(".game-card").count() == 8 and page.locator(".daily-link").count() == 7)
-        nums = page.evaluate("() => Array.from(document.querySelectorAll('[data-daily-num]')).map(e => e.textContent)")
-        check("라이브 홈", "오늘의 도전 번호 표시", all(x and ("#" in x or "퍼즐" in x) for x in nums), str(nums))
+        check("라이브 홈", "게임 카드 8개 · 타이틀만 (데일리·내 기록·최근 플레이·접힌 소개/FAQ 없음)",
+              page.locator(".game-card").count() == 8
+              and page.locator("#daily, .daily-banner, .daily-link, #records, .home-records, #recordsGrid, #recentList, .recent-item, #homeMore, #about, .home-more, #home-faq").count() == 0)
+        check("라이브 홈", "상단 테마 스위치 라이트·다크 2개만 (시스템 버튼 없음)",
+              page.locator(".theme-switch-btn").count() == 2 and page.locator(".theme-switch-btn[data-theme-value='system']").count() == 0
+              and [b.strip() for b in page.locator(".theme-switch-btn").all_text_contents()] == ["라이트", "다크"])
         h0 = page.evaluate("""() => { const cards = Array.from(document.querySelectorAll('.game-card')).map(c => Math.round(c.getBoundingClientRect().bottom));
-            const db = document.querySelector('.daily-banner').getBoundingClientRect();
+            const f = document.querySelector('.site-footer'); const ft = Math.round(f.getBoundingClientRect().top);
             return { hero: document.querySelectorAll('.hero, .hero-lead, .hero-stats, .game-card p, .game-card-meta, .chip-row').length,
-                     h1: (document.querySelector('.home-top h1') || {}).textContent || '', cardsBottom: Math.max(...cards), dailyBottom: Math.round(db.bottom),
-                     moreOpen: document.getElementById('homeMore').open, docW: document.documentElement.scrollWidth }; }""")
-        check("라이브 홈", "초심플: 히어로·설명·칩 제거 · 1줄 타이틀 · 스크롤 없이 8종 카드와 오늘의 도전 바",
-              h0["hero"] == 0 and "고전 카드·두뇌 게임" in h0["h1"] and h0["cardsBottom"] <= 900 and h0["dailyBottom"] <= 900 and h0["docW"] <= 1441 and not h0["moreOpen"], str(h0))
+                     h1: (document.querySelector('.home-top h1') || {}).textContent || '', cardsBottom: Math.max(...cards), footerTop: ft,
+                     footH: Math.round(f.getBoundingClientRect().height), go: document.querySelectorAll('.game-card-foot .go').length,
+                     footLinks: Array.from(f.querySelectorAll('.site-footer-links a')).map(a => a.textContent.trim()),
+                     docW: document.documentElement.scrollWidth }; }""")
+        check("라이브 홈", "초심플: 히어로·설명·칩·플레이 버튼 제거 · 1줄 타이틀 · 스크롤 없이 8종 카드 + 초슬림 푸터",
+              h0["hero"] == 0 and "고전 카드·두뇌 게임" in h0["h1"] and h0["cardsBottom"] <= 900 and h0["footerTop"] <= 900
+              and h0["footH"] <= 90 and h0["go"] == 0 and h0["docW"] <= 1441
+              and h0["footLinks"] == ["사이트 소개", "문의", "개인정보처리방침"], str(h0))
         page.screenshot(path=str(PROJECT / "preview-live-home.png"))
 
         # PWA: manifest 링크 · 서비스 워커 등록
@@ -159,7 +165,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261222e 배포 반영", "v=20261222e" in up["css"] and "v=20261222e" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261222f 배포 반영", "v=20261222f" in up["css"] and "v=20261222f" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
         open_more(page)
@@ -381,8 +387,28 @@ def main():
         attach(mp, "live-mobile")
         resp = mp.goto(LIVE, wait_until="load"); mp.wait_for_timeout(500)
         check("라이브 모바일", "홈 200 · 가로 넘침 없음", resp.status == 200 and mp.evaluate("() => document.documentElement.scrollWidth <= 391"))
+        mh = mp.evaluate("""() => { const l = document.querySelector('.logo-text strong'); const lr = l.getBoundingClientRect(); const lg = document.querySelector('.logo').getBoundingClientRect(); const ts = document.getElementById('theme-switch').getBoundingClientRect();
+            const f = document.querySelector('.site-footer'); const fl = Array.from(f.querySelectorAll('.site-footer-links a')).map(a => a.getBoundingClientRect());
+            return {logoText: l.textContent, logoLines: l.getClientRects().length, logoH: Math.round(lr.height), logoRight: Math.round(lg.right), tsLeft: Math.round(ts.left), tsRight: Math.round(ts.right),
+                    themeBtns: document.querySelectorAll('.theme-switch-btn').length, cards: document.querySelectorAll('.game-card').length,
+                    clipped: Array.from(document.querySelectorAll('[data-card-stat]')).some(e => e.scrollWidth > e.clientWidth + 1),
+                    footH: Math.round(f.getBoundingClientRect().height), footSameRow: Math.max(...fl.map(r => r.top)) - Math.min(...fl.map(r => r.top)) <= 2,
+                    footLinks: Array.from(f.querySelectorAll('.site-footer-links a')).map(a => a.textContent.trim()),
+                    removed: document.querySelectorAll('#daily, #records, #recentList, #homeMore, .daily-link').length}; }""")
+        check("라이브 모바일", "헤더: MindDeck 한 줄 · 라이트/다크 2단 스위치 화면 안",
+              mh["logoText"] == "MindDeck" and mh["logoLines"] == 1 and mh["logoH"] <= 24 and mh["logoRight"] <= mh["tsLeft"]
+              and mh["tsLeft"] >= 0 and mh["tsRight"] <= 390 and mh["themeBtns"] == 2, str({k: mh[k] for k in ("logoLines", "logoH", "logoRight", "tsLeft", "tsRight", "themeBtns")}))
+        check("라이브 모바일", "홈: 게임 카드 8개(기록 잘림 없음) · 중복 섹션 없음 · 초슬림 2줄 푸터",
+              mh["cards"] == 8 and not mh["clipped"] and mh["removed"] == 0 and mh["footH"] <= 80 and mh["footSameRow"]
+              and mh["footLinks"] == ["사이트 소개", "문의", "개인정보처리방침"], str({k: mh[k] for k in ("cards", "clipped", "removed", "footH", "footSameRow")}))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-home.png"))
+        mp.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)"); mp.wait_for_timeout(200)
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-footer.png"))
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
         mp.locator("#nav-toggle").click(); mp.wait_for_timeout(350)
         check("라이브 모바일", "☰ 드로어 열림", mp.evaluate("() => document.body.classList.contains('sidebar-open')"))
+        side_links = mp.evaluate("() => Array.from(document.querySelectorAll('.side-foot a')).map(a => a.textContent.trim())")
+        check("라이브 모바일", "드로어 하단 링크는 사이트 소개·문의·개인정보처리방침만", side_links == ["사이트 소개", "문의", "개인정보처리방침"], str(side_links))
         mp.locator("#site-sidebar a[href='freecell.html']").click(); mp.wait_for_timeout(600)
         check("라이브 모바일", "드로어 → 프리셀 이동 · 52장", "freecell.html" in mp.url and mp.locator("#board .playing-card").count() == 52)
         mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(150)

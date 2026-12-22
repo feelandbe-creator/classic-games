@@ -10,7 +10,7 @@
       마작 솔리테어 144패 렌더/열린 패 짝 제거/Undo/힌트/셔플/레이아웃 전환/해법 검증/승리,
       사천성 144패 렌더/꺾은선 연결·빔/Undo/힌트/섞기/해법 검증/승리, 오목 AI 응수/무르기/힌트/승리/렌주룰
     - 게임 종료 후 모달 닫기 → 보드 위 '🔄 한 게임 더' 배너·새 게임 버튼 강조(데스크톱·모바일)
-    - 탭 전환(게임 플레이 | 규칙 및 공략 | FAQ), 테마 3단 전환, 모바일 드로어
+    - 규칙·FAQ 접힌 섹션, 라이트·다크 2단 테마(저장 전 기기 설정), 초슬림 푸터, 모바일 드로어
 (3) 검증 스크린샷을 projects/classic-games/preview-*.png 로 저장
 
 실행 예:
@@ -161,34 +161,46 @@ def test_index_desktop(page):
     st = goto(page, "index.html", "index")
     check(cat, "HTTP 200", st == 200, f"status={st}")
     check(cat, "게임 카드 8개", page.locator(".game-card").count() == 8, str(page.locator(".game-card").count()))
-    check(cat, "데일리 링크 7개", page.locator(".daily-link").count() == 7)
-    check(cat, "데일리 날짜 표시", "월" in (page.locator("#daily-date").text_content() or ""))
-    nums = page.evaluate("""() => Array.from(document.querySelectorAll('[data-daily-num]')).map(e => e.textContent)""")
-    check(cat, "오늘의 도전 번호 표시", all(x and ("#" in x or "퍼즐" in x) for x in nums), str(nums))
-    check(cat, "기록 카드 8개", page.locator("#recordsGrid .record-card").count() == 8)
-    check(cat, "FAQ 아코디언", page.locator("#home-faq .faq-item").count() >= 5)
+    check(cat, "홈은 타이틀 + 게임 카드 8종만 (데일리 배너·내 기록·최근 플레이·접힌 소개/FAQ 없음)",
+          page.locator("#daily, .daily-banner, .daily-link, #records, .home-records, #recordsGrid, #recentList, .recent-item, #homeMore, #about, .home-more, #home-faq").count() == 0
+          and page.locator("main > section").count() == 2
+          and page.locator(".home-top h1").count() == 1 and page.locator("#games .game-card").count() == 8)
     check(cat, "히어로 배너·통계·카드 설명문·칩 배지 제거(초심플)",
           page.locator(".hero, .hero-lead, .hero-stats, .hero-actions, .game-card p, .game-card-meta, .chip-row").count() == 0)
     check(cat, "1줄 타이틀 표시", page.locator(".home-top h1").is_visible() and "고전 카드·두뇌 게임" in (page.locator(".home-top h1").text_content() or ""),
           (page.locator(".home-top h1").text_content() or ""))
     card_bottoms = page.evaluate("() => Array.from(document.querySelectorAll('.game-card')).map(c => Math.round(c.getBoundingClientRect().bottom))")
-    daily_box = page.locator(".daily-banner").bounding_box()
-    check(cat, "스크롤 없이 첫 화면(1440×900)에 게임 카드 8개 + 오늘의 도전 바",
-          len(card_bottoms) == 8 and max(card_bottoms) <= 900 and daily_box and (daily_box["y"] + daily_box["height"]) <= 900,
-          f"cardsBottom={max(card_bottoms)} dailyBottom={round(daily_box['y'] + daily_box['height']) if daily_box else None}")
-    check(cat, "게임 카드는 아이콘·이름·한 줄 소개·기록/플레이만",
+    foot_top = page.evaluate("() => Math.round(document.querySelector('.site-footer').getBoundingClientRect().top)")
+    check(cat, "스크롤 없이 첫 화면(1440×900)에 게임 카드 8개 + 초슬림 푸터",
+          len(card_bottoms) == 8 and max(card_bottoms) <= 900 and foot_top <= 900,
+          f"cardsBottom={max(card_bottoms)} footerTop={foot_top}")
+    check(cat, "게임 카드는 아이콘·이름·한 줄 소개·기록만 (플레이 → 버튼 없음)",
           page.evaluate("""() => Array.from(document.querySelectorAll('.game-card')).every(c => {
               const t = c.querySelector('.game-card-top'); const h = c.querySelector('h3'); const sub = c.querySelector('.gc-sub');
-              const st = c.querySelector('[data-card-stat]'); const go = c.querySelector('.game-card-foot .go');
-              return !!(t && c.querySelector('.gc-ico') && h && sub && st && go) && c.children.length === 2; })"""))
-    check(cat, "사이트 소개·FAQ는 하단 접힌 섹션(기본 닫힘)", page.locator("#homeMore").evaluate("el => el.open") is False and page.locator("#homeMore > summary").is_visible())
-    page.locator("#homeMore > summary").click(); page.wait_for_timeout(200)
-    more_txt = page.locator("#about").inner_text()
-    check(cat, "접힌 '사이트 소개 · 자주 묻는 질문' 펼침(콘텐츠 유지 · 애드센스 대비)",
-          page.locator("#homeMore").evaluate("el => el.open") and "전면 동영상 광고" in more_txt and "큰 글씨 모드" in more_txt and len(more_txt) > 800, f"{len(more_txt)}자")
-    page.locator("#homeMore > summary").click(); page.wait_for_timeout(150)
+              const st = c.querySelector('[data-card-stat]'); const foot = c.querySelector('.game-card-foot');
+              return !!(t && c.querySelector('.gc-ico') && h && sub && st && st.textContent.trim())
+                && !c.querySelector('.go') && c.children.length === 2 && foot && foot.children.length === 1; })"""))
+    # 테마: 라이트 | 다크 2단 (시스템 버튼 없음)
+    btns = [b.strip() for b in page.locator(".theme-switch-btn").all_text_contents()]
+    check(cat, "상단 테마 스위치는 라이트·다크 2개만 (시스템 버튼 삭제)",
+          page.locator(".theme-switch-btn").count() == 2
+          and page.locator(".theme-switch-btn[data-theme-value='system']").count() == 0
+          and page.locator(".theme-switch-btn[data-theme-value='light']").count() == 1
+          and page.locator(".theme-switch-btn[data-theme-value='dark']").count() == 1
+          and btns == ["라이트", "다크"], str(btns))
+    # 저장값이 없으면 기기(시스템) 설정을 따른다 (기본 라이트 환경)
+    st0 = page.evaluate("() => ({theme: document.documentElement.dataset.theme, choice: document.documentElement.dataset.themeChoice, stored: localStorage.getItem('md:theme'), checked: Array.from(document.querySelectorAll('.theme-switch-btn')).map(b => b.getAttribute('data-theme-value') + ':' + b.getAttribute('aria-checked'))})")
+    check(cat, "기본 테마: 저장값 없으면 기기 설정(라이트)을 따름 · 단추 표시 일치",
+          st0["theme"] == "light" and st0["choice"] == "light" and st0["stored"] is None and st0["checked"] == ["light:true", "dark:false"], str(st0))
+    # 기기 설정이 다크면 저장값 없이도 다크로 시작
+    page.evaluate("() => { try { localStorage.removeItem('md:theme'); } catch (e) {} }")
+    page.emulate_media(color_scheme="dark"); page.reload(wait_until="load"); page.wait_for_timeout(200)
+    st_sys = page.evaluate("() => ({theme: document.documentElement.dataset.theme, choice: document.documentElement.dataset.themeChoice, stored: localStorage.getItem('md:theme'), checked: Array.from(document.querySelectorAll('.theme-switch-btn')).map(b => b.getAttribute('data-theme-value') + ':' + b.getAttribute('aria-checked'))})")
+    check(cat, "기기 설정 다크 → 저장값 없이 다크로 시작 · 다크 단추 표시",
+          st_sys["theme"] == "dark" and st_sys["choice"] == "dark" and st_sys["stored"] is None and st_sys["checked"] == ["light:false", "dark:true"], str(st_sys))
+    page.emulate_media(color_scheme="light"); page.reload(wait_until="load"); page.wait_for_timeout(200)
+    check(cat, "기기 설정 라이트 → 라이트로 시작", page.evaluate("() => document.documentElement.dataset.theme") == "light")
     shot(page, "home")
-    # 테마 3단 전환
     page.locator(".theme-switch-btn[data-theme-value='dark']").click()
     page.wait_for_timeout(150)
     dark_state = page.evaluate("() => ({theme: document.documentElement.dataset.theme, choice: document.documentElement.dataset.themeChoice, stored: localStorage.getItem('md:theme'), bg: getComputedStyle(document.body).backgroundColor})")
@@ -197,10 +209,31 @@ def test_index_desktop(page):
     shot(page, "home-dark")
     page.locator(".theme-switch-btn[data-theme-value='light']").click()
     page.wait_for_timeout(100)
-    light_state = page.evaluate("() => ({theme: document.documentElement.dataset.theme, stored: localStorage.getItem('md:theme')})")
-    check(cat, "라이트 모드 전환", light_state["theme"] == "light" and light_state["stored"] == "light", str(light_state))
-    page.locator(".theme-switch-btn[data-theme-value='system']").click()
-    check(cat, "시스템 테마 선택", page.evaluate("() => document.documentElement.dataset.themeChoice") == "system")
+    light_state = page.evaluate("() => ({theme: document.documentElement.dataset.theme, choice: document.documentElement.dataset.themeChoice, stored: localStorage.getItem('md:theme')})")
+    check(cat, "라이트 모드 전환", light_state["theme"] == "light" and light_state["choice"] == "light" and light_state["stored"] == "light", str(light_state))
+    # 예전 저장값('system')은 저장값 없음으로 보고 기기 설정을 따른다
+    page.evaluate("() => localStorage.setItem('md:theme', 'system')")
+    page.emulate_media(color_scheme="dark"); page.reload(wait_until="load"); page.wait_for_timeout(200)
+    check(cat, "예전 'system' 저장값 → 기기 설정(다크)을 따름", page.evaluate("() => document.documentElement.dataset.theme") == "dark")
+    page.emulate_media(color_scheme="light")
+    page.evaluate("() => { try { localStorage.removeItem('md:theme'); } catch (e) {} }")
+    page.reload(wait_until="load"); page.wait_for_timeout(200)
+    # 초슬림 푸터 (모든 페이지 공통)
+    ft = page.evaluate("""() => { const f = document.querySelector('.site-footer'); const links = Array.from(f.querySelectorAll('.site-footer-links a')).map(a => a.textContent.trim());
+        const rects = Array.from(f.querySelectorAll('.site-footer-links a')).map(a => Math.round(a.getBoundingClientRect().top));
+        return {h: Math.round(f.getBoundingClientRect().height), links, sameRow: Math.max(...rects) - Math.min(...rects) <= 2,
+                txt: f.textContent.replace(/\\s+/g, ' ').trim(), hasAbout: !!f.querySelector('.f-about'), hasH4: f.querySelectorAll('h4').length,
+                hasUl: f.querySelectorAll('ul').length}; }""")
+    check(cat, "푸터 초슬림 2줄: 사이트 소개 · 문의 · 개인정보처리방침 링크 한 줄 + 저작권 한 줄",
+          ft["links"] == ["사이트 소개", "문의", "개인정보처리방침"] and ft["sameRow"]
+          and "© " in ft["txt"] and "MindDeck" in ft["txt"] and "문의 j2doc@naver.com" in ft["txt"]
+          and ft["h"] <= 90 and not ft["hasAbout"] and ft["hasH4"] == 0 and ft["hasUl"] == 0,
+          str({k: ft[k] for k in ("h", "links", "sameRow")}))
+    check(cat, "푸터에서 브랜드 설명문·게임 링크 열·'100% 자체 제작' 문구 삭제",
+          "프리셀·클론다이크" not in ft["txt"] and "두뇌 퍼즐" not in ft["txt"] and "100% 자체 제작" not in ft["txt"] and "내 기록" not in ft["txt"])
+    # 사이드바 하단 링크 정리
+    side = page.evaluate("() => Array.from(document.querySelectorAll('.side-foot a')).map(a => a.textContent.trim())")
+    check(cat, "사이드바 하단 링크: 사이트 소개 · 문의 · 개인정보처리방침만", side == ["사이트 소개", "문의", "개인정보처리방침"], str(side))
 
 
 def test_freecell(page):
@@ -616,9 +649,10 @@ def test_static_pages(page):
 def test_home_records(page):
     cat = "홈 기록 반영"
     goto(page, "index.html", "index-rec")
-    # 미리보기용 예시 기록을 테스트 브라우저 저장소에만 넣어 기록 UI를 확인한다.
+    # 미리보기용 예시 기록을 테스트 브라우저 저장소에만 넣어 게임 카드 하단 기록 요약을 확인한다.
     page.evaluate("""() => {
       if (!window.MD) return;
+      try { localStorage.removeItem('md:stats'); localStorage.removeItem('md:recent'); } catch (e) {}
       MD.recordWin('freecell', {time: 215, daily: true, label: '프리셀 · 오늘의 도전'});
       MD.recordWin('klondike', {time: 142, daily: false, label: '클론다이크 #224996'});
       MD.recordWin('spider', {time: 380, daily: false, mode: '2', label: '스파이더 2수트'});
@@ -630,17 +664,18 @@ def test_home_records(page):
       MD.recordLose('gomoku', {time: 61, label: '오목 · AI 중급'});
     }""")
     page.reload(wait_until="load"); page.wait_for_timeout(400)
-    total_wins = page.evaluate("() => Array.from(document.querySelectorAll('#recordsGrid .rc-stats b')).map(b => b.textContent)")
-    check(cat, "기록 카드 렌더링", page.locator("#recordsGrid .record-card").count() == 8 and len(total_wins) >= 16)
-    recent = page.locator("#recentList .recent-item").count()
-    check(cat, "최근 플레이 기록 표시", recent >= 1, f"{recent}건")
-    check(cat, "게임 카드 하단 기록 요약", page.locator("[data-card-stat]").count() == 8)
-    check(cat, "마작 솔리테어 기록 카드 · 연승 표시", "마작 솔리테어" in (page.locator("#recordsGrid").text_content() or "") and "연승" in (page.locator("#recordsGrid").text_content() or ""))
-    rec_txt = page.locator("#recordsGrid").text_content() or ""
-    check(cat, "사천성·오목 기록 카드(연승 · 승/패) 표시", "사천성" in rec_txt and "오목" in rec_txt and "패" in rec_txt, rec_txt[:120])
-    check(cat, "오늘의 도전 마작 완료 표시", page.locator(".daily-link[data-daily-link='mahjong'].done").count() == 1 and "✓ 완료" in (page.locator(".daily-link[data-daily-link='mahjong']").text_content() or ""), page.locator(".daily-link[data-daily-link='mahjong']").text_content() or "")
-    check(cat, "오늘의 도전 사천성 완료 표시", page.locator(".daily-link[data-daily-link='shisensho'].done").count() == 1 and "✓ 완료" in (page.locator(".daily-link[data-daily-link='shisensho']").text_content() or ""), page.locator(".daily-link[data-daily-link='shisensho']").text_content() or "")
-    page.locator("#records").scroll_into_view_if_needed(); page.wait_for_timeout(200)
+    stats = page.evaluate("() => Array.from(document.querySelectorAll('[data-card-stat]')).map(e => ({g: e.getAttribute('data-card-stat'), t: e.textContent.trim()}))")
+    d = {x["g"]: x["t"] for x in stats}
+    check(cat, "게임 카드 하단 기록 요약 8개", len(stats) == 8 and all(d.values()), str(d))
+    check(cat, "승리·연승·최고 기록·승/패 요약 반영",
+          d.get("freecell") == "승리 1 · 연승 1" and d.get("klondike") == "승리 1 · 연승 1"
+          and d.get("spider") == "승리 1 · 연승 1" and d.get("sudoku") == "승리 1 · 최고 05:12"
+          and d.get("minesweeper") == "승리 1 · 최고 00:41" and d.get("mahjong") == "승리 1 · 연승 1"
+          and d.get("shisensho") == "승리 1 · 연승 1" and d.get("gomoku") == "승리 1 · 패 1", str(d))
+    check(cat, "홈에 중복 기록 섹션·최근 플레이·데일리 배너 없음",
+          page.locator("#records, #recordsGrid, .record-card, #recentList, .recent-item, #daily, .daily-link").count() == 0)
+    check(cat, "게임 카드 기록 요약 잘림 없음",
+          page.evaluate("() => Array.from(document.querySelectorAll('[data-card-stat]')).every(e => e.scrollWidth <= e.clientWidth + 1)"))
     shot(page, "home-records")
 
 
@@ -701,12 +736,33 @@ def test_mobile(browser):
     st = goto(page, "index.html", "m-index")
     check(cat, "홈 HTTP 200", st == 200)
     check(cat, "모바일 홈 가로 넘침 없음", page.evaluate("() => document.documentElement.scrollWidth <= 391"), str(page.evaluate("() => document.documentElement.scrollWidth")))
+    mh = page.evaluate("""() => { const l = document.querySelector('.logo-text strong'); const lr = l.getBoundingClientRect(); const lg = document.querySelector('.logo').getBoundingClientRect(); const ts = document.getElementById('theme-switch').getBoundingClientRect();
+        const cards = Array.from(document.querySelectorAll('.game-card')).map(c => c.getBoundingClientRect()); const foot = document.querySelector('.site-footer'); const fl = Array.from(foot.querySelectorAll('.site-footer-links a')).map(a => a.getBoundingClientRect());
+        return {logoText: l.textContent, logoLines: l.getClientRects().length, logoH: Math.round(lr.height), logoRight: Math.round(lg.right), tsLeft: Math.round(ts.left), tsRight: Math.round(ts.right),
+                themeBtns: document.querySelectorAll('.theme-switch-btn').length, sysBtn: document.querySelectorAll(".theme-switch-btn[data-theme-value='system']").length,
+                cards: cards.length, cardsBottom: Math.round(Math.max(...cards.map(r => r.bottom))), cardStatClipped: Array.from(document.querySelectorAll('[data-card-stat]')).some(e => e.scrollWidth > e.clientWidth + 1),
+                footH: Math.round(foot.getBoundingClientRect().height), footSameRow: Math.max(...fl.map(r => r.top)) - Math.min(...fl.map(r => r.top)) <= 2,
+                footLinks: Array.from(foot.querySelectorAll('.site-footer-links a')).map(a => a.textContent.trim()), noDaily: document.querySelectorAll('#daily, #records, #recentList, #homeMore, .daily-link').length === 0}; }""")
+    check(cat, "모바일 헤더: MindDeck 한 줄 유지(줄바꿈 없음) · 라이트/다크 2단 스위치 화면 안",
+          mh["logoText"] == "MindDeck" and mh["logoLines"] == 1 and mh["logoH"] <= 24 and mh["logoRight"] <= mh["tsLeft"]
+          and mh["tsLeft"] >= 0 and mh["tsRight"] <= 390 and mh["themeBtns"] == 2 and mh["sysBtn"] == 0, str({k: mh[k] for k in ("logoLines", "logoH", "logoRight", "tsLeft", "tsRight", "themeBtns")}))
+    check(cat, "모바일 홈: 게임 카드 8개(기록만, 잘림 없음) + 데일리/내 기록/최근 플레이/FAQ 없음",
+          mh["cards"] == 8 and not mh["cardStatClipped"] and mh["noDaily"], str({k: mh[k] for k in ("cards", "cardStatClipped", "noDaily")}))
+    check(cat, "모바일 푸터 초슬림 2줄: 안내 링크 한 줄 + 저작권 한 줄",
+          mh["footH"] <= 80 and mh["footSameRow"] and mh["footLinks"] == ["사이트 소개", "문의", "개인정보처리방침"]
+          and "© " in page.locator(".site-footer").inner_text() and "j2doc@naver.com" in page.locator(".site-footer").inner_text(), str({k: mh[k] for k in ("footH", "footSameRow", "footLinks")}))
     shot(page, "mobile-home")
+    page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)"); page.wait_for_timeout(200)
+    shot(page, "mobile-home-footer")
+    page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(120)
 
     # 드로어 열기/닫기
     check(cat, "드로어 초기 닫힘", "open" not in (page.locator("#site-sidebar").get_attribute("class") or ""))
     page.locator("#nav-toggle").click(); page.wait_for_timeout(320)
     check(cat, "☰ 드로어 열림", page.evaluate("() => document.body.classList.contains('sidebar-open')") and page.locator("#site-sidebar").evaluate("el => el.classList.contains('open')"))
+    side_links = page.evaluate("() => Array.from(document.querySelectorAll('.side-foot a')).map(a => a.textContent.trim())")
+    check(cat, "드로어 하단 링크: 사이트 소개 · 문의 · 개인정보처리방침만 (데일리·내 기록 삭제)",
+          side_links == ["사이트 소개", "문의", "개인정보처리방침"] and page.locator(".side-foot a[href*='#daily'], .side-foot a[href*='#records']").count() == 0, str(side_links))
     shot(page, "mobile-drawer")
     page.locator("#sidebar-close").click(); page.wait_for_timeout(320)
     check(cat, "드로어 닫힘", not page.evaluate("() => document.body.classList.contains('sidebar-open')"))
@@ -819,10 +875,11 @@ def test_mobile(browser):
     check(cat, "모바일 스파이더 렌더(10열 화면 안 · 가로 스크롤 0)", page.locator("#tabRow .playing-card").count() == 54 and sp["sw"] <= sp["cw"] + 1 and sp["maxRight"] <= 390 and sp["cwCard"] >= 33 and sp["top"] <= 240 and page.evaluate("() => document.documentElement.scrollWidth <= 391"), str({k: round(v) if isinstance(v, (int, float)) else v for k, v in sp.items()}))
     shot(page, "mobile-spider")
 
-    # 모바일 테마 단추가 화면 안에 들어오는지
+    # 모바일 테마 단추가 화면 안에 들어오는지 + 로고 한 줄
     goto(page, "index.html", "m-index2")
     box = page.locator("#theme-switch").bounding_box()
-    check(cat, "모바일 헤더 테마 단추 배치", box and box["x"] >= 0 and box["x"] + box["width"] <= 390, str(box))
+    lg = page.evaluate("() => { const l = document.querySelector('.logo-text strong'); const r = l.getBoundingClientRect(); return {lines: l.getClientRects().length, h: Math.round(r.height), text: l.textContent}; }")
+    check(cat, "모바일 헤더 테마 단추 배치 · 로고 한 줄", box and box["x"] >= 0 and box["x"] + box["width"] <= 390 and lg["lines"] == 1 and lg["text"] == "MindDeck" and lg["h"] <= 24, str(box) + " " + str(lg))
     ctx.close()
 
 
@@ -1789,9 +1846,31 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261222e",
+    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261222f",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "사천성" in man and "오목" in man
-          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261222e" in sw)
+          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261222f" in sw)
+    # 화면 단순화(20261222f): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
+    html_files = sorted(PROJECT.glob("*.html"))
+    theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML: 상단 테마 스위치 라이트·다크 2개만 (시스템 버튼 없음)", not theme_bad, str(theme_bad))
+    footer_bad = [f.name for f in html_files if "site-footer-links" not in f.read_text(encoding="utf-8") or "100% 자체 제작 · 설치·회원가입 없음" in f.read_text(encoding="utf-8")
+                  or "f-about" in f.read_text(encoding="utf-8") or f.read_text(encoding="utf-8").count("<footer class=\"site-footer\">") != 1
+                  or "index.html#daily" in f.read_text(encoding="utf-8") or "index.html#records" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML: 초슬림 2줄 푸터 · 옛 데일리/내 기록 링크 없음", not footer_bad, str(footer_bad))
+    side_bad = []
+    for f in html_files:
+        t = f.read_text(encoding="utf-8")
+        a = t.index('<div class="side-foot"'); b = t.index("</div>", a)
+        block = t[a:b]
+        if block.count("<a ") != 3 or "오늘의 데일리" in block or "내 기록" in block:
+            side_bad.append(f.name)
+    check(cat, "모든 HTML: 사이드바 하단은 사이트 소개·문의·개인정보처리방침 3개만", not side_bad, str(side_bad))
+    home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
+    check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
+          all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
+          and home_txt.count('data-card-stat=') == 8 and "v=20261222f" in home_txt)
+    ver_bad = [f.name for f in html_files if "v=20261222f" not in f.read_text(encoding="utf-8") or "v=20261222e" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261222f", not ver_bad, str(ver_bad))
     # 외부 리소스(CDN) 미참조
     ext = []
     for f in list(PROJECT.glob("*.html")) + list((PROJECT / "assets").glob("*")) + list((PROJECT / "js").glob("*")):
@@ -2315,18 +2394,19 @@ def test_diff_features(browser):
 
     # ---------- 7) 홈·소개·개인정보 문구 ----------
     goto(page, "index.html", "diff-home"); page.wait_for_timeout(250)
-    page.locator("#homeMore > summary").click(); page.wait_for_timeout(220)
     home_txt = page.locator("main").inner_text()
-    check(cat, "홈: 전면 동영상 광고 · 하트/에너지 제한 없음 · 큰 글씨 모드 문구",
-          "전면 동영상 광고" in home_txt and "하트" in home_txt and "에너지 제한" in home_txt and "큰 글씨 모드" in home_txt and "테이블 테마" in home_txt)
-    page.locator("#homeMore > summary").click(); page.wait_for_timeout(120)
+    check(cat, "홈: 게임 카드 8종만 (소개·FAQ 접힌 섹션은 홈에서 제거)",
+          page.locator("#homeMore, #about, #home-faq, #daily, #records").count() == 0
+          and page.locator(".game-card").count() == 8 and "고전 카드·두뇌 게임" in home_txt)
     goto(page, "about.html", "diff-about"); page.wait_for_timeout(200)
     about_txt = page.locator("main").inner_text()
-    check(cat, "소개: 전면 동영상 광고 · 하트/에너지 제한 없음 원칙 · 큰 글씨 · 풀리는 판 보장",
-          "전면 동영상 광고" in about_txt and "하트/에너지 제한 없음" in about_txt and "큰 글씨 모드" in about_txt and "테이블 테마 4종" in about_txt and "풀리는 판 보장" in about_txt)
+    check(cat, "소개: 전면 동영상 광고 · 하트/에너지 제한 없음 원칙 · 큰 글씨 · 풀리는 판 보장 · 라이트/다크 2단 테마",
+          "전면 동영상 광고" in about_txt and "하트/에너지 제한 없음" in about_txt and "큰 글씨 모드" in about_txt and "테이블 테마 4종" in about_txt
+          and "풀리는 판 보장" in about_txt and "라이트·다크" in about_txt and "3단 테마" not in about_txt and "시스템·라이트·다크" not in about_txt)
     goto(page, "privacy.html", "diff-priv"); page.wait_for_timeout(200)
     priv_txt = page.locator("main").inner_text()
-    check(cat, "개인정보처리방침: 큰 글씨·테이블 테마·집중 사운드 설정 저장 안내", "큰 글씨 모드" in priv_txt and "테이블 테마" in priv_txt and "집중 사운드" in priv_txt)
+    check(cat, "개인정보처리방침: 라이트·다크 테마·큰 글씨·테이블 테마·집중 사운드 설정 저장 안내",
+          "라이트·다크" in priv_txt and "시스템·라이트·다크" not in priv_txt and "큰 글씨 모드" in priv_txt and "테이블 테마" in priv_txt and "집중 사운드" in priv_txt)
 
     # ---------- 8) 스크린샷: 원목 우드 + 큰 글씨 + 전략 힌트 말풍선 ----------
     goto(page, "freecell.html?test=1", "diff-shot"); page.wait_for_timeout(250)
@@ -2406,6 +2486,7 @@ def main():
             test_shisensho(page)
             test_gomoku(page)
             test_static_pages(page)
+            test_html_static()
             test_home_records(page)
             test_guide_screenshot(page)
             ctx.close()

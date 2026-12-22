@@ -1,6 +1,6 @@
 // =========================================================================
 // MindDeck — 공통 UI 스크립트
-//  · 화면 테마 3단 전환 (시스템 | 라이트 | 다크 · localStorage['md:theme'])
+//  · 화면 테마 2단 전환 (라이트 | 다크 · localStorage['md:theme'], 저장 전에는 기기 설정을 따름)
 //  · 좌측 사이드 메뉴 (모바일 < 960px 왼쪽 드로어)
 //  · 게임 페이지 '규칙 · 공략 · FAQ' 접힌 섹션 (#guideFaq · #btn-guide-faq · #tab=... 해시 호환)
 //  · 토스트 · 연도 표시 · 문의 메일 복사
@@ -12,9 +12,10 @@
   var BRAND = 'MindDeck';
   window.MD_BRAND = BRAND;
 
-  // ---- 화면 테마 (시스템 · 라이트 · 다크 3단 슬라이드 세그먼트) ----
+  // ---- 화면 테마 (라이트 · 다크 2단 슬라이드 세그먼트) ----
+  //  · 저장값이 없으면 기기(시스템) 설정을 따르고, 단추를 누르면 그 선택을 저장한다.
   var THEME_KEY = 'md:theme';
-  var THEME_CHOICES = ['system', 'light', 'dark'];
+  var THEME_CHOICES = ['light', 'dark'];
   var themeSwitch = document.getElementById('theme-switch');
   var themeButtons = themeSwitch ? Array.prototype.slice.call(themeSwitch.querySelectorAll('.theme-switch-btn')) : [];
   var themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -23,18 +24,15 @@
   function readStoredTheme() {
     try {
       var v = window.localStorage.getItem(THEME_KEY);
-      return (v === 'light' || v === 'dark' || v === 'system') ? v : null;
+      return (v === 'light' || v === 'dark') ? v : null;
     } catch (e) { return null; }
   }
   function systemTheme() { return (themeMedia && themeMedia.matches) ? 'dark' : 'light'; }
-
-  var themeChoice = readStoredTheme() || 'system';
+  function currentThemeChoice() { return readStoredTheme() || systemTheme(); }
 
   function applyTheme(choice) {
-    if (THEME_CHOICES.indexOf(choice) === -1) choice = 'system';
-    themeChoice = choice;
-    var effective = choice === 'system' ? systemTheme() : choice;
-    var dark = effective === 'dark';
+    if (THEME_CHOICES.indexOf(choice) === -1) choice = systemTheme();
+    var dark = choice === 'dark';
     document.documentElement.dataset.themeChoice = choice;
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     if (themeMeta) themeMeta.setAttribute('content', dark ? '#0b1220' : '#15803d');
@@ -46,13 +44,14 @@
   }
 
   function chooseTheme(choice, save) {
+    if (THEME_CHOICES.indexOf(choice) === -1) return;
     applyTheme(choice);
     if (save) {
       try { window.localStorage.setItem(THEME_KEY, choice); } catch (e) { /* 저장소를 못 쓰는 환경에서도 이번 화면에는 적용 */ }
     }
   }
 
-  applyTheme(document.documentElement.dataset.themeChoice || themeChoice);
+  applyTheme(document.documentElement.dataset.themeChoice || currentThemeChoice());
 
   themeButtons.forEach(function (btn, idx) {
     btn.addEventListener('click', function () { chooseTheme(btn.getAttribute('data-theme-value'), true); });
@@ -70,13 +69,13 @@
     });
   });
 
-  function followSystemTheme() { if (themeChoice === 'system') applyTheme('system'); }
+  function followSystemTheme() { if (!readStoredTheme()) applyTheme(systemTheme()); }
   if (themeMedia) {
     if (themeMedia.addEventListener) themeMedia.addEventListener('change', followSystemTheme);
     else if (themeMedia.addListener) themeMedia.addListener(followSystemTheme);
   }
   window.addEventListener('storage', function (e) {
-    if (e.key === THEME_KEY) applyTheme(readStoredTheme() || 'system');
+    if (e.key === THEME_KEY) applyTheme(currentThemeChoice());
   });
 
   // ---- 좌측 사이드 메뉴 (모바일 < 960px 왼쪽 드로어) ----

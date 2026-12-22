@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261222e"
+VERSION = "20261222f"
 MAIL = "j2doc@naver.com"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
@@ -147,9 +147,11 @@ def esc(s):
 
 
 def theme_script():
-    return ("<script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}"
-            "if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);"
-            "document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';"
+    # 저장된 값(light·dark)이 없으면 기기(시스템) 설정을 따르고, 스위치는 라이트·다크 2단만 표시한다.
+    return ("<script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}"
+            "var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);"
+            "var c=d?'dark':'light';"
+            "document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;"
             "var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}"
             "if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}"
             "document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>")
@@ -213,8 +215,7 @@ def header(page):
       <nav class="site-nav" id="site-nav" aria-label="주요 메뉴">{nav}</nav>
       <div class="theme-switch" id="theme-switch" role="radiogroup" aria-label="화면 테마">
         <span class="theme-switch-thumb" aria-hidden="true"></span>
-        <button type="button" class="theme-switch-btn" role="radio" data-theme-value="system" aria-checked="true" tabindex="0">시스템</button>
-        <button type="button" class="theme-switch-btn" role="radio" data-theme-value="light" aria-checked="false" tabindex="-1">라이트</button>
+        <button type="button" class="theme-switch-btn" role="radio" data-theme-value="light" aria-checked="true" tabindex="0">라이트</button>
         <button type="button" class="theme-switch-btn" role="radio" data-theme-value="dark" aria-checked="false" tabindex="-1">다크</button>
       </div>
     </div>
@@ -236,8 +237,6 @@ def header(page):
       </div>
     </nav>
     <div class="side-foot" aria-label="사이트 안내">
-      <a href="index.html#daily">오늘의 데일리 챌린지</a>
-      <a href="index.html#records">내 기록</a>
       <a href="about.html">사이트 소개</a>
       <a href="contact.html">문의</a>
       <a href="privacy.html">개인정보처리방침</a>
@@ -258,24 +257,15 @@ def sidebar_groups(page):
 
 
 def footer():
+    # 초슬림 2줄 푸터: 안내 링크 한 줄 + 저작권 한 줄
     return f"""<footer class="site-footer">
     <div class="site-footer-inner">
-      <div class="f-about">
-        <div class="f-brand"><span class="logo-mark">{ICONS['logo']}</span><div><strong>{BRAND}</strong><small>Classic card &amp; brain games</small></div></div>
-        <p>프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 즐기는 무료 고전 게임 사이트입니다. 게임 기록은 내 기기 브라우저에만 저장됩니다.</p>
+      <nav class="site-footer-links" aria-label="사이트 안내">
+        <a href="about.html">사이트 소개</a><span class="sep" aria-hidden="true">·</span><a href="contact.html">문의</a><span class="sep" aria-hidden="true">·</span><a href="privacy.html">개인정보처리방침</a>
+      </nav>
+      <div class="site-footer-bottom">
+        <span>© <span data-year>2026</span> <b>{BRAND}</b> · 문의 {MAIL}</span>
       </div>
-      <div><h4>카드 게임</h4><ul><li><a href="freecell.html">프리셀 (FreeCell)</a></li><li><a href="klondike.html">클론다이크 솔리테어</a></li><li><a href="spider.html">스파이더 솔리테어</a></li></ul></div>
-      <div><h4>두뇌 퍼즐</h4><ul><li><a href="sudoku.html">스도쿠</a></li><li><a href="minesweeper.html">지뢰찾기</a></li><li><a href="mahjong.html">마작 솔리테어</a></li><li><a href="shisensho.html">사천성</a></li><li><a href="gomoku.html">오목</a></li><li><a href="index.html#daily">오늘의 데일리 챌린지</a></li></ul></div>
-      <div><h4>사이트 안내</h4><ul>
-        <li><a href="about.html">사이트 소개</a></li>
-        <li><a href="index.html#records">내 기록</a></li>
-        <li><a href="contact.html">문의</a></li>
-        <li><a href="privacy.html">개인정보처리방침</a></li>
-      </ul></div>
-    </div>
-    <div class="site-footer-bottom">
-      <span>© <span data-year>2026</span> <b>{BRAND}</b> · 문의 {MAIL}</span>
-      <span>100% 자체 제작 · 설치·회원가입 없음 · 기록은 기기 브라우저에만 저장</span>
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -1233,35 +1223,17 @@ def build_home():
             <span class="gc-ico {g['cardIcoClass']}">{ICONS[g['ico']]}</span>
             <div class="gc-title"><h3>{title_html}</h3><span class="gc-sub">{g['sub']}</span></div>
           </div>
-          <div class="game-card-foot"><span data-card-stat="{g['id']}">아직 기록 없음</span><span class="go">플레이 →</span></div>
+          <div class="game-card-foot"><span data-card-stat="{g['id']}">아직 기록 없음</span></div>
         </a>""")
     cards_html = "\n        ".join(cards)
 
-    faq_items = [
-        ("MindDeck은 무료인가요?", "네. 8종 게임 모두 무료이며 회원가입이나 설치가 필요 없습니다. 브라우저에서 페이지만 열면 바로 플레이할 수 있습니다."),
-        ("게임 기록은 어디에 저장되나요?", "승리 횟수, 연승, 최고 기록, 최근 플레이 기록은 서버가 아닌 지금 사용하는 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 다른 기기와 자동으로 동기화되지 않으며 브라우저 데이터를 지우면 함께 사라집니다."),
-        ("스마트폰에서도 플레이할 수 있나요?", "네. 모바일 화면에 맞춘 레이아웃과 터치 드래그, 왼쪽 메뉴 드로어를 지원합니다. 브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 전체 화면으로 실행할 수 있습니다."),
-        ("오늘의 데일리 챌린지는 무엇인가요?", "매일 날짜를 기준으로 새 게임 번호가 정해지는 공용 도전입니다. 프리셀·클론다이크·스파이더·마작 솔리테어·사천성은 오늘의 번호로, 스도쿠는 오늘의 퍼즐로, 오목은 ‘오늘의 대결’(AI 중급·흑 선공)로 참여할 수 있으며, 같은 날에는 누구나 같은 문제를 풉니다."),
-        ("인터넷 연결 없이도 되나요?", "한 번 방문한 뒤에는 서비스 워커가 페이지와 게임 파일을 브라우저에 저장하므로 오프라인에서도 대부분의 게임을 즐길 수 있습니다. 처음 방문할 때만 인터넷 연결이 필요합니다."),
-        ("하트나 에너지 제한, 전면 동영상 광고가 있나요?", "없습니다. 전면 동영상 광고나 하트·에너지 제한 없이 원할 때 원하는 만큼 플레이할 수 있습니다. 큰 글씨 모드, 테이블 테마 4종, 빗소리·화이트노이즈 집중 사운드는 툴바의 ‘⚙️ 화면·테마’에서 켜고 끌 수 있습니다."),
-        ("모든 판이 정말 풀 수 있나요?", "네. 프리셀은 해법 검증을 통과한 판만, 클론다이크·스파이더는 완성 상태에서 거꾸로 분배하고 해법을 검증한 판만 출제합니다. 스도쿠는 유일해 검증, 마작 솔리테어·사천성은 역산 방식으로 100% 풀리는 배치만 출제하며, 지뢰찾기는 첫 클릭 안전을 보장합니다. (오목은 AI 대전 퍼즐입니다.)"),
-        ("문의는 어떻게 하나요?", f"contact.html의 문의 페이지나 이메일 {MAIL}로 보내 주세요."),
-    ]
     ld = {
         "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "WebSite",
-                "name": BRAND,
-                "url": SITE,
-                "inLanguage": "ko-KR",
-                "description": DESC_SITE,
-            },
-            {
-                "@type": "FAQPage",
-                "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq_items],
-            },
-        ],
+        "@type": "WebSite",
+        "name": BRAND,
+        "url": SITE,
+        "inLanguage": "ko-KR",
+        "description": DESC_SITE,
     }
     main = f"""<main id="main">
     <section class="home-top" aria-label="{BRAND}">
@@ -1275,53 +1247,6 @@ def build_home():
         <div class="games-grid">
         {cards_html}
         </div>
-      </div>
-    </section>
-
-    <section class="home-daily" id="daily" aria-label="오늘의 데일리 챌린지">
-      <div class="wrap">
-        <div class="daily-banner">
-          <span class="daily-label">오늘의 도전 · <span id="daily-date">오늘</span></span>
-          <div class="daily-links">
-            <a class="daily-link" href="freecell.html" data-daily-link="freecell">프리셀 <small data-daily-num="freecell">도전</small></a>
-            <a class="daily-link" href="klondike.html" data-daily-link="klondike">클론다이크 <small data-daily-num="klondike">도전</small></a>
-            <a class="daily-link" href="spider.html" data-daily-link="spider">스파이더 <small data-daily-num="spider">도전</small></a>
-            <a class="daily-link" href="sudoku.html" data-daily-link="sudoku">스도쿠 <small>오늘의 퍼즐</small></a>
-            <a class="daily-link" href="mahjong.html" data-daily-link="mahjong">마작 <small data-daily-num="mahjong">도전</small></a>
-            <a class="daily-link" href="shisensho.html" data-daily-link="shisensho">사천성 <small data-daily-num="shisensho">도전</small></a>
-            <a class="daily-link" href="gomoku.html" data-daily-link="gomoku">오목 <small>오늘의 대결</small></a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="home-records" id="records" aria-label="내 기록">
-      <div class="wrap">
-        <div class="records-head"><h2>내 기록</h2></div>
-        <div class="records-grid" id="recordsGrid"></div>
-        <div class="recent-list" id="recentList" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <section class="home-more" id="about" aria-label="사이트 소개와 자주 묻는 질문">
-      <div class="wrap">
-        <details class="home-more-box" id="homeMore">
-          <summary><span class="gf-ico" aria-hidden="true">ℹ️</span><span class="gf-title">사이트 소개 · 자주 묻는 질문</span><span class="gf-hint">펼쳐 보기</span></summary>
-          <div class="home-more-body">
-            <div class="info-grid">
-              <div class="info-card"><h3>🃏 100% 자체 제작</h3><p>모든 카드·마작패·사천성 패 그림(SVG), 게임 규칙과 판정 로직, 스도쿠 퍼즐 생성기, 마작·사천성의 풀리는 배치 생성기, 오목 AI 엔진까지 외부 라이브러리나 타사 이미지 없이 직접 만들었습니다. 페이지를 열기만 하면 바로 게임이 시작됩니다.</p></div>
-              <div class="info-card"><h3>🔒 기록은 내 기기 안에</h3><p>승리 횟수, 연승, 최고 기록, 오늘의 도전 완료 여부는 서버가 아니라 지금 쓰는 브라우저의 로컬 저장소에만 저장됩니다. 계정도, 업로드도 필요 없습니다.</p></div>
-              <div class="info-card"><h3>🌙 눈이 편한 화면</h3><p>시스템 설정을 따르는 3단 테마(시스템·라이트·다크), 시니어·눈 편한 <b>큰 글씨 모드</b>, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 빗소리·화이트노이즈 <b>집중 사운드</b>를 ‘⚙️ 화면·테마’에서 바로 바꿀 수 있습니다. 스마트폰에서는 화면에 맞춰 카드 크기가 자동으로 조절됩니다.</p></div>
-              <div class="info-card"><h3>🚫 전면 동영상 광고 · 하트/에너지 제한 없음</h3><p>게임 사이에 끼어드는 전면 동영상 광고도, 하트·에너지가 떨어지면 멈추는 제한도 없습니다. 기다림 없이 원할 때 끝까지 플레이하세요. 프리셀·클론다이크·스파이더·스도쿠·마작·사천성은 <b>풀리는 판·유일해를 검증해</b> 출제합니다. 게임이 끝나면 보드 위 <b>🔄 한 게임 더</b> 버튼으로 바로 다음 판을 시작하세요.</p></div>
-              <div class="info-card"><h3>📅 오늘의 데일리 챌린지</h3><p>매일 날짜로 정해지는 공용 번호와 퍼즐로 도전해 보세요. 프리셀·클론다이크·스파이더·스도쿠·마작 솔리테어·사천성·오목을 오늘의 문제로 풀고 완료 표시를 확인할 수 있습니다.</p></div>
-              <div class="info-card"><h3>📱 설치 없이, 홈 화면에 추가</h3><p>PWA를 지원합니다. 브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 실행되고, 한 번 방문한 뒤에는 오프라인에서도 게임을 즐길 수 있습니다.</p></div>
-              <div class="info-card"><h3>🧠 두뇌 훈련과 휴식</h3><p>잠깐의 휴식에는 클론다이크와 프리셀, 집중력과 논리를 기르고 싶을 때는 스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목(AI 대전)을 추천합니다. 무제한 되돌리기와 <b>이유까지 알려주는 전략 힌트</b>로 부담 없이 도전해 보세요.</p></div>
-            </div>
-            <div id="home-faq" style="margin-top:16px">
-              {faq_panel(faq_items)}
-            </div>
-          </div>
-        </details>
       </div>
     </section>
   </main>"""
@@ -1356,7 +1281,7 @@ def build_about():
               <li><b>설치·회원가입 없음</b> — 페이지를 열면 바로 게임이 시작됩니다. 계정을 만들 필요도, 정보를 입력할 필요도 없습니다.</li>
               <li><b>기록은 내 기기 안에</b> — 승리 횟수, 연승, 최고 기록, 최근 기록, 오늘의 도전 완료 여부는 서버가 아닌 사용자의 브라우저 로컬 저장소에만 저장됩니다.</li>
               <li><b>전면 동영상 광고 · 하트/에너지 제한 없음</b> — 게임 사이에 전면 동영상 광고를 끼워 넣거나, 하트·에너지가 떨어지면 멈추는 제한을 두지 않습니다. 원할 때 원하는 만큼 플레이할 수 있습니다.</li>
-              <li><b>눈이 편한 화면</b> — 시스템 설정을 따르는 3단 테마(시스템·라이트·다크), 시니어·눈 편한 <b>큰 글씨 모드</b>, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 100% Web Audio로 합성한 빗소리·화이트노이즈 <b>집중 사운드</b>, 모바일 화면에 맞춘 반응형 레이아웃을 갖췄습니다.</li>
+              <li><b>눈이 편한 화면</b> — 기기 설정을 기본으로 따르는 라이트·다크 2단 테마, 시니어·눈 편한 <b>큰 글씨 모드</b>, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 100% Web Audio로 합성한 빗소리·화이트노이즈 <b>집중 사운드</b>, 모바일 화면에 맞춘 반응형 레이아웃을 갖췄습니다.</li>
               <li><b>풀리는 판 보장 · 이유 있는 힌트</b> — 프리셀은 해법 검증을 통과한 판만, 클론다이크·스파이더는 완성 상태에서 거꾸로 분산하고 해법을 검증한 판만 출제합니다(스도쿠 유일해, 마작·사천성 역산, 지뢰찾기 첫 클릭 안전). 💡 힌트는 수만 반짝이는 데서 끝나지 않고 <b>왜 그 수가 좋은지 한 줄 전략 이유</b>를 말풍선으로 알려 줍니다. 게임이 끝나면 보드 위 <b>🔄 한 게임 더</b> 버튼으로 바로 다음 판을 시작할 수 있습니다.</li>
               <li><b>오프라인 PWA</b> — 서비스 워커가 페이지와 게임 파일을 브라우저에 캐시하므로 한 번 방문한 뒤에는 오프라인에서도 게임을 즐길 수 있습니다.</li>
             </ul>
@@ -1381,9 +1306,9 @@ def build_about():
 
             <h2>이용 방법</h2>
             <ol>
-              <li>홈에서 하고 싶은 게임을 고르거나, ‘오늘의 데일리 챌린지’에서 오늘의 문제를 시작합니다.</li>
+              <li>홈에서 하고 싶은 게임을 고르고, 게임 화면 툴바의 ‘오늘의 도전’으로 오늘의 문제를 시작합니다.</li>
               <li>게임 화면에서 바로 게임을 즐기고, 게임판 아래 ‘규칙 · 공략 · FAQ’를 펼쳐 규칙과 공략을 확인합니다.</li>
-              <li>상단의 테마 단추(시스템·라이트·다크)로 화면 테마를 바꿀 수 있고, 게임 화면의 ‘⚙️ 화면·테마’에서 큰 글씨 모드·테이블 테마 4종·집중 사운드를 설정할 수 있습니다. 모바일에서는 왼쪽 위 ☰ 메뉴로 게임을 오갑니다.</li>
+              <li>상단의 테마 단추(라이트·다크)로 화면 테마를 바꿀 수 있고, 게임 화면의 ‘⚙️ 화면·테마’에서 큰 글씨 모드·테이블 테마 4종·집중 사운드를 설정할 수 있습니다. 모바일에서는 왼쪽 위 ☰ 메뉴로 게임을 오갑니다.</li>
               <li>브라우저 메뉴의 ‘홈 화면에 추가’를 선택하면 앱처럼 실행할 수 있습니다.</li>
             </ol>
 
@@ -1423,7 +1348,7 @@ def build_privacy():
             <h2>2. 브라우저에 저장되는 정보</h2>
             <p>게임 편의를 위해 아래 정보가 이용자의 브라우저 로컬 저장소(localStorage)에만 저장됩니다. 이 정보는 외부로 전송되지 않으며, 이용자가 브라우저의 사이트 데이터를 삭제하면 함께 지워집니다.</p>
             <ul>
-              <li>화면 테마 설정 (시스템·라이트·다크), 큰 글씨 모드 설정, 테이블 테마(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 집중 사운드(끔·빗소리·화이트노이즈) 설정</li>
+              <li>화면 테마 설정 (라이트·다크 · 저장 전에는 기기 설정을 따름), 큰 글씨 모드 설정, 테이블 테마(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 집중 사운드(끔·빗소리·화이트노이즈) 설정</li>
               <li>게임별 승리 횟수, 연승, 최고 기록, 최근 플레이 기록</li>
               <li>오늘의 데일리 챌린지 완료 여부</li>
               <li>클론다이크 뽑기 방식(1장/3장), 스파이더 수트 수, 스도쿠 난이도, 지뢰찾기 난이도, 마작 레이아웃·열린 패 강조, 사천성 판 모양·게임 번호, 오목 모드·난이도·돌 색·렌주룰 금수 같은 최근 선택한 설정</li>
@@ -1488,7 +1413,7 @@ def build_contact():
             </div>
             <h2>문의 전에 확인해 보세요</h2>
             <ul>
-              <li><b>게임 방법이 궁금할 때</b> — 각 게임 페이지 아래의 ‘규칙 · 공략 · FAQ’와 <a href="index.html#home-faq">자주 묻는 질문</a>에 대부분의 답이 정리되어 있습니다.</li>
+              <li><b>게임 방법이 궁금할 때</b> — 각 게임 페이지 아래의 ‘규칙 · 공략 · FAQ’와 아래 자주 묻는 질문에 대부분의 답이 정리되어 있습니다.</li>
               <li><b>기록이 보이지 않을 때</b> — 기록은 브라우저 로컬 저장소에만 저장되어 기기나 브라우저를 바꾸면 이어지지 않습니다.</li>
               <li><b>개인정보 관련 질문</b> — <a href="privacy.html">개인정보처리방침</a>을 먼저 확인해 보세요.</li>
             </ul>
