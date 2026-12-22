@@ -3,8 +3,8 @@
 """MindDeck — 라이브 GitHub Pages 검증 스크립트
 
 https://feelandbe-creator.github.io/classic-games/ 에 실제로 배포된 사이트를
-Playwright(Chromium)로 열어 9개 페이지 HTTP 200 · 콘솔 에러 0 · 외부 요청 0과
-5종 게임 렌더링·핵심 조작·PWA(manifest/sw)를 확인하고 라이브 스크린샷을 저장합니다.
+Playwright(Chromium)로 열어 10개 페이지 HTTP 200 · 콘솔 에러 0 · 외부 요청 0과
+6종 게임 렌더링·핵심 조작·PWA(manifest/sw)를 확인하고 라이브 스크린샷을 저장합니다.
 
 실행 예:
   LD_LIBRARY_PATH=/workspace/.build-tools/sysroot/usr/lib/x86_64-linux-gnu \
@@ -21,10 +21,10 @@ from playwright.sync_api import sync_playwright
 
 PROJECT = Path(__file__).resolve().parent.parent
 LIVE = "https://feelandbe-creator.github.io/classic-games/"
-PAGES = ["", "freecell.html", "klondike.html", "spider.html", "sudoku.html", "minesweeper.html",
+PAGES = ["", "freecell.html", "klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "mahjong.html",
          "about.html", "contact.html", "privacy.html"]
 ASSETS = ["manifest.json", "sw.js", "assets/styles.css", "assets/site.js", "assets/games-common.js",
-          "js/freecell.js", "js/klondike.js", "js/spider.js", "js/sudoku.js", "js/minesweeper.js", "js/home.js",
+          "js/freecell.js", "js/klondike.js", "js/spider.js", "js/sudoku.js", "js/minesweeper.js", "js/mahjong.js", "js/home.js",
           "assets/icon-192.png", "assets/icon-512.png", "assets/favicon.svg", "robots.txt", "sitemap.xml"]
 
 results = []
@@ -75,8 +75,8 @@ def main():
         # ---- 홈 ----
         resp = page.goto(LIVE, wait_until="load"); page.wait_for_timeout(600)
         check("라이브 홈", "HTTP 200 · 타이틀", resp.status == 200 and "MindDeck" in page.title(), page.title())
-        check("라이브 홈", "게임 카드 5개 · 데일리 링크 4개",
-              page.locator(".game-card").count() == 5 and page.locator(".daily-link").count() == 4)
+        check("라이브 홈", "게임 카드 6개 · 데일리 링크 5개",
+              page.locator(".game-card").count() == 6 and page.locator(".daily-link").count() == 5)
         nums = page.evaluate("() => Array.from(document.querySelectorAll('[data-daily-num]')).map(e => e.textContent)")
         check("라이브 홈", "오늘의 도전 번호 표시", all(x and ("#" in x or "퍼즐" in x) for x in nums), str(nums))
         page.screenshot(path=str(PROJECT / "preview-live-home.png"))
@@ -117,7 +117,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261222a 배포 반영", "v=20261222a" in up["css"] and "v=20261222a" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261222b 배포 반영", "v=20261222b" in up["css"] and "v=20261222b" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
         page.locator("#btn-sound").click(); page.wait_for_timeout(100)
@@ -188,6 +188,34 @@ def main():
         page.locator("#btn-intermediate").click(); page.wait_for_timeout(250)
         check("라이브 지뢰찾기", "중급 전환", page.locator("#msBoard .ms-cell").count() == 256 and page.locator("#stat-mines").text_content() == "40")
 
+        # ---- 마작 솔리테어 ----
+        resp = page.goto(LIVE + "mahjong.html?test=1", wait_until="load"); page.wait_for_timeout(600)
+        check("라이브 마작", "HTTP 200 · 144패 · 자체 SVG 144",
+              resp.status == 200 and page.locator("#mjBoard .mj-tile").count() == 144 and page.locator("#mjBoard .mj-face svg").count() == 144)
+        check("라이브 마작", "열린 패/막힌 패 구분 · 힌트·섞기·레이아웃 버튼",
+              page.locator(".mj-tile.free").count() >= 10 and page.locator(".mj-tile.locked").count() >= 50
+              and page.locator("#btn-hint").count() == 1 and page.locator("#btn-shuffle").count() == 1 and page.locator("#btn-lay-turtle").count() == 1)
+        pr = page.evaluate("() => window.__mdTest.pairs()[0]")
+        page.locator(f".mj-tile[data-i='{pr[0]}']").click(); page.wait_for_timeout(140)
+        page.locator(f".mj-tile[data-i='{pr[1]}']").click(); page.wait_for_timeout(430)
+        check("라이브 마작", "열린 패 짝 제거 → 142패", page.locator("#stat-left").text_content() == "142" and page.locator(".mj-tile.mj-gone").count() == 2,
+              f"left={page.locator('#stat-left').text_content()}")
+        page.locator("#btn-undo").click(); page.wait_for_timeout(200)
+        check("라이브 마작", "Undo → 144패 복원", page.locator("#stat-left").text_content() == "144" and page.locator(".mj-tile.mj-gone").count() == 0)
+        page.locator("#btn-hint").click(); page.wait_for_timeout(160)
+        check("라이브 마작", "힌트 → 가능한 쌍 2장 강조", page.locator(".mj-tile.hint").count() == 2 and "힌트" in (page.locator("#status-msg").text_content() or ""))
+        page.locator("#btn-lay-pyramid").click(); page.wait_for_timeout(380)
+        check("라이브 마작", "레이아웃 전환(피라미드) · 해법 검증",
+              page.evaluate("() => document.getElementById('mjBoard').dataset.layout") == "pyramid" and page.evaluate("() => window.__mdTest.verifySolution()") == 72)
+        page.locator("#btn-lay-turtle").click(); page.wait_for_timeout(320)
+        page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }"); page.wait_for_timeout(180)
+        page.screenshot(path=str(PROJECT / "preview-live-mahjong.png"))
+        page.evaluate("() => window.__mdTest.deal(777, 'turtle', false)"); page.wait_for_timeout(200)
+        page.evaluate("() => window.__mdTest.solve()"); page.wait_for_timeout(1500)
+        wm = page.evaluate("() => ({overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || ''})")
+        check("라이브 마작", "승리 모달(점수·시간·연승·새 게임)",
+              wm["overlay"] and "클리어" in wm["text"] and "점수" in wm["text"] and "시간" in wm["text"] and "새 게임" in wm["text"], wm["text"][:40])
+
         # ---- 안내 페이지 ----
         for p, kw in [("about.html", "사이트 소개"), ("contact.html", "문의하기"), ("privacy.html", "개인정보처리방침")]:
             resp = page.goto(LIVE + p, wait_until="load"); page.wait_for_timeout(300)
@@ -255,6 +283,23 @@ def main():
             check("라이브 모바일", f"{page_name}: {cards}장 · 가로 스크롤 0 · 열 잘림 0 · 카드 폭 {min_cw}px 이상",
                   info["tab"] == cards and info["sw"] <= info["cw"] + 1 and info["maxRight"] <= 390 and info["cardW"] >= min_cw and info["top"] <= 240 and info["docSW"] <= 391, str(info))
             mp.screenshot(path=str(PROJECT / f"preview-live-mobile-{page_name}.png"))
+
+        # 라이브 모바일: 마작 솔리테어
+        mp.goto(LIVE + "mahjong.html?test=1", wait_until="load"); mp.wait_for_timeout(600)
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(180)
+        mj = mp.evaluate("""() => { const b = document.getElementById('mjBoard').getBoundingClientRect(); const sc = document.getElementById('mjScroll');
+          return {tiles: document.querySelectorAll('#mjBoard .mj-tile').length, tw: +document.getElementById('mjBoard').dataset.tw, top: b.top, bottom: b.bottom, left: b.left, right: b.right,
+                  sw: sc.scrollWidth, cw: sc.clientWidth, docSW: document.documentElement.scrollWidth, barH: document.querySelector('.game-toolbar').getBoundingClientRect().height,
+                  headHidden: document.querySelector('.game-head').getBoundingClientRect().height === 0}; }""")
+        check("라이브 모바일", "마작: 144패 · 가로 넘침 0 · 패판 한 화면 안 · 타일 폭 23px 이상",
+              mj["tiles"] == 144 and mj["docSW"] <= 391 and mj["sw"] <= mj["cw"] + 1 and mj["left"] >= 0 and mj["right"] <= 390 and mj["top"] <= 240 and mj["bottom"] <= 844
+              and mj["tw"] >= 23 and mj["barH"] <= 44 and mj["headHidden"], str(mj))
+        prm = mp.evaluate("() => window.__mdTest.pairs()[0]")
+        mp.locator(f".mj-tile[data-i='{prm[0]}']").tap(); mp.wait_for_timeout(150)
+        mp.locator(f".mj-tile[data-i='{prm[1]}']").tap(); mp.wait_for_timeout(420)
+        check("라이브 모바일", "마작: 열린 패 짝 탭 제거 → 142패 · 넘침 없음",
+              mp.locator("#stat-left").text_content() == "142" and mp.evaluate("() => document.documentElement.scrollWidth <= 391"))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-mahjong.png"))
         mctx.close()
         browser.close()
 

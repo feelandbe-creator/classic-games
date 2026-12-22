@@ -16,7 +16,7 @@
   if (elDate) elDate.textContent = (now.getMonth() + 1) + '월 ' + now.getDate() + '일 (' + weekdays[now.getDay()] + ')';
 
   // ---- 오늘의 번호 · 완료 표시 ----
-  ['freecell', 'klondike', 'spider', 'sudoku'].forEach(function (g) {
+  ['freecell', 'klondike', 'spider', 'sudoku', 'mahjong'].forEach(function (g) {
     var numEl = document.querySelector('[data-daily-num="' + g + '"]');
     if (numEl) {
       if (g === 'sudoku') numEl.textContent = '오늘의 퍼즐';
@@ -43,7 +43,7 @@
 
   function summaryFor(g) {
     var s = stats[g] || {};
-    if (g === 'freecell' || g === 'klondike' || g === 'spider') {
+    if (g === 'freecell' || g === 'klondike' || g === 'spider' || g === 'mahjong') {
       return {
         wins: s.wins || 0,
         html: '승리 <b>' + (s.wins || 0) + '</b> · 연승 <b>' + (s.streak || 0) + '</b> · 최고 <b>' + MD.fmtTime(s.bestTime) + '</b>',
@@ -61,8 +61,8 @@
   var recordsGrid = $('#recordsGrid');
   if (recordsGrid) {
     var recHtml = '';
-    var names = { freecell: '프리셀', klondike: '클론다이크', spider: '스파이더', sudoku: '스도쿠', minesweeper: '지뢰찾기' };
-    ['freecell', 'klondike', 'spider', 'sudoku', 'minesweeper'].forEach(function (g) {
+    var names = { freecell: '프리셀', klondike: '클론다이크', spider: '스파이더', sudoku: '스도쿠', minesweeper: '지뢰찾기', mahjong: '마작 솔리테어' };
+    ['freecell', 'klondike', 'spider', 'sudoku', 'minesweeper', 'mahjong'].forEach(function (g) {
       var sm = summaryFor(g);
       recHtml += '<div class="record-card"><h4>' + names[g] + '</h4><div class="rc-stats">' + sm.html + '</div></div>';
     });

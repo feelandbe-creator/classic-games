@@ -11,9 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261222a"
+VERSION = "20261222b"
 MAIL = "j2doc@naver.com"
-DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기 5종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
+DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어 6종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
 # ---------------------------------------------------------------------------
 # SVG 아이콘 (전부 직접 작성 · 외부 이미지 없음)
@@ -34,6 +34,7 @@ ICONS = {
     "spider": svg('<circle cx="12" cy="12" r="3.4"/><path d="M12 8.6V4.2M8.8 10 5 6.8M15.2 10 19 6.8M8.8 14 5 17.2M15.2 14 19 17.2M9 12H4.2M15 12h4.8M12 15.4v4.4"/>', 28),
     "sudoku": svg('<rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><circle cx="6" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="currentColor" stroke="none"/>', 28),
     "minesweeper": svg('<circle cx="12" cy="13" r="5.2"/><path d="M12 4.2V6M5 7l1.5 1.3M19 7l-1.5 1.3M3.5 13H5M19 13h1.5M12 5.5l5.5 5.5M12 5.5 6.5 11"/><circle cx="10.3" cy="11.3" r="1" fill="currentColor" stroke="none"/>', 28),
+    "mahjong": svg('<rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/>', 28),
     "note": svg('<path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8 12h8M8 16h6"/>', 28),
 }
 
@@ -96,11 +97,22 @@ GAMES = [
         "tags": ["추리", "3단계 난이도", "첫 클릭 안전"],
         "cardIcoClass": "violet",
     },
+    {
+        "id": "mahjong", "file": "mahjong.html", "group": "brain",
+        "title": "마작 솔리테어 (Mahjong Solitaire)", "short": "마작 솔리테어", "ico": "mahjong", "icoClass": "gold",
+        "sub": "두뇌 퍼즐 · 카드 맞추기",
+        "lead": "144장의 마작패가 탑처럼 쌓인 판에서 같은 패 두 장을 맞춰 모두 제거하는 클래식 퍼즐입니다. 거북이·성·피라미드 세 가지 레이아웃과 항상 풀 수 있는 패 배치를 제공합니다.",
+        "desc": "마작 솔리테어를 무료로 즐기세요. 전통 마작패 144장(만수·통수·삭수·바람·삼원·화패·계절), 거북이·성·피라미드 레이아웃, 항상 풀 수 있는 패 배치, 무제한 되돌리기, 힌트, 섞기, 게임 번호와 오늘의 도전을 지원합니다.",
+        "chips": [("green", "🔒 설치·회원가입 없음"), ("gold", "144패 · 3가지 레이아웃"), ("", "항상 풀 수 있는 배치"), ("plain", "힌트 · 섞기 · 되돌리기")],
+        "cardDesc": "144장의 마작패에서 열린 같은 패 두 장을 맞춰 모두 제거합니다. 거북이·성·피라미드 레이아웃과 항상 풀 수 있는 배치를 제공합니다.",
+        "tags": ["매칭", "144패", "3가지 레이아웃"],
+        "cardIcoClass": "gold",
+    },
 ]
 GAME_BY_ID = {g["id"]: g for g in GAMES}
 NAV_GROUPS = [
     ("card", "green", "카드 게임", ["freecell", "klondike", "spider"]),
-    ("brain", "teal", "두뇌 퍼즐", ["sudoku", "minesweeper"]),
+    ("brain", "teal", "두뇌 퍼즐", ["sudoku", "minesweeper", "mahjong"]),
 ]
 
 # ---------------------------------------------------------------------------
@@ -151,7 +163,7 @@ def head(title, desc, page, jsonld=None):
 PAGE_FILE = {
     "home": "index.html", "about": "about.html", "privacy": "privacy.html", "contact": "contact.html",
     "freecell": "freecell.html", "klondike": "klondike.html", "spider": "spider.html",
-    "sudoku": "sudoku.html", "minesweeper": "minesweeper.html",
+    "sudoku": "sudoku.html", "minesweeper": "minesweeper.html", "mahjong": "mahjong.html",
 }
 
 
@@ -222,10 +234,10 @@ def footer():
     <div class="site-footer-inner">
       <div class="f-about">
         <div class="f-brand"><span class="logo-mark">{ICONS['logo']}</span><div><strong>{BRAND}</strong><small>Classic card &amp; brain games</small></div></div>
-        <p>프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기 5종을 설치 없이 브라우저에서 즐기는 무료 고전 게임 사이트입니다. 게임 기록은 내 기기 브라우저에만 저장됩니다.</p>
+        <p>프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어 6종을 설치 없이 브라우저에서 즐기는 무료 고전 게임 사이트입니다. 게임 기록은 내 기기 브라우저에만 저장됩니다.</p>
       </div>
       <div><h4>카드 게임</h4><ul><li><a href="freecell.html">프리셀 (FreeCell)</a></li><li><a href="klondike.html">클론다이크 솔리테어</a></li><li><a href="spider.html">스파이더 솔리테어</a></li></ul></div>
-      <div><h4>두뇌 퍼즐</h4><ul><li><a href="sudoku.html">스도쿠</a></li><li><a href="minesweeper.html">지뢰찾기</a></li><li><a href="index.html#daily">오늘의 데일리 챌린지</a></li></ul></div>
+      <div><h4>두뇌 퍼즐</h4><ul><li><a href="sudoku.html">스도쿠</a></li><li><a href="minesweeper.html">지뢰찾기</a></li><li><a href="mahjong.html">마작 솔리테어</a></li><li><a href="index.html#daily">오늘의 데일리 챌린지</a></li></ul></div>
       <div><h4>사이트 안내</h4><ul>
         <li><a href="about.html">사이트 소개</a></li>
         <li><a href="index.html#records">내 기록</a></li>
@@ -599,6 +611,57 @@ FAQ["minesweeper"] = [
 ]
 
 
+GUIDE["mahjong"] = [
+    ("🧭", "마작 솔리테어 규칙", """
+<p>마작 솔리테어는 <b>144장의 마작패</b>가 여러 층으로 쌓인 판에서, <b>열린 패 두 장</b>이 짝이 맞으면 차례로 제거해 판을 모두 비우는 퍼즐입니다. 타일을 맞추는 ‘메모리’ 게임과 달리 모든 패가 처음부터 앞면으로 보이며, 규칙은 간단하지만 어떤 패부터 빼야 막히지 않는지가 승부를 가릅니다.</p>
+<h3>패의 구성 (144장)</h3>
+<ul class="tip-list">
+  <li><b>만수(萬子) 1~9 · 통수(筒子) 1~9 · 삭수(索子) 1~9</b> — 27종이 각 4장씩(108장). 같은 숫자·같은 무늬의 패 두 장을 맞춥니다.</li>
+  <li><b>바람패 4종</b> — 동(東)·남(南)·서(西)·북(北)이 각 4장씩(16장).</li>
+  <li><b>삼원패 3종</b> — 홍삼(中)·녹삼(發)·백삼(白)이 각 4장씩(12장).</li>
+  <li><b>화패 4장(매·난·국·죽)과 계절패 4장(봄·여름·가을·겨울)</b> — 각 1장씩(8장). 화패는 다른 화패끼리, 계절패는 다른 계절패끼리 서로 짝이 됩니다.</li>
+</ul>
+<h3>열린 패의 조건</h3>
+<ol class="guide-steps">
+  <li><b>위가 덮여 있지 않을 것</b> — 바로 위(또는 그 위층)에 겹쳐 놓인 패가 있으면 막힌 패입니다.</li>
+  <li><b>왼쪽 또는 오른쪽이 열려 있을 것</b> — 같은 층에서 바로 왼쪽과 오른쪽이 <b>둘 다</b> 다른 패로 막혀 있으면 고를 수 없습니다. 한쪽이라도 비어 있으면 열린 패입니다.</li>
+  <li>열린 패 두 장이 <b>같은 패</b>(또는 같은 무리의 화패·계절패)이면 두 장을 제거합니다.</li>
+  <li>144장을 모두 제거하면 승리합니다. 이 사이트의 모든 판은 <b>해법이 존재하는 배치</b>만 생성됩니다.</li>
+</ol>
+"""),
+    ("🎯", "공략 팁", """
+<ul class="tip-list">
+  <li><b>높은 층부터</b> — 위층 패를 먼저 치우면 아래층 패의 위를 덮고 있는 패가 빠져 열린 패가 쉽게 늘어납니다.</li>
+  <li><b>가장자리·긴 줄을 살리세요</b> — 양끝이 열려 있는 긴 줄의 패는 서로를 막지 않아 고를 수 있는 선택지가 많습니다.</li>
+  <li><b>같은 패 4장의 짝을 골라 쓰세요.</b> 한쪽 짝을 먼저 없애고 남은 두 장이 서로 막히지 않는지도 확인하세요.</li>
+  <li><b>화패·계절패는 아껴 두세요.</b> 화패(4장)와 계절패(4장)는 서로 짝이 되므로, 어느 쪽이 열리든 남은 두 장을 정리하기 쉬운 히든 카드입니다.</li>
+  <li><b>중앙 기둥은 마지막에</b> — 거북이·피라미드는 가운데 탑이 높습니다. 탑을 먼저 허물면 아래층이 드러나 한결 쉬워집니다.</li>
+  <li><b>막혔을 때</b> — 💡 힌트로 가능한 쌍을 확인하거나, ↶ 되돌리기로 이전 상태로 돌아가세요. 그래도 안 되면 🔀 섞기로 <b>남은 패만</b> 다시 풀 수 있는 배치로 바꿀 수 있습니다.</li>
+</ul>
+"""),
+    ("🖱️", "조작 방법 · 레이아웃", """
+<ol class="guide-steps">
+  <li><b>패 두 장 고르기</b> — 밝게 빛나는 열린 패를 클릭(탭)하고, 같은 패 한 장을 더 클릭하면 두 패가 사라집니다. 첫 번째 패를 고르면 짝이 되는 열린 패가 초록빛으로 표시됩니다.</li>
+  <li><b>열린 패 강조</b> — 상단 ‘✨ 열린 패 강조’를 켜면 지금 고를 수 있는 패만 밝게, 막힌 패는 살짝 어둡게 표시합니다. 끄면 모든 패가 같은 밝기로 보입니다.</li>
+  <li><b>힌트</b> — ‘💡 힌트’를 누르면 지금 바로 맞출 수 있는 두 패가 반짝입니다.</li>
+  <li><b>되돌리기</b> — 제거한 패를 몇 번이든 되돌릴 수 있습니다. (<b>Ctrl+Z</b>, 모바일에서는 ‘⋯’ 안의 ↶ 되돌리기)</li>
+  <li><b>섞기</b> — ‘🔀 섞기’는 남은 패만 다시 섞어 <b>항상 풀 수 있는 배치</b>로 재구성합니다. 섞기도 되돌리기로 취소할 수 있습니다.</li>
+  <li><b>레이아웃 3종</b> — ‘거북이(144패 기본)’, ‘성(Fortress)’, ‘피라미드(Pyramid)’ 단추로 판 모양을 바꿉니다. 같은 게임 번호로 새 판이 시작됩니다.</li>
+  <li><b>게임 번호 · 오늘의 도전</b> — 1~1,000,000 사이의 번호를 넣으면 같은 번호에서 항상 같은 패 배치가 나옵니다. ‘오늘의 도전’은 매일 자정에 새로 정해지는 공용 번호입니다.</li>
+</ol>
+<p class="note-text">승리 횟수·연승·최고 기록·오늘의 도전 완료 여부는 이 브라우저의 로컬 저장소에만 저장됩니다.</p>
+"""),
+]
+FAQ["mahjong"] = [
+    ("어떤 패 두 장을 맞출 수 있나요?", "같은 모양의 패 두 장(예: 만수 3과 만수 3, 동풍과 동풍)을 맞출 수 있습니다. 화패(매·난·국·죽)는 화패끼리, 계절패(봄·여름·가을·겨울)는 계절패끼리 내용이 달라도 서로 짝이 됩니다."),
+    ("‘열린 패’는 무슨 뜻인가요?", "위에 다른 패가 덮여 있지 않고, 같은 층에서 바로 왼쪽과 오른쪽이 둘 다 막혀 있지 않은 패입니다. 즉 한쪽 옆면이라도 비어 있으면 열린 패입니다. 밝게 빛나는 패가 지금 고를 수 있는 열린 패입니다."),
+    ("모든 판이 정말 풀 수 있나요?", "네. 빈 판에서 패를 놓는 대신, 제거 가능한 두 패를 차례로 비워 나가는 역산 방식으로 72쌍의 제거 순서를 먼저 정하고 그 순서대로 패 종류를 배정하기 때문에 모든 판에 해법이 존재합니다. 게임 번호가 같으면 같은 레이아웃에서 항상 같은 판이 나오며, 오늘의 도전도 같은 방식으로 매일 공용 번호를 만듭니다."),
+    ("막혔을 때는 어떻게 하나요?", "‘💡 힌트’로 지금 맞출 수 있는 쌍을 확인하거나, ‘↶ 되돌리기’로 이전 상태로 돌아가세요. 그때도 선택지가 없다면 ‘🔀 섞기’를 누르세요. 섞기는 남은 패만 다시 배치하며, 바뀐 배치도 항상 풀 수 있도록 재구성됩니다. 섞기 자체도 되돌리기로 취소할 수 있습니다."),
+    ("레이아웃은 무엇이 다른가요?", "‘거북이’는 가장 널리 쓰이는 144패 클래식 판(87+36+16+4+1), ‘성’은 12×8 아래층(96패) 위에 8×6 성벽(48패)이 올라간 2층 판, ‘피라미드’는 9×8부터 3×2까지 계단을 쌓고 반 칸 어긋난 2×2 꼭대기를 올린 5층 판입니다. 세 레이아웃 모두 144패입니다."),
+    ("기록은 어디에 저장되나요?", "승리 횟수·연승·최고 기록·최근 플레이·오늘의 도전 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다."),
+]
+
+
 # ---------------------------------------------------------------------------
 # 게임별 플레이 영역 HTML
 # ---------------------------------------------------------------------------
@@ -799,6 +862,54 @@ PLAY["minesweeper"] = """
       <p class="note-text" style="margin-top:8px">숫자는 주변 8칸에 있는 지뢰의 개수입니다. 첫 클릭(주변 8칸 포함)은 항상 안전하며, 지뢰가 없는 모든 칸을 열면 승리합니다.</p>"""
 
 
+PLAY["mahjong"] = """
+      <div class="game-toolbar">
+        <div class="toolbar-group tb-primary">
+          <button type="button" class="btn primary small" id="btn-new">새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-shuffle">🔀 섞기</button>
+          <div class="seg" role="group" aria-label="레이아웃">
+            <button type="button" class="seg-btn" id="btn-lay-turtle" aria-pressed="true">거북이</button>
+            <button type="button" class="seg-btn" id="btn-lay-fortress" aria-pressed="false">성</button>
+            <button type="button" class="seg-btn" id="btn-lay-pyramid" aria-pressed="false">피라미드</button>
+          </div>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="toggle-btn" id="btn-hl" aria-pressed="true">✨ 열린 패 강조</button>
+          <button type="button" class="toggle-btn" id="btn-same" aria-pressed="true">🎯 같은 패 표시</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
+          <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
+          <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
+        </div>
+        <div class="toolbar-spacer"></div>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-layout">거북이 · 144패</span>
+          <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
+          <span class="stat-pill tb-wide">쌍 <b id="stat-pairs">0</b></span>
+          <span class="stat-pill tb-core"><span class="tb-hide">남은 </span>패 <b id="stat-left">144</b></span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
+        </div>
+      </div>
+      <div class="board-wrap mj-wrap">
+        <div class="mj-scroll" id="mjScroll">
+          <div class="mj-board" id="mjBoard" role="group" aria-label="마작 솔리테어 패판"></div>
+        </div>
+        <div class="game-overlay" id="overlay" hidden></div>
+      </div>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span></div>
+      <div class="mj-legend"><span>🖱️ 밝게 빛나는 열린 패 두 장을 차례로 클릭</span><span>🌸 화패·계절패는 같은 무리끼리 짝</span><span>🔀 막히면 섞기 · 💡 힌트</span></div>
+      <p class="note-text" style="margin-top:8px">위로 덮인 패가 없고 좌우 중 한쪽이라도 열려 있는 ‘열린 패’ 두 장이 같은 패이면 제거됩니다. 144장을 모두 제거하면 클리어 — 모든 판은 해법이 존재하는 패 배치만 생성됩니다.</p>"""
+
+
 def build_game_page(gid):
     g = GAME_BY_ID[gid]
     group_label = "카드 게임" if g["group"] == "card" else "두뇌 퍼즐"
@@ -838,10 +949,10 @@ def build_home():
     cards_html = "\n        ".join(cards)
 
     faq_items = [
-        ("MindDeck은 무료인가요?", "네. 5종 게임 모두 무료이며 회원가입이나 설치가 필요 없습니다. 브라우저에서 페이지만 열면 바로 플레이할 수 있습니다."),
+        ("MindDeck은 무료인가요?", "네. 6종 게임 모두 무료이며 회원가입이나 설치가 필요 없습니다. 브라우저에서 페이지만 열면 바로 플레이할 수 있습니다."),
         ("게임 기록은 어디에 저장되나요?", "승리 횟수, 연승, 최고 기록, 최근 플레이 기록은 서버가 아닌 지금 사용하는 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 다른 기기와 자동으로 동기화되지 않으며 브라우저 데이터를 지우면 함께 사라집니다."),
         ("스마트폰에서도 플레이할 수 있나요?", "네. 모바일 화면에 맞춘 레이아웃과 터치 드래그, 왼쪽 메뉴 드로어를 지원합니다. 브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 전체 화면으로 실행할 수 있습니다."),
-        ("오늘의 데일리 챌린지는 무엇인가요?", "매일 날짜를 기준으로 새 게임 번호가 정해지는 공용 도전입니다. 프리셀·클론다이크·스파이더는 오늘의 번호로, 스도쿠는 오늘의 퍼즐로 참여할 수 있으며, 같은 날에는 누구나 같은 문제를 풉니다."),
+        ("오늘의 데일리 챌린지는 무엇인가요?", "매일 날짜를 기준으로 새 게임 번호가 정해지는 공용 도전입니다. 프리셀·클론다이크·스파이더·마작 솔리테어는 오늘의 번호로, 스도쿠는 오늘의 퍼즐로 참여할 수 있으며, 같은 날에는 누구나 같은 문제를 풉니다."),
         ("인터넷 연결 없이도 되나요?", "한 번 방문한 뒤에는 서비스 워커가 페이지와 게임 파일을 브라우저에 저장하므로 오프라인에서도 대부분의 게임을 즐길 수 있습니다. 처음 방문할 때만 인터넷 연결이 필요합니다."),
         ("문의는 어떻게 하나요?", f"contact.html의 문의 페이지나 이메일 {MAIL}로 보내 주세요."),
     ]
@@ -864,16 +975,16 @@ def build_home():
     main = f"""<main id="main">
     <section class="hero">
       <div class="wrap">
-        <span class="hero-kicker">🃏 고전 카드 · 두뇌 게임 5종</span>
+        <span class="hero-kicker">🃏 고전 카드 · 두뇌 게임 6종</span>
         <h1>손끝에서 바로 즐기는 <em>고전 카드·두뇌 게임</em></h1>
-        <p class="hero-lead">{BRAND}은 프리셀, 클론다이크 솔리테어, 스파이더 솔리테어, 스도쿠, 지뢰찾기 5종을 설치 없이 브라우저에서 바로 즐기는 무료 게임 사이트입니다. 모든 게임을 처음부터 직접 만들었고, 기록은 내 기기 브라우저에만 저장됩니다.</p>
+        <p class="hero-lead">{BRAND}은 프리셀, 클론다이크 솔리테어, 스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어 6종을 설치 없이 브라우저에서 바로 즐기는 무료 게임 사이트입니다. 모든 게임을 처음부터 직접 만들었고, 기록은 내 기기 브라우저에만 저장됩니다.</p>
         <div class="hero-actions">
-          <a class="btn primary" href="#games">5종 게임 둘러보기</a>
+          <a class="btn primary" href="#games">6종 게임 둘러보기</a>
           <a class="btn" href="#daily">오늘의 데일리 챌린지</a>
           <a class="btn ghost" href="#records">내 기록 보기</a>
         </div>
         <div class="hero-stats">
-          <div class="hero-stat"><b>5종</b><span>카드 3종 + 두뇌 퍼즐 2종</span></div>
+          <div class="hero-stat"><b>6종</b><span>카드 3종 + 두뇌 퍼즐 3종</span></div>
           <div class="hero-stat"><b>100%</b><span>무료 · 회원가입 없음</span></div>
           <div class="hero-stat"><b>0</b><span>설치 · 업로드 · 서버 저장</span></div>
           <div class="hero-stat"><b>매일</b><span>오늘의 데일리 챌린지</span></div>
@@ -893,6 +1004,7 @@ def build_home():
             <a class="daily-link" href="klondike.html" data-daily-link="klondike">클론다이크 <small data-daily-num="klondike">도전</small></a>
             <a class="daily-link" href="spider.html" data-daily-link="spider">스파이더 <small data-daily-num="spider">도전</small></a>
             <a class="daily-link" href="sudoku.html" data-daily-link="sudoku">스도쿠 <small>오늘의 퍼즐</small></a>
+            <a class="daily-link" href="mahjong.html" data-daily-link="mahjong">마작 <small data-daily-num="mahjong">도전</small></a>
           </div>
         </div>
       </div>
@@ -901,7 +1013,7 @@ def build_home():
     <section class="home-section" id="games">
       <div class="wrap">
         <div class="section-head">
-          <div><h2>게임 5종</h2><p>카드를 정리하는 카드 게임 3종과 논리·추리를 즐기는 두뇌 퍼즐 2종입니다.</p></div>
+          <div><h2>게임 6종</h2><p>카드를 정리하는 카드 게임 3종과 논리·추리·매칭을 즐기는 두뇌 퍼즐 3종입니다.</p></div>
         </div>
         <div class="games-grid">
         {cards_html}
@@ -925,12 +1037,12 @@ def build_home():
           <div><h2>{BRAND}은 이런 곳이에요</h2><p>군더더기 없이 게임에만 집중할 수 있도록 만들었습니다.</p></div>
         </div>
         <div class="info-grid">
-          <div class="info-card"><h3>🃏 100% 자체 제작</h3><p>모든 카드 그림(SVG), 게임 규칙과 판정 로직, 스도쿠 퍼즐 생성기까지 외부 라이브러리나 타사 이미지 없이 직접 만들었습니다. 페이지를 열기만 하면 바로 게임이 시작됩니다.</p></div>
+          <div class="info-card"><h3>🃏 100% 자체 제작</h3><p>모든 카드·마작패 그림(SVG), 게임 규칙과 판정 로직, 스도쿠 퍼즐 생성기와 마작의 풀리는 배치 생성기까지 외부 라이브러리나 타사 이미지 없이 직접 만들었습니다. 페이지를 열기만 하면 바로 게임이 시작됩니다.</p></div>
           <div class="info-card"><h3>🔒 기록은 내 기기 안에</h3><p>승리 횟수, 연승, 최고 기록, 오늘의 도전 완료 여부는 서버가 아니라 지금 쓰는 브라우저의 로컬 저장소에만 저장됩니다. 계정도, 업로드도 필요 없습니다.</p></div>
           <div class="info-card"><h3>🌙 눈이 편한 화면</h3><p>시스템 설정을 따르는 3단 테마(시스템·라이트·다크)와 눈이 편안한 딥 그린 펠트 카드판을 지원합니다. 스마트폰에서는 화면에 맞춰 카드 크기가 자동으로 조절됩니다.</p></div>
-          <div class="info-card"><h3>📅 오늘의 데일리 챌린지</h3><p>매일 날짜로 정해지는 공용 번호와 퍼즐로 도전해 보세요. 프리셀·클론다이크·스파이더·스도쿠를 오늘의 문제로 풀고 완료 표시를 확인할 수 있습니다.</p></div>
+          <div class="info-card"><h3>📅 오늘의 데일리 챌린지</h3><p>매일 날짜로 정해지는 공용 번호와 퍼즐로 도전해 보세요. 프리셀·클론다이크·스파이더·스도쿠·마작 솔리테어를 오늘의 문제로 풀고 완료 표시를 확인할 수 있습니다.</p></div>
           <div class="info-card"><h3>📱 설치 없이, 홈 화면에 추가</h3><p>PWA를 지원합니다. 브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 실행되고, 한 번 방문한 뒤에는 오프라인에서도 게임을 즐길 수 있습니다.</p></div>
-          <div class="info-card"><h3>🧠 두뇌 훈련과 휴식</h3><p>잠깐의 휴식에는 클론다이크와 프리셀, 집중력과 논리를 기르고 싶을 때는 스파이더·스도쿠·지뢰찾기를 추천합니다. 무제한 되돌리기와 힌트로 부담 없이 도전해 보세요.</p></div>
+          <div class="info-card"><h3>🧠 두뇌 훈련과 휴식</h3><p>잠깐의 휴식에는 클론다이크와 프리셀, 집중력과 논리를 기르고 싶을 때는 스파이더·스도쿠·지뢰찾기·마작 솔리테어를 추천합니다. 무제한 되돌리기와 힌트로 부담 없이 도전해 보세요.</p></div>
         </div>
       </div>
     </section>
@@ -946,7 +1058,7 @@ def build_home():
   </main>"""
     # 홈 FAQ 패널은 탭이 없으므로 hidden 제거
     main = main.replace('<div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>', '<div class="tool-panel">')
-    return page_html("home", f"{BRAND} — 무료 고전 카드·두뇌 게임 5종 (프리셀·클론다이크·스파이더·스도쿠·지뢰찾기)", DESC_SITE, main, ld)
+    return page_html("home", f"{BRAND} — 무료 고전 카드·두뇌 게임 6종 (프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어)", DESC_SITE, main, ld)
 
 
 # ---------------------------------------------------------------------------
@@ -961,7 +1073,7 @@ def build_about():
           <span class="game-title-ico">{ICONS['info']}</span>
           <div>
             <h1>{BRAND} 사이트 소개</h1>
-            <p class="game-lead">프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기 5종을 설치 없이 브라우저에서 즐기는 무료 고전 카드·두뇌 게임 사이트입니다.</p>
+            <p class="game-lead">프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어 6종을 설치 없이 브라우저에서 즐기는 무료 고전 카드·두뇌 게임 사이트입니다.</p>
           </div>
         </div>
       </div>
@@ -973,14 +1085,14 @@ def build_about():
             <h2>{BRAND}을 만든 이유</h2>
             <p>고전 카드 게임과 두뇌 퍼즐은 잠깐의 휴식과 집중력 훈련에 좋지만, 인터넷에는 광고 팝업이 많거나 로그인을 요구하거나 설치를 강요하는 곳이 많습니다. {BRAND}은 누구나 부담 없이 열어 바로 즐길 수 있도록 다음과 같은 원칙으로 만들었습니다.</p>
             <ul>
-              <li><b>100% 자체 제작</b> — 트럼프 카드 그림(SVG), 카드 이동 규칙, 스도쿠 퍼즐 생성기, 지뢰 배치와 판정까지 외부 게임 라이브러리나 타사 이미지·사운드 없이 처음부터 직접 구현했습니다.</li>
+              <li><b>100% 자체 제작</b> — 트럼프 카드 그림(SVG), 마작패 42종 그림(SVG), 카드 이동 규칙, 스도쿠 퍼즐 생성기, 마작의 풀리는 배치 생성기, 지뢰 배치와 판정까지 외부 게임 라이브러리나 타사 이미지·사운드 없이 처음부터 직접 구현했습니다.</li>
               <li><b>설치·회원가입 없음</b> — 페이지를 열면 바로 게임이 시작됩니다. 계정을 만들 필요도, 정보를 입력할 필요도 없습니다.</li>
               <li><b>기록은 내 기기 안에</b> — 승리 횟수, 연승, 최고 기록, 최근 기록, 오늘의 도전 완료 여부는 서버가 아닌 사용자의 브라우저 로컬 저장소에만 저장됩니다.</li>
               <li><b>눈이 편한 화면</b> — 시스템 설정을 따르는 3단 테마(시스템·라이트·다크)와 눈이 편한 딥 그린 펠트 카드판, 모바일 화면에 맞춘 반응형 레이아웃을 갖췄습니다.</li>
               <li><b>오프라인 PWA</b> — 서비스 워커가 페이지와 게임 파일을 브라우저에 캐시하므로 한 번 방문한 뒤에는 오프라인에서도 게임을 즐길 수 있습니다.</li>
             </ul>
 
-            <h2>수록 게임 5종</h2>
+            <h2>수록 게임 6종</h2>
             <h3>프리셀 (FreeCell)</h3>
             <p>4개의 프리셀과 8개의 캐스케이드, 4개의 파운데이션으로 52장의 카드를 정리하는 전략형 카드 게임입니다. 모든 카드가 앞면으로 공개되어 수 읽기와 공간 활용이 핵심입니다. 클릭·더블클릭·드래그 이동, 무제한 되돌리기, 힌트, 자동 완성, 게임 번호와 오늘의 도전, 승수·연승 기록을 지원합니다.</p>
             <h3>클론다이크 솔리테어 (Klondike)</h3>
@@ -991,6 +1103,8 @@ def build_about():
             <p>9×9 격자에 1부터 9까지 숫자를 채우는 논리 퍼즐입니다. 쉬움·보통·어려움 난이도와 날짜를 시드로 매일 새로워지는 오늘의 퍼즐을 제공하며, 모든 퍼즐은 해답이 하나뿐인지 검증한 뒤 출제됩니다. 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.</p>
             <h3>지뢰찾기 (Minesweeper)</h3>
             <p>숫자 단서를 조합해 지뢰를 피하며 모든 안전한 칸을 여는 추리 게임입니다. 초급(9×9·지뢰 10개), 중급(16×16·40개), 고급(30×16·99개) 난이도와 첫 클릭 안전 보장, 우클릭 깃발, 모바일용 깃발 모드, 타이머·남은 지뢰 수를 지원합니다.</p>
+            <h3>마작 솔리테어 (Mahjong Solitaire)</h3>
+            <p>144장의 전통 마작패(만수·통수·삭수·바람·삼원·화패·계절)가 쌓인 판에서 열린 패 두 장을 맞춰 모두 제거하는 클래식 퍼즐입니다. 거북이(Turtle)·성(Fortress)·피라미드(Pyramid) 세 가지 레이아웃과 제거 순서를 먼저 정하는 역산 방식으로 항상 풀 수 있는 패 배치를 생성하며, 무제한 되돌리기, 힌트, 남은 패 재셔플, 열린 패 강조, 게임 번호와 오늘의 도전을 지원합니다.</p>
 
             <h2>이용 방법</h2>
             <ol>
@@ -1002,13 +1116,13 @@ def build_about():
 
             <h2>문의</h2>
             <p>버그 신고, 기능 제안, 기타 문의는 <a href="contact.html">문의 페이지</a> 또는 <a href="mailto:{MAIL}">{MAIL}</a>로 보내 주세요.</p>
-            <p class="prose-meta">최종 업데이트: 2026년 12월 21일</p>
+            <p class="prose-meta">최종 업데이트: 2026년 12월 22일</p>
           </div>
         </div>
       </div>
     </div>
   </main>"""
-    desc = f"{BRAND} 소개 — 프리셀·클론다이크·스파이더·스도쿠·지뢰찾기 5종을 100% 자체 제작으로 제공하는 무료 고전 카드·두뇌 게임 사이트의 원칙과 이용 방법."
+    desc = f"{BRAND} 소개 — 프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어 6종을 100% 자체 제작으로 제공하는 무료 고전 카드·두뇌 게임 사이트의 원칙과 이용 방법."
     return page_html("about", "사이트 소개", desc, main)
 
 
@@ -1030,7 +1144,7 @@ def build_privacy():
       <div class="article-section">
         <div class="prose">
           <div class="prose-card">
-            <p class="prose-meta">시행일: 2026년 12월 21일</p>
+            <p class="prose-meta">시행일: 2026년 12월 22일</p>
             <h2>1. 수집하는 개인정보</h2>
             <p>{BRAND}은 회원가입 절차가 없으며, 이름·이메일·전화번호·주소 등 이용자를 식별할 수 있는 개인정보를 수집하지 않습니다. 게임은 모두 이용자의 브라우저 안에서 실행되며, 게임 플레이 내용이 서버로 전송되지 않습니다.</p>
             <h2>2. 브라우저에 저장되는 정보</h2>
@@ -1039,7 +1153,7 @@ def build_privacy():
               <li>화면 테마 설정 (시스템·라이트·다크)</li>
               <li>게임별 승리 횟수, 연승, 최고 기록, 최근 플레이 기록</li>
               <li>오늘의 데일리 챌린지 완료 여부</li>
-              <li>클론다이크 뽑기 방식(1장/3장), 스파이더 수트 수, 스도쿠 난이도, 지뢰찾기 난이도 등 최근 선택한 설정</li>
+              <li>클론다이크 뽑기 방식(1장/3장), 스파이더 수트 수, 스도쿠 난이도, 지뢰찾기 난이도, 마작 레이아웃·열린 패 강조 같은 최근 선택한 설정</li>
             </ul>
             <h2>3. 서비스 워커와 오프라인 캐시</h2>
             <p>오프라인에서도 게임을 이용할 수 있도록 서비스 워커가 페이지·스타일시트·스크립트·아이콘 파일을 브라우저 캐시에 저장합니다. 캐시에는 개인정보가 포함되지 않으며, 브라우저의 사이트 데이터 삭제로 언제든 제거할 수 있습니다.</p>

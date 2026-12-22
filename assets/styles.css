@@ -924,6 +924,115 @@ a { color: inherit; }
 .ms-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
 
 /* =========================================================================
+   마작 솔리테어
+   ========================================================================= */
+
+.mj-wrap { position: relative; }
+.mj-scroll { overflow-x: auto; padding-bottom: 4px; border-radius: 18px; -webkit-overflow-scrolling: touch; }
+.mj-board {
+  --tw: 56px; --th: 74px; --b: 5px;
+  --mj-face-bg: linear-gradient(160deg, #fffef9 0%, #f8f2e2 46%, #ece3c9 100%);
+  --mj-bevel-1: #d3c6a3;
+  --mj-bevel-2: #a99b77;
+  --mj-face-edge: rgba(110, 90, 45, 0.24);
+  --mj-raise:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 1px 0 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(110, 90, 45, 0.22),
+    inset 0 0 0 1px var(--mj-face-edge),
+    var(--b) var(--b) 0 var(--mj-bevel-1),
+    calc(var(--b) * 1.55) calc(var(--b) * 1.55) 0 var(--mj-bevel-2),
+    0 calc(var(--b) * 2.4) calc(var(--b) * 2.4) rgba(0, 0, 0, 0.33);
+  position: relative; margin: 0 auto;
+  border-radius: 18px;
+  background-color: var(--felt-2);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.045) 0.6px, transparent 0.8px),
+    radial-gradient(120% 70% at 50% -8%, rgba(255, 255, 255, 0.13), transparent 58%),
+    radial-gradient(85% 65% at 50% 42%, var(--felt-glow), transparent 72%),
+    radial-gradient(130% 120% at 50% 0%, var(--felt-1) 0%, var(--felt-2) 58%, var(--felt-3) 100%);
+  background-size: 3px 3px, 100% 100%, 100% 100%, 100% 100%;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 20px 52px rgba(0, 0, 0, 0.30),
+    inset 0 -26px 64px rgba(0, 0, 0, 0.24),
+    0 18px 42px rgba(2, 24, 14, 0.30),
+    0 2px 0 rgba(255, 255, 255, 0.05);
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+:root[data-theme="dark"] .mj-board {
+  --mj-face-bg: linear-gradient(160deg, #f1ecdb 0%, #e3dcc5 46%, #d1c7a8 100%);
+  --mj-bevel-1: #9c9274;
+  --mj-bevel-2: #6f684f;
+  --mj-face-edge: rgba(40, 30, 10, 0.38);
+}
+.mj-tile {
+  position: absolute; display: block; width: var(--tw); height: var(--th);
+  padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; outline: none;
+  transition: filter 0.15s;
+}
+.mj-tile .mj-face {
+  position: relative; display: block; width: 100%; height: 100%; box-sizing: border-box;
+  border-radius: calc(var(--tw) * 0.15);
+  background: var(--mj-face-bg);
+  box-shadow: var(--mj-raise);
+  transition: transform 0.13s ease, filter 0.13s ease, box-shadow 0.13s ease;
+  pointer-events: none;
+}
+.mj-tile .mj-face svg { display: block; width: 100%; height: 100%; }
+.mj-tile:focus-visible .mj-face { outline: 3px solid rgba(253, 224, 71, 0.9); outline-offset: 2px; }
+
+/* 열린 패 강조 (기본 ON) — 열린 패는 은은하게 밝게, 막힌 패는 살짝 어둡게 */
+.mj-board.hl .mj-tile.free .mj-face { filter: brightness(1.04); }
+.mj-board.hl .mj-tile.locked .mj-face { filter: brightness(0.76) saturate(0.78); }
+.mj-board.hl .mj-tile.free:hover .mj-face { transform: translateY(-2px); box-shadow: var(--mj-raise), 0 0 0 2px rgba(255, 255, 255, 0.55); }
+
+/* 선택한 패 — 입체 하이라이트 */
+.mj-tile.sel { z-index: 9000 !important; }
+.mj-tile.sel .mj-face {
+  transform: translate(-2px, -4px) scale(1.05);
+  filter: brightness(1.1) !important;
+  box-shadow: var(--mj-raise), 0 0 0 3px #fbbf24, 0 0 0 7px rgba(251, 191, 36, 0.38);
+}
+/* 선택한 패와 짝이 되는 열린 패 (같은 패 표시) */
+.mj-tile.same .mj-face {
+  box-shadow: var(--mj-raise), 0 0 0 2.5px #34d399, 0 0 0 6px rgba(52, 211, 153, 0.32);
+  animation: mjSamePulse 0.75s ease-in-out infinite alternate;
+}
+/* 힌트 — 가능한 쌍 두 장 반짝임 */
+.mj-tile.hint { z-index: 8900 !important; }
+.mj-tile.hint .mj-face {
+  box-shadow: var(--mj-raise), 0 0 0 3px #fde047, 0 0 0 8px rgba(253, 224, 71, 0.4);
+  animation: mjHintPulse 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes mjSamePulse { from { filter: brightness(1.02); } to { filter: brightness(1.16); } }
+@keyframes mjHintPulse { from { transform: translateY(0) scale(1); } to { transform: translateY(-4px) scale(1.05); } }
+
+/* 짝 제거 — 팝 + 페이드 */
+.mj-tile.mj-pop { z-index: 9500 !important; pointer-events: none; }
+.mj-tile.mj-pop .mj-face { animation: mjPop 300ms cubic-bezier(0.3, 0.7, 0.4, 1) forwards; }
+.mj-tile.mj-gone { display: none; }
+@keyframes mjPop {
+  0% { transform: scale(1); opacity: 1; }
+  35% { transform: scale(1.14) translateY(-6px); opacity: 1; filter: brightness(1.18); }
+  100% { transform: scale(0.55) translateY(-16px); opacity: 0; }
+}
+/* 막힌 패를 눌렀을 때 — 살짝 흔들림 */
+.mj-tile.mj-shake .mj-face { animation: mjShake 260ms ease-in-out; }
+@keyframes mjShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+.mj-live { margin-left: auto; font-weight: 700; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mj-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.mj-wrap .game-overlay { border-radius: 18px; }
+
+/* =========================================================================
    홈 페이지
    ========================================================================= */
 
@@ -1205,6 +1314,7 @@ a { color: inherit; }
   .game-toolbar.expanded { flex-wrap: wrap; row-gap: 6px; }
   .game-toolbar.expanded .tb-extra { display: flex; }
   .game-toolbar.expanded .tb-wide { display: inline-flex; }
+  .game-toolbar.expanded .tb-stats { flex-wrap: wrap; row-gap: 4px; min-width: 0; max-width: 100%; }
   .game-toolbar .btn.small { min-height: 32px; padding: 4px 8px; font-size: 12px; gap: 3px; border-radius: 9px; }
   .game-toolbar .stat-pill { min-height: 30px; padding: 3px 8px; font-size: 11.5px; gap: 4px; }
   .game-toolbar .tb-more { display: inline-flex; padding: 4px 7px; }
@@ -1219,6 +1329,13 @@ a { color: inherit; }
   .ms-board-shell { padding: 2px; border-radius: 12px; }
   .ms-board { padding: 3px; border-radius: 8px; }
   .ms-legend { font-size: 11.5px; gap: 4px 10px; margin-top: 8px; }
+
+  /* 마작: 모바일 컴팩트 패판 */
+  .mj-scroll { border-radius: 14px; padding-bottom: 0; }
+  .mj-board { border-radius: 14px; }
+  .mj-wrap .game-overlay { border-radius: 14px; }
+  .mj-live { font-size: 11.5px; width: 100%; margin-left: 0; }
+  .mj-legend { font-size: 11px; gap: 4px 10px; margin-top: 6px; }
 
   /* 스도쿠: 9×9 보드 + 1~9 키패드 + 메모 토글이 390×844 한 화면에 들어오도록 압축 */
   .sudoku-layout { gap: 8px; }

@@ -19,7 +19,7 @@
   var RANK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   var GAME_NAMES = {
     freecell: '프리셀', klondike: '클론다이크', spider: '스파이더',
-    sudoku: '스도쿠', minesweeper: '지뢰찾기'
+    sudoku: '스도쿠', minesweeper: '지뢰찾기', mahjong: '마작 솔리테어'
   };
 
   var SUIT_PATHS = {
@@ -146,6 +146,7 @@
       spider:   { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       sudoku:   { wins: 0, bestTime: {} },
       minesweeper: { wins: 0, bestTime: {} },
+      mahjong: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       daily: {}
     };
   }
@@ -165,7 +166,7 @@
     var g = s[game] || (s[game] = { wins: 0 });
     var dk = opts.dateKey || dateKey();
     g.wins = (g.wins || 0) + 1;
-    if (game === 'freecell' || game === 'klondike' || game === 'spider') {
+    if (game === 'freecell' || game === 'klondike' || game === 'spider' || game === 'mahjong') {
       if (g.lastWinDate === dk || g.lastWinDate === prevDateKey(new Date(dk + 'T12:00:00'))) {
         g.streak = (g.streak || 0) + 1;
       } else g.streak = 1;
@@ -431,6 +432,15 @@
         noiseHit(ctx, { f: 900, to: 3300, dur: 0.085, vol: 0.085, t0: t, q: 1.2 });
       } else if (name === 'deal') {
         for (var i = 0; i < 4; i++) noiseHit(ctx, { f: 1100 + i * 260, to: 2700, dur: 0.055, vol: 0.05, t0: t + i * 0.045 });
+      } else if (name === 'tile') {
+        // 마작패 집기 — 단단한 나무·상아 '딸깍'
+        noiseHit(ctx, { f: 2300, to: 900, dur: 0.045, vol: 0.085, t0: t, q: 1.3 });
+        tone(ctx, { f: 430, to: 270, dur: 0.05, type: 'sine', vol: 0.07, t0: t });
+      } else if (name === 'match') {
+        // 짝 맞춰 사라질 때 — 맑은 '톡' 팝
+        noiseHit(ctx, { f: 2600, to: 1200, dur: 0.05, vol: 0.07, t0: t, q: 1.1 });
+        tone(ctx, { f: 760, to: 1180, dur: 0.09, type: 'triangle', vol: 0.075, t0: t });
+        tone(ctx, { f: 1520, dur: 0.09, type: 'sine', vol: 0.03, t0: t + 0.03 });
       } else if (name === 'undo') {
         tone(ctx, { f: 540, to: 320, dur: 0.085, type: 'triangle', vol: 0.06, t0: t });
         noiseHit(ctx, { f: 1500, to: 480, dur: 0.055, vol: 0.045, t0: t });

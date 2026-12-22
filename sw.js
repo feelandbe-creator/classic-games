@@ -1,13 +1,13 @@
 // =========================================================================
 // MindDeck — Service Worker (PWA 오프라인 실행)
-// · 설치 시 HTML 9종 · CSS · JS · 아이콘을 모두 미리 캐시합니다.
+// · 설치 시 HTML 10종 · CSS · JS · 아이콘을 모두 미리 캐시합니다.
 // · HTML 내비게이션: network-first → 오프라인이면 캐시로 엽니다.
 // · CSS·JS·이미지: cache-first + 백그라운드 갱신 (stale-while-revalidate)
 // · 교차 출처 요청은 가로채지 않습니다. (외부 요청 없음)
 // =========================================================================
 'use strict';
 
-const VERSION = '20261222a';
+const VERSION = '20261222b';
 const CACHE_PREFIX = 'minddeck-static-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 
@@ -22,6 +22,7 @@ const PRECACHE = [
   'spider.html',
   'sudoku.html',
   'minesweeper.html',
+  'mahjong.html',
   'manifest.json',
   'assets/styles.css',
   'assets/site.js',
@@ -35,6 +36,7 @@ const PRECACHE = [
   'js/spider.js',
   'js/sudoku.js',
   'js/minesweeper.js',
+  'js/mahjong.js',
   'js/home.js'
 ];
 
