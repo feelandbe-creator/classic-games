@@ -176,7 +176,7 @@ def main():
         check("라이브 차별화", "테이블 테마 4종 전환(원목 우드·미드나잇 네이비·미니멀 화이트·클래식 그린)",
               w1 == "#9a6634" and n1 == "#24437f" and wh == "#ffffff" and g1 == "#1d7a53", f"{w1}/{n1}/{wh}/{g1}")
         page.locator('.ambient-opt[data-ambient="rain"]').click(); page.wait_for_timeout(200)
-        am = page.evaluate("() => ({ mode: MD.ambientMode(), active: MD.ambientActive(), store: localStorage.getItem('md:ambient') })")
+        am = page.evaluate("() => ({ mode: MD.ambientMode(), active: MD.ambientActive(), store: JSON.parse(localStorage.getItem('md:ambient') || 'null') })")
         page.locator('.ambient-opt[data-ambient="off"]').click(); page.wait_for_timeout(140)
         check("라이브 차별화", "집중 사운드 빗소리 ON → Web Audio 재생 → 끔", am["mode"] == "rain" and am["active"] and am["store"] == "rain", str(am))
         page.locator("#opt-bigfont").click(); page.wait_for_timeout(140)
