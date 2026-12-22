@@ -6,12 +6,12 @@
   <title>오목 (Gomoku) | MindDeck</title>
   <meta name="description" content="오목(Gomoku)을 무료로 즐기세요. 15×15 바둑판, AI 대전(초급·중급·고급)과 2인 대전, 흑·백 선택, 렌주룰 금수(3-3·4-4·장목) 옵션, 무르기, 이유를 알려 주는 전략 힌트, 5목 하이라이트와 승리 연출을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261222d">
+  <link rel="manifest" href="manifest.json?v=20261222e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222d">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222e">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="오목 (Gomoku) | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/gomoku.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222d">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222e">
   <script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261222d">
+  <link rel="stylesheet" href="assets/styles.css?v=20261222e">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -154,49 +154,33 @@
     </div>
   </aside>
 <main id="main">
-    <section class="game-head" id="gameHead">
-      <div class="wrap">
-        <nav class="breadcrumb" aria-label="위치 경로">
-          <a href="index.html">홈</a><span class="sep">›</span>
-          <a href="index.html#games">두뇌 퍼즐</a><span class="sep">›</span>
-          <span class="cur">오목</span>
-        </nav>
-        <div class="game-title-row">
-          <span class="game-title-ico teal"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/></svg></span>
-          <div>
-            <h1>오목 (Gomoku)</h1>
-            <p class="game-lead">15×15 바둑판에서 가로·세로·대각선 5목을 먼저 완성하는 클래식 보드 게임입니다. 초급·중급·고급 AI 대전과 2인 로컬 대전, 흑·백 선택, 렌주룰 금수 옵션, 무르기와 전략 힌트를 제공합니다.</p>
-            <div class="chip-row"><span class="chip green">🔒 설치·회원가입 없음</span><span class="chip teal">AI 3단계 · 2인 대전</span><span class="chip gold">15×15 · 렌주룰 옵션</span><span class="chip ">무르기 · 힌트</span><span class="chip plain">오늘의 대결</span></div>
-          </div>
+    <section class="game-bar" id="gameBar" aria-label="오목 게임 머리">
+      <div class="wrap game-bar-inner">
+        <div class="game-bar-title">
+          <span class="game-bar-ico teal" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/></svg></span>
+          <h1>오목 (Gomoku)</h1>
         </div>
+        <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false"><span aria-hidden="true">📖</span> 규칙·FAQ</button>
       </div>
     </section>
-    <button type="button" class="mobile-head-toggle" id="mobileHeadToggle" aria-expanded="false" aria-controls="gameHead" aria-label="오목 게임 소개·정보 펼치기">
-      <span class="mht-ico teal"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/></svg></span>
-      <span class="mht-title">오목</span>
-      <span class="mht-more">소개·정보</span>
-      <span class="mht-arrow" aria-hidden="true">▾</span>
-    </button>
-    <section class="tabs-bar" aria-label="페이지 탭">
-      <div class="wrap">
-        <div class="tabs" role="tablist" aria-label="게임 페이지 구역">
-          <button type="button" class="tab" id="tab-play" role="tab" aria-selected="true" aria-controls="panel-play" data-tab="play">게임 플레이</button>
-          <button type="button" class="tab" id="tab-guide" role="tab" aria-selected="false" aria-controls="panel-guide" data-tab="guide" tabindex="-1">규칙 및 공략</button>
-          <button type="button" class="tab" id="tab-faq" role="tab" aria-selected="false" aria-controls="panel-faq" data-tab="faq" tabindex="-1">FAQ</button>
-        </div>
-      </div>
-    </section>
-    <section class="play-section" id="panel-play" role="tabpanel" aria-labelledby="tab-play" aria-label="오목 (Gomoku) 게임 플레이">
+    <section class="play-section" id="panel-play" aria-label="오목 (Gomoku) 게임 플레이">
       <div class="wrap">
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
           <button type="button" class="btn small" id="btn-undo">↶ 무르기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+        </div>
+        <div class="toolbar-group tb-desk">
+          <button type="button" class="btn small" id="btn-daily">오늘의 대결</button>
+        </div>
+        <div class="toolbar-group tb-desk tb-settings-group">
+          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><span aria-hidden="true">⚙️</span><span class="tb-hide"> 화면·테마</span></button>
+        </div>
+        <div class="toolbar-group tb-more-group">
           <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
         <div class="toolbar-group tb-extra">
-          <button type="button" class="btn small" id="btn-daily">오늘의 대결</button>
           <div class="seg" role="group" aria-label="대전 모드">
             <button type="button" class="seg-btn" id="btn-mode-ai" aria-pressed="true">AI 대전</button>
             <button type="button" class="seg-btn" id="btn-mode-two" aria-pressed="false">2인 대전</button>
@@ -216,9 +200,6 @@
           <button type="button" class="toggle-btn" id="btn-coords" aria-pressed="true">🔤 좌표</button>
           <button type="button" class="toggle-btn" id="btn-twotap" aria-pressed="false">👆 두 번 탭 확인</button>
           <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
-        </div>
-        <div class="toolbar-group tb-extra tb-settings-group">
-          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" title="화면·테마 설정">⚙️ 화면·테마</button>
         </div>
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
@@ -267,14 +248,16 @@
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
       <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>
-      <div class="go-legend"><span>🖱️ 교차점 클릭으로 착수</span><span>⚫ 흑 선공 · ⚪ 백 후공</span><span>↶ 무르기 · 💡 힌트 · 🔄 한 게임 더</span></div>
-      <p class="note-text" style="margin-top:8px">가로·세로·대각선으로 5개의 돌을 먼저 이으면 이깁니다. AI 대전(초급·중급·고급)과 2인 대전을 고를 수 있고, ‘금수(렌주룰)’를 켜면 흑은 3-3·4-4·장목을 둘 수 없습니다.</p>
       </div>
     </section>
     <div class="wrap">
       <div class="article-section">
-        <div class="tool-panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
-        <p class="lead-para"><b>오목 (Gomoku)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 처음이라면 ‘게임 플레이’ 탭에서 바로 시작해 보고, 궁금할 때 이 탭을 열어 보세요.</p>
+        <section class="guide-faq" aria-label="오목 규칙·공략·FAQ">
+      <details class="guide-faq-box" id="guideFaq">
+        <summary><span class="gf-ico" aria-hidden="true">📖</span><span class="gf-title">규칙 · 공략 · FAQ</span><span class="gf-hint">펼쳐 보기</span></summary>
+        <div class="gf-body">
+          <div class="tool-panel" id="panel-guide">
+        <p class="lead-para"><b>오목 (Gomoku)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 궁금할 때 펼쳐 보세요.</p>
         <section><h2><span class="h-ico" aria-hidden="true">🧭</span>오목 규칙 · 렌주룰</h2>
 <p>오목은 <b>15×15 바둑판</b>의 교차점에 흑돌과 백돌을 번갈아 놓으며, 가로·세로·대각선으로 <b>5개의 돌을 먼저 이은 편</b>이 이기는 클래식 보드 게임입니다. 화점(星)은 5개(모서리 4곳과 천원)에 표시되어 있습니다.</p>
 <h3>기본 규칙</h3>
@@ -316,7 +299,7 @@
 </section>
         <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>
         </div>
-        <div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>
+          <div class="tool-panel" id="panel-faq">
         <section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>AI 대전 난이도는 어떻게 다른가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>초급은 공격 성하를 중심으로 두고 가끔 상대의 위협을 놓칩니다. 중급은 5목 완성·4목·열린 3을 차단하며 1수 위협 계산으로 둡니다. 고급은 상대의 최선 응수와 내 후속수까지 견주는 3수 미니맥스 탐색과 이중 위협 차단으로 더 영리하게 둡니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>렌주룰 금수는 무엇인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>공식 렌주 규칙에서 흑에게만 적용되는 반칙입니다. 한 수로 열린 3을 두 개 만들면 3-3, 4목을 두 개 만들면 4-4, 6목 이상을 이으면 장목이 되어 흑은 그 자리에 둘 수 없습니다. 이 사이트는 기본적으로 자율 오목(금수 없음)이며, ‘금수(렌주룰)’ 버튼으로 켜고 끌 수 있습니다.</p></div></details>
@@ -326,6 +309,9 @@
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>마지막 착수와 5목은 어떻게 표시되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>마지막으로 놓은 돌 중앙에 빨간 점이 표시되고, 5목이 완성되면 그 5개의 돌이 금빛으로 반짝입니다. 승리하면 색종이 연출과 함께 결과 모달(수·시간·점수·전적)이 뜨고, 보드의 ‘🔄 한 게임 더’ 배너로 바로 새 대국을 시작할 수 있습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>AI 대전의 승리·패배 횟수, 최고 기록, 최근 플레이, 오늘의 대결 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다.</p></div></details>
         </div></section></div>
+        </div>
+      </details>
+    </section>
       </div>
     </div>
   </main>
@@ -350,8 +336,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261222d" defer></script>
-  <script src="assets/games-common.js?v=20261222d" defer></script>
-  <script src="js/gomoku.js?v=20261222d" defer></script>
+  <script src="assets/site.js?v=20261222e" defer></script>
+  <script src="assets/games-common.js?v=20261222e" defer></script>
+  <script src="js/gomoku.js?v=20261222e" defer></script>
 </body>
 </html>

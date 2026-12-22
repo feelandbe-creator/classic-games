@@ -655,7 +655,7 @@
   function setMsg(t) { if (elMsg) elMsg.textContent = t; }
   function setDefaultMsg() {
     if (MD.hideHintBubble) MD.hideHintBubble();
-    if (MD.oneTapOn()) setMsg('카드를 한 번 탭하면 알맞은 곳으로 자동 이동합니다. 직접 옮기려면 끌어다 놓거나 원탭 이동을 끄세요.');
+    if (MD.oneTapOn()) setMsg('탭하면 자동 이동 · 끌어서 직접 이동');
     else setMsg('카드를 클릭해 옮기거나 드래그하세요. 더블클릭하면 파운데이션·빈 프리셀로 자동 이동합니다.');
   }
 

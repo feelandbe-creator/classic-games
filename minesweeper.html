@@ -6,12 +6,12 @@
   <title>지뢰찾기 (Minesweeper) | MindDeck</title>
   <meta name="description" content="지뢰찾기를 무료로 즐기세요. 초급(9×9·10개)·중급(16×16·40개)·고급(30×16·99개) 난이도, 첫 클릭 안전 보장, 우클릭 깃발, 모바일 깃발 모드, 타이머와 남은 지뢰 수를 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261222d">
+  <link rel="manifest" href="manifest.json?v=20261222e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222d">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222e">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="지뢰찾기 (Minesweeper) | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/minesweeper.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222d">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222e">
   <script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261222d">
+  <link rel="stylesheet" href="assets/styles.css?v=20261222e">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -154,41 +154,18 @@
     </div>
   </aside>
 <main id="main">
-    <section class="game-head" id="gameHead">
-      <div class="wrap">
-        <nav class="breadcrumb" aria-label="위치 경로">
-          <a href="index.html">홈</a><span class="sep">›</span>
-          <a href="index.html#games">두뇌 퍼즐</a><span class="sep">›</span>
-          <span class="cur">지뢰찾기</span>
-        </nav>
-        <div class="game-title-row">
-          <span class="game-title-ico violet"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="5.2"/><path d="M12 4.2V6M5 7l1.5 1.3M19 7l-1.5 1.3M3.5 13H5M19 13h1.5M12 5.5l5.5 5.5M12 5.5 6.5 11"/><circle cx="10.3" cy="11.3" r="1" fill="currentColor" stroke="none"/></svg></span>
-          <div>
-            <h1>지뢰찾기 (Minesweeper)</h1>
-            <p class="game-lead">숫자 단서를 조합해 지뢰를 피해 모든 안전한 칸을 여는 클래식 추리 게임입니다. 초급·중급·고급 세 가지 난이도와 첫 클릭 안전 보장을 제공합니다.</p>
-            <div class="chip-row"><span class="chip green">🔒 설치·회원가입 없음</span><span class="chip gold">✓ 풀리는 판 보장</span><span class="chip violet">첫 클릭 안전</span><span class="chip ">초급·중급·고급</span><span class="chip plain">깃발 모드 · 타이머</span></div>
-          </div>
+    <section class="game-bar" id="gameBar" aria-label="지뢰찾기 게임 머리">
+      <div class="wrap game-bar-inner">
+        <div class="game-bar-title">
+          <span class="game-bar-ico violet" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="5.2"/><path d="M12 4.2V6M5 7l1.5 1.3M19 7l-1.5 1.3M3.5 13H5M19 13h1.5M12 5.5l5.5 5.5M12 5.5 6.5 11"/><circle cx="10.3" cy="11.3" r="1" fill="currentColor" stroke="none"/></svg></span>
+          <h1>지뢰찾기 (Minesweeper)</h1>
         </div>
+        <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false"><span aria-hidden="true">📖</span> 규칙·FAQ</button>
       </div>
     </section>
-    <button type="button" class="mobile-head-toggle" id="mobileHeadToggle" aria-expanded="false" aria-controls="gameHead" aria-label="지뢰찾기 게임 소개·정보 펼치기">
-      <span class="mht-ico violet"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="5.2"/><path d="M12 4.2V6M5 7l1.5 1.3M19 7l-1.5 1.3M3.5 13H5M19 13h1.5M12 5.5l5.5 5.5M12 5.5 6.5 11"/><circle cx="10.3" cy="11.3" r="1" fill="currentColor" stroke="none"/></svg></span>
-      <span class="mht-title">지뢰찾기</span>
-      <span class="mht-more">소개·정보</span>
-      <span class="mht-arrow" aria-hidden="true">▾</span>
-    </button>
-    <section class="tabs-bar" aria-label="페이지 탭">
+    <section class="play-section" id="panel-play" aria-label="지뢰찾기 (Minesweeper) 게임 플레이">
       <div class="wrap">
-        <div class="tabs" role="tablist" aria-label="게임 페이지 구역">
-          <button type="button" class="tab" id="tab-play" role="tab" aria-selected="true" aria-controls="panel-play" data-tab="play">게임 플레이</button>
-          <button type="button" class="tab" id="tab-guide" role="tab" aria-selected="false" aria-controls="panel-guide" data-tab="guide" tabindex="-1">규칙 및 공략</button>
-          <button type="button" class="tab" id="tab-faq" role="tab" aria-selected="false" aria-controls="panel-faq" data-tab="faq" tabindex="-1">FAQ</button>
-        </div>
-      </div>
-    </section>
-    <section class="play-section" id="panel-play" role="tabpanel" aria-labelledby="tab-play" aria-label="지뢰찾기 (Minesweeper) 게임 플레이">
-      <div class="wrap">
-      <div class="game-toolbar">
+      <div class="game-toolbar no-extra">
         <div class="toolbar-group tb-primary">
           <div class="seg" role="group" aria-label="난이도">
             <button type="button" class="seg-btn" id="btn-beginner" aria-pressed="true">초급 <span class="seg-dim">9×9</span></button>
@@ -198,10 +175,12 @@
           <button type="button" class="btn small" id="btn-hint">💡<span class="tb-hide"> 힌트</span></button>
           <button type="button" class="toggle-btn ms-flag-toggle" id="btn-flag" aria-pressed="false">🚩 깃발<span class="tb-hide"> 모드</span></button>
           <button type="button" class="ms-face" id="ms-face" aria-label="새 게임 (같은 난이도로 다시 시작)">🙂</button>
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="toolbar-group tb-extra tb-settings-group">
-          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" title="화면·테마 설정">⚙️ 화면·테마</button>
+        <div class="toolbar-group tb-desk tb-settings-group">
+          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><span aria-hidden="true">⚙️</span><span class="tb-hide"> 화면·테마</span></button>
+        </div>
+        <div class="toolbar-group tb-more-group">
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
@@ -244,15 +223,17 @@
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line"><span class="solvable-badge" id="solvable-badge" title="해법 검증을 통과한 풀리는 판만 출제합니다">✓ 풀리는 판 보장</span><span class="hint-msg" id="status-msg"></span></div>
-      <div class="ms-legend"><span>🖱️ 왼쪽 클릭: 칸 열기</span><span>🚩 오른쪽 클릭: 깃발</span><span>📱 모바일: 깃발 모드 켜고 탭</span><span>👆 열린 숫자 두 번 누르기: 주변 한 번에 열기</span></div>
-      <p class="note-text" style="margin-top:8px">숫자는 주변 8칸에 있는 지뢰의 개수입니다. 첫 클릭(주변 8칸 포함)은 항상 안전하며, 지뢰가 없는 모든 칸을 열면 승리합니다.</p>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>
       </div>
     </section>
     <div class="wrap">
       <div class="article-section">
-        <div class="tool-panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
-        <p class="lead-para"><b>지뢰찾기 (Minesweeper)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 처음이라면 ‘게임 플레이’ 탭에서 바로 시작해 보고, 궁금할 때 이 탭을 열어 보세요.</p>
+        <section class="guide-faq" aria-label="지뢰찾기 규칙·공략·FAQ">
+      <details class="guide-faq-box" id="guideFaq">
+        <summary><span class="gf-ico" aria-hidden="true">📖</span><span class="gf-title">규칙 · 공략 · FAQ</span><span class="gf-hint">펼쳐 보기</span></summary>
+        <div class="gf-body">
+          <div class="tool-panel" id="panel-guide">
+        <p class="lead-para"><b>지뢰찾기 (Minesweeper)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 궁금할 때 펼쳐 보세요.</p>
         <section><h2><span class="h-ico" aria-hidden="true">🧭</span>지뢰찾기 규칙</h2>
 <p>지뢰찾기는 보드에 숨어 있는 지뢰를 피해 <b>지뢰가 없는 모든 칸</b>을 여는 추리 게임입니다. 열린 칸에 표시되는 숫자는 그 칸 주변 8칸에 있는 지뢰의 개수를 알려 줍니다.</p>
 <h3>기본 규칙</h3>
@@ -291,7 +272,7 @@
 </section>
         <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>
         </div>
-        <div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>
+          <div class="tool-panel" id="panel-faq">
         <section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>첫 클릭이 정말 안전한가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 첫 번째로 누른 칸과 그 주변 8칸을 제외한 곳에서만 지뢰를 배치하므로 첫 클릭으로 지뢰를 밟거나 첫 클릭 직후 빈칸이 열리지 않는 일이 없습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>깃발 모드는 무엇인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>스마트폰처럼 오른쪽 클릭이 어려운 기기를 위한 기능입니다. ‘🚩 깃발 모드’를 켜면 칸을 누를 때 깃발이 꽂히고 다시 누르면 해제됩니다. 게임을 새로 시작해도 깃발 모드 설정은 유지됩니다.</p></div></details>
@@ -301,6 +282,9 @@
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>승리 횟수와 난이도별 최고 기록이 브라우저의 로컬 저장소에 저장됩니다. 서버로 전송되지 않으며 브라우저 데이터를 지우면 사라집니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트 버튼은 어떤 칸을 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘💡 힌트’를 누르면 열린 숫자의 주변 깃발 수와 남은 빈 칸 수가 일치해 안전이 확정된 칸(‘주변 숫자의 깃발 수와 남은 빈 칸이 일치해 안전이 확정된 칸이에요.’)이나, 남은 칸이 모두 지뢰가 확실한 칸을 찾아 강조하고 말풍선으로 이유를 알려 줍니다. 첫 클릭 전에는 ‘첫 클릭은 항상 안전해요’를 안내합니다.</p></div></details>
         </div></section></div>
+        </div>
+      </details>
+    </section>
       </div>
     </div>
   </main>
@@ -325,8 +309,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261222d" defer></script>
-  <script src="assets/games-common.js?v=20261222d" defer></script>
-  <script src="js/minesweeper.js?v=20261222d" defer></script>
+  <script src="assets/site.js?v=20261222e" defer></script>
+  <script src="assets/games-common.js?v=20261222e" defer></script>
+  <script src="js/minesweeper.js?v=20261222e" defer></script>
 </body>
 </html>

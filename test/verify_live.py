@@ -57,6 +57,36 @@ def attach(page, tag):
     page.on("request", lambda r: external.append(f"{tag}: {r.url}") if not (r.url.startswith(LIVE) or r.url.startswith("data:") or r.url.startswith("blob:")) else None)
 
 
+def open_more(page, mobile=False):
+    """툴바 '⋯'(더 보기)를 펼쳐 부가 조작을 보이게 한다."""
+    if page.evaluate("() => { const t = document.querySelector('.game-toolbar'); return !!t && t.classList.contains('expanded'); }"):
+        return
+    btn = page.locator("#btn-tb-more")
+    if mobile:
+        btn.tap()
+    else:
+        btn.click()
+    page.wait_for_timeout(110)
+
+
+def collapse_more(page, mobile=False):
+    if not page.evaluate("() => { const t = document.querySelector('.game-toolbar'); return !!t && t.classList.contains('expanded'); }"):
+        return
+    btn = page.locator("#btn-tb-more")
+    if mobile:
+        btn.tap()
+    else:
+        btn.click()
+    page.wait_for_timeout(90)
+
+
+def more_click(page, selector, wait=150):
+    open_more(page)
+    page.locator(selector).click()
+    page.wait_for_timeout(wait)
+    collapse_more(page)
+
+
 def main():
     # ---- HTTP 상태 검사 ----
     for p in PAGES:
@@ -80,6 +110,13 @@ def main():
               page.locator(".game-card").count() == 8 and page.locator(".daily-link").count() == 7)
         nums = page.evaluate("() => Array.from(document.querySelectorAll('[data-daily-num]')).map(e => e.textContent)")
         check("라이브 홈", "오늘의 도전 번호 표시", all(x and ("#" in x or "퍼즐" in x) for x in nums), str(nums))
+        h0 = page.evaluate("""() => { const cards = Array.from(document.querySelectorAll('.game-card')).map(c => Math.round(c.getBoundingClientRect().bottom));
+            const db = document.querySelector('.daily-banner').getBoundingClientRect();
+            return { hero: document.querySelectorAll('.hero, .hero-lead, .hero-stats, .game-card p, .game-card-meta, .chip-row').length,
+                     h1: (document.querySelector('.home-top h1') || {}).textContent || '', cardsBottom: Math.max(...cards), dailyBottom: Math.round(db.bottom),
+                     moreOpen: document.getElementById('homeMore').open, docW: document.documentElement.scrollWidth }; }""")
+        check("라이브 홈", "초심플: 히어로·설명·칩 제거 · 1줄 타이틀 · 스크롤 없이 8종 카드와 오늘의 도전 바",
+              h0["hero"] == 0 and "고전 카드·두뇌 게임" in h0["h1"] and h0["cardsBottom"] <= 900 and h0["dailyBottom"] <= 900 and h0["docW"] <= 1441 and not h0["moreOpen"], str(h0))
         page.screenshot(path=str(PROJECT / "preview-live-home.png"))
 
         # PWA: manifest 링크 · 서비스 워커 등록
@@ -104,8 +141,12 @@ def main():
         check("라이브 프리셀", "힌트 → 이동 → Undo", hint_ok and page.locator("#stat-moves").text_content() == "1", f"moves={page.locator('#stat-moves').text_content()}")
         page.locator("#btn-undo").click(); page.wait_for_timeout(150)
         check("라이브 프리셀", "Undo 동작", page.locator("#stat-moves").text_content() == "0")
-        page.locator("#tab-guide").click(); page.wait_for_timeout(150)
-        check("라이브 프리셀", "규칙 탭 전환", page.locator("#panel-guide").is_visible())
+        check("라이브 프리셀", "초심플 게임 머리(1줄) · 옛 머리·탭 제거 · 규칙·FAQ 접힘",
+              page.locator(".game-bar h1").is_visible() and page.locator("#btn-guide-faq").is_visible()
+              and page.locator(".game-head, .tabs-bar, #mobileHeadToggle, #solvable-badge, .play-section .note-text").count() == 0
+              and not page.locator("#panel-guide").is_visible())
+        page.locator("#btn-guide-faq").click(); page.wait_for_timeout(450)
+        check("라이브 프리셀", "규칙·FAQ 버튼 → 규칙·공략·FAQ 펼침", page.locator("#panel-guide").is_visible() and page.locator("#panel-faq").is_visible())
 
         # ---- 라이브 업그레이드: 캐시 버스팅·디자인·드래그·효과음·승리 연출 ----
         resp = page.goto(LIVE + "freecell.html", wait_until="load"); page.wait_for_timeout(700)
@@ -118,14 +159,16 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261222d 배포 반영", "v=20261222d" in up["css"] and "v=20261222d" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261222e 배포 반영", "v=20261222e" in up["css"] and "v=20261222e" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
-        check("라이브 업그레이드", "효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
+        check("라이브 업그레이드", "⋯ 안 효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
+        open_more(page)
         page.locator("#btn-sound").click(); page.wait_for_timeout(100)
         check("라이브 업그레이드", "효과음 토글 → 🔇", page.locator("#btn-sound").get_attribute("aria-pressed") == "false" and (page.locator("#btn-sound").text_content() or "").strip() == "🔇")
         page.locator("#btn-sound").click(); page.wait_for_timeout(80)
         page.locator("#seed-input").fill("12345"); page.locator("#btn-seed").click(); page.wait_for_timeout(260)
-        page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }")
+        collapse_more(page)
+        page.evaluate("() => { window.scrollTo(0, 0); }")
         page.wait_for_timeout(150)
         sb = page.locator('#tabRow .col[data-c="5"] .playing-card').last.bounding_box()
         db = page.locator("#topRow .slot-free").first.bounding_box()
@@ -168,8 +211,9 @@ def main():
 
         # ---- 라이브 차별화 기능: 큰 글씨 · 테마 4종 · 집중 사운드 · 전략 힌트 · 풀리는 판 보장 ----
         resp = page.goto(LIVE + "freecell.html", wait_until="load"); page.wait_for_timeout(600)
-        check("라이브 차별화", "✓ 풀리는 판 보장 배지 · ⚙️ 화면·테마 버튼",
-              (page.locator("#solvable-badge").text_content() or "").strip() == "✓ 풀리는 판 보장" and page.locator("#btn-settings").count() == 1)
+        check("라이브 차별화", "풀리는 판 배지 제거(문구는 규칙·FAQ에 유지) · 1줄 툴바의 ⚙️ 화면·테마 버튼",
+              page.locator("#solvable-badge, .solvable-badge").count() == 0 and page.locator("#btn-settings").is_visible()
+              and "모든 판이 정말 풀 수 있나요?" in page.evaluate("() => document.getElementById('guideFaq').textContent"))
         b0 = page.evaluate("() => parseFloat(getComputedStyle(document.querySelector('#board .playing-card')).fontSize)")
         page.locator("#btn-settings").click(); page.wait_for_timeout(150)
         page.locator("#opt-bigfont").click(); page.wait_for_timeout(180)
@@ -243,11 +287,11 @@ def main():
         check("라이브 마작", "Undo → 144패 복원", page.locator("#stat-left").text_content() == "144" and page.locator(".mj-tile.mj-gone").count() == 0)
         page.locator("#btn-hint").click(); page.wait_for_timeout(160)
         check("라이브 마작", "힌트 → 가능한 쌍 2장 강조", page.locator(".mj-tile.hint").count() == 2 and "힌트" in (page.locator("#status-msg").text_content() or ""))
-        page.locator("#btn-lay-pyramid").click(); page.wait_for_timeout(380)
+        more_click(page, "#btn-lay-pyramid", 380)
         check("라이브 마작", "레이아웃 전환(피라미드) · 해법 검증",
               page.evaluate("() => document.getElementById('mjBoard').dataset.layout") == "pyramid" and page.evaluate("() => window.__mdTest.verifySolution()") == 72)
-        page.locator("#btn-lay-turtle").click(); page.wait_for_timeout(320)
-        page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }"); page.wait_for_timeout(180)
+        more_click(page, "#btn-lay-turtle", 320)
+        page.evaluate("() => { window.scrollTo(0, 0); }"); page.wait_for_timeout(180)
         page.screenshot(path=str(PROJECT / "preview-live-mahjong.png"))
         page.evaluate("() => window.__mdTest.deal(777, 'turtle', false)"); page.wait_for_timeout(200)
         page.evaluate("() => window.__mdTest.solve()"); page.wait_for_timeout(1500)
@@ -260,8 +304,9 @@ def main():
         check("라이브 사천성", "HTTP 200 · 144패 · 자체 SVG 144 · 18×8",
               resp.status == 200 and page.locator("#ssBoard .ss-tile").count() == 144 and page.locator("#ssBoard .ss-face svg").count() == 144
               and page.evaluate("() => document.getElementById('ssBoard').dataset.shape") == "wide")
-        check("라이브 사천성", "✓ 풀리는 판 보장 배지 · 해법 검증",
-              (page.locator("#solvable-badge").text_content() or "").strip() == "✓ 풀리는 판 보장" and page.evaluate("() => window.__mdTest.verifySolution()") == 72)
+        check("라이브 사천성", "해법 검증된 풀리는 판 · 배지 대신 규칙·FAQ에 문구 유지",
+              page.locator("#solvable-badge, .solvable-badge").count() == 0 and page.evaluate("() => window.__mdTest.verifySolution()") == 72
+              and "모든 판이 정말 풀 수 있나요?" in page.evaluate("() => document.getElementById('guideFaq').textContent"))
         ps = page.evaluate("() => window.__mdTest.pairs()[0]")
         page.locator(f".ss-tile[data-i='{ps['a']}']").click(); page.wait_for_timeout(120)
         page.locator(f".ss-tile[data-i='{ps['b']}']").click(); page.wait_for_timeout(70)
@@ -273,10 +318,10 @@ def main():
         page.locator("#btn-hint").click(); page.wait_for_timeout(220)
         hs = page.evaluate("() => ({ hint: document.querySelectorAll('.ss-tile.hint').length, show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', preview: !!document.querySelector('#ssBeam .ss-path-preview') })")
         check("라이브 사천성", "힌트 → 두 패 강조 + 꾾임 수·이유 말풍선 + 경로 점선", hs["hint"] == 2 and hs["show"] and hs["preview"] and ("꾾임" in hs["text"] or "직선" in hs["text"]), hs["text"][:50])
-        page.locator("#btn-shuffle").click(); page.wait_for_timeout(300)
+        more_click(page, "#btn-shuffle", 300)
         check("라이브 사천성", "섞기 → 풀 수 있는 배치 보장", page.evaluate("() => window.__mdTest.verifySolution()") == 72 and "섞었습니다" in (page.locator("#status-msg").text_content() or ""))
         page.evaluate("() => window.__mdTest.deal(777, 'wide', false)"); page.wait_for_timeout(220)
-        page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }"); page.wait_for_timeout(180)
+        page.evaluate("() => { window.scrollTo(0, 0); }"); page.wait_for_timeout(180)
         page.screenshot(path=str(PROJECT / "preview-live-shisensho.png"))
         page.evaluate("() => window.__mdTest.solve()"); page.wait_for_timeout(1500)
         wm = page.evaluate("() => ({ overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '' })")
@@ -308,7 +353,7 @@ def main():
         page.locator(".go-pt[data-r='7'][data-c='7']").click(); page.wait_for_timeout(180)
         gw0 = page.evaluate("() => ({ win: document.querySelectorAll('.go-pt.win').length, fx: MD.fxActive(), overlay: !document.getElementById('overlay').hidden })")
         check("라이브 오목", "5목 완성 → 5개 돌 하이라이트 + 콘페티", gw0["win"] == 5 and gw0["fx"] and not gw0["overlay"], str(gw0))
-        page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); document.getElementById('toast').classList.remove('show'); }"); page.wait_for_timeout(200)
+        page.evaluate("() => { window.scrollTo(0, 0); document.getElementById('toast').classList.remove('show'); }"); page.wait_for_timeout(200)
         page.screenshot(path=str(PROJECT / "preview-live-gomoku.png"))
         page.wait_for_timeout(1350)
         gw = page.evaluate("() => ({ overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '' })")
@@ -342,10 +387,11 @@ def main():
         check("라이브 모바일", "드로어 → 프리셀 이동 · 52장", "freecell.html" in mp.url and mp.locator("#board .playing-card").count() == 52)
         mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(150)
         fc = mp.evaluate("""() => { const b = document.getElementById('board'); const s = b.parentElement; const r = b.getBoundingClientRect();
-          return {headHidden: document.querySelector('.game-head').getBoundingClientRect().height === 0, toggle: document.getElementById('mobileHeadToggle').getBoundingClientRect().height > 0,
+          return {headH: Math.round(document.querySelector('.game-bar').getBoundingClientRect().height), guideBtn: document.getElementById('btn-guide-faq').getBoundingClientRect().height > 0,
+                  oldHead: !!document.querySelector('.game-head, .tabs-bar, #mobileHeadToggle'), barH: Math.round(document.querySelector('.game-toolbar').getBoundingClientRect().height),
                   top: r.top, bottom: r.bottom, sw: s.scrollWidth, cw: s.clientWidth, cardW: parseFloat(getComputedStyle(b).getPropertyValue('--cw')), gap: getComputedStyle(b).getPropertyValue('--gap')}; }""")
-        check("라이브 모바일", "컴팩트 게임 화면(머리 접힘·보드 상단 시작·가로 스크롤 0)",
-              fc["headHidden"] and fc["toggle"] and fc["top"] <= 240 and fc["sw"] <= fc["cw"] + 1 and fc["cardW"] >= 43 and float(fc["gap"].replace("px", "")) <= 3, str(fc))
+        check("라이브 모바일", "컴팩트 게임 화면(1줄 머리 + 규칙·FAQ · 툴바 1줄 · 보드 상단 시작 · 가로 스크롤 0)",
+              fc["headH"] <= 48 and fc["guideBtn"] and not fc["oldHead"] and fc["barH"] <= 44 and fc["top"] <= 240 and fc["sw"] <= fc["cw"] + 1 and fc["cardW"] >= 43 and float(fc["gap"].replace("px", "")) <= 3, str(fc))
         check("라이브 모바일", "원탭 이동 기본 ON", mp.locator("#btn-onetap").get_attribute("aria-pressed") == "true")
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-freecell.png"))
         mp.locator('#tabRow .col[data-c="0"] .playing-card').last.tap(); mp.wait_for_timeout(250)
@@ -390,10 +436,10 @@ def main():
         mj = mp.evaluate("""() => { const b = document.getElementById('mjBoard').getBoundingClientRect(); const sc = document.getElementById('mjScroll');
           return {tiles: document.querySelectorAll('#mjBoard .mj-tile').length, tw: +document.getElementById('mjBoard').dataset.tw, top: b.top, bottom: b.bottom, left: b.left, right: b.right,
                   sw: sc.scrollWidth, cw: sc.clientWidth, docSW: document.documentElement.scrollWidth, barH: document.querySelector('.game-toolbar').getBoundingClientRect().height,
-                  headHidden: document.querySelector('.game-head').getBoundingClientRect().height === 0}; }""")
+                  headH: Math.round(document.querySelector('.game-bar').getBoundingClientRect().height)}; }""")
         check("라이브 모바일", "마작: 144패 · 가로 넘침 0 · 패판 한 화면 안 · 타일 폭 23px 이상",
               mj["tiles"] == 144 and mj["docSW"] <= 391 and mj["sw"] <= mj["cw"] + 1 and mj["left"] >= 0 and mj["right"] <= 390 and mj["top"] <= 240 and mj["bottom"] <= 844
-              and mj["tw"] >= 23 and mj["barH"] <= 44 and mj["headHidden"], str(mj))
+              and mj["tw"] >= 23 and mj["barH"] <= 44 and mj["headH"] <= 48, str(mj))
         prm = mp.evaluate("() => window.__mdTest.pairs()[0]")
         mp.locator(f".mj-tile[data-i='{prm[0]}']").tap(); mp.wait_for_timeout(150)
         mp.locator(f".mj-tile[data-i='{prm[1]}']").tap(); mp.wait_for_timeout(420)
@@ -408,10 +454,10 @@ def main():
           return { shape: document.getElementById('ssBoard').dataset.shape, cols: document.getElementById('ssBoard').dataset.cols, rows: document.getElementById('ssBoard').dataset.rows,
                    tiles: document.querySelectorAll('#ssBoard .ss-tile').length, tw: +document.getElementById('ssBoard').dataset.tw, top: b.top, bottom: b.bottom, left: b.left, right: b.right,
                    sw: sc.scrollWidth, cw: sc.clientWidth, docSW: document.documentElement.scrollWidth, barH: document.querySelector('.game-toolbar').getBoundingClientRect().height,
-                   headHidden: document.querySelector('.game-head').getBoundingClientRect().height === 0 }; }""")
+                   headH: Math.round(document.querySelector('.game-bar').getBoundingClientRect().height) }; }""")
         check("라이브 모바일", "사천성: 세로 9×16 자동 전환 · 144패 · 한 화면 안 · 넘침 0",
               ssm["shape"] == "tall" and ssm["cols"] == "9" and ssm["rows"] == "16" and ssm["tiles"] == 144 and ssm["docSW"] <= 391 and ssm["sw"] <= ssm["cw"] + 1
-              and ssm["left"] >= 0 and ssm["right"] <= 390 and ssm["top"] <= 240 and ssm["bottom"] <= 844 and ssm["tw"] >= 32 and ssm["barH"] <= 44 and ssm["headHidden"], str(ssm))
+              and ssm["left"] >= 0 and ssm["right"] <= 390 and ssm["top"] <= 240 and ssm["bottom"] <= 844 and ssm["tw"] >= 32 and ssm["barH"] <= 44 and ssm["headH"] <= 48, str(ssm))
         prs = mp.evaluate("() => window.__mdTest.pairs()[0]")
         mp.locator(f".ss-tile[data-i='{prs['a']}']").tap(); mp.wait_for_timeout(140)
         mp.locator(f".ss-tile[data-i='{prs['b']}']").tap(); mp.wait_for_timeout(430)
@@ -425,10 +471,10 @@ def main():
         gom = mp.evaluate("""() => { const b = document.getElementById('goBoard').getBoundingClientRect();
           return { pts: document.querySelectorAll('#goPoints .go-pt').length, cell: +document.getElementById('goFrame').dataset.cell, top: b.top, bottom: b.bottom, left: b.left, right: b.right, w: b.width, h: b.height,
                    docSW: document.documentElement.scrollWidth, barH: document.querySelector('.game-toolbar').getBoundingClientRect().height,
-                   headHidden: document.querySelector('.game-head').getBoundingClientRect().height === 0 }; }""")
+                   headH: Math.round(document.querySelector('.game-bar').getBoundingClientRect().height) }; }""")
         check("라이브 모바일", "오목: 15×15 정사각형 · 화면 폭에 꽉 참 · 한 화면 안 · 넘침 0",
               gom["pts"] == 225 and abs(gom["w"] - gom["h"]) < 1 and gom["cell"] >= 22 and gom["docSW"] <= 391 and gom["left"] >= 0 and gom["right"] <= 390
-              and gom["top"] <= 240 and gom["bottom"] <= 844 and gom["barH"] <= 44 and gom["headHidden"], str({k: round(v) if isinstance(v, float) else v for k, v in gom.items()}))
+              and gom["top"] <= 240 and gom["bottom"] <= 844 and gom["barH"] <= 44 and gom["headH"] <= 48, str({k: round(v) if isinstance(v, float) else v for k, v in gom.items()}))
         mp.locator(".go-pt[data-r='7'][data-c='7']").tap(); mp.wait_for_timeout(600)
         check("라이브 모바일", "오목: 교차점 탭 → 내 돌 + AI 응수", mp.evaluate("() => window.__mdTest.state().moves") == 2 and mp.locator(".go-pt.last").count() == 1)
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-gomoku.png"))

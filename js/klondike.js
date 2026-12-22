@@ -663,7 +663,7 @@
   function setMsg(t) { if (elMsg) elMsg.textContent = t; }
   function setDefaultMsg() {
     if (MD.hideHintBubble) MD.hideHintBubble();
-    if (MD.oneTapOn()) setMsg('카드를 한 번 탭하면 알맞은 곳으로 자동 이동합니다. 덱을 눌러 카드를 뽑고, 직접 옮기려면 끌어다 놓으세요.');
+    if (MD.oneTapOn()) setMsg('덱 탭 = 카드 뽑기 · 카드 탭 = 자동 이동');
     else setMsg('덱을 눌러 카드를 뽑고, 카드를 클릭·드래그해 옮기세요. 더블클릭하면 자동으로 이동합니다.');
   }
   function syncDrawButtons() {

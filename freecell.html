@@ -6,12 +6,12 @@
   <title>프리셀 (FreeCell) | MindDeck</title>
   <meta name="description" content="프리셀(FreeCell)을 브라우저에서 무료로 즐기세요. 4개 프리셀·4개 파운데이션·8개 캐스케이드, 클릭·더블클릭·드래그 이동, 무제한 되돌리기, 힌트, 자동 완성, 게임 번호와 오늘의 도전을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261222d">
+  <link rel="manifest" href="manifest.json?v=20261222e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222d">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222e">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="프리셀 (FreeCell) | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/freecell.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222d">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222e">
   <script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261222d">
+  <link rel="stylesheet" href="assets/styles.css?v=20261222e">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -76,7 +76,7 @@
           "name": "자동 완성은 언제 동작하나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "남은 카드를 모두 파운데이션에 순서대로 올릴 수 있는 상태가 되면 자동으로 시작됩니다. 상단의 ‘자동 완성’ 버튼으로 지금 바로 올릴 수 있는 카드만 정리할 수도 있습니다. 자동 완성 전 상태로는 되돌리기 한 번으로 돌아갈 수 있습니다."
+            "text": "남은 카드를 모두 파운데이션에 순서대로 올릴 수 있는 상태가 되면 자동으로 시작됩니다. ‘⋯’(더 보기) 안의 ‘⚡ 자동 완성’ 버튼으로 지금 바로 올릴 수 있는 카드만 정리할 수도 있습니다. 자동 완성 전 상태로는 되돌리기 한 번으로 돌아갈 수 있습니다."
           }
         },
         {
@@ -100,7 +100,7 @@
           "name": "모든 판이 정말 풀 수 있나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "네. 프리셀은 자체 해법 검증기로 해법을 확인한 배치만 출제하고, 화면의 ‘✓ 풀리는 판 보장’ 배지로 알려 줍니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다."
+            "text": "네. 프리셀은 자체 해법 검증기로 해법을 확인한 배치만 출제합니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다."
           }
         },
         {
@@ -162,49 +162,33 @@
     </div>
   </aside>
 <main id="main">
-    <section class="game-head" id="gameHead">
-      <div class="wrap">
-        <nav class="breadcrumb" aria-label="위치 경로">
-          <a href="index.html">홈</a><span class="sep">›</span>
-          <a href="index.html#games">카드 게임</a><span class="sep">›</span>
-          <span class="cur">프리셀</span>
-        </nav>
-        <div class="game-title-row">
-          <span class="game-title-ico "><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="3" y="13.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="13.5" width="5.5" height="7" rx="1.2"/><path d="M10 7h4M10 17h4"/></svg></span>
-          <div>
-            <h1>프리셀 (FreeCell)</h1>
-            <p class="game-lead">4개의 프리셀과 8개의 캐스케이드로 52장의 카드를 정리하는 전략형 카드 게임입니다. 모든 카드가 앞면으로 공개되어 운보다 계산이 승부를 가릅니다.</p>
-            <div class="chip-row"><span class="chip green">🔒 설치·회원가입 없음</span><span class="chip gold">✓ 풀리는 판 보장</span><span class="chip ">무제한 되돌리기</span><span class="chip ">힌트 · 자동 완성</span><span class="chip plain">오늘의 도전</span></div>
-          </div>
+    <section class="game-bar" id="gameBar" aria-label="프리셀 게임 머리">
+      <div class="wrap game-bar-inner">
+        <div class="game-bar-title">
+          <span class="game-bar-ico " aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="3" y="13.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="13.5" width="5.5" height="7" rx="1.2"/><path d="M10 7h4M10 17h4"/></svg></span>
+          <h1>프리셀 (FreeCell)</h1>
         </div>
+        <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false"><span aria-hidden="true">📖</span> 규칙·FAQ</button>
       </div>
     </section>
-    <button type="button" class="mobile-head-toggle" id="mobileHeadToggle" aria-expanded="false" aria-controls="gameHead" aria-label="프리셀 게임 소개·정보 펼치기">
-      <span class="mht-ico "><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="3" y="13.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="13.5" width="5.5" height="7" rx="1.2"/><path d="M10 7h4M10 17h4"/></svg></span>
-      <span class="mht-title">프리셀</span>
-      <span class="mht-more">소개·정보</span>
-      <span class="mht-arrow" aria-hidden="true">▾</span>
-    </button>
-    <section class="tabs-bar" aria-label="페이지 탭">
-      <div class="wrap">
-        <div class="tabs" role="tablist" aria-label="게임 페이지 구역">
-          <button type="button" class="tab" id="tab-play" role="tab" aria-selected="true" aria-controls="panel-play" data-tab="play">게임 플레이</button>
-          <button type="button" class="tab" id="tab-guide" role="tab" aria-selected="false" aria-controls="panel-guide" data-tab="guide" tabindex="-1">규칙 및 공략</button>
-          <button type="button" class="tab" id="tab-faq" role="tab" aria-selected="false" aria-controls="panel-faq" data-tab="faq" tabindex="-1">FAQ</button>
-        </div>
-      </div>
-    </section>
-    <section class="play-section" id="panel-play" role="tabpanel" aria-labelledby="tab-play" aria-label="프리셀 (FreeCell) 게임 플레이">
+    <section class="play-section" id="panel-play" aria-label="프리셀 (FreeCell) 게임 플레이">
       <div class="wrap">
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+        </div>
+        <div class="toolbar-group tb-desk">
+          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+        </div>
+        <div class="toolbar-group tb-desk tb-settings-group">
+          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><span aria-hidden="true">⚙️</span><span class="tb-hide"> 화면·테마</span></button>
+        </div>
+        <div class="toolbar-group tb-more-group">
           <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
         <div class="toolbar-group tb-extra">
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
           <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
           <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
           <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
@@ -213,9 +197,6 @@
           <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
-        </div>
-        <div class="toolbar-group tb-extra tb-settings-group">
-          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" title="화면·테마 설정">⚙️ 화면·테마</button>
         </div>
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
@@ -262,14 +243,17 @@
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line"><span class="solvable-badge" id="solvable-badge" title="해법 검증을 통과한 풀리는 판만 출제합니다">✓ 풀리는 판 보장</span><span class="hint-msg" id="status-msg"></span></div>
-      <p class="note-text" style="margin-top:8px">프리셀 4칸에 카드를 한 장씩 임시 보관하고, 8개 캐스케이드에서 빨강·검정을 번갈아 내림차순으로 옮긴 뒤, 파운데이션에 A부터 K까지 수트별로 정리하세요.</p>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>
       </div>
     </section>
     <div class="wrap">
       <div class="article-section">
-        <div class="tool-panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
-        <p class="lead-para"><b>프리셀 (FreeCell)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 처음이라면 ‘게임 플레이’ 탭에서 바로 시작해 보고, 궁금할 때 이 탭을 열어 보세요.</p>
+        <section class="guide-faq" aria-label="프리셀 규칙·공략·FAQ">
+      <details class="guide-faq-box" id="guideFaq">
+        <summary><span class="gf-ico" aria-hidden="true">📖</span><span class="gf-title">규칙 · 공략 · FAQ</span><span class="gf-hint">펼쳐 보기</span></summary>
+        <div class="gf-body">
+          <div class="tool-panel" id="panel-guide">
+        <p class="lead-para"><b>프리셀 (FreeCell)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 궁금할 때 펼쳐 보세요.</p>
         <section><h2><span class="h-ico" aria-hidden="true">🧭</span>프리셀 규칙</h2>
 <p>프리셀은 52장의 트럼프 카드 전부를 <b>4개의 파운데이션</b>에 수트별로 A부터 K까지 순서대로 올리는 카드 게임입니다. 클론다이크와 달리 모든 카드가 처음부터 앞면으로 놓여 있어, 운보다는 수 읽기와 빈 공간 활용이 승부를 가릅니다.</p>
 <h3>게임판 구성</h3>
@@ -311,17 +295,20 @@
 </section>
         <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>
         </div>
-        <div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>
+          <div class="tool-panel" id="panel-faq">
         <section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>프리셀과 클론다이크의 차이는 무엇인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>클론다이크는 뒤집힌 카드를 하나씩 열어 가며 덱에서 카드를 뽑는 방식이고, 프리셀은 처음부터 52장 전부가 앞면으로 공개되어 4개의 임시 공간(프리셀)을 활용해 카드를 정리하는 퍼즐형 게임입니다. 프리셀은 거의 모든 판이 이론적으로 풀 수 있는 것으로 알려져 있습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>한 번에 여러 장의 카드 묶음을 옮길 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 빨간색과 검정색이 번갈아 가며 내림차순으로 놓인 묶음(예: ♠8 ♥7 ♦6)이면 한 번에 목적지까지 옮길 수 있습니다. 묶음의 맨 위 카드를 클릭하거나 드래그하면 묶음 전체가 움직입니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트는 어떤 기준으로 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>① 파운데이션으로 바로 올릴 수 있는 카드, ② 프리셀에 있는 카드를 캐스케이드로 옮기는 수, ③ 캐스케이드 사이의 유효한 이동 순으로 찾고, 그중 앞면 카드를 드러내거나 빈 줄을 만들기 유리한 수를 우선 추천합니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>자동 완성은 언제 동작하나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>남은 카드를 모두 파운데이션에 순서대로 올릴 수 있는 상태가 되면 자동으로 시작됩니다. 상단의 ‘자동 완성’ 버튼으로 지금 바로 올릴 수 있는 카드만 정리할 수도 있습니다. 자동 완성 전 상태로는 되돌리기 한 번으로 돌아갈 수 있습니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>자동 완성은 언제 동작하나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>남은 카드를 모두 파운데이션에 순서대로 올릴 수 있는 상태가 되면 자동으로 시작됩니다. ‘⋯’(더 보기) 안의 ‘⚡ 자동 완성’ 버튼으로 지금 바로 올릴 수 있는 카드만 정리할 수도 있습니다. 자동 완성 전 상태로는 되돌리기 한 번으로 돌아갈 수 있습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>게임 번호와 오늘의 도전은 어떻게 다른가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>게임 번호는 1~1,000,000 사이의 숫자로 카드 배치를 정하는 시드입니다. 같은 번호는 항상 같은 배치가 나옵니다. 오늘의 도전은 날짜를 기준으로 매일 새 번호가 정해지는 공용 게임 번호입니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>게임 기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>승수·연승·최고 기록·최근 기록은 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>모든 판이 정말 풀 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 프리셀은 자체 해법 검증기로 해법을 확인한 배치만 출제하고, 화면의 ‘✓ 풀리는 판 보장’ 배지로 알려 줍니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>모든 판이 정말 풀 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 프리셀은 자체 해법 검증기로 해법을 확인한 배치만 출제합니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트의 말풍선은 무엇인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>힌트를 누르면 옮길 카드·자리를 반짝이며 보여 주고, 말풍선과 상태 줄에 ‘왜 이 수가 좋은지’ 한 줄 전략 이유(예: 스페이드 A를 홈(파운데이션)으로 바로 올릴 수 있어요, 아래 카드를 드러내면 홈으로 올릴 수 있어요, 빈 프리셀을 활용해 막힌 열을 풀 수 있어요)를 함께 알려 줍니다.</p></div></details>
         </div></section></div>
+        </div>
+      </details>
+    </section>
       </div>
     </div>
   </main>
@@ -346,8 +333,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261222d" defer></script>
-  <script src="assets/games-common.js?v=20261222d" defer></script>
-  <script src="js/freecell.js?v=20261222d" defer></script>
+  <script src="assets/site.js?v=20261222e" defer></script>
+  <script src="assets/games-common.js?v=20261222e" defer></script>
+  <script src="js/freecell.js?v=20261222e" defer></script>
 </body>
 </html>

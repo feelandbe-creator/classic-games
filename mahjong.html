@@ -6,12 +6,12 @@
   <title>마작 솔리테어 (Mahjong Solitaire) | MindDeck</title>
   <meta name="description" content="마작 솔리테어를 무료로 즐기세요. 전통 마작패 144장(만수·통수·삭수·바람·삼원·화패·계절), 거북이·성·피라미드 레이아웃, 항상 풀 수 있는 패 배치, 무제한 되돌리기, 힌트, 섞기, 게임 번호와 오늘의 도전을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261222d">
+  <link rel="manifest" href="manifest.json?v=20261222e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222d">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222e">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="마작 솔리테어 (Mahjong Solitaire) | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/mahjong.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222d">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222e">
   <script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261222d">
+  <link rel="stylesheet" href="assets/styles.css?v=20261222e">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -162,49 +162,33 @@
     </div>
   </aside>
 <main id="main">
-    <section class="game-head" id="gameHead">
-      <div class="wrap">
-        <nav class="breadcrumb" aria-label="위치 경로">
-          <a href="index.html">홈</a><span class="sep">›</span>
-          <a href="index.html#games">두뇌 퍼즐</a><span class="sep">›</span>
-          <span class="cur">마작 솔리테어</span>
-        </nav>
-        <div class="game-title-row">
-          <span class="game-title-ico gold"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/></svg></span>
-          <div>
-            <h1>마작 솔리테어 (Mahjong Solitaire)</h1>
-            <p class="game-lead">144장의 마작패가 탑처럼 쌓인 판에서 같은 패 두 장을 맞춰 모두 제거하는 클래식 퍼즐입니다. 거북이·성·피라미드 세 가지 레이아웃과 항상 풀 수 있는 패 배치를 제공합니다.</p>
-            <div class="chip-row"><span class="chip green">🔒 설치·회원가입 없음</span><span class="chip gold">✓ 풀리는 판 보장</span><span class="chip gold">144패 · 3가지 레이아웃</span><span class="chip ">항상 풀 수 있는 배치</span><span class="chip plain">힌트 · 섞기 · 되돌리기</span></div>
-          </div>
+    <section class="game-bar" id="gameBar" aria-label="마작 솔리테어 게임 머리">
+      <div class="wrap game-bar-inner">
+        <div class="game-bar-title">
+          <span class="game-bar-ico gold" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/></svg></span>
+          <h1>마작 솔리테어 (Mahjong Solitaire)</h1>
         </div>
+        <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false"><span aria-hidden="true">📖</span> 규칙·FAQ</button>
       </div>
     </section>
-    <button type="button" class="mobile-head-toggle" id="mobileHeadToggle" aria-expanded="false" aria-controls="gameHead" aria-label="마작 솔리테어 게임 소개·정보 펼치기">
-      <span class="mht-ico gold"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/></svg></span>
-      <span class="mht-title">마작 솔리테어</span>
-      <span class="mht-more">소개·정보</span>
-      <span class="mht-arrow" aria-hidden="true">▾</span>
-    </button>
-    <section class="tabs-bar" aria-label="페이지 탭">
-      <div class="wrap">
-        <div class="tabs" role="tablist" aria-label="게임 페이지 구역">
-          <button type="button" class="tab" id="tab-play" role="tab" aria-selected="true" aria-controls="panel-play" data-tab="play">게임 플레이</button>
-          <button type="button" class="tab" id="tab-guide" role="tab" aria-selected="false" aria-controls="panel-guide" data-tab="guide" tabindex="-1">규칙 및 공략</button>
-          <button type="button" class="tab" id="tab-faq" role="tab" aria-selected="false" aria-controls="panel-faq" data-tab="faq" tabindex="-1">FAQ</button>
-        </div>
-      </div>
-    </section>
-    <section class="play-section" id="panel-play" role="tabpanel" aria-labelledby="tab-play" aria-label="마작 솔리테어 (Mahjong Solitaire) 게임 플레이">
+    <section class="play-section" id="panel-play" aria-label="마작 솔리테어 (Mahjong Solitaire) 게임 플레이">
       <div class="wrap">
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+        </div>
+        <div class="toolbar-group tb-desk">
+          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+        </div>
+        <div class="toolbar-group tb-desk tb-settings-group">
+          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><span aria-hidden="true">⚙️</span><span class="tb-hide"> 화면·테마</span></button>
+        </div>
+        <div class="toolbar-group tb-more-group">
           <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
         <div class="toolbar-group tb-extra">
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
           <button type="button" class="btn small" id="btn-shuffle">🔀 섞기</button>
           <div class="seg" role="group" aria-label="레이아웃">
             <button type="button" class="seg-btn" id="btn-lay-turtle" aria-pressed="true">거북이</button>
@@ -221,9 +205,6 @@
           <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
-        </div>
-        <div class="toolbar-group tb-extra tb-settings-group">
-          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" title="화면·테마 설정">⚙️ 화면·테마</button>
         </div>
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
@@ -266,15 +247,17 @@
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line"><span class="solvable-badge" id="solvable-badge" title="해법 검증을 통과한 풀리는 판만 출제합니다">✓ 풀리는 판 보장</span><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span></div>
-      <div class="mj-legend"><span>🖱️ 밝게 빛나는 열린 패 두 장을 차례로 클릭</span><span>🌸 화패·계절패는 같은 무리끼리 짝</span><span>🔀 막히면 섞기 · 💡 힌트</span></div>
-      <p class="note-text" style="margin-top:8px">위로 덮인 패가 없고 좌우 중 한쪽이라도 열려 있는 ‘열린 패’ 두 장이 같은 패이면 제거됩니다. 144장을 모두 제거하면 클리어 — 모든 판은 해법이 존재하는 패 배치만 생성됩니다.</p>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span></div>
       </div>
     </section>
     <div class="wrap">
       <div class="article-section">
-        <div class="tool-panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
-        <p class="lead-para"><b>마작 솔리테어 (Mahjong Solitaire)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 처음이라면 ‘게임 플레이’ 탭에서 바로 시작해 보고, 궁금할 때 이 탭을 열어 보세요.</p>
+        <section class="guide-faq" aria-label="마작 솔리테어 규칙·공략·FAQ">
+      <details class="guide-faq-box" id="guideFaq">
+        <summary><span class="gf-ico" aria-hidden="true">📖</span><span class="gf-title">규칙 · 공략 · FAQ</span><span class="gf-hint">펼쳐 보기</span></summary>
+        <div class="gf-body">
+          <div class="tool-panel" id="panel-guide">
+        <p class="lead-para"><b>마작 솔리테어 (Mahjong Solitaire)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 궁금할 때 펼쳐 보세요.</p>
         <section><h2><span class="h-ico" aria-hidden="true">🧭</span>마작 솔리테어 규칙</h2>
 <p>마작 솔리테어는 <b>144장의 마작패</b>가 여러 층으로 쌓인 판에서, <b>열린 패 두 장</b>이 짝이 맞으면 차례로 제거해 판을 모두 비우는 퍼즐입니다. 타일을 맞추는 ‘메모리’ 게임과 달리 모든 패가 처음부터 앞면으로 보이며, 규칙은 간단하지만 어떤 패부터 빼야 막히지 않는지가 승부를 가릅니다.</p>
 <h3>패의 구성 (144장)</h3>
@@ -305,7 +288,7 @@
         <section><h2><span class="h-ico" aria-hidden="true">🖱️</span>조작 방법 · 레이아웃</h2>
 <ol class="guide-steps">
   <li><b>패 두 장 고르기</b> — 밝게 빛나는 열린 패를 클릭(탭)하고, 같은 패 한 장을 더 클릭하면 두 패가 사라집니다. 첫 번째 패를 고르면 짝이 되는 열린 패가 초록빛으로 표시됩니다.</li>
-  <li><b>열린 패 강조</b> — 상단 ‘✨ 열린 패 강조’를 켜면 지금 고를 수 있는 패만 밝게, 막힌 패는 살짝 어둡게 표시합니다. 끄면 모든 패가 같은 밝기로 보입니다.</li>
+  <li><b>열린 패 강조</b> — ‘⋯’(더 보기) 안의 ‘✨ 열린 패 강조’를 켜면 지금 고를 수 있는 패만 밝게, 막힌 패는 살짝 어둡게 표시합니다. 끄면 모든 패가 같은 밝기로 보입니다.</li>
   <li><b>힌트</b> — ‘💡 힌트’를 누르면 지금 바로 맞출 수 있는 두 패가 반짝입니다.</li>
   <li><b>되돌리기</b> — 제거한 패를 몇 번이든 되돌릴 수 있습니다. (<b>Ctrl+Z</b>, 모바일에서는 ‘⋯’ 안의 ↶ 되돌리기)</li>
   <li><b>섞기</b> — ‘🔀 섞기’는 남은 패만 다시 섞어 <b>항상 풀 수 있는 배치</b>로 재구성합니다. 섞기도 되돌리기로 취소할 수 있습니다.</li>
@@ -316,7 +299,7 @@
 </section>
         <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>
         </div>
-        <div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>
+          <div class="tool-panel" id="panel-faq">
         <section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>어떤 패 두 장을 맞출 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>같은 모양의 패 두 장(예: 만수 3과 만수 3, 동풍과 동풍)을 맞출 수 있습니다. 화패(매·난·국·죽)는 화패끼리, 계절패(봄·여름·가을·겨울)는 계절패끼리 내용이 달라도 서로 짝이 됩니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>‘열린 패’는 무슨 뜻인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>위에 다른 패가 덮여 있지 않고, 같은 층에서 바로 왼쪽과 오른쪽이 둘 다 막혀 있지 않은 패입니다. 즉 한쪽 옆면이라도 비어 있으면 열린 패입니다. 밝게 빛나는 패가 지금 고를 수 있는 열린 패입니다.</p></div></details>
@@ -327,6 +310,9 @@
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>승리 횟수·연승·최고 기록·최근 플레이·오늘의 도전 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>큰 글씨 모드와 집중 사운드는 어디에서 켜나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>툴바의 ‘⚙️ 화면·테마’에서 큰 글씨 모드, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 집중 사운드(빗소리·화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</p></div></details>
         </div></section></div>
+        </div>
+      </details>
+    </section>
       </div>
     </div>
   </main>
@@ -351,8 +337,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261222d" defer></script>
-  <script src="assets/games-common.js?v=20261222d" defer></script>
-  <script src="js/mahjong.js?v=20261222d" defer></script>
+  <script src="assets/site.js?v=20261222e" defer></script>
+  <script src="assets/games-common.js?v=20261222e" defer></script>
+  <script src="js/mahjong.js?v=20261222e" defer></script>
 </body>
 </html>

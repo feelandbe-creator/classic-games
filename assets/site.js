@@ -2,7 +2,7 @@
 // MindDeck — 공통 UI 스크립트
 //  · 화면 테마 3단 전환 (시스템 | 라이트 | 다크 · localStorage['md:theme'])
 //  · 좌측 사이드 메뉴 (모바일 < 960px 왼쪽 드로어)
-//  · 게임 페이지 상단 탭 (게임 플레이 | 규칙 및 공략 | FAQ · #tab=... 해시 지원)
+//  · 게임 페이지 '규칙 · 공략 · FAQ' 접힌 섹션 (#guideFaq · #btn-guide-faq · #tab=... 해시 호환)
 //  · 토스트 · 연도 표시 · 문의 메일 복사
 // 외부 요청 없음 · 의존성 없음
 // =========================================================================
@@ -117,64 +117,34 @@
     }
   }
 
-  // ---- 게임 페이지 상단 탭 (게임 플레이 · 규칙 및 공략 · FAQ) ----
-  var tablist = document.querySelector('.tabs[role="tablist"]');
-  if (tablist) {
-    var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]'));
-    var TAB_KEYS = ['play', 'guide', 'faq'];
-    var panels = TAB_KEYS.map(function (k) { return document.getElementById('panel-' + k); });
-
-    var selectTab = function (key, updateHash, focusTab) {
-      var idx = TAB_KEYS.indexOf(key);
-      if (idx === -1) idx = 0;
-      tabs.forEach(function (tab, i) {
-        var on = i === idx;
-        tab.setAttribute('aria-selected', on ? 'true' : 'false');
-        tab.setAttribute('tabindex', on ? '0' : '-1');
-        if (panels[i]) panels[i].hidden = !on;
-      });
-      // 모바일 컴팩트 레이아웃: '게임 플레이' 탭일 때만 게임 머리를 접는다 (CSS body[data-tab="play"])
-      document.body.dataset.tab = TAB_KEYS[idx];
-      if (focusTab) tabs[idx].focus();
-      if (updateHash && window.history && window.history.replaceState) {
-        var h = idx === 0 ? '' : '#tab=' + TAB_KEYS[idx];
-        try { window.history.replaceState(null, '', window.location.pathname + window.location.search + h); } catch (e) {}
-      }
+  // ---- 게임 페이지: 게임판 아래 접힌 '규칙 · 공략 · FAQ' + 머리의 규칙·FAQ 버튼 ----
+  //  · 헤더 버튼(#btn-guide-faq)을 누르면 접힌 섹션(#guideFaq)을 펼치고 그 위치로 이동한다.
+  //  · 예전 딥링크(#tab=guide / #tab=faq)도 그대로 열리도록 호환을 유지한다.
+  var guideFaq = document.getElementById('guideFaq');
+  var guideBtn = document.getElementById('btn-guide-faq');
+  if (guideFaq) {
+    var syncGuideBtn = function () {
+      if (guideBtn) guideBtn.setAttribute('aria-expanded', guideFaq.open ? 'true' : 'false');
     };
-
-    tabs.forEach(function (tab, idx) {
-      tab.addEventListener('click', function () { selectTab(TAB_KEYS[idx], true, false); });
-      tab.addEventListener('keydown', function (e) {
-        var next = -1;
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % tabs.length;
-        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + tabs.length) % tabs.length;
-        else if (e.key === 'Home') next = 0;
-        else if (e.key === 'End') next = tabs.length - 1;
-        if (next === -1) return;
-        e.preventDefault();
-        selectTab(TAB_KEYS[next], true, true);
+    guideFaq.addEventListener('toggle', syncGuideBtn);
+    if (guideBtn) {
+      guideBtn.addEventListener('click', function () {
+        guideFaq.open = true;
+        syncGuideBtn();
+        if (guideFaq.scrollIntoView) guideFaq.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
-    });
-
-    window.addEventListener('hashchange', function () {
-      var m = /[#&]tab=([a-z]+)/.exec(window.location.hash || '');
-      if (m && TAB_KEYS.indexOf(m[1]) !== -1) selectTab(m[1], false, false);
-    });
-    var m0 = /[#&]tab=([a-z]+)/.exec(window.location.hash || '');
-    if (m0 && TAB_KEYS.indexOf(m0[1]) !== -1) selectTab(m0[1], false, false);
-  }
-
-  // ---- 모바일: 접힌 게임 머리(제목·설명·배지) 펼치기 토글 ----
-  var headToggle = document.getElementById('mobileHeadToggle');
-  var gameHead = document.getElementById('gameHead');
-  if (headToggle && gameHead) {
-    headToggle.addEventListener('click', function () {
-      var open = gameHead.classList.toggle('open');
-      headToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      var more = headToggle.querySelector('.mht-more');
-      if (more) more.textContent = open ? '접기' : '소개·정보';
-      if (open && gameHead.scrollIntoView) gameHead.scrollIntoView({ block: 'nearest' });
-    });
+    }
+    var openGuideFromHash = function () {
+      var m = /[#&]tab=(guide|faq)/.exec(window.location.hash || '');
+      if (!m) return;
+      guideFaq.open = true;
+      syncGuideBtn();
+      var target = document.getElementById(m[1] === 'faq' ? 'panel-faq' : 'panel-guide') || guideFaq;
+      if (target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    window.addEventListener('hashchange', openGuideFromHash);
+    openGuideFromHash();
+    syncGuideBtn();
   }
 
   // ---- 모바일: 툴바 '⋯' 더 보기 토글 ----

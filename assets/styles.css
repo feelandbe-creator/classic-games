@@ -417,7 +417,7 @@ a { color: inherit; }
 .game-head { padding: 22px 0 0; }
 /* 모바일(<=720px)에서만 보이는 접힌 게임 머리 토글 · 툴바 더 보기 단추 */
 .mobile-head-toggle { display: none; }
-.tb-more { display: none; }
+.tb-more { display: inline-flex; }
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 12px; }
 .breadcrumb a { color: var(--muted); text-decoration: none; }
 .breadcrumb a:hover { color: var(--brand-text); }
@@ -1850,4 +1850,140 @@ a { color: inherit; }
   .end-banner .eb-text { font-size: 15px; }
   .end-banner .eb-again { min-height: 50px; padding: 10px 20px; font-size: 17px; }
   .end-banner .eb-normal { min-height: 40px; font-size: 13px; }
+}
+
+/* =========================================================================
+   초심플 게임 집중 UI (20261222e)
+   · 홈: 1줄 타이틀 + 바로 보이는 게임 8종 카드 + 한 줄 데일리 바 + 간결한 내 기록
+   · 게임: 1줄 머리(제목 + 규칙·FAQ) + 1줄 툴바 + 꽉 찬 게임판
+   · 규칙/공략/FAQ는 게임판 아래 접힌 섹션으로 유지(애드센스·SEO 콘텐츠 보존)
+   ========================================================================= */
+
+/* ---- 툴바: 핵심 버튼·핵심 스탯만 1줄, 부가 조작은 ⋯ 안으로 ---- */
+.game-toolbar .tb-extra { display: none; }
+.game-toolbar.expanded .tb-extra { display: flex; }
+.game-toolbar.expanded { row-gap: 8px; }
+@media (min-width: 721px) {
+  .game-toolbar.no-extra .tb-more-group { display: none; }
+  /* 데스크톱 핵심 1줄: 게임 맥락(초록)과 이동·시간만. 연승·세트·쌍 등은 ⋯ 안에서 */
+  .game-toolbar:not(.expanded) .stat-pill.tb-wide:not(.green) { display: none; }
+}
+@media (max-width: 720px) {
+  .game-toolbar .tb-desk { display: none; }
+  .game-toolbar.expanded .tb-desk { display: flex; }
+}
+
+/* ---- 게임 머리: 1줄 컴팩트 헤더 ---- */
+.game-bar { padding: 10px 0 0; }
+.game-bar-inner { display: flex; align-items: center; gap: 10px; }
+.game-bar-title { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+.game-bar-ico {
+  width: 30px; height: 30px; border-radius: 9px; flex: none; display: grid; place-items: center;
+  background: var(--brand-soft); color: var(--brand-text);
+}
+.game-bar-ico svg { width: 18px; height: 18px; }
+.game-bar-ico.teal { background: var(--teal-soft); color: var(--teal); }
+.game-bar-ico.violet { background: var(--violet-soft); color: var(--violet); }
+.game-bar-ico.red { background: var(--red-soft); color: var(--red-ink); }
+.game-bar-ico.gold { background: var(--gold-soft); color: var(--gold); }
+.game-bar h1 {
+  font-size: clamp(17px, 2vw, 24px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.2;
+  color: var(--ink-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.game-bar-guide { flex: none; white-space: nowrap; }
+
+/* ---- 게임판 아래 접힌 '규칙 · 공략 · FAQ' ---- */
+.article-section .guide-faq { margin-top: 2px; }
+.guide-faq-box, .home-more-box {
+  border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.guide-faq-box > summary, .home-more-box > summary {
+  display: flex; align-items: center; gap: 8px; padding: 11px 14px; cursor: pointer; list-style: none;
+  font-size: 13.5px; font-weight: 800; color: var(--ink-strong); line-height: 1.4;
+}
+.guide-faq-box > summary::-webkit-details-marker, .home-more-box > summary::-webkit-details-marker { display: none; }
+.guide-faq-box > summary:focus-visible, .home-more-box > summary:focus-visible { outline: 3px solid rgba(21, 128, 61, 0.4); outline-offset: -3px; border-radius: 16px; }
+.gf-ico { flex: none; line-height: 1; }
+.gf-title { min-width: 0; }
+.gf-hint { margin-left: auto; flex: none; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.gf-hint::after { content: " ▾"; font-size: 11px; }
+details[open] > summary .gf-hint::after { content: " ▴"; }
+.gf-body { padding: 2px 10px 12px; display: flex; flex-direction: column; gap: 12px; }
+.gf-body .tool-panel { border: 0; box-shadow: none; background: transparent; padding: 12px 8px 4px; }
+.home-more-body { padding: 4px 14px 16px; }
+
+/* ---- 홈: 1줄 타이틀 ---- */
+.home-top { padding: 12px 0 10px; }
+.home-top h1 { font-size: clamp(19px, 2.3vw, 25px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: var(--ink-strong); }
+.home-top h1 span { color: var(--muted); }
+.home-top h1 em { font-style: normal; color: var(--brand); }
+
+/* ---- 홈: 게임 8종 카드 (아이콘 + 이름 + 한 줄 + 기록·플레이) ---- */
+.home-games { padding: 0 0 4px; }
+.home-games .games-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.home-games .game-card { padding: 12px 14px; border-radius: 16px; min-height: 98px; }
+.home-games .game-card-top { gap: 10px; }
+.home-games .gc-ico { width: 40px; height: 40px; border-radius: 12px; }
+.home-games .gc-ico svg { width: 24px; height: 24px; }
+.home-games .gc-title { min-width: 0; }
+.home-games .game-card h3 { font-size: 15.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-games .game-card .gc-sub { display: block; margin-top: 1px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-games .game-card-foot { margin-top: auto; padding-top: 8px; font-size: 11.5px; }
+.home-games .game-card-foot .go { flex: none; }
+.home-games .game-card-foot [data-card-stat] { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- 홈: 한 줄 데일리 바 ---- */
+.home-daily { padding: 10px 0 0; }
+.home-daily .daily-banner { padding: 8px 12px; border-radius: 14px; gap: 6px 12px; box-shadow: 0 8px 20px rgba(13, 59, 41, 0.2); }
+.home-daily .daily-banner::after { display: none; }
+.home-daily .daily-label { position: relative; z-index: 1; font-size: 12.5px; font-weight: 800; color: #fff; white-space: nowrap; }
+.home-daily .daily-links { gap: 5px; flex: 1 1 auto; }
+.home-daily .daily-link { padding: 4px 9px; border-radius: 9px; font-size: 12px; gap: 4px; }
+.home-daily .daily-link small { font-size: 10.5px; }
+
+/* ---- 홈: 간결한 내 기록 ---- */
+.home-records { padding: 14px 0 0; }
+.home-records .records-head { margin-bottom: 7px; }
+.home-records .records-head h2 { font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; color: var(--ink-strong); }
+.home-records .records-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.home-records .record-card { padding: 9px 12px; border-radius: 12px; }
+.home-records .record-card h4 { font-size: 12.5px; }
+.home-records .record-card .rc-stats { margin-top: 4px; gap: 2px 10px; font-size: 11.5px; }
+.home-records .recent-list { margin-top: 8px; }
+.home-records .empty-state { padding: 10px 12px; font-size: 12px; }
+
+/* ---- 홈: 접힌 '사이트 소개 · 자주 묻는 질문' ---- */
+.home-more { padding: 14px 0 8px; }
+.home-more-body .info-card h3 { font-size: 14.5px; }
+.home-more-body .info-card p { font-size: 12.8px; }
+
+@media (max-width: 640px) {
+  .home-top { padding: 8px 0 8px; }
+  .home-top h1 { font-size: 17px; letter-spacing: -0.03em; }
+  .home-games .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .home-games .game-card { padding: 9px 10px; border-radius: 14px; min-height: 82px; }
+  .home-games .game-card-top { gap: 8px; }
+  .home-games .gc-ico { width: 32px; height: 32px; border-radius: 10px; }
+  .home-games .gc-ico svg { width: 20px; height: 20px; }
+  .home-games .game-card h3 { font-size: 13.5px; }
+  .home-games .game-card .gc-en { display: none; }
+  .home-games .game-card .gc-sub { font-size: 10.5px; }
+  .home-games .game-card-foot { padding-top: 6px; margin-top: 6px; font-size: 10.5px; gap: 4px; }
+  .home-daily .daily-banner { padding: 7px 10px; border-radius: 12px; }
+  .home-daily .daily-label { font-size: 12px; }
+  .home-daily .daily-link { padding: 3px 7px; font-size: 11.5px; border-radius: 8px; }
+  .home-daily .daily-link small { font-size: 10px; }
+  .home-daily .daily-link small:not([data-daily-num]) { display: none; }
+  .home-records .records-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .home-records .record-card { padding: 8px 10px; }
+  .home-records .record-card .rc-stats { font-size: 11px; }
+  .game-bar { padding: 8px 0 0; }
+  .game-bar-inner { gap: 6px; padding: 0 8px; }
+  .game-bar-ico { width: 26px; height: 26px; border-radius: 8px; }
+  .game-bar-ico svg { width: 16px; height: 16px; }
+  .game-bar h1 { font-size: 16px; }
+  .game-bar-guide { min-height: 30px; padding: 4px 8px; font-size: 11.5px; gap: 3px; }
+  .gf-body { padding: 2px 6px 10px; }
+  .article-section .guide-faq { margin-top: 0; }
 }

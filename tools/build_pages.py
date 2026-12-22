@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261222d"
+VERSION = "20261222e"
 MAIL = "j2doc@naver.com"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
@@ -303,47 +303,33 @@ def page_html(page, title, desc, main_html, jsonld=None):
 # ---------------------------------------------------------------------------
 # 게임 페이지 부품
 # ---------------------------------------------------------------------------
-def tabs():
-    return """<section class="tabs-bar" aria-label="페이지 탭">
-      <div class="wrap">
-        <div class="tabs" role="tablist" aria-label="게임 페이지 구역">
-          <button type="button" class="tab" id="tab-play" role="tab" aria-selected="true" aria-controls="panel-play" data-tab="play">게임 플레이</button>
-          <button type="button" class="tab" id="tab-guide" role="tab" aria-selected="false" aria-controls="panel-guide" data-tab="guide" tabindex="-1">규칙 및 공략</button>
-          <button type="button" class="tab" id="tab-faq" role="tab" aria-selected="false" aria-controls="panel-faq" data-tab="faq" tabindex="-1">FAQ</button>
+def game_bar(g):
+    return f"""<section class="game-bar" id="gameBar" aria-label="{g['short']} 게임 머리">
+      <div class="wrap game-bar-inner">
+        <div class="game-bar-title">
+          <span class="game-bar-ico {g['icoClass']}" aria-hidden="true">{ICONS[g['ico']]}</span>
+          <h1>{g['title']}</h1>
         </div>
+        <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false"><span aria-hidden="true">📖</span> 규칙·FAQ</button>
       </div>
     </section>"""
 
 
-def game_head(g, breadcrumb_group):
-    chips = "".join(f'<span class="chip {cls}">{txt}</span>' for cls, txt in g["chips"])
-    return f"""<section class="game-head" id="gameHead">
-      <div class="wrap">
-        <nav class="breadcrumb" aria-label="위치 경로">
-          <a href="index.html">홈</a><span class="sep">›</span>
-          <a href="index.html#games">{breadcrumb_group}</a><span class="sep">›</span>
-          <span class="cur">{g['short']}</span>
-        </nav>
-        <div class="game-title-row">
-          <span class="game-title-ico {g['icoClass']}">{ICONS[g['ico'].replace('klondike', 'klondike').replace('spider', 'spider')]}</span>
-          <div>
-            <h1>{g['title']}</h1>
-            <p class="game-lead">{g['lead']}</p>
-            <div class="chip-row">{chips}</div>
-          </div>
+def guide_faq(gid, g):
+    lead = f"<b>{g['title']}</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 궁금할 때 펼쳐 보세요."
+    return f"""<section class="guide-faq" aria-label="{g['short']} 규칙·공략·FAQ">
+      <details class="guide-faq-box" id="guideFaq">
+        <summary><span class="gf-ico" aria-hidden="true">📖</span><span class="gf-title">규칙 · 공략 · FAQ</span><span class="gf-hint">펼쳐 보기</span></summary>
+        <div class="gf-body">
+          {guide_panel(GUIDE[gid], lead)}
+          {faq_panel(FAQ[gid])}
         </div>
-      </div>
-    </section>
-    <button type="button" class="mobile-head-toggle" id="mobileHeadToggle" aria-expanded="false" aria-controls="gameHead" aria-label="{g['short']} 게임 소개·정보 펼치기">
-      <span class="mht-ico {g['icoClass']}">{ICONS[g['ico']]}</span>
-      <span class="mht-title">{g['short']}</span>
-      <span class="mht-more">소개·정보</span>
-      <span class="mht-arrow" aria-hidden="true">▾</span>
-    </button>"""
+      </details>
+    </section>"""
 
 
 def guide_panel(sections, lead):
-    parts = ['<div class="tool-panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>']
+    parts = ['<div class="tool-panel" id="panel-guide">']
     if lead:
         parts.append(f'<p class="lead-para">{lead}</p>')
     for icon_ch, title, body in sections:
@@ -358,7 +344,7 @@ def guide_panel(sections, lead):
 
 
 def faq_panel(items):
-    parts = ['<div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>',
+    parts = ['<div class="tool-panel" id="panel-faq">',
              '<section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">']
     for q, a in items:
         parts.append(f'<details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>{q}</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>{a}</p></div></details>')
@@ -440,10 +426,10 @@ FAQ["freecell"] = [
     ("프리셀과 클론다이크의 차이는 무엇인가요?", "클론다이크는 뒤집힌 카드를 하나씩 열어 가며 덱에서 카드를 뽑는 방식이고, 프리셀은 처음부터 52장 전부가 앞면으로 공개되어 4개의 임시 공간(프리셀)을 활용해 카드를 정리하는 퍼즐형 게임입니다. 프리셀은 거의 모든 판이 이론적으로 풀 수 있는 것으로 알려져 있습니다."),
     ("한 번에 여러 장의 카드 묶음을 옮길 수 있나요?", "네. 빨간색과 검정색이 번갈아 가며 내림차순으로 놓인 묶음(예: ♠8 ♥7 ♦6)이면 한 번에 목적지까지 옮길 수 있습니다. 묶음의 맨 위 카드를 클릭하거나 드래그하면 묶음 전체가 움직입니다."),
     ("힌트는 어떤 기준으로 알려 주나요?", "① 파운데이션으로 바로 올릴 수 있는 카드, ② 프리셀에 있는 카드를 캐스케이드로 옮기는 수, ③ 캐스케이드 사이의 유효한 이동 순으로 찾고, 그중 앞면 카드를 드러내거나 빈 줄을 만들기 유리한 수를 우선 추천합니다."),
-    ("자동 완성은 언제 동작하나요?", "남은 카드를 모두 파운데이션에 순서대로 올릴 수 있는 상태가 되면 자동으로 시작됩니다. 상단의 ‘자동 완성’ 버튼으로 지금 바로 올릴 수 있는 카드만 정리할 수도 있습니다. 자동 완성 전 상태로는 되돌리기 한 번으로 돌아갈 수 있습니다."),
+    ("자동 완성은 언제 동작하나요?", "남은 카드를 모두 파운데이션에 순서대로 올릴 수 있는 상태가 되면 자동으로 시작됩니다. ‘⋯’(더 보기) 안의 ‘⚡ 자동 완성’ 버튼으로 지금 바로 올릴 수 있는 카드만 정리할 수도 있습니다. 자동 완성 전 상태로는 되돌리기 한 번으로 돌아갈 수 있습니다."),
     ("게임 번호와 오늘의 도전은 어떻게 다른가요?", "게임 번호는 1~1,000,000 사이의 숫자로 카드 배치를 정하는 시드입니다. 같은 번호는 항상 같은 배치가 나옵니다. 오늘의 도전은 날짜를 기준으로 매일 새 번호가 정해지는 공용 게임 번호입니다."),
     ("게임 기록은 어디에 저장되나요?", "승수·연승·최고 기록·최근 기록은 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다."),
-    ("모든 판이 정말 풀 수 있나요?", "네. 프리셀은 자체 해법 검증기로 해법을 확인한 배치만 출제하고, 화면의 ‘✓ 풀리는 판 보장’ 배지로 알려 줍니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다."),
+    ("모든 판이 정말 풀 수 있나요?", "네. 프리셀은 자체 해법 검증기로 해법을 확인한 배치만 출제합니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다."),
     ("힌트의 말풍선은 무엇인가요?", "힌트를 누르면 옮길 카드·자리를 반짝이며 보여 주고, 말풍선과 상태 줄에 ‘왜 이 수가 좋은지’ 한 줄 전략 이유(예: 스페이드 A를 홈(파운데이션)으로 바로 올릴 수 있어요, 아래 카드를 드러내면 홈으로 올릴 수 있어요, 빈 프리셀을 활용해 막힌 열을 풀 수 있어요)를 함께 알려 줍니다."),
 ]
 
@@ -485,7 +471,7 @@ GUIDE["klondike"] = [
   <li><b>클릭 이동</b> — 카드를 클릭해 선택한 뒤 목적지를 클릭합니다.</li>
   <li><b>더블클릭</b> — 카드를 두 번 누르면 파운데이션(또는 옮길 수 있는 타블로 줄)으로 자동 이동합니다.</li>
   <li><b>드래그 앤 드롭</b> — 카드(묶음)를 끌어 목적지에 놓습니다. 마우스와 터치를 모두 지원합니다.</li>
-  <li><b>1장 / 3장 뽑기</b> — 상단의 단추로 전환합니다. 전환하면 같은 번호로 새 게임이 시작됩니다.</li>
+  <li><b>1장 / 3장 뽑기</b> — ‘⋯’(더 보기) 안의 ‘1장 뽑기 / 3장 뽑기’ 단추로 전환합니다. 전환하면 같은 번호로 새 게임이 시작됩니다.</li>
   <li><b>되돌리기</b> — 이전 수를 몇 번이든 되돌릴 수 있습니다. (<b>Ctrl+Z</b>)</li>
 </ol>
 """),
@@ -497,7 +483,7 @@ FAQ["klondike"] = [
     ("더블클릭하면 어떻게 되나요?", "파운데이션에 올릴 수 있는 카드면 파운데이션으로 올라가고, 그렇지 않으면 옮길 수 있는 타블로 줄이 있는 경우 그곳으로 자동 이동합니다. 이동할 곳이 없으면 아무 일도 일어나지 않습니다."),
     ("자동 완성은 언제 시작되나요?", "덱과 버린 카드 더미가 모두 비어 있고 남은 카드를 모두 파운데이션에 올릴 수 있는 상태가 되면 자동으로 시작됩니다. ‘자동 완성’ 버튼으로 지금 올릴 수 있는 카드만 먼저 정리할 수도 있습니다."),
     ("기록은 어디에 저장되나요?", "승수·연승·최고 기록은 서버가 아니라 지금 쓰는 브라우저의 로컬 저장소에만 저장됩니다. 브라우저 데이터를 지우면 기록이 사라지며, 다른 기기와 자동으로 동기화되지 않습니다."),
-    ("모든 판이 정말 풀 수 있나요?", "네. 완성된 파운데이션에서 합법적인 역순으로 카드를 꺼내 7열과 스톡(24장)에 분배하고, 기록한 역수순을 실제 게임 규칙으로 되짚어 끝까지 풀리는지 검증한 배치만(1장 뽑기·3장 뽑기 모두) 출제합니다. 화면의 ‘✓ 풀리는 판 보장’ 배지로 알려 줍니다."),
+    ("모든 판이 정말 풀 수 있나요?", "네. 완성된 파운데이션에서 합법적인 역순으로 카드를 꺼내 7열과 스톡(24장)에 분배하고, 기록한 역수순을 실제 게임 규칙으로 되짚어 끝까지 풀리는지 검증한 배치만(1장 뽑기·3장 뽑기 모두) 출제합니다. 해법 검증을 통과한 판만 출제합니다."),
     ("힌트는 어떤 이유를 알려 주나요?", "힌트를 누르면 옮길 카드를 반짝이며 보여 주고, 말풍선에 ‘뒤집힌 카드를 새로 열 수 있는 이동이에요’, ‘빈 열에 K를 옮겨 막힌 줄을 정리할 수 있어요’, ‘파운데이션으로 바로 올릴 수 있어요’ 같은 한 줄 전략 이유를 함께 표시합니다."),
 ]
 
@@ -548,7 +534,7 @@ FAQ["spider"] = [
     ("빈 열이 있는데 덱을 나눌 수 없나요?", "네. 스파이더 규칙상 빈 열이 하나라도 있으면 새 카드를 나눌 수 없습니다. 빈 열을 카드로 채운 뒤 덱을 눌러 주세요."),
     ("완성된 세트는 어떻게 처리되나요?", "한 열에 같은 수트의 K부터 A까지 13장이 내림차순으로 모이면 자동으로 제거되어 완성 세트가 됩니다. 8세트를 모두 완성하면 승리입니다."),
     ("힌트는 어떤 수를 추천하나요?", "우선 같은 수트 위에 이어 붙이는 수, 세트를 완성하는 수, 뒤집힌 카드를 드러내는 수, 빈 열을 확보하는 수 순으로 점수를 매겨 가장 좋은 이동을 알려 줍니다. 말풍선에 ‘같은 무늬끼리 이어져 한 번에 옮길 수 있는 줄이 길어져요’, ‘뒤집힌 카드를 여는 이동이에요’ 같은 한 줄 전략 이유도 함께 표시합니다. 이동이 없으면 덱을 나누라고 안내합니다."),
-    ("모든 판이 정말 풀 수 있나요?", "네. 1수트·2수트·4수트 모두 완성된 8세트를 판에 되돌려 놓고 합법적인 역수순으로 카드를 흩어 놓은 뒤, 기록한 수순을 실제 규칙으로 되짚어 8세트가 모두 완성되는지 검증한 배치만 출제합니다. 화면의 ‘✓ 풀리는 판 보장’ 배지로 알려 줍니다."),
+    ("모든 판이 정말 풀 수 있나요?", "네. 1수트·2수트·4수트 모두 완성된 8세트를 판에 되돌려 놓고 합법적인 역수순으로 카드를 흩어 놓은 뒤, 기록한 수순을 실제 규칙으로 되짚어 8세트가 모두 완성되는지 검증한 배치만 출제합니다. 해법 검증을 통과한 판만 출제합니다."),
     ("게임 기록은 어디에 저장되나요?", "승수·연승·최고 기록은 브라우저의 로컬 저장소에만 저장되며 서버로 전송되지 않습니다. 브라우저 데이터를 지우면 기록도 사라집니다."),
 ]
 
@@ -682,7 +668,7 @@ GUIDE["mahjong"] = [
     ("🖱️", "조작 방법 · 레이아웃", """
 <ol class="guide-steps">
   <li><b>패 두 장 고르기</b> — 밝게 빛나는 열린 패를 클릭(탭)하고, 같은 패 한 장을 더 클릭하면 두 패가 사라집니다. 첫 번째 패를 고르면 짝이 되는 열린 패가 초록빛으로 표시됩니다.</li>
-  <li><b>열린 패 강조</b> — 상단 ‘✨ 열린 패 강조’를 켜면 지금 고를 수 있는 패만 밝게, 막힌 패는 살짝 어둡게 표시합니다. 끄면 모든 패가 같은 밝기로 보입니다.</li>
+  <li><b>열린 패 강조</b> — ‘⋯’(더 보기) 안의 ‘✨ 열린 패 강조’를 켜면 지금 고를 수 있는 패만 밝게, 막힌 패는 살짝 어둡게 표시합니다. 끄면 모든 패가 같은 밝기로 보입니다.</li>
   <li><b>힌트</b> — ‘💡 힌트’를 누르면 지금 바로 맞출 수 있는 두 패가 반짝입니다.</li>
   <li><b>되돌리기</b> — 제거한 패를 몇 번이든 되돌릴 수 있습니다. (<b>Ctrl+Z</b>, 모바일에서는 ‘⋯’ 안의 ↶ 되돌리기)</li>
   <li><b>섞기</b> — ‘🔀 섞기’는 남은 패만 다시 섞어 <b>항상 풀 수 있는 배치</b>로 재구성합니다. 섞기도 되돌리기로 취소할 수 있습니다.</li>
@@ -749,7 +735,7 @@ GUIDE["shisensho"] = [
 FAQ["shisensho"] = [
     ("사천성은 어떤 규칙의 게임인가요?", "144장의 마작패를 격자에 펼쳐 놓고 같은 패 두 장을 빈 길로 이어 제거하는 퍼즐입니다. 선은 직선·1번 꺾임·2번 꺾임(최대 2회 꺾기)까지 가능하며, 보드 테두리 바깥의 외곽 여백을 지나는 연결도 허용됩니다."),
     ("왜 점선 경로와 빔이 보이다가 패가 사라지나요?", "두 패가 연결되면 그 경로를 따라 잠시 꺾은선 빔이 번짝 그려지고, 곧 두 패가 팝 애니메이션과 함께 사라집니다. 힌트를 누르면 추천 쌍의 연결 경로를 점선으로 미리 보여 줍니다."),
-    ("모든 판이 정말 팔 수 있나요?", "네. 빈 판에서 패를 채우는 대신, 판에서 제거 가능한 두 칸을 차례로 비워 나가는 역산 방식으로 72쌍의 제거 순서를 먼저 정하고 그 순서대로 패 종류를 배정합니다. 그래서 모든 판에 해법이 존재합니다. 게임 번호가 같으면 같은 판 모양에서 항상 같은 배치가 나옵니다."),
+    ("모든 판이 정말 풀 수 있나요?", "네. 빈 판에서 패를 채우는 대신, 판에서 제거 가능한 두 칸을 차례로 비워 나가는 역산 방식으로 72쌍의 제거 순서를 먼저 정하고 그 순서대로 패 종류를 배정합니다. 그래서 모든 판에 해법이 존재합니다. 게임 번호가 같으면 같은 판 모양에서 항상 같은 배치가 나옵니다."),
     ("힌트는 무엇을 알려 주나요?", "지금 이을 수 있는 쌍 중에서 꺾임 횟수가 적고, 그 쌍을 지웠을 때 이을 수 있는 쌍이 가장 많이 늘어나는 수를 골라 두 패를 반짝이고 점선 경로로 보여 주며, ‘1번 꺾임으로 바로 지워 막힌 길을 여는 쌍이에요’ 같은 이유를 말풍선으로 알려 줍니다."),
     ("막혔을 때는 어떻게 하나요?", "‘💡 힌트’로 지금 이을 수 있는 쌍을 확인하거나 ‘↶ 되돌리기’로 이전 상태로 돌아가세요. 그래도 선택지가 없다면 ‘🔀 섞기’를 누르세요. 섞기는 남은 패만 다시 배치하며, 바뀐 배치도 항상 풀 수 있도록 재구성됩니다. 섞기 자체도 되돌리기로 취소할 수 있습니다."),
     ("모바일에서 판 모양은 어떻게 되나요?", "컴퓨터에서는 가로 18×8 격자, 모바일(720px 이하)에서는 세로 9×16 격자로 자동 전환됩니다. 두 판 모두 144장이며, 화면 폭에 맞춰 타일 크기가 자동으로 조절되어 가로 스크롤이 생기지 않습니다."),
@@ -828,8 +814,12 @@ BOARD_CARD = """
 # ---------------------------------------------------------------------------
 # 화면·테마 설정 (큰 글씨 모드 · 테이블 테마 4종 · 집중 사운드)
 # ---------------------------------------------------------------------------
-SETTINGS_BTN = """<div class="toolbar-group tb-extra tb-settings-group">
-          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" title="화면·테마 설정">⚙️ 화면·테마</button>
+SETTINGS_BTN = """<div class="toolbar-group tb-desk tb-settings-group">
+          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><span aria-hidden="true">⚙️</span><span class="tb-hide"> 화면·테마</span></button>
+        </div>"""
+
+MORE_BTN = """<div class="toolbar-group tb-more-group">
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>"""
 
 SETTINGS_POP = """<div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
@@ -858,8 +848,6 @@ SETTINGS_POP = """<div class="settings-pop" id="settingsPop" hidden role="dialog
         </div>
       </div>"""
 
-SOLVABLE_BADGE = '<span class="solvable-badge" id="solvable-badge" title="해법 검증을 통과한 풀리는 판만 출제합니다">✓ 풀리는 판 보장</span>'
-
 PLAY = {}
 
 PLAY["freecell"] = f"""
@@ -868,10 +856,13 @@ PLAY["freecell"] = f"""
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="toolbar-group tb-extra">
+        <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+        </div>
+        {SETTINGS_BTN}
+        {MORE_BTN}
+        <div class="toolbar-group tb-extra">
           <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
           <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
           <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
@@ -881,7 +872,6 @@ PLAY["freecell"] = f"""
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
-        {SETTINGS_BTN}
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
           <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
@@ -892,8 +882,7 @@ PLAY["freecell"] = f"""
       </div>
       {SETTINGS_POP}
 {BOARD_CARD.format(cls='freecell')}
-      <div class="status-line">{SOLVABLE_BADGE}<span class="hint-msg" id="status-msg"></span></div>
-      <p class="note-text" style="margin-top:8px">프리셀 4칸에 카드를 한 장씩 임시 보관하고, 8개 캐스케이드에서 빨강·검정을 번갈아 내림차순으로 옮긴 뒤, 파운데이션에 A부터 K까지 수트별로 정리하세요.</p>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
 
 PLAY["klondike"] = f"""
       <div class="game-toolbar">
@@ -901,10 +890,13 @@ PLAY["klondike"] = f"""
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="toolbar-group tb-extra">
+        <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+        </div>
+        {SETTINGS_BTN}
+        {MORE_BTN}
+        <div class="toolbar-group tb-extra">
           <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
           <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
           <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
@@ -920,7 +912,6 @@ PLAY["klondike"] = f"""
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
-        {SETTINGS_BTN}
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
           <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
@@ -931,8 +922,7 @@ PLAY["klondike"] = f"""
       </div>
       {SETTINGS_POP}
 {BOARD_CARD.format(cls='klondike')}
-      <div class="status-line">{SOLVABLE_BADGE}<span class="hint-msg" id="status-msg"></span></div>
-      <p class="note-text" style="margin-top:8px">왼쪽 위 덱을 눌러 카드를 뽑고(1장 또는 3장), 7개 열에서는 빨강·검정을 번갈아 내림차순으로 옮깁니다. 빈 열에는 K만 놓을 수 있고, 4개 파운데이션에 A부터 K까지 모으면 클리어입니다.</p>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
 
 PLAY["spider"] = f"""
       <div class="game-toolbar">
@@ -940,10 +930,13 @@ PLAY["spider"] = f"""
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="toolbar-group tb-extra">
+        <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+        </div>
+        {SETTINGS_BTN}
+        {MORE_BTN}
+        <div class="toolbar-group tb-extra">
           <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
           <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
         </div>
@@ -959,7 +952,6 @@ PLAY["spider"] = f"""
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
-        {SETTINGS_BTN}
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
           <span class="stat-pill green tb-wide" id="stat-mode">1수트 (쉬움)</span>
@@ -972,11 +964,10 @@ PLAY["spider"] = f"""
       </div>
       {SETTINGS_POP}
 {BOARD_CARD.format(cls='spider')}
-      <div class="status-line">{SOLVABLE_BADGE}<span class="hint-msg" id="status-msg"></span></div>
-      <p class="note-text" style="margin-top:8px">같은 수트의 내림차순 묶음만 옮길 수 있으며, 놓여 있는 카드보다 1 높은 카드 위나 빈 열에 놓습니다. 덱을 누르면 10개 열에 1장씩 나누고(빈 열이 있으면 불가), 같은 수트 K→A 13장이 모이면 세트가 자동으로 완성됩니다.</p>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
 
-PLAY["sudoku"] = """
-      <div class="game-toolbar">
+PLAY["sudoku"] = f"""
+      <div class="game-toolbar no-extra">
         <div class="toolbar-group tb-primary">
           <div class="seg" role="group" aria-label="난이도">
             <button type="button" class="seg-btn" id="btn-easy" aria-pressed="true">쉬움</button>
@@ -985,12 +976,12 @@ PLAY["sudoku"] = """
           </div>
           <button type="button" class="btn small" id="btn-hint">💡<span class="tb-hide"> 힌트</span></button>
           <button type="button" class="btn small primary" id="btn-new">새 퍼즐</button>
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="toolbar-group tb-extra">
+        <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 퍼즐</button>
         </div>
         {SETTINGS_BTN}
+        {MORE_BTN}
       </div>
       {SETTINGS_POP}
       <div class="sudoku-layout">
@@ -1021,11 +1012,10 @@ PLAY["sudoku"] = """
           </div>
         </aside>
       </div>
-      <div class="status-line">{SOLVABLE_BADGE}<span class="hint-msg" id="status-msg"></span></div>
-      <p class="note-text" style="margin-top:8px">가로 9칸, 세로 9칸, 3×3 박스마다 1부터 9까지 한 번씩 들어가도록 채우세요. 처음에 주어진 숫자는 바꿀 수 없으며, 모든 퍼즐은 해답이 하나뿐인지 검증해 출제됩니다.</p>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
 
-PLAY["minesweeper"] = """
-      <div class="game-toolbar">
+PLAY["minesweeper"] = f"""
+      <div class="game-toolbar no-extra">
         <div class="toolbar-group tb-primary">
           <div class="seg" role="group" aria-label="난이도">
             <button type="button" class="seg-btn" id="btn-beginner" aria-pressed="true">초급 <span class="seg-dim">9×9</span></button>
@@ -1035,9 +1025,9 @@ PLAY["minesweeper"] = """
           <button type="button" class="btn small" id="btn-hint">💡<span class="tb-hide"> 힌트</span></button>
           <button type="button" class="toggle-btn ms-flag-toggle" id="btn-flag" aria-pressed="false">🚩 깃발<span class="tb-hide"> 모드</span></button>
           <button type="button" class="ms-face" id="ms-face" aria-label="새 게임 (같은 난이도로 다시 시작)">🙂</button>
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
         {SETTINGS_BTN}
+        {MORE_BTN}
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
           <span class="stat-pill green tb-wide" id="stat-level">초급 9×9</span>
@@ -1055,21 +1045,22 @@ PLAY["minesweeper"] = """
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line">{SOLVABLE_BADGE}<span class="hint-msg" id="status-msg"></span></div>
-      <div class="ms-legend"><span>🖱️ 왼쪽 클릭: 칸 열기</span><span>🚩 오른쪽 클릭: 깃발</span><span>📱 모바일: 깃발 모드 켜고 탭</span><span>👆 열린 숫자 두 번 누르기: 주변 한 번에 열기</span></div>
-      <p class="note-text" style="margin-top:8px">숫자는 주변 8칸에 있는 지뢰의 개수입니다. 첫 클릭(주변 8칸 포함)은 항상 안전하며, 지뢰가 없는 모든 칸을 열면 승리합니다.</p>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
 
 
-PLAY["mahjong"] = """
+PLAY["mahjong"] = f"""
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="toolbar-group tb-extra">
+        <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+        </div>
+        {SETTINGS_BTN}
+        {MORE_BTN}
+        <div class="toolbar-group tb-extra">
           <button type="button" class="btn small" id="btn-shuffle">🔀 섞기</button>
           <div class="seg" role="group" aria-label="레이아웃">
             <button type="button" class="seg-btn" id="btn-lay-turtle" aria-pressed="true">거북이</button>
@@ -1087,7 +1078,6 @@ PLAY["mahjong"] = """
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
-        {SETTINGS_BTN}
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
           <span class="stat-pill green tb-wide" id="stat-layout">거북이 · 144패</span>
@@ -1105,21 +1095,22 @@ PLAY["mahjong"] = """
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line">{SOLVABLE_BADGE}<span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span></div>
-      <div class="mj-legend"><span>🖱️ 밝게 빛나는 열린 패 두 장을 차례로 클릭</span><span>🌸 화패·계절패는 같은 무리끼리 짝</span><span>🔀 막히면 섞기 · 💡 힌트</span></div>
-      <p class="note-text" style="margin-top:8px">위로 덮인 패가 없고 좌우 중 한쪽이라도 열려 있는 ‘열린 패’ 두 장이 같은 패이면 제거됩니다. 144장을 모두 제거하면 클리어 — 모든 판은 해법이 존재하는 패 배치만 생성됩니다.</p>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span></div>"""
 
 
-PLAY["shisensho"] = """
+PLAY["shisensho"] = f"""
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
           <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="toolbar-group tb-extra">
+        <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+        </div>
+        {SETTINGS_BTN}
+        {MORE_BTN}
+        <div class="toolbar-group tb-extra">
           <button type="button" class="btn small" id="btn-shuffle">🔀 섞기</button>
           <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
         </div>
@@ -1128,7 +1119,6 @@ PLAY["shisensho"] = """
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
-        {SETTINGS_BTN}
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
           <span class="stat-pill green tb-wide" id="stat-shape">가로 18×8 · 144패</span>
@@ -1148,20 +1138,21 @@ PLAY["shisensho"] = """
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line">{SOLVABLE_BADGE}<span class="hint-msg" id="status-msg"></span><span class="ss-live" id="stat-live"></span></div>
-      <div class="ss-legend"><span>🖱️ 같은 패 두 장을 차례로 클릭 — 최대 2번 꺾임</span><span>↩ 보드 바깥 여백으로도 연결</span><span>🔀 막히면 섞기 · 💡 힌트</span></div>
-      <p class="note-text" style="margin-top:8px">같은 패 두 장을 직선·1번 꺾임·2번 꺾임(최대 2회)으로 빈 칸만 지나 이으면 꺾은선 빔과 함께 사라집니다. 144장을 모두 없애면 클리어 — 모든 판은 해법이 존재하는 배치만 생성됩니다.</p>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="ss-live" id="stat-live"></span></div>"""
 
-PLAY["gomoku"] = """
+PLAY["gomoku"] = f"""
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
           <button type="button" class="btn primary small" id="btn-new">새 게임</button>
           <button type="button" class="btn small" id="btn-undo">↶ 무르기</button>
           <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="toolbar-group tb-extra">
+        <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 대결</button>
+        </div>
+        {SETTINGS_BTN}
+        {MORE_BTN}
+        <div class="toolbar-group tb-extra">
           <div class="seg" role="group" aria-label="대전 모드">
             <button type="button" class="seg-btn" id="btn-mode-ai" aria-pressed="true">AI 대전</button>
             <button type="button" class="seg-btn" id="btn-mode-two" aria-pressed="false">2인 대전</button>
@@ -1182,7 +1173,6 @@ PLAY["gomoku"] = """
           <button type="button" class="toggle-btn" id="btn-twotap" aria-pressed="false">👆 두 번 탭 확인</button>
           <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
         </div>
-        {SETTINGS_BTN}
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
           <span class="stat-pill green tb-wide" id="stat-mode">AI 중급 · ⚫ 흑 차례</span>
@@ -1205,31 +1195,26 @@ PLAY["gomoku"] = """
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>
-      <div class="go-legend"><span>🖱️ 교차점 클릭으로 착수</span><span>⚫ 흑 선공 · ⚪ 백 후공</span><span>↶ 무르기 · 💡 힌트 · 🔄 한 게임 더</span></div>
-      <p class="note-text" style="margin-top:8px">가로·세로·대각선으로 5개의 돌을 먼저 이으면 이깁니다. AI 대전(초급·중급·고급)과 2인 대전을 고를 수 있고, ‘금수(렌주룰)’를 켜면 흑은 3-3·4-4·장목을 둘 수 없습니다.</p>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
 
-# 일반 문자열 PLAY(스도쿠·지뢰찾기·마작·사천성·오목)에도 공통 설정 UI·배지 주입
+# 일반 문자열 PLAY에도 공통 설정 UI · 더 보기 주입
 for _k in list(PLAY.keys()):
     PLAY[_k] = (PLAY[_k].replace("{SETTINGS_BTN}", SETTINGS_BTN)
                 .replace("{SETTINGS_POP}", SETTINGS_POP)
-                .replace("{SOLVABLE_BADGE}", SOLVABLE_BADGE))
+                .replace("{MORE_BTN}", MORE_BTN))
 
 
 def build_game_page(gid):
     g = GAME_BY_ID[gid]
-    group_label = "카드 게임" if g["group"] == "card" else "두뇌 퍼즐"
     main = f"""<main id="main">
-    {game_head(g, group_label)}
-    {tabs()}
-    <section class="play-section" id="panel-play" role="tabpanel" aria-labelledby="tab-play" aria-label="{g['title']} 게임 플레이">
+    {game_bar(g)}
+    <section class="play-section" id="panel-play" aria-label="{g['title']} 게임 플레이">
       <div class="wrap">{PLAY[gid]}
       </div>
     </section>
     <div class="wrap">
       <div class="article-section">
-        {guide_panel(GUIDE[gid], f"<b>{g['title']}</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 처음이라면 ‘게임 플레이’ 탭에서 바로 시작해 보고, 궁금할 때 이 탭을 열어 보세요.")}
-        {faq_panel(FAQ[gid])}
+        {guide_faq(gid, g)}
       </div>
     </div>
   </main>"""
@@ -1242,14 +1227,12 @@ def build_game_page(gid):
 def build_home():
     cards = []
     for g in GAMES:
-        chips = "".join(f'<span class="chip {cls}">{txt}</span>' for cls, txt in g["chips"][1:])
+        title_html = g["title"].split(" (", 1)[0]
         cards.append(f"""<a class="game-card" href="{g['file']}" data-game-card="{g['id']}">
           <div class="game-card-top">
             <span class="gc-ico {g['cardIcoClass']}">{ICONS[g['ico']]}</span>
-            <div><h3>{g['title']}</h3><span class="gc-sub">{g['sub']}</span></div>
+            <div class="gc-title"><h3>{title_html}</h3><span class="gc-sub">{g['sub']}</span></div>
           </div>
-          <p>{g['cardDesc']}</p>
-          <div class="game-card-meta">{chips}</div>
           <div class="game-card-foot"><span data-card-stat="{g['id']}">아직 기록 없음</span><span class="go">플레이 →</span></div>
         </a>""")
     cards_html = "\n        ".join(cards)
@@ -1261,7 +1244,7 @@ def build_home():
         ("오늘의 데일리 챌린지는 무엇인가요?", "매일 날짜를 기준으로 새 게임 번호가 정해지는 공용 도전입니다. 프리셀·클론다이크·스파이더·마작 솔리테어·사천성은 오늘의 번호로, 스도쿠는 오늘의 퍼즐로, 오목은 ‘오늘의 대결’(AI 중급·흑 선공)로 참여할 수 있으며, 같은 날에는 누구나 같은 문제를 풉니다."),
         ("인터넷 연결 없이도 되나요?", "한 번 방문한 뒤에는 서비스 워커가 페이지와 게임 파일을 브라우저에 저장하므로 오프라인에서도 대부분의 게임을 즐길 수 있습니다. 처음 방문할 때만 인터넷 연결이 필요합니다."),
         ("하트나 에너지 제한, 전면 동영상 광고가 있나요?", "없습니다. 전면 동영상 광고나 하트·에너지 제한 없이 원할 때 원하는 만큼 플레이할 수 있습니다. 큰 글씨 모드, 테이블 테마 4종, 빗소리·화이트노이즈 집중 사운드는 툴바의 ‘⚙️ 화면·테마’에서 켜고 끌 수 있습니다."),
-        ("모든 판이 정말 풀 수 있나요?", "네. 프리셀은 해법 검증을 통과한 판만, 클론다이크·스파이더는 완성 상태에서 거꾸로 분배하고 해법을 검증한 판만 출제합니다. 스도쿠는 유일해 검증, 마작 솔리테어·사천성은 역산 방식으로 100% 풀리는 배치만 출제하며, 지뢰찾기는 첫 클릭 안전을 보장합니다. 게임 화면에 ‘✓ 풀리는 판 보장’ 배지가 표시됩니다. (오목은 AI 대전 퍼즐입니다.)"),
+        ("모든 판이 정말 풀 수 있나요?", "네. 프리셀은 해법 검증을 통과한 판만, 클론다이크·스파이더는 완성 상태에서 거꾸로 분배하고 해법을 검증한 판만 출제합니다. 스도쿠는 유일해 검증, 마작 솔리테어·사천성은 역산 방식으로 100% 풀리는 배치만 출제하며, 지뢰찾기는 첫 클릭 안전을 보장합니다. (오목은 AI 대전 퍼즐입니다.)"),
         ("문의는 어떻게 하나요?", f"contact.html의 문의 페이지나 이메일 {MAIL}로 보내 주세요."),
     ]
     ld = {
@@ -1281,33 +1264,24 @@ def build_home():
         ],
     }
     main = f"""<main id="main">
-    <section class="hero">
+    <section class="home-top" aria-label="{BRAND}">
       <div class="wrap">
-        <span class="hero-kicker">🃏 고전 카드 · 두뇌 게임 8종</span>
-        <h1>손끝에서 바로 즐기는 <em>고전 카드·두뇌 게임</em></h1>
-        <p class="hero-lead">{BRAND}은 프리셀, 클론다이크 솔리테어, 스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 바로 즐기는 무료 게임 사이트입니다. <b>전면 동영상 광고나 하트·에너지 제한 없이</b> 원할 때 원하는 만큼 즐길 수 있고, 모든 게임을 처음부터 직접 만들었으며 기록은 내 기기 브라우저에만 저장됩니다.</p>
-        <div class="hero-actions">
-          <a class="btn primary" href="#games">8종 게임 둘러보기</a>
-          <a class="btn" href="#daily">오늘의 데일리 챌린지</a>
-          <a class="btn ghost" href="#records">내 기록 보기</a>
-        </div>
-        <div class="hero-stats">
-          <div class="hero-stat"><b>8종</b><span>카드 3종 + 두뇌 퍼즐 5종</span></div>
-          <div class="hero-stat"><b>100%</b><span>무료 · 회원가입 없음</span></div>
-          <div class="hero-stat"><b>0</b><span>설치 · 업로드 · 서버 저장</span></div>
-          <div class="hero-stat"><b>0</b><span>전면 동영상 광고 · 하트 제한</span></div>
-          <div class="hero-stat"><b>매일</b><span>오늘의 데일리 챌린지</span></div>
+        <h1>{BRAND} <span aria-hidden="true">·</span> <em>고전 카드·두뇌 게임</em></h1>
+      </div>
+    </section>
+
+    <section class="home-games" id="games" aria-label="게임 8종">
+      <div class="wrap">
+        <div class="games-grid">
+        {cards_html}
         </div>
       </div>
     </section>
 
-    <section class="home-section" id="daily">
+    <section class="home-daily" id="daily" aria-label="오늘의 데일리 챌린지">
       <div class="wrap">
         <div class="daily-banner">
-          <div class="daily-copy">
-            <h2>오늘의 데일리 챌린지 · <span id="daily-date">오늘</span></h2>
-            <p>매일 자정에 새로워지는 공용 게임 번호와 퍼즐입니다. 같은 날에는 누구나 같은 문제로 도전합니다.</p>
-          </div>
+          <span class="daily-label">오늘의 도전 · <span id="daily-date">오늘</span></span>
           <div class="daily-links">
             <a class="daily-link" href="freecell.html" data-daily-link="freecell">프리셀 <small data-daily-num="freecell">도전</small></a>
             <a class="daily-link" href="klondike.html" data-daily-link="klondike">클론다이크 <small data-daily-num="klondike">도전</small></a>
@@ -1321,55 +1295,36 @@ def build_home():
       </div>
     </section>
 
-    <section class="home-section" id="games">
+    <section class="home-records" id="records" aria-label="내 기록">
       <div class="wrap">
-        <div class="section-head">
-          <div><h2>게임 8종</h2><p>카드를 정리하는 카드 게임 3종과 논리·추리·매칭·연결·AI 대전을 즐기는 두뇌 퍼즐 5종입니다.</p></div>
-        </div>
-        <div class="games-grid">
-        {cards_html}
-        </div>
-      </div>
-    </section>
-
-    <section class="home-section" id="records">
-      <div class="wrap">
-        <div class="section-head">
-          <div><h2>내 기록</h2><p>승리 횟수·연승·최고 기록은 이 브라우저에만 저장됩니다.</p></div>
-        </div>
+        <div class="records-head"><h2>내 기록</h2></div>
         <div class="records-grid" id="recordsGrid"></div>
         <div class="recent-list" id="recentList" aria-live="polite"></div>
       </div>
     </section>
 
-    <section class="home-section" id="about">
+    <section class="home-more" id="about" aria-label="사이트 소개와 자주 묻는 질문">
       <div class="wrap">
-        <div class="section-head">
-          <div><h2>{BRAND}은 이런 곳이에요</h2><p>군더더기 없이 게임에만 집중할 수 있도록 만들었습니다.</p></div>
-        </div>
-        <div class="info-grid">
-          <div class="info-card"><h3>🃏 100% 자체 제작</h3><p>모든 카드·마작패·사천성 패 그림(SVG), 게임 규칙과 판정 로직, 스도쿠 퍼즐 생성기, 마작·사천성의 풀리는 배치 생성기, 오목 AI 엔진까지 외부 라이브러리나 타사 이미지 없이 직접 만들었습니다. 페이지를 열기만 하면 바로 게임이 시작됩니다.</p></div>
-          <div class="info-card"><h3>🔒 기록은 내 기기 안에</h3><p>승리 횟수, 연승, 최고 기록, 오늘의 도전 완료 여부는 서버가 아니라 지금 쓰는 브라우저의 로컬 저장소에만 저장됩니다. 계정도, 업로드도 필요 없습니다.</p></div>
-          <div class="info-card"><h3>🌙 눈이 편한 화면</h3><p>시스템 설정을 따르는 3단 테마(시스템·라이트·다크), 시니어·눈 편한 <b>큰 글씨 모드</b>, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 빗소리·화이트노이즈 <b>집중 사운드</b>를 ‘⚙️ 화면·테마’에서 바로 바꿀 수 있습니다. 스마트폰에서는 화면에 맞춰 카드 크기가 자동으로 조절됩니다.</p></div>
-          <div class="info-card"><h3>🚫 전면 동영상 광고 · 하트/에너지 제한 없음</h3><p>게임 사이에 끼어드는 전면 동영상 광고도, 하트·에너지가 떨어지면 멈추는 제한도 없습니다. 기다림 없이 원할 때 끝까지 플레이하세요. 프리셀·클론다이크·스파이더·스도쿠·마작·사천성은 <b>풀리는 판·유일해를 검증해</b> 출제합니다. 게임이 끝나면 보드 위 <b>🔄 한 게임 더</b> 버튼으로 바로 다음 판을 시작하세요.</p></div>
-          <div class="info-card"><h3>📅 오늘의 데일리 챌린지</h3><p>매일 날짜로 정해지는 공용 번호와 퍼즐로 도전해 보세요. 프리셀·클론다이크·스파이더·스도쿠·마작 솔리테어·사천성·오목을 오늘의 문제로 풀고 완료 표시를 확인할 수 있습니다.</p></div>
-          <div class="info-card"><h3>📱 설치 없이, 홈 화면에 추가</h3><p>PWA를 지원합니다. 브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 실행되고, 한 번 방문한 뒤에는 오프라인에서도 게임을 즐길 수 있습니다.</p></div>
-          <div class="info-card"><h3>🧠 두뇌 훈련과 휴식</h3><p>잠깐의 휴식에는 클론다이크와 프리셀, 집중력과 논리를 기르고 싶을 때는 스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목(AI 대전)을 추천합니다. 무제한 되돌리기와 <b>이유까지 알려주는 전략 힌트</b>로 부담 없이 도전해 보세요.</p></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="home-section" id="home-faq">
-      <div class="wrap">
-        <div class="section-head">
-          <div><h2>자주 묻는 질문</h2><p>{BRAND} 이용에 대해 자주 묻는 질문입니다.</p></div>
-        </div>
-        {faq_panel(faq_items)}
+        <details class="home-more-box" id="homeMore">
+          <summary><span class="gf-ico" aria-hidden="true">ℹ️</span><span class="gf-title">사이트 소개 · 자주 묻는 질문</span><span class="gf-hint">펼쳐 보기</span></summary>
+          <div class="home-more-body">
+            <div class="info-grid">
+              <div class="info-card"><h3>🃏 100% 자체 제작</h3><p>모든 카드·마작패·사천성 패 그림(SVG), 게임 규칙과 판정 로직, 스도쿠 퍼즐 생성기, 마작·사천성의 풀리는 배치 생성기, 오목 AI 엔진까지 외부 라이브러리나 타사 이미지 없이 직접 만들었습니다. 페이지를 열기만 하면 바로 게임이 시작됩니다.</p></div>
+              <div class="info-card"><h3>🔒 기록은 내 기기 안에</h3><p>승리 횟수, 연승, 최고 기록, 오늘의 도전 완료 여부는 서버가 아니라 지금 쓰는 브라우저의 로컬 저장소에만 저장됩니다. 계정도, 업로드도 필요 없습니다.</p></div>
+              <div class="info-card"><h3>🌙 눈이 편한 화면</h3><p>시스템 설정을 따르는 3단 테마(시스템·라이트·다크), 시니어·눈 편한 <b>큰 글씨 모드</b>, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 빗소리·화이트노이즈 <b>집중 사운드</b>를 ‘⚙️ 화면·테마’에서 바로 바꿀 수 있습니다. 스마트폰에서는 화면에 맞춰 카드 크기가 자동으로 조절됩니다.</p></div>
+              <div class="info-card"><h3>🚫 전면 동영상 광고 · 하트/에너지 제한 없음</h3><p>게임 사이에 끼어드는 전면 동영상 광고도, 하트·에너지가 떨어지면 멈추는 제한도 없습니다. 기다림 없이 원할 때 끝까지 플레이하세요. 프리셀·클론다이크·스파이더·스도쿠·마작·사천성은 <b>풀리는 판·유일해를 검증해</b> 출제합니다. 게임이 끝나면 보드 위 <b>🔄 한 게임 더</b> 버튼으로 바로 다음 판을 시작하세요.</p></div>
+              <div class="info-card"><h3>📅 오늘의 데일리 챌린지</h3><p>매일 날짜로 정해지는 공용 번호와 퍼즐로 도전해 보세요. 프리셀·클론다이크·스파이더·스도쿠·마작 솔리테어·사천성·오목을 오늘의 문제로 풀고 완료 표시를 확인할 수 있습니다.</p></div>
+              <div class="info-card"><h3>📱 설치 없이, 홈 화면에 추가</h3><p>PWA를 지원합니다. 브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 실행되고, 한 번 방문한 뒤에는 오프라인에서도 게임을 즐길 수 있습니다.</p></div>
+              <div class="info-card"><h3>🧠 두뇌 훈련과 휴식</h3><p>잠깐의 휴식에는 클론다이크와 프리셀, 집중력과 논리를 기르고 싶을 때는 스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목(AI 대전)을 추천합니다. 무제한 되돌리기와 <b>이유까지 알려주는 전략 힌트</b>로 부담 없이 도전해 보세요.</p></div>
+            </div>
+            <div id="home-faq" style="margin-top:16px">
+              {faq_panel(faq_items)}
+            </div>
+          </div>
+        </details>
       </div>
     </section>
   </main>"""
-    # 홈 FAQ 패널은 탭이 없으므로 hidden 제거
-    main = main.replace('<div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>', '<div class="tool-panel">')
     return page_html("home", f"{BRAND} — 무료 고전 카드·두뇌 게임 8종 (프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목)", DESC_SITE, main, ld)
 
 
@@ -1427,7 +1382,7 @@ def build_about():
             <h2>이용 방법</h2>
             <ol>
               <li>홈에서 하고 싶은 게임을 고르거나, ‘오늘의 데일리 챌린지’에서 오늘의 문제를 시작합니다.</li>
-              <li>‘게임 플레이’ 탭에서 게임을 즐기고, ‘규칙 및 공략’ 탭에서 규칙과 공략을 확인합니다.</li>
+              <li>게임 화면에서 바로 게임을 즐기고, 게임판 아래 ‘규칙 · 공략 · FAQ’를 펼쳐 규칙과 공략을 확인합니다.</li>
               <li>상단의 테마 단추(시스템·라이트·다크)로 화면 테마를 바꿀 수 있고, 게임 화면의 ‘⚙️ 화면·테마’에서 큰 글씨 모드·테이블 테마 4종·집중 사운드를 설정할 수 있습니다. 모바일에서는 왼쪽 위 ☰ 메뉴로 게임을 오갑니다.</li>
               <li>브라우저 메뉴의 ‘홈 화면에 추가’를 선택하면 앱처럼 실행할 수 있습니다.</li>
             </ol>
@@ -1533,11 +1488,11 @@ def build_contact():
             </div>
             <h2>문의 전에 확인해 보세요</h2>
             <ul>
-              <li><b>게임 방법이 궁금할 때</b> — 각 게임 페이지의 ‘규칙 및 공략’ 탭과 <a href="index.html#home-faq">자주 묻는 질문</a>에 대부분의 답이 정리되어 있습니다.</li>
+              <li><b>게임 방법이 궁금할 때</b> — 각 게임 페이지 아래의 ‘규칙 · 공략 · FAQ’와 <a href="index.html#home-faq">자주 묻는 질문</a>에 대부분의 답이 정리되어 있습니다.</li>
               <li><b>기록이 보이지 않을 때</b> — 기록은 브라우저 로컬 저장소에만 저장되어 기기나 브라우저를 바꾸면 이어지지 않습니다.</li>
               <li><b>개인정보 관련 질문</b> — <a href="privacy.html">개인정보처리방침</a>을 먼저 확인해 보세요.</li>
             </ul>
-            {faq_panel(faq_items).replace(' id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden', '')}
+            {faq_panel(faq_items)}
             <p class="prose-meta">운영: {BRAND} · 문의 이메일: {MAIL}</p>
           </div>
         </div>

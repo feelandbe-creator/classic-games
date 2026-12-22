@@ -589,7 +589,7 @@
   function setMsg(t) { if (elMsg) elMsg.textContent = t; }
   function setDefaultMsg() {
     if (MD.hideHintBubble) MD.hideHintBubble();
-    if (MD.oneTapOn()) setMsg('카드를 한 번 탭하면 같은 수트·이어 붙일 수 있는 줄 우선으로 자동 이동합니다. 덱을 누르면 10줄에 카드를 1장씩 나눠 줍니다.');
+    if (MD.oneTapOn()) setMsg('덱 탭 = 1장씩 나누기 · 카드 탭 = 자동 이동');
     else setMsg('같은 수트의 내림차순 묶음만 옮길 수 있습니다. 덱을 누르면 10줄에 카드를 1장씩 나눠 줍니다.');
   }
   function syncSuitButtons() {

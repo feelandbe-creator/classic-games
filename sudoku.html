@@ -6,12 +6,12 @@
   <title>스도쿠 (Sudoku) | MindDeck</title>
   <meta name="description" content="스도쿠를 무료로 즐기세요. 쉬움·보통·어려움 난이도와 유일해가 보장되는 오늘의 퍼즐, 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261222d">
+  <link rel="manifest" href="manifest.json?v=20261222e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222d">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222e">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="스도쿠 (Sudoku) | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/sudoku.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222d">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222e">
   <script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261222d">
+  <link rel="stylesheet" href="assets/styles.css?v=20261222e">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -154,41 +154,18 @@
     </div>
   </aside>
 <main id="main">
-    <section class="game-head" id="gameHead">
-      <div class="wrap">
-        <nav class="breadcrumb" aria-label="위치 경로">
-          <a href="index.html">홈</a><span class="sep">›</span>
-          <a href="index.html#games">두뇌 퍼즐</a><span class="sep">›</span>
-          <span class="cur">스도쿠</span>
-        </nav>
-        <div class="game-title-row">
-          <span class="game-title-ico teal"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><circle cx="6" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="currentColor" stroke="none"/></svg></span>
-          <div>
-            <h1>스도쿠 (Sudoku)</h1>
-            <p class="game-lead">9×9 격자에 1부터 9까지 숫자를 채우는 대표 논리 퍼즐입니다. 쉬움·보통·어려움 난이도와 매일 새로워지는 오늘의 퍼즐을 제공합니다.</p>
-            <div class="chip-row"><span class="chip green">🔒 설치·회원가입 없음</span><span class="chip gold">✓ 풀리는 판 보장</span><span class="chip teal">메모(연필) 모드</span><span class="chip ">숫자 하이라이트</span><span class="chip plain">실수 체크 · 되돌리기</span></div>
-          </div>
+    <section class="game-bar" id="gameBar" aria-label="스도쿠 게임 머리">
+      <div class="wrap game-bar-inner">
+        <div class="game-bar-title">
+          <span class="game-bar-ico teal" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><circle cx="6" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="currentColor" stroke="none"/></svg></span>
+          <h1>스도쿠 (Sudoku)</h1>
         </div>
+        <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false"><span aria-hidden="true">📖</span> 규칙·FAQ</button>
       </div>
     </section>
-    <button type="button" class="mobile-head-toggle" id="mobileHeadToggle" aria-expanded="false" aria-controls="gameHead" aria-label="스도쿠 게임 소개·정보 펼치기">
-      <span class="mht-ico teal"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><circle cx="6" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="currentColor" stroke="none"/></svg></span>
-      <span class="mht-title">스도쿠</span>
-      <span class="mht-more">소개·정보</span>
-      <span class="mht-arrow" aria-hidden="true">▾</span>
-    </button>
-    <section class="tabs-bar" aria-label="페이지 탭">
+    <section class="play-section" id="panel-play" aria-label="스도쿠 (Sudoku) 게임 플레이">
       <div class="wrap">
-        <div class="tabs" role="tablist" aria-label="게임 페이지 구역">
-          <button type="button" class="tab" id="tab-play" role="tab" aria-selected="true" aria-controls="panel-play" data-tab="play">게임 플레이</button>
-          <button type="button" class="tab" id="tab-guide" role="tab" aria-selected="false" aria-controls="panel-guide" data-tab="guide" tabindex="-1">규칙 및 공략</button>
-          <button type="button" class="tab" id="tab-faq" role="tab" aria-selected="false" aria-controls="panel-faq" data-tab="faq" tabindex="-1">FAQ</button>
-        </div>
-      </div>
-    </section>
-    <section class="play-section" id="panel-play" role="tabpanel" aria-labelledby="tab-play" aria-label="스도쿠 (Sudoku) 게임 플레이">
-      <div class="wrap">
-      <div class="game-toolbar">
+      <div class="game-toolbar no-extra">
         <div class="toolbar-group tb-primary">
           <div class="seg" role="group" aria-label="난이도">
             <button type="button" class="seg-btn" id="btn-easy" aria-pressed="true">쉬움</button>
@@ -197,13 +174,15 @@
           </div>
           <button type="button" class="btn small" id="btn-hint">💡<span class="tb-hide"> 힌트</span></button>
           <button type="button" class="btn small primary" id="btn-new">새 퍼즐</button>
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
-        <div class="toolbar-group tb-extra">
+        <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 퍼즐</button>
         </div>
-        <div class="toolbar-group tb-extra tb-settings-group">
-          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" title="화면·테마 설정">⚙️ 화면·테마</button>
+        <div class="toolbar-group tb-desk tb-settings-group">
+          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><span aria-hidden="true">⚙️</span><span class="tb-hide"> 화면·테마</span></button>
+        </div>
+        <div class="toolbar-group tb-more-group">
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
         </div>
       </div>
       <div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
@@ -259,14 +238,17 @@
           </div>
         </aside>
       </div>
-      <div class="status-line"><span class="solvable-badge" id="solvable-badge" title="해법 검증을 통과한 풀리는 판만 출제합니다">✓ 풀리는 판 보장</span><span class="hint-msg" id="status-msg"></span></div>
-      <p class="note-text" style="margin-top:8px">가로 9칸, 세로 9칸, 3×3 박스마다 1부터 9까지 한 번씩 들어가도록 채우세요. 처음에 주어진 숫자는 바꿀 수 없으며, 모든 퍼즐은 해답이 하나뿐인지 검증해 출제됩니다.</p>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>
       </div>
     </section>
     <div class="wrap">
       <div class="article-section">
-        <div class="tool-panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
-        <p class="lead-para"><b>스도쿠 (Sudoku)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 처음이라면 ‘게임 플레이’ 탭에서 바로 시작해 보고, 궁금할 때 이 탭을 열어 보세요.</p>
+        <section class="guide-faq" aria-label="스도쿠 규칙·공략·FAQ">
+      <details class="guide-faq-box" id="guideFaq">
+        <summary><span class="gf-ico" aria-hidden="true">📖</span><span class="gf-title">규칙 · 공략 · FAQ</span><span class="gf-hint">펼쳐 보기</span></summary>
+        <div class="gf-body">
+          <div class="tool-panel" id="panel-guide">
+        <p class="lead-para"><b>스도쿠 (Sudoku)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 궁금할 때 펼쳐 보세요.</p>
         <section><h2><span class="h-ico" aria-hidden="true">🧭</span>스도쿠 규칙</h2>
 <p>스도쿠는 9×9 격자에 1부터 9까지의 숫자를 채우는 논리 퍼즐입니다. 가로 9칸(행), 세로 9칸(열), 굵은 선으로 나뉜 3×3 박스(블록) 9개에 각각 <b>1~9가 한 번씩만</b> 들어가야 합니다.</p>
 <h3>기본 규칙</h3>
@@ -305,7 +287,7 @@
 </section>
         <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>
         </div>
-        <div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>
+          <div class="tool-panel" id="panel-faq">
         <section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>메모(연필) 모드는 어떻게 쓰나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘메모(연필)’ 버튼을 켜면 숫자를 눌렀을 때 칸에 정답 대신 작은 후보 숫자가 표시됩니다. 후보를 다시 누르면 지울 수 있고, 해당 칸에 정답 숫자를 넣으면 그 칸의 메모가 지워지며 같은 행·열·박스의 메모에서도 그 숫자가 자동으로 제거됩니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>실수 체크는 무엇을 하나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>켜져 있으면 정답이 아닌 숫자를 입력했을 때 칸이 빨간색으로 표시되고 실수 횟수가 1회 올라갑니다. 숫자를 지우거나 고치면 표시가 사라집니다. 연습할 때는 끄고 자유롭게 시험해 봐도 됩니다.</p></div></details>
@@ -315,6 +297,9 @@
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>키보드로만 풀 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 화살표 키로 칸을 이동하고 1~9로 숫자를 입력하며, Backspace/Delete로 지우고, N으로 메모 모드를 전환하고, Ctrl+Z로 되돌릴 수 있습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트 버튼은 무엇을 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘💡 힌트’를 누르면 행·열·3×3 박스를 소거해 들어갈 숫자가 하나뿐인 칸(단독 후보)이나, 어느 행·열·박스에서 한 번만 들어갈 수 있는 숫자(숨은 단독 후보)를 찾아 칸을 강조하고 말풍선에 ‘이 행과 열, 3×3 박스를 소거하면 들어갈 수 있는 숫자가 1개뿐이에요 (단독 후보).’ 같은 이유를 표시합니다. 단독 후보가 없으면 후보가 가장 적은 칸을 안내합니다.</p></div></details>
         </div></section></div>
+        </div>
+      </details>
+    </section>
       </div>
     </div>
   </main>
@@ -339,8 +324,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261222d" defer></script>
-  <script src="assets/games-common.js?v=20261222d" defer></script>
-  <script src="js/sudoku.js?v=20261222d" defer></script>
+  <script src="assets/site.js?v=20261222e" defer></script>
+  <script src="assets/games-common.js?v=20261222e" defer></script>
+  <script src="js/sudoku.js?v=20261222e" defer></script>
 </body>
 </html>
