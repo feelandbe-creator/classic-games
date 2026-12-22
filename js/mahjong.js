@@ -417,6 +417,7 @@
     for (var i = 0; i < n; i++) state.present[i] = true;
     history = [];
     clearPopTimers();
+    MD.clearEnded();
     MD.hideOverlay(overlay);
     buildBoard();
     MD.sound('deal');
@@ -762,6 +763,12 @@
           { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('mahjong'), true); } },
           { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
         ]
+      });
+      var wasDaily = state.daily;
+      MD.markEnded({
+        daily: wasDaily,
+        onAgain: function () { if (wasDaily) newDaily(); else newRandom(); },
+        onNormal: function () { newRandom(); }
       });
     };
     MD.celebrate({ cascade: false, onDone: showModal });

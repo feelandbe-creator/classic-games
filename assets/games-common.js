@@ -19,7 +19,8 @@
   var RANK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   var GAME_NAMES = {
     freecell: '프리셀', klondike: '클론다이크', spider: '스파이더',
-    sudoku: '스도쿠', minesweeper: '지뢰찾기', mahjong: '마작 솔리테어'
+    sudoku: '스도쿠', minesweeper: '지뢰찾기', mahjong: '마작 솔리테어',
+    shisensho: '사천성', gomoku: '오목'
   };
 
   var SUIT_PATHS = {
@@ -147,6 +148,8 @@
       sudoku:   { wins: 0, bestTime: {} },
       minesweeper: { wins: 0, bestTime: {} },
       mahjong: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
+      shisensho: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
+      gomoku: { wins: 0, losses: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       daily: {}
     };
   }
@@ -166,7 +169,7 @@
     var g = s[game] || (s[game] = { wins: 0 });
     var dk = opts.dateKey || dateKey();
     g.wins = (g.wins || 0) + 1;
-    if (game === 'freecell' || game === 'klondike' || game === 'spider' || game === 'mahjong') {
+    if (game === 'freecell' || game === 'klondike' || game === 'spider' || game === 'mahjong' || game === 'shisensho' || game === 'gomoku') {
       if (g.lastWinDate === dk || g.lastWinDate === prevDateKey(new Date(dk + 'T12:00:00'))) {
         g.streak = (g.streak || 0) + 1;
       } else g.streak = 1;
@@ -193,6 +196,11 @@
   function recordLose(game, opts) {
     opts = opts || {};
     var dk = opts.dateKey || dateKey();
+    var s = getStats();
+    var g = s[game] || (s[game] = { wins: 0 });
+    g.losses = (g.losses || 0) + 1;
+    if (g.streak) g.streak = 0; // 패배 시 연승 초기화
+    saveStats(s);
     addRecent({ game: game, label: opts.label || GAME_NAMES[game] || game, result: 'lose', time: opts.time, date: dk, daily: !!opts.daily });
   }
   // 진행 중인 판을 버리고 새 게임을 시작할 때 연승 초기화
@@ -465,7 +473,121 @@
     if (!el) return;
     el.hidden = true;
     el.innerHTML = '';
+    // 게임 종료 후 결과 모달을 닫으면 보드 위에 '한 게임 더' 배너를 띄운다
+    if (endPending && endedFlag) {
+      endPending = false;
+      renderEndBanner();
+    }
   }
+
+  // =========================================================================
+  // 게임 종료 후 '🔄 한 게임 더' 배너 + 상단 새 게임 버튼 강조 (공통 컴포넌트)
+  //  · 각 게임은 종료(승리·패배) 직후 MD.markEnded({ daily, onAgain, onNormal }) 를 호출
+  //  · 결과 모달의 '닫기'로 MD.hideOverlay() 가 불리면 보드 영역에 배너가 나타난다
+  //  · 새 게임을 시작할 때 각 게임은 MD.clearEnded() 를 호출해 배너·강조를 해제한다
+  // =========================================================================
+  var endedFlag = false;
+  var endPending = false;
+  var endedOpts = null;
+  var endBannerEl = null;
+
+  function endBannerHost() {
+    return document.querySelector('.board-wrap') || document.querySelector('.sudoku-board-card') ||
+      document.querySelector('.go-wrap') || document.querySelector('.ss-wrap') || document.body;
+  }
+  function ensureEndBanner() {
+    var el = document.getElementById('endBanner');
+    if (el) { endBannerEl = el; return el; }
+    el = document.createElement('div');
+    el.id = 'endBanner';
+    el.className = 'end-banner';
+    el.hidden = true;
+    el.setAttribute('role', 'region');
+    el.setAttribute('aria-label', '게임 종료 — 한 게임 더');
+    el.innerHTML =
+      '<div class="eb-card">' +
+        '<div class="eb-ico" aria-hidden="true">🏁</div>' +
+        '<p class="eb-kicker">게임 종료</p>' +
+        '<p class="eb-text">새 판을 바로 시작할까요?</p>' +
+        '<div class="eb-actions">' +
+          '<button type="button" class="btn primary eb-again" id="btn-again">🔄 한 게임 더</button>' +
+          '<button type="button" class="btn eb-normal" id="btn-again-normal" hidden>일반 새 게임</button>' +
+          '<button type="button" class="btn ghost eb-dismiss" id="btn-again-close" aria-label="배너 닫기">✕</button>' +
+        '</div>' +
+      '</div>';
+    endBannerHost().appendChild(el);
+    var again = el.querySelector('#btn-again');
+    var normal = el.querySelector('#btn-again-normal');
+    var close = el.querySelector('#btn-again-close');
+    if (again) again.addEventListener('click', function () {
+      var cb = endedOpts && endedOpts.onAgain;
+      hideEndBanner();
+      if (cb) cb();
+    });
+    if (normal) normal.addEventListener('click', function () {
+      var cb = endedOpts && endedOpts.onNormal;
+      hideEndBanner();
+      if (cb) cb();
+    });
+    if (close) close.addEventListener('click', function () { hideEndBanner(); });
+    endBannerEl = el;
+    return el;
+  }
+  function renderEndBanner() {
+    if (!endedFlag) return;
+    var el = ensureEndBanner();
+    var opts = endedOpts || {};
+    var normal = el.querySelector('#btn-again-normal');
+    if (normal) normal.hidden = !(opts.daily && opts.onNormal);
+    el.hidden = false;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    el.dataset.daily = opts.daily ? '1' : '0';
+    // 배너 카드가 화면 밖으로 밀려 있으면 화면 가운데로 보이게 보정
+    setTimeout(function () {
+      if (el.hidden) return;
+      var card = el.querySelector('.eb-card');
+      if (!card) return;
+      var r = card.getBoundingClientRect();
+      var vh = window.innerHeight || 800;
+      if (r.top < 8 || r.bottom > vh - 8) {
+        try { card.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) { /* noop */ }
+      }
+    }, 20);
+  }
+  function hideEndBanner() {
+    var el = endBannerEl || document.getElementById('endBanner');
+    if (el) { el.hidden = true; el.classList.remove('show'); }
+  }
+  function syncEndedUi() {
+    var ids = ['btn-new', 'ms-face'];
+    for (var i = 0; i < ids.length; i++) {
+      var b = document.getElementById(ids[i]);
+      if (!b) continue;
+      b.classList.toggle('ended-pulse', !!endedFlag);
+      b.setAttribute('data-ended', endedFlag ? '1' : '0');
+    }
+    document.body.classList.toggle('game-ended', !!endedFlag);
+  }
+  // 게임 종료(승리/패배) 직후 호출 — 모달을 닫으면 배너가 뜨고, 새 게임 버튼이 강조된다
+  function markEnded(opts) {
+    endedOpts = opts || {};
+    endedFlag = true;
+    syncEndedUi();
+    var ov = document.getElementById('overlay');
+    if (ov && !ov.hidden) { endPending = true; }
+    else { endPending = false; renderEndBanner(); }
+  }
+  // 새 게임 시작 시 호출 — 배너·강조·대기 상태를 모두 해제
+  function clearEnded() {
+    endedFlag = false;
+    endPending = false;
+    endedOpts = null;
+    hideEndBanner();
+    syncEndedUi();
+  }
+  function isEnded() { return !!endedFlag; }
 
   // ---- 카드 DOM ----
   function createCardEl(card, faceUp) {
@@ -637,6 +759,12 @@
         noiseHit(ctx, { f: 2600, to: 1200, dur: 0.05, vol: 0.07, t0: t, q: 1.1 });
         tone(ctx, { f: 760, to: 1180, dur: 0.09, type: 'triangle', vol: 0.075, t0: t });
         tone(ctx, { f: 1520, dur: 0.09, type: 'sine', vol: 0.03, t0: t + 0.03 });
+      } else if (name === 'stone') {
+        // 바둑알 놓는 소리 — 찰진 '딱' (나무 판 위 돌 부딪힘)
+        noiseHit(ctx, { f: 3400, to: 1300, dur: 0.03, vol: 0.10, t0: t, q: 1.6 });
+        tone(ctx, { f: 560, to: 290, dur: 0.055, type: 'triangle', vol: 0.085, t0: t });
+        tone(ctx, { f: 195, to: 130, dur: 0.07, type: 'sine', vol: 0.07, t0: t + 0.004 });
+        noiseHit(ctx, { f: 1200, to: 700, dur: 0.05, vol: 0.035, t0: t + 0.012, q: 0.8 });
       } else if (name === 'undo') {
         tone(ctx, { f: 540, to: 320, dur: 0.085, type: 'triangle', vol: 0.06, t0: t });
         noiseHit(ctx, { f: 1500, to: 480, dur: 0.055, vol: 0.045, t0: t });
@@ -1161,6 +1289,7 @@
     closestEl: closestEl,
     captureRects: captureRects, playFlip: playFlip, prefersReducedMotion: prefersReducedMotion,
     sound: playSound, soundEnabled: soundEnabled, bindSoundToggle: bindSoundToggle,
-    celebrate: celebrate, confetti: confetti, stopCelebrate: stopCelebrate, fxActive: fxActive
+    celebrate: celebrate, confetti: confetti, stopCelebrate: stopCelebrate, fxActive: fxActive,
+    markEnded: markEnded, clearEnded: clearEnded, isEnded: isEnded, hideEndBanner: hideEndBanner
   };
 })();

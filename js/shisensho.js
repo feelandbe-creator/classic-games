@@ -1,0 +1,983 @@
+// =========================================================================
+// MindDeck — 사천성 (Shisen-Sho)
+//  · 전통 마작패 144장(36종 무리 × 4장)을 18×8(가로) 또는 9×16(세로 · 모바일) 격자에 배치
+//  · 같은 패 두 장을 2번 이하로 꺾이는 경로(직선 / 1번 꺾임 / 2번 꺾임)로 이으면 제거
+//    (외곽 1칸 여백 포함 — 보드 테두리 밖으로도 연결 가능)
+//  · 역산(Solvable) 생성: 제거 가능한 쌍을 차례로 비워 나가는 방식으로 100% 풀리는 판만 출제
+//  · 꺾은선 빔(SVG) 연출 · 무제한 되돌리기 · 전략 힌트(#hintBubble) · 남은 패 재셔플 · 승리 콘페티
+//  · 100% 자체 코드 · 자체 벡터 SVG 타일 · Web Audio(MD.sound) · 외부 이미지/라이브러리 없음
+// =========================================================================
+(function () {
+  'use strict';
+  var MD = window.MD;
+  if (!MD) return;
+
+  // -----------------------------------------------------------------------
+  // 1) 타일 그림 (자체 제작 SVG — 정사각 viewBox 0 0 60 60)
+  // -----------------------------------------------------------------------
+  var FONT = "'Noto Serif CJK KR','Noto Serif CJK SC','AppleMyungjo','Batang','Songti SC','SimSun',serif";
+  var COL = { red: '#c81e3a', green: '#15803d', blue: '#1d4ed8', ink: '#1d2a5e', gold: '#b45309', violet: '#6d28d9' };
+
+  function svgWrap(inner) { return '<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false">' + inner + '</svg>'; }
+  function svgText(x, y, size, fill, str) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="' + FONT +
+      '" font-weight="800" font-size="' + size + '" fill="' + fill + '">' + str + '</text>';
+  }
+
+  // ---- 만수 (萬子 · Characters 1~9) ----
+  var WAN_NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  function wanFace(n) {
+    return svgWrap(
+      svgText(30, 27, 25, COL.ink, WAN_NUM[n]) +
+      '<rect x="15" y="33" width="30" height="1.6" rx="0.8" fill="' + COL.red + '" opacity=".35"/>' +
+      svgText(30, 54, 24, COL.red, '萬')
+    );
+  }
+
+  // ---- 통수 (筒子 · Dots 1~9) ----
+  function dotAt(cx, cy, r, col) {
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + col + '"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.4).toFixed(2) + '" fill="#fffdf5" opacity=".9"/>';
+  }
+  function dotFace(n) {
+    if (n === 1) {
+      return svgWrap(
+        '<circle cx="30" cy="30" r="17.5" fill="#fffdf5" stroke="' + COL.blue + '" stroke-width="4.6"/>' +
+        '<circle cx="30" cy="30" r="10" fill="' + COL.green + '"/>' +
+        '<circle cx="30" cy="30" r="4.2" fill="#fffdf5"/>' +
+        '<circle cx="30" cy="30" r="1.9" fill="' + COL.red + '"/>'
+      );
+    }
+    var out = [], r = 5.8;
+    if (n === 2) { out = [dotAt(30, 17, r, COL.green), dotAt(30, 43, r, COL.blue)]; }
+    else if (n === 3) { out = [dotAt(13, 12, r, COL.blue), dotAt(30, 30, r, COL.red), dotAt(47, 48, r, COL.green)]; }
+    else if (n === 4) { out = [dotAt(16, 16, r, COL.blue), dotAt(44, 16, r, COL.green), dotAt(16, 44, r, COL.green), dotAt(44, 44, r, COL.blue)]; }
+    else if (n === 5) { out = [dotAt(13, 14, r, COL.blue), dotAt(47, 14, r, COL.green), dotAt(30, 30, r, COL.red), dotAt(13, 46, r, COL.green), dotAt(47, 46, r, COL.blue)]; }
+    else if (n === 6) { [17, 43].forEach(function (x) { [11, 30, 49].forEach(function (y, ri) { out.push(dotAt(x, y, r, ri === 1 ? COL.red : COL.green)); }); }); }
+    else if (n === 7) {
+      out.push(dotAt(12, 10, r, COL.green), dotAt(30, 18, r, COL.green), dotAt(48, 26, r, COL.green));
+      [41, 51].forEach(function (y) { [15, 45].forEach(function (x) { out.push(dotAt(x, y, r * 0.86, COL.red)); }); });
+    } else if (n === 8) {
+      [12, 24, 36, 48].forEach(function (x) { out.push(dotAt(x, 17, r * 0.9, COL.blue), dotAt(x, 43, r * 0.9, COL.blue)); });
+    } else if (n === 9) {
+      var cs = [COL.green, COL.red, COL.blue];
+      [11, 30, 49].forEach(function (y, ri) { [12, 30, 48].forEach(function (x) { out.push(dotAt(x, y, r * 0.92, cs[ri])); }); });
+    }
+    return svgWrap(out.join(''));
+  }
+
+  // ---- 삭수 (索子 · Bamboo 1~9) ----
+  function bamAt(cx, cy, h, w, col) {
+    var gap = Math.max(0.9, w * 0.3), rh = (h - gap * 2) / 3, out = '';
+    for (var k = 0; k < 3; k++) {
+      out += '<rect x="' + (cx - w / 2).toFixed(2) + '" y="' + (cy - h / 2 + k * (rh + gap)).toFixed(2) +
+        '" width="' + w + '" height="' + rh.toFixed(2) + '" rx="' + (w / 2).toFixed(2) + '" fill="' + col + '"/>';
+    }
+    return out;
+  }
+  function bamFace(n) {
+    if (n === 1) {
+      return svgWrap(
+        bamAt(30, 35, 34, 8, COL.green) +
+        '<path d="M30 17c-5-4-11-5-16-3 4 4 10 6 16 3Z" fill="' + COL.green + '"/>' +
+        '<path d="M30 17c5-4 11-5 16-3-4 4-10 6-16 3Z" fill="' + COL.green + '"/>' +
+        '<circle cx="30" cy="17" r="2.8" fill="' + COL.red + '"/>'
+      );
+    }
+    var out = [], w = 4.6;
+    if (n === 2) { out = [bamAt(30, 16, 18, w, COL.green), bamAt(30, 44, 18, w, COL.green)]; }
+    else if (n === 3) { out = [bamAt(30, 12, 16, w, COL.blue), bamAt(16, 45, 16, w, COL.green), bamAt(44, 45, 16, w, COL.green)]; }
+    else if (n === 4) { [17, 43].forEach(function (x) { out.push(bamAt(x, 16, 18, w, COL.green), bamAt(x, 44, 18, w, COL.blue)); }); }
+    else if (n === 5) { [[14, 15, COL.green], [46, 15, COL.green], [14, 45, COL.green], [46, 45, COL.green], [30, 30, COL.red]].forEach(function (p) { out.push(bamAt(p[0], p[1], 17, w, p[2])); }); }
+    else if (n === 6) { [12, 30, 48].forEach(function (x) { out.push(bamAt(x, 16, 18, w, COL.green), bamAt(x, 44, 18, w, COL.blue)); }); }
+    else if (n === 7) { out.push(bamAt(30, 10, 12, w, COL.red)); [11, 30, 49].forEach(function (x) { out.push(bamAt(x, 30, 14, w, COL.green), bamAt(x, 49, 14, w, COL.blue)); }); }
+    else if (n === 8) { [11, 23, 37, 49].forEach(function (x) { out.push(bamAt(x, 16, 18, 3.9, COL.green), bamAt(x, 44, 18, 3.9, COL.blue)); }); }
+    else if (n === 9) { [11, 30, 49].forEach(function (y, ri) { [12, 30, 48].forEach(function (x) { out.push(bamAt(x, y, 14, w, [COL.green, COL.red, COL.blue][ri])); }); }); }
+    return svgWrap(out.join(''));
+  }
+
+  // ---- 바람 · 삼원 · 화패 · 계절 ---- (60×60)
+  function windFace(ch) {
+    return svgWrap(
+      '<rect x="6" y="6" width="48" height="48" rx="6" fill="none" stroke="' + COL.ink + '" stroke-width="2" opacity=".26"/>' +
+      svgText(30, 45, 38, COL.ink, ch)
+    );
+  }
+  function whiteDragonFace() {
+    return svgWrap(
+      '<rect x="11" y="11" width="38" height="38" rx="5" fill="none" stroke="' + COL.blue + '" stroke-width="4.2"/>' +
+      svgText(30, 41, 22, COL.blue, '白')
+    );
+  }
+  function flowerFace(ko, ch, col) {
+    return svgWrap(
+      '<circle cx="30" cy="32" r="21" fill="' + col + '" opacity=".10"/>' +
+      '<circle cx="30" cy="32" r="21" fill="none" stroke="' + col + '" stroke-width="2.2" opacity=".55"/>' +
+      svgText(30, 19, 10, col, ko) + svgText(30, 44, 24, col, ch)
+    );
+  }
+  function seasonFace(ko, ch, col) {
+    return svgWrap(
+      '<rect x="7" y="13" width="46" height="36" rx="7" fill="' + col + '" opacity=".10"/>' +
+      '<rect x="7" y="13" width="46" height="36" rx="7" fill="none" stroke="' + col + '" stroke-width="2.2" opacity=".55"/>' +
+      svgText(30, 24, ko.length > 1 ? 9 : 10.5, col, ko) + svgText(30, 44, 21, col, ch)
+    );
+  }
+
+  // ---- 패 종류 목록 (42종 그림 · 36종 짝 무리) ----
+  var KINDS = [];
+  function addKind(id, group, name, face) { KINDS.push({ id: id, group: group, name: name, face: face }); }
+  (function () {
+    var n;
+    for (n = 1; n <= 9; n++) addKind('wan' + n, 'wan', '만수 ' + n, wanFace(n));
+    for (n = 1; n <= 9; n++) addKind('dot' + n, 'dot', '통수 ' + n, dotFace(n));
+    for (n = 1; n <= 9; n++) addKind('bam' + n, 'bam', '삭수 ' + n, bamFace(n));
+    addKind('wind-e', 'wind', '동풍(東)', windFace('東'));
+    addKind('wind-s', 'wind', '남풍(南)', windFace('南'));
+    addKind('wind-w', 'wind', '서풍(西)', windFace('西'));
+    addKind('wind-n', 'wind', '북풍(北)', windFace('北'));
+    addKind('dragon-red', 'dragon', '홍삼(中)', svgWrap(svgText(30, 46, 40, COL.red, '中')));
+    addKind('dragon-green', 'dragon', '녹삼(發)', svgWrap(svgText(30, 46, 38, COL.green, '發')));
+    addKind('dragon-white', 'dragon', '백삼(白)', whiteDragonFace());
+    addKind('flower-mei', 'flower', '화패 매(梅)', flowerFace('매', '梅', COL.red));
+    addKind('flower-lan', 'flower', '화패 난(蘭)', flowerFace('난', '蘭', COL.violet));
+    addKind('flower-ju', 'flower', '화패 국(菊)', flowerFace('국', '菊', COL.gold));
+    addKind('flower-zhu', 'flower', '화패 죽(竹)', flowerFace('죽', '竹', COL.green));
+    addKind('season-chun', 'season', '계절 봄(春)', seasonFace('봄', '春', COL.green));
+    addKind('season-ha', 'season', '계절 여름(夏)', seasonFace('여름', '夏', COL.red));
+    addKind('season-chu', 'season', '계절 가을(秋)', seasonFace('가을', '秋', COL.gold));
+    addKind('season-dong', 'season', '계절 겨울(冬)', seasonFace('겨울', '冬', COL.blue));
+  })();
+  var KIND_BY_ID = {};
+  KINDS.forEach(function (k) { KIND_BY_ID[k.id] = k; });
+  var NORMAL_IDS = KINDS.filter(function (k) { return k.group !== 'flower' && k.group !== 'season'; }).map(function (k) { return k.id; }); // 34종
+  var FLOWER_IDS = ['flower-mei', 'flower-lan', 'flower-ju', 'flower-zhu'];
+  var SEASON_IDS = ['season-chun', 'season-ha', 'season-chu', 'season-dong'];
+
+  // 짝 무리 키: 일반 패는 같은 id, 화패·계절패는 같은 무리끼리 짝
+  function matchKey(id) {
+    var k = KIND_BY_ID[id];
+    if (k.group === 'flower') return 'flower';
+    if (k.group === 'season') return 'season';
+    return id;
+  }
+  function matchesId(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    var ka = KIND_BY_ID[a], kb = KIND_BY_ID[b];
+    if (!ka || !kb) return false;
+    if (ka.group === 'flower' && kb.group === 'flower') return true;
+    if (ka.group === 'season' && kb.group === 'season') return true;
+    return false;
+  }
+
+  // -----------------------------------------------------------------------
+  // 2) 판 모양 (가로 18×8 · 세로 9×16 — 둘 다 144패)
+  // -----------------------------------------------------------------------
+  var SHAPES = {
+    wide: { id: 'wide', cols: 18, rows: 8, name: '가로 18×8' },
+    tall: { id: 'tall', cols: 9, rows: 16, name: '세로 9×16' }
+  };
+
+  // -----------------------------------------------------------------------
+  // 3) 연결 판정 (외곽 1칸 여백 포함 · 2번 이하 꺾임)
+  //    패딩 좌표: 0..cols+1 (행) / 0..rows+1 (열). 외곽(0, cols+1, rows+1)은 항상 빈 칸.
+  // -----------------------------------------------------------------------
+  function makePadded(cols, rows, present) {
+    var W = cols + 2, H = rows + 2;
+    var g = new Uint8Array(W * H);
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        if (present[r * cols + c]) g[(r + 1) * W + (c + 1)] = 1;
+      }
+    }
+    return g;
+  }
+  function clearH(g, W, r, c1, c2) {
+    var a = c1 < c2 ? c1 : c2, b = c1 < c2 ? c2 : c1;
+    for (var c = a + 1; c < b; c++) if (g[r * W + c]) return false;
+    return true;
+  }
+  function clearV(g, W, c, r1, r2) {
+    var a = r1 < r2 ? r1 : r2, b = r1 < r2 ? r2 : r1;
+    for (var r = a + 1; r < b; r++) if (g[r * W + c]) return false;
+    return true;
+  }
+  // 끝점(타일) → 끝점(타일) 경로. 꺾임 점 목록 [[r,c], ...] 반환, 연결 불가면 null.
+  // 좌표는 패딩 좌표(타일이 있는 칸 포함).
+  function connectPath(g, W, H, r1, c1, r2, c2) {
+    if (r1 === r2 && c1 === c2) return null;
+    // 0번 꺾임 (직선)
+    if (r1 === r2 && clearH(g, W, r1, c1, c2)) return [[r1, c1], [r2, c2]];
+    if (c1 === c2 && clearV(g, W, c1, r1, r2)) return [[r1, c1], [r2, c2]];
+    // 1번 꺾임 — 두 모서리
+    if (!g[r1 * W + c2] && clearH(g, W, r1, c1, c2) && clearV(g, W, c2, r1, r2)) {
+      return [[r1, c1], [r1, c2], [r2, c2]];
+    }
+    if (!g[r2 * W + c1] && clearV(g, W, c1, r1, r2) && clearH(g, W, r2, c1, c2)) {
+      return [[r1, c1], [r2, c1], [r2, c2]];
+    }
+    // 2번 꺾임 (세로-가로-세로)
+    for (var rr = 0; rr < H; rr++) {
+      if (rr === r1 || rr === r2) continue;
+      if (g[rr * W + c1] || g[rr * W + c2]) continue;
+      if (!clearV(g, W, c1, r1, rr)) continue;
+      if (!clearH(g, W, rr, c1, c2)) continue;
+      if (!clearV(g, W, c2, rr, r2)) continue;
+      return [[r1, c1], [rr, c1], [rr, c2], [r2, c2]];
+    }
+    // 2번 꺾임 (가로-세로-가로)
+    for (var cc = 0; cc < W; cc++) {
+      if (cc === c1 || cc === c2) continue;
+      if (g[r1 * W + cc] || g[r2 * W + cc]) continue;
+      if (!clearH(g, W, r1, c1, cc)) continue;
+      if (!clearV(g, W, cc, r1, r2)) continue;
+      if (!clearH(g, W, r2, cc, c2)) continue;
+      return [[r1, c1], [r1, cc], [r2, cc], [r2, c2]];
+    }
+    return null;
+  }
+  function pathTurns(path) { return path ? Math.max(0, path.length - 2) : -1; }
+
+  // 패딩 좌표로 두 타일(인덱스 a, b)의 연결 경로 찾기
+  function connectTiles(g, cols, rows, a, b) {
+    var W = cols + 2;
+    var ra = Math.floor(a / cols), ca = a % cols, rb = Math.floor(b / cols), cb = b % cols;
+    return connectPath(g, W, rows + 2, ra + 1, ca + 1, rb + 1, cb + 1);
+  }
+
+  // -----------------------------------------------------------------------
+  // 4) 100% 풀리는 판 생성 (역산: 제거 가능한 쌍을 무작위로 비워 나간다)
+  // -----------------------------------------------------------------------
+  function generateOrder(cols, rows, present0, rng, maxChecks) {
+    var W = cols + 2, H = rows + 2;
+    var g = makePadded(cols, rows, present0);
+    var cells = [];
+    for (var i = 0; i < present0.length; i++) if (present0[i]) cells.push(i);
+    var order = [], checks = 0, lim = maxChecks || 200000;
+    while (cells.length) {
+      // 부분 셔플: 무작위 순서로 쌍을 살펴보다 연결되는 첫 쌍을 제거
+      var n = cells.length;
+      for (var s = n - 1; s > 0; s--) {
+        var q = Math.floor(rng() * (s + 1));
+        var tmp = cells[s]; cells[s] = cells[q]; cells[q] = tmp;
+      }
+      var found = null;
+      for (var a = 0; a < n && !found; a++) {
+        var ia = cells[a], ra = Math.floor(ia / cols) + 1, ca = (ia % cols) + 1;
+        for (var b = a + 1; b < n; b++) {
+          checks++;
+          if (checks > lim) return null;
+          var ib = cells[b], rb = Math.floor(ib / cols) + 1, cb = (ib % cols) + 1;
+          if (connectPath(g, W, H, ra, ca, rb, cb)) { found = [ia, ib]; break; }
+        }
+      }
+      if (!found) return null;
+      var i1 = found[0], i2 = found[1];
+      g[(Math.floor(i1 / cols) + 1) * W + (i1 % cols) + 1] = 0;
+      g[(Math.floor(i2 / cols) + 1) * W + (i2 % cols) + 1] = 0;
+      // cells 에서 i1, i2 제거
+      cells.splice(cells.indexOf(i1), 1);
+      cells.splice(cells.indexOf(i2), 1);
+      order.push(found);
+    }
+    return order;
+  }
+
+  // 72쌍의 패 종류: 34종 × 2쌍(4장) + 화패 2쌍 + 계절패 2쌍
+  function makePairTypes(rng) {
+    var pairs = [];
+    NORMAL_IDS.forEach(function (id) { pairs.push([id, id]); pairs.push([id, id]); });
+    var fl = MD.shuffle(FLOWER_IDS.slice(), rng);
+    pairs.push([fl[0], fl[1]], [fl[2], fl[3]]);
+    var se = MD.shuffle(SEASON_IDS.slice(), rng);
+    pairs.push([se[0], se[1]], [se[2], se[3]]);
+    return MD.shuffle(pairs, rng);
+  }
+
+  // 남은 패의 종류 집합에서 짝 목록 만들기 (섞기용)
+  function pairTypesFromRemaining(present, kinds, rng) {
+    var counts = {}, i;
+    for (i = 0; i < kinds.length; i++) if (present[i]) counts[kinds[i]] = (counts[kinds[i]] || 0) + 1;
+    var pairs = [], flowers = [], seasons = [];
+    for (var id in counts) {
+      if (!Object.prototype.hasOwnProperty.call(counts, id)) continue;
+      var k = KIND_BY_ID[id];
+      var c = counts[id];
+      if (k.group === 'flower') { for (var f = 0; f < c; f++) flowers.push(id); }
+      else if (k.group === 'season') { for (var s = 0; s < c; s++) seasons.push(id); }
+      else { for (var p = 0; p < Math.floor(c / 2); p++) pairs.push([id, id]); }
+    }
+    MD.shuffle(flowers, rng); MD.shuffle(seasons, rng);
+    for (var fi = 0; fi + 1 < flowers.length; fi += 2) pairs.push([flowers[fi], flowers[fi + 1]]);
+    for (var si = 0; si + 1 < seasons.length; si += 2) pairs.push([seasons[si], seasons[si + 1]]);
+    return MD.shuffle(pairs, rng);
+  }
+
+  function seedBase(seed, shapeId) {
+    return ((Math.imul(seed, 2654435761) >>> 0) ^ MD.hashStr('shisensho:' + shapeId)) >>> 0;
+  }
+  // 시드 + 판 모양 → 100% 풀리는 배치 (같은 시드·같은 모양이면 항상 같은 배치)
+  function generateBoard(seed, shapeId) {
+    var sh = SHAPES[shapeId] || SHAPES.wide;
+    var cols = sh.cols, rows = sh.rows, n = cols * rows;
+    var all = new Array(n);
+    for (var i = 0; i < n; i++) all[i] = true;
+    var base = seedBase(seed, shapeId);
+    var order = null, rng = null;
+    for (var attempt = 0; attempt < 30 && !order; attempt++) {
+      rng = MD.mulberry32((base + Math.imul(attempt, 1013904223)) >>> 0);
+      order = generateOrder(cols, rows, all, rng, 200000);
+    }
+    if (!order) return null;
+    var pairTypes = makePairTypes(rng);
+    var kinds = new Array(n);
+    for (var t = 0; t < order.length; t++) {
+      kinds[order[t][0]] = pairTypes[t][0];
+      kinds[order[t][1]] = pairTypes[t][1];
+    }
+    return { kinds: kinds, solution: order };
+  }
+
+  // -----------------------------------------------------------------------
+  // 5) DOM · 상태
+  // -----------------------------------------------------------------------
+  var board = document.getElementById('ssBoard');
+  var scrollEl = document.getElementById('ssScroll');
+  var beamSvg = document.getElementById('ssBeam');
+  var overlay = document.getElementById('overlay');
+  var elMsg = document.getElementById('status-msg');
+  var elLive = document.getElementById('stat-live');
+  var elGame = document.getElementById('stat-game');
+  var elShape = document.getElementById('stat-shape');
+  var elLeft = document.getElementById('stat-left');
+  var elPairs = document.getElementById('stat-pairs');
+  var elTime = document.getElementById('stat-time');
+  var elWins = document.getElementById('stat-wins');
+  var seedInput = document.getElementById('seed-input');
+
+  var state = null;
+  var history = [];
+  var tileEls = [];
+  var popTimers = {};
+  var beamTimer = null;
+  var layoutTimer = null;
+  var tickTimer = null;
+
+  function autoShape() { return (window.innerWidth || 1024) <= 720 ? 'tall' : 'wide'; }
+  function getElapsed() { return state ? state.elapsed + (state._t0 ? (Date.now() - state._t0) / 1000 : 0) : 0; }
+  function startTimer() { if (state && !state._t0 && !state.won) state._t0 = Date.now(); }
+  function stopTimer() { if (state) { state.elapsed = getElapsed(); state._t0 = null; } }
+  function setMsg(t) { if (elMsg) elMsg.textContent = t; }
+
+  function setDefaultMsg() {
+    if (!state) return;
+    setMsg('같은 패 두 장을 골라 2번 이하로 꺾이는 길(직선·1번·2번 꺾임)로 이어 주세요. 보드 바깥 여백으로도 연결할 수 있습니다.');
+  }
+
+  // ---------- 새 판 ----------
+  function deal(seed, isDaily, shapeId) {
+    MD.stopCelebrate();
+    MD.clearEnded();
+    var sid = SHAPES[shapeId] ? shapeId : (state && SHAPES[state.shape] ? state.shape : autoShape());
+    var sh = SHAPES[sid];
+    var gen = generateBoard(seed, sid);
+    if (!gen) { MD.toast('패 배치를 만들지 못했습니다. 새 게임을 눌러 주세요.'); return; }
+    if (state && state.moves > 0 && !state.won) MD.resetStreak('shisensho');
+    var n = sh.cols * sh.rows;
+    state = {
+      seed: seed, daily: !!isDaily, shape: sid, cols: sh.cols, rows: sh.rows,
+      kinds: gen.kinds, present: new Array(n),
+      solution: gen.solution.slice(),
+      remaining: n, moves: 0, elapsed: 0, _t0: null, won: false,
+      selected: null, hint: null, pairs: [], started: false
+    };
+    for (var i = 0; i < n; i++) state.present[i] = true;
+    history = [];
+    clearPopTimers();
+    clearBeam(); clearPreview();
+    MD.hideOverlay(overlay);
+    buildBoard();
+    MD.sound('deal');
+    setDefaultMsg();
+    stats();
+    if (seedInput) seedInput.value = String(seed);
+  }
+
+  function clearPopTimers() {
+    for (var k in popTimers) {
+      if (Object.prototype.hasOwnProperty.call(popTimers, k) && popTimers[k]) clearTimeout(popTimers[k]);
+    }
+    popTimers = {};
+  }
+
+  function tileLabel(i) {
+    return KIND_BY_ID[state.kinds[i]].name + ' 패';
+  }
+
+  // ---------- 패판 DOM ----------
+  function buildBoard() {
+    if (!board) return;
+    board.innerHTML = '';
+    if (beamSvg) board.appendChild(beamSvg);
+    tileEls = [];
+    var n = state.cols * state.rows;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < n; i++) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'ss-tile';
+      el.dataset.i = String(i);
+      el.dataset.kind = state.kinds[i];
+      var face = document.createElement('span');
+      face.className = 'ss-face';
+      face.innerHTML = KIND_BY_ID[state.kinds[i]].face;
+      el.appendChild(face);
+      tileEls.push(el);
+      frag.appendChild(el);
+    }
+    board.appendChild(frag);
+    board.dataset.shape = state.shape;
+    board.dataset.count = String(n);
+    board.dataset.cols = String(state.cols);
+    board.dataset.rows = String(state.rows);
+    layout();
+    refresh();
+  }
+
+  function setFace(i) {
+    var el = tileEls[i];
+    if (!el) return;
+    var face = el.querySelector('.ss-face');
+    if (face) face.innerHTML = KIND_BY_ID[state.kinds[i]].face;
+    el.dataset.kind = state.kinds[i];
+  }
+
+  // 반응형 타일 크기·좌표 계산 — 여백 0.5칸씩(총 1칸)만 두고 화면 폭/높이에 꽉 차게
+  function layout() {
+    if (!state || !board) return;
+    var avail = scrollEl ? scrollEl.clientWidth : 360;
+    if (!avail) avail = 360;
+    var mobile = (window.innerWidth || 1024) <= 720;
+    var cols = state.cols, rows = state.rows;
+    var pad = mobile ? 2 : 10;
+    var fitW = Math.floor((avail - pad * 2) / (cols + 1));
+    var topPx = 0;
+    try { topPx = scrollEl.getBoundingClientRect().top + (window.pageYOffset || window.scrollY || 0); } catch (e) { topPx = 0; }
+    var vh = window.innerHeight || 800;
+    if (!topPx || topPx < 0 || topPx > vh * 0.55) topPx = mobile ? 168 : 200;
+    var availH = Math.max(220, vh - topPx - (mobile ? 12 : 26));
+    var fitH = Math.floor(availH / (rows + 1));
+    var maxTw = mobile ? 44 : 56;
+    var tw = Math.max(14, Math.min(maxTw, fitW, fitH));
+    var W = (cols + 1) * tw, H = (rows + 1) * tw;
+    var m = Math.round(tw * 0.5);
+    board.style.setProperty('--tw', tw + 'px');
+    board.style.width = W + 'px';
+    board.style.height = H + 'px';
+    board.dataset.tw = String(tw);
+    var n = cols * rows;
+    for (var i = 0; i < n; i++) {
+      var el = tileEls[i];
+      if (!el) continue;
+      el.style.left = (m + (i % cols) * tw) + 'px';
+      el.style.top = (m + Math.floor(i / cols) * tw) + 'px';
+    }
+    state.tw = tw;
+    state.bw = W; state.bh = H;
+    if (beamSvg) {
+      beamSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      beamSvg.setAttribute('width', W); beamSvg.setAttribute('height', H);
+    }
+  }
+
+  // 패딩 좌표 → 보드 픽셀 좌표
+  function pointXY(pr, pc) {
+    var tw = state.tw, W = state.bw, H = state.bh;
+    var x = pc <= 0 ? Math.round(W * 0.03) : (pc >= state.cols + 1 ? W - Math.round(W * 0.03) : pc * tw);
+    var y = pr <= 0 ? Math.round(H * 0.03) : (pr >= state.rows + 1 ? H - Math.round(H * 0.03) : pr * tw);
+    return [x, y];
+  }
+
+  // ---------- 상태 → 화면 동기화 ----------
+  function refresh() {
+    if (!state) return;
+    var n = state.cols * state.rows;
+    var g = makePadded(state.cols, state.rows, state.present);
+    // 짝 무리별로 묶어 연결 가능한 쌍만 검사 (최대 6쌍/무리)
+    var groups = {};
+    var i;
+    for (i = 0; i < n; i++) {
+      if (!state.present[i]) continue;
+      var key = matchKey(state.kinds[i]);
+      (groups[key] || (groups[key] = [])).push(i);
+    }
+    var pairs = [];
+    for (var gk in groups) {
+      if (!Object.prototype.hasOwnProperty.call(groups, gk)) continue;
+      var arr = groups[gk];
+      for (var a = 0; a < arr.length; a++) {
+        for (var b = a + 1; b < arr.length; b++) {
+          var path = connectTiles(g, state.cols, state.rows, arr[a], arr[b]);
+          if (path) pairs.push({ a: arr[a], b: arr[b], path: path, turns: pathTurns(path) });
+        }
+      }
+    }
+    state.pairs = pairs;
+
+    var sel = state.selected;
+    for (i = 0; i < n; i++) {
+      var el = tileEls[i];
+      if (!el || !state.present[i]) continue;
+      el.classList.toggle('sel', sel === i);
+      el.classList.toggle('hint', !!state.hint && (state.hint[0] === i || state.hint[1] === i));
+      el.setAttribute('aria-pressed', sel === i ? 'true' : 'false');
+      el.setAttribute('aria-label', tileLabel(i));
+    }
+    stats();
+  }
+
+  function stats() {
+    if (!state) return;
+    if (elGame) elGame.textContent = state.daily ? '오늘의 도전 #' + state.seed : '게임 #' + state.seed;
+    if (elShape) elShape.textContent = SHAPES[state.shape].name + ' · ' + state.remaining + '패';
+    if (elLeft) elLeft.textContent = String(state.remaining);
+    if (elPairs) elPairs.textContent = String(state.pairs.length);
+    if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
+    if (elLive) elLive.textContent = '남은 패 ' + state.remaining + '장 · 지금 이을 수 있는 쌍 ' + state.pairs.length + '쌍';
+    if (elWins) {
+      var st = MD.getStats().shisensho;
+      elWins.textContent = (st.wins || 0) + '승 · 연승 ' + (st.streak || 0);
+    }
+  }
+
+  // ---------- 꺾은선 빔 · 힌트 미리보기 경로 (SVG) ----------
+  function pointsAttr(path) {
+    var pts = [];
+    for (var i = 0; i < path.length; i++) {
+      var xy = pointXY(path[i][0], path[i][1]);
+      pts.push(xy[0] + ',' + xy[1]);
+    }
+    return pts.join(' ');
+  }
+  function drawBeam(path, turns) {
+    if (!beamSvg || !state) return;
+    var pts = pointsAttr(path);
+    var first = pointXY(path[0][0], path[0][1]);
+    var lastP = path[path.length - 1];
+    var last = pointXY(lastP[0], lastP[1]);
+    var r = Math.max(3, Math.round(state.tw * 0.13));
+    beamSvg.innerHTML =
+      '<polyline class="ss-beam-glow" points="' + pts + '"/>' +
+      '<polyline class="ss-beam-line" points="' + pts + '"/>' +
+      '<circle class="ss-beam-dot" cx="' + first[0] + '" cy="' + first[1] + '" r="' + r + '"/>' +
+      '<circle class="ss-beam-dot" cx="' + last[0] + '" cy="' + last[1] + '" r="' + r + '"/>';
+    beamSvg.dataset.turns = String(turns);
+    beamSvg.classList.remove('on');
+    void beamSvg.getBoundingClientRect();
+    beamSvg.classList.add('on');
+    if (beamTimer) clearTimeout(beamTimer);
+    beamTimer = setTimeout(function () { beamTimer = null; clearBeam(); }, 520);
+  }
+  function clearBeam() {
+    if (beamTimer) { clearTimeout(beamTimer); beamTimer = null; }
+    if (beamSvg) { beamSvg.innerHTML = ''; beamSvg.classList.remove('on'); }
+  }
+  function drawPreview(path) {
+    if (!beamSvg || !state || !path) return;
+    var old = beamSvg.querySelector('.ss-path-preview');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var pts = pointsAttr(path);
+    var ns = 'http://www.w3.org/2000/svg';
+    var pl = document.createElementNS(ns, 'polyline');
+    pl.setAttribute('points', pts);
+    pl.setAttribute('class', 'ss-path-preview');
+    beamSvg.appendChild(pl);
+  }
+  function clearPreview() {
+    if (!beamSvg) return;
+    var old = beamSvg.querySelector('.ss-path-preview');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+
+  // ---------- 제거 · 되돌리기 ----------
+  function popTile(i) {
+    var el = tileEls[i];
+    if (!el) return;
+    if (popTimers[i]) clearTimeout(popTimers[i]);
+    el.classList.remove('sel', 'hint', 'ss-pop', 'ss-gone', 'ss-shake');
+    el.classList.add('ss-pop');
+    popTimers[i] = setTimeout(function () {
+      popTimers[i] = null;
+      if (state && !state.present[i]) { el.classList.remove('ss-pop'); el.classList.add('ss-gone'); }
+    }, 300);
+  }
+  function restoreTile(i) {
+    var el = tileEls[i];
+    if (!el) return;
+    if (popTimers[i]) { clearTimeout(popTimers[i]); popTimers[i] = null; }
+    el.classList.remove('ss-pop', 'ss-gone', 'ss-shake');
+  }
+
+  function removePair(a, b, path) {
+    startTimer();
+    var turns = pathTurns(path);
+    history.push({ type: 'pair', a: a, b: b });
+    state.present[a] = false;
+    state.present[b] = false;
+    state.remaining -= 2;
+    state.moves++;
+    state.selected = null;
+    state.hint = null;
+    clearPreview();
+    drawBeam(path, turns);
+    popTile(a); popTile(b);
+    MD.sound('match');
+    refresh();
+    if (state.remaining === 0) { win(); return; }
+    if (state.pairs.length === 0) {
+      setMsg('막혔습니다! 💡 힌트로 확인하거나 🔀 섞기로 남은 패를 다시 풀 수 있는 배치로 바꿔 보세요.');
+      MD.toast('지금 이을 수 있는 쌍이 없습니다 — 🔀 섞기 또는 ↶ 되돌리기를 사용해 보세요.');
+    } else {
+      setMsg('같은 패를 ' + (turns === 0 ? '직선' : turns + '번 꺾임') + '으로 이어 지웠습니다 — 남은 패 ' + state.remaining + '장 · 이을 수 있는 쌍 ' + state.pairs.length + '쌍.');
+    }
+  }
+
+  function undo() {
+    if (!state) return;
+    if (state.won) return;
+    if (!history.length) { MD.toast('되돌릴 수 있는 동작이 없습니다.'); return; }
+    var rec = history.pop();
+    state.selected = null;
+    state.hint = null;
+    clearPreview();
+    if (rec.type === 'pair') {
+      state.present[rec.a] = true;
+      state.present[rec.b] = true;
+      state.remaining += 2;
+      state.moves = Math.max(0, state.moves - 1);
+      restoreTile(rec.a);
+      restoreTile(rec.b);
+      MD.sound('undo');
+      setMsg('방금 제거한 두 패를 되돌렸습니다.');
+    } else if (rec.type === 'shuffle') {
+      state.kinds = rec.kinds.slice();
+      state.solution = rec.solution.slice();
+      for (var i = 0; i < state.kinds.length; i++) if (state.present[i]) setFace(i);
+      MD.sound('undo');
+      setMsg('섞기 전 패 배치로 되돌렸습니다.');
+    }
+    refresh();
+  }
+
+  // ---------- 힌트 (연결 꺾임 수 + 전략 이유 말풍선) ----------
+  function showHint() {
+    if (!state || state.won) return;
+    if (!state.pairs.length) {
+      MD.sound('invalid');
+      var noMsg = '지금 바로 이을 수 있는 쌍이 없어요 — 🔀 섞기로 남은 패를 다시 배치해 보세요.';
+      setMsg(noMsg);
+      if (MD.hintBubble) MD.hintBubble(noMsg);
+      MD.toast('이을 수 있는 쌍이 없습니다 — 🔀 섞기를 사용해 보세요.');
+      return;
+    }
+    var pairs = state.pairs.slice();
+    pairs.sort(function (p, q) { return p.turns - q.turns; });
+    var cand = pairs.slice(0, 14);
+    // 각 후보를 실제로 지워 봤을 때 이을 수 있는 쌍이 가장 많이 늘어나는 수를 우선
+    var best = cand[0], bestScore = -1e9, bestAfter = 0;
+    for (var c = 0; c < cand.length; c++) {
+      var p = cand[c];
+      var before = state.pairs.length;
+      state.present[p.a] = false; state.present[p.b] = false;
+      var g2 = makePadded(state.cols, state.rows, state.present);
+      var after = 0;
+      var groups = {};
+      for (var i = 0; i < state.present.length; i++) {
+        if (!state.present[i]) continue;
+        var key = matchKey(state.kinds[i]);
+        (groups[key] || (groups[key] = [])).push(i);
+      }
+      for (var gk in groups) {
+        if (!Object.prototype.hasOwnProperty.call(groups, gk)) continue;
+        var arr = groups[gk];
+        for (var x = 0; x < arr.length; x++) for (var y = x + 1; y < arr.length; y++) {
+          if (connectTiles(g2, state.cols, state.rows, arr[x], arr[y])) after++;
+        }
+      }
+      state.present[p.a] = true; state.present[p.b] = true;
+      var sc = -p.turns * 10000 + (after - before) * 40 + after * 2;
+      if (sc > bestScore) { bestScore = sc; best = p; bestAfter = after; }
+    }
+    state.hint = [best.a, best.b];
+    state.selected = null;
+    MD.sound('select');
+    drawPreview(best.path);
+    var name = KIND_BY_ID[state.kinds[best.a]].name;
+    var reason;
+    if (best.turns === 0) reason = '직선(0번 꺾임)으로 바로 지워 막힌 길을 여는 쌍이에요.';
+    else if (best.turns === 1) reason = '1번 꺾임으로 바로 지워 막힌 길을 여는 쌍이에요.';
+    else reason = '2번 꺾임으로 이어져요 — 지금 이을 수 있는 쌍 중 가장 좋은 수예요.';
+    var what = name + (KIND_BY_ID[state.kinds[best.a]].id === KIND_BY_ID[state.kinds[best.b]].id ? ' 두 패' : ' · ' + KIND_BY_ID[state.kinds[best.b]].name + ' (같은 무리)');
+    var hintMsg = what + ' — ' + reason + (bestAfter > 0 ? ' (지우면 이을 수 있는 쌍 ' + bestAfter + '쌍)' : '');
+    setMsg('힌트: ' + hintMsg);
+    if (MD.hintBubble) MD.hintBubble(hintMsg);
+    refresh();
+  }
+
+  // ---------- 섞기 (남은 패만 다시 배치 — 항상 풀 수 있는 배치로) ----------
+  function shuffleRemaining() {
+    if (!state || state.won) return;
+    if (state.remaining <= 2) { MD.toast('남은 패가 거의 없어 섞을 필요가 없습니다.'); return; }
+    startTimer();
+    var prevKinds = state.kinds.slice();
+    var prevSolution = state.solution.slice();
+    var present = state.present;
+    var base = (seedBase(state.seed, state.shape) + Math.imul(state.moves + 1, 2246822519)) >>> 0;
+    var order = null, rng = null;
+    for (var att = 0; att < 40 && !order; att++) {
+      rng = MD.mulberry32((base + Math.imul(att, 1013904223)) >>> 0);
+      order = generateOrder(state.cols, state.rows, present, rng, 120000);
+    }
+    if (!order) {
+      MD.sound('invalid');
+      MD.toast('지금은 섞을 수 없습니다 — ↶ 되돌리기로 이전 상태로 돌아가 보세요.');
+      return;
+    }
+    var pairs = pairTypesFromRemaining(present, state.kinds, rng);
+    var kinds = state.kinds.slice();
+    for (var t = 0; t < order.length; t++) {
+      kinds[order[t][0]] = pairs[t][0];
+      kinds[order[t][1]] = pairs[t][1];
+    }
+    history.push({ type: 'shuffle', kinds: prevKinds, solution: prevSolution });
+    state.kinds = kinds;
+    state.solution = order.slice();
+    state.selected = null;
+    state.hint = null;
+    clearPreview();
+    for (var i = 0; i < kinds.length; i++) if (present[i]) setFace(i);
+    MD.sound('deal');
+    refresh();
+    setMsg('남은 패 ' + state.remaining + '장을 다시 섞었습니다 — 풀 수 있는 배치로 재구성했습니다.');
+  }
+
+  // ---------- 승리 ----------
+  function win() {
+    if (!state || state.won) return;
+    stopTimer();
+    state.won = true;
+    state.selected = null;
+    state.hint = null;
+    clearPreview();
+    refresh();
+    var wonState = state;
+    var t = Math.round(state.elapsed);
+    var wasDaily = state.daily;
+    MD.recordWin('shisensho', {
+      time: t, daily: state.daily,
+      label: state.daily ? '사천성 · 오늘의 도전' : '사천성 #' + state.seed + ' · ' + SHAPES[state.shape].name
+    });
+    var st = MD.getStats().shisensho;
+    var score = MD.calcScore(t, state.moves);
+    setMsg('축하합니다! ' + SHAPES[state.shape].name + ' 판 144패를 모두 제거했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '회');
+    stats();
+    var showModal = function () {
+      if (!state || state !== wonState || !state.won) return;
+      MD.showOverlay(overlay, {
+        icon: '🏆',
+        title: '클리어!',
+        text: (wasDaily ? '오늘의 도전 #' + state.seed : '게임 #' + state.seed) + ' · ' + SHAPES[state.shape].name +
+          ' 판의 144패를 모두 이어 없앴습니다.',
+        stats: [
+          { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
+          { label: '시간', value: MD.fmtTime(t) },
+          { label: '제거', value: state.moves + '쌍' },
+          { label: '연승', value: (st.streak || 0) + '승' },
+          { label: '최고 기록', value: MD.fmtTime(st.bestTime) }
+        ],
+        buttons: [
+          { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+          { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('shisensho'), true); } },
+          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
+        ]
+      });
+      MD.markEnded({
+        daily: wasDaily,
+        onAgain: function () { if (wasDaily) newDaily(); else newRandom(); },
+        onNormal: function () { newRandom(); }
+      });
+    };
+    MD.celebrate({ cascade: false, onDone: showModal });
+  }
+
+  // ---------- 패 클릭 ----------
+  function shakeTile(el) {
+    if (!el) return;
+    el.classList.remove('ss-shake');
+    void el.offsetWidth;
+    el.classList.add('ss-shake');
+    setTimeout(function () { el.classList.remove('ss-shake'); }, 280);
+  }
+
+  function onTile(i) {
+    if (!state || state.won || !state.present[i]) return;
+    if (MD.hideHintBubble) MD.hideHintBubble();
+    clearBeam();
+    clearPreview();
+    var el = tileEls[i];
+    var kind = KIND_BY_ID[state.kinds[i]];
+    startTimer();
+    state.hint = null;
+    if (state.selected === i) {
+      state.selected = null;
+      MD.sound('select');
+      setMsg(kind.name + ' 선택을 취소했습니다.');
+      refresh();
+      return;
+    }
+    if (state.selected == null) {
+      state.selected = i;
+      MD.sound('tile');
+      refresh();
+      setMsg(kind.name + ' 선택 — 같은 패 한 장을 고르세요.');
+      return;
+    }
+    var a = state.selected;
+    if (!matchesId(state.kinds[a], state.kinds[i])) {
+      state.selected = i;
+      MD.sound('select');
+      refresh();
+      setMsg('같은 패가 아니어서 ' + kind.name + ' 패를 새로 선택했습니다 — 앞서 고른 패는 ' + KIND_BY_ID[state.kinds[a]].name + '였습니다.');
+      return;
+    }
+    var g = makePadded(state.cols, state.rows, state.present);
+    var path = connectTiles(g, state.cols, state.rows, a, i);
+    if (!path) {
+      MD.sound('invalid');
+      shakeTile(el);
+      setMsg(kind.name + ' 두 패는 같은 패이지만 2번 이하로 꺾는 길이 막혀 있어요 — 다른 패를 먼저 지워 길을 열어 보세요.');
+      refresh();
+      return;
+    }
+    removePair(a, i, path);
+  }
+
+  // ---------- 새 게임 · 시드 ----------
+  function newRandom() {
+    var n = 1 + Math.floor(Math.random() * 1000000);
+    deal(n, false, autoShape());
+  }
+  function newDaily() { deal(MD.dailyNumber('shisensho'), true, autoShape()); }
+  function goSeed() {
+    if (!seedInput) return;
+    var n = parseInt(seedInput.value, 10);
+    if (!isFinite(n) || n < 1 || n > 1000000) {
+      MD.toast('게임 번호는 1~1,000,000 사이의 숫자로 입력해 주세요.');
+      return;
+    }
+    deal(n, n === MD.dailyNumber('shisensho'), autoShape());
+    if (n === MD.dailyNumber('shisensho')) MD.toast('오늘의 도전 번호입니다.');
+  }
+
+  // ---------- 이벤트 연결 ----------
+  if (board) {
+    board.addEventListener('click', function (e) {
+      var el = e.target.closest ? e.target.closest('.ss-tile') : null;
+      if (!el) return;
+      onTile(+el.dataset.i);
+    });
+  }
+  var btnNew = document.getElementById('btn-new');
+  var btnDaily = document.getElementById('btn-daily');
+  var btnUndo = document.getElementById('btn-undo');
+  var btnHint = document.getElementById('btn-hint');
+  var btnShuffle = document.getElementById('btn-shuffle');
+  var btnSeed = document.getElementById('btn-seed');
+  if (btnNew) btnNew.addEventListener('click', newRandom);
+  if (btnDaily) btnDaily.addEventListener('click', newDaily);
+  if (btnUndo) btnUndo.addEventListener('click', undo);
+  if (btnHint) btnHint.addEventListener('click', showHint);
+  if (btnShuffle) btnShuffle.addEventListener('click', shuffleRemaining);
+  if (btnSeed) btnSeed.addEventListener('click', goSeed);
+  if (seedInput) seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); goSeed(); } });
+  MD.bindSoundToggle(document.getElementById('btn-sound'));
+
+  window.addEventListener('resize', function () {
+    if (!state) return;
+    if (layoutTimer) clearTimeout(layoutTimer);
+    layoutTimer = setTimeout(function () {
+      layoutTimer = null;
+      if (!state) return;
+      var want = autoShape();
+      if (want !== state.shape && state.moves === 0 && !state.won) { deal(state.seed, state.daily, want); return; }
+      layout();
+    }, 120);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+    if (e.key === 'Escape' && state && state.selected != null) { state.selected = null; clearPreview(); refresh(); }
+  });
+
+  tickTimer = setInterval(function () { if (state && state._t0 && !state.won && elTime) elTime.textContent = MD.fmtTime(getElapsed()); }, 500);
+
+  // 시작: 오늘의 도전 번호 · 화면 폭에 맞는 판 모양으로 시작
+  deal(MD.dailyNumber('shisensho'), true, autoShape());
+
+  // 검증용 훅 (?test=1 일 때만)
+  if (/[?&]test=1\b/.test(window.location.search)) {
+    window.__mdTest = {
+      state: function () { return state; },
+      deal: function (seed, shapeId, daily) { deal(seed, !!daily, shapeId || state.shape); },
+      pairs: function () { return state ? state.pairs.map(function (p) { return { a: p.a, b: p.b, turns: p.turns }; }) : []; },
+      kinds: function () { return state ? state.kinds.slice() : []; },
+      connect: function (a, b) {
+        if (!state) return -1;
+        var g = makePadded(state.cols, state.rows, state.present);
+        return pathTurns(connectTiles(g, state.cols, state.rows, a, b));
+      },
+      // 해법 순서가 지금 판에서도 유효한지 순수 로직으로 검증
+      verifySolution: function () {
+        if (!state) return -1;
+        var g = makePadded(state.cols, state.rows, state.present);
+        var W = state.cols + 2, H = state.rows + 2;
+        var sim = state.present.slice();
+        var ok = 0;
+        for (var k = 0; k < state.solution.length; k++) {
+          var a = state.solution[k][0], b = state.solution[k][1];
+          if (!sim[a] || !sim[b]) continue;
+          if (!matchesId(state.kinds[a], state.kinds[b])) return -1;
+          var ra = Math.floor(a / state.cols) + 1, ca = (a % state.cols) + 1;
+          var rb = Math.floor(b / state.cols) + 1, cb = (b % state.cols) + 1;
+          if (!connectPath(g, W, H, ra, ca, rb, cb)) return -1;
+          g[ra * W + ca] = 0; g[rb * W + cb] = 0;
+          sim[a] = false; sim[b] = false;
+          ok++;
+        }
+        for (var i = 0; i < sim.length; i++) if (sim[i]) return -1;
+        return ok;
+      },
+      // 해법 순서대로 실제 제거(화면·연출 포함) → 마지막에 승리 처리
+      solve: function () {
+        if (!state || state.won) return 0;
+        var count = 0;
+        for (var k = 0; k < state.solution.length && state.remaining > 0; k++) {
+          var a = state.solution[k][0], b = state.solution[k][1];
+          if (!state.present[a] || !state.present[b]) continue;
+          if (!matchesId(state.kinds[a], state.kinds[b])) break;
+          var g = makePadded(state.cols, state.rows, state.present);
+          var path = connectTiles(g, state.cols, state.rows, a, b);
+          if (!path) break;
+          removePair(a, b, path);
+          count++;
+          if (state.won) break;
+        }
+        return count;
+      },
+      undo: function () { undo(); },
+      shuffle: function () { shuffleRemaining(); },
+      hint: function () { showHint(); }
+    };
+  }
+})();

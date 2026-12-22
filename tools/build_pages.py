@@ -11,9 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261222c"
+VERSION = "20261222d"
 MAIL = "j2doc@naver.com"
-DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어 6종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
+DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
 # ---------------------------------------------------------------------------
 # SVG 아이콘 (전부 직접 작성 · 외부 이미지 없음)
@@ -35,6 +35,8 @@ ICONS = {
     "sudoku": svg('<rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><circle cx="6" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="currentColor" stroke="none"/>', 28),
     "minesweeper": svg('<circle cx="12" cy="13" r="5.2"/><path d="M12 4.2V6M5 7l1.5 1.3M19 7l-1.5 1.3M3.5 13H5M19 13h1.5M12 5.5l5.5 5.5M12 5.5 6.5 11"/><circle cx="10.3" cy="11.3" r="1" fill="currentColor" stroke="none"/>', 28),
     "mahjong": svg('<rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/>', 28),
+    "shisensho": svg('<rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/>', 28),
+    "gomoku": svg('<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>', 28),
     "note": svg('<path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8 12h8M8 16h6"/>', 28),
 }
 
@@ -108,11 +110,33 @@ GAMES = [
         "tags": ["매칭", "144패", "3가지 레이아웃"],
         "cardIcoClass": "gold",
     },
+    {
+        "id": "shisensho", "file": "shisensho.html", "group": "brain",
+        "title": "사천성 (Shisen-Sho)", "short": "사천성", "ico": "shisensho", "icoClass": "red",
+        "sub": "두뇌 퍼즐 · 패 연결",
+        "lead": "144장의 전통 마작패를 18×8(모바일 9×16) 격자에 펼쳐, 같은 패 두 장을 2번 이하로 꺾이는 선으로 이어 모두 제거하는 퍼즐입니다. 직선·1번 꺾임·2번 꺾임 연결과 보드 바깥 여백 연결, 100% 풀리는 판을 제공합니다.",
+        "desc": "사천성(Shisen-Sho)을 무료로 즐기세요. 전통 마작패 144장, 같은 패를 직선·1번 꺾임·2번 꺾임으로 이어 제거하는 꺾은선 빔 연출, 100% 풀리는 판 보장, 무제한 되돌리기, 힌트, 남은 패 섞기, 게임 번호와 오늘의 도전을 지원합니다.",
+        "chips": [("green", "🔒 설치·회원가입 없음"), ("gold", "✓ 풀리는 판 보장"), ("red", "144패 · 36종"), ("", "직선·2번 꺾임 연결"), ("plain", "힌트 · 섞기 · 되돌리기")],
+        "cardDesc": "144장의 마작패에서 같은 패 두 장을 2번 이하로 꺾이는 선으로 이어 제거합니다. 보드 바깥 여백으로도 연결할 수 있고 100% 풀리는 판만 출제합니다.",
+        "tags": ["연결", "144패", "꺾은선 퍼즐"],
+        "cardIcoClass": "red",
+    },
+    {
+        "id": "gomoku", "file": "gomoku.html", "group": "brain",
+        "title": "오목 (Gomoku)", "short": "오목", "ico": "gomoku", "icoClass": "teal",
+        "sub": "두뇌 퍼즐 · AI 대전",
+        "lead": "15×15 바둑판에서 가로·세로·대각선 5목을 먼저 완성하는 클래식 보드 게임입니다. 초급·중급·고급 AI 대전과 2인 로컬 대전, 흑·백 선택, 렌주룰 금수 옵션, 무르기와 전략 힌트를 제공합니다.",
+        "desc": "오목(Gomoku)을 무료로 즐기세요. 15×15 바둑판, AI 대전(초급·중급·고급)과 2인 대전, 흑·백 선택, 렌주룰 금수(3-3·4-4·장목) 옵션, 무르기, 이유를 알려 주는 전략 힌트, 5목 하이라이트와 승리 연출을 지원합니다.",
+        "chips": [("green", "🔒 설치·회원가입 없음"), ("teal", "AI 3단계 · 2인 대전"), ("gold", "15×15 · 렌주룰 옵션"), ("", "무르기 · 힌트"), ("plain", "오늘의 대결")],
+        "cardDesc": "15×15 바둑판에서 5목을 먼저 만들면 이깁니다. 초급·중급·고급 AI와 2인 대전, 렌주룰 금수 옵션, 무르기·힌트를 제공합니다.",
+        "tags": ["AI 대전", "15×15", "2인 대전"],
+        "cardIcoClass": "teal",
+    },
 ]
 GAME_BY_ID = {g["id"]: g for g in GAMES}
 NAV_GROUPS = [
     ("card", "green", "카드 게임", ["freecell", "klondike", "spider"]),
-    ("brain", "teal", "두뇌 퍼즐", ["sudoku", "minesweeper", "mahjong"]),
+    ("brain", "teal", "두뇌 퍼즐", ["sudoku", "minesweeper", "mahjong", "shisensho", "gomoku"]),
 ]
 
 # ---------------------------------------------------------------------------
@@ -167,6 +191,7 @@ PAGE_FILE = {
     "home": "index.html", "about": "about.html", "privacy": "privacy.html", "contact": "contact.html",
     "freecell": "freecell.html", "klondike": "klondike.html", "spider": "spider.html",
     "sudoku": "sudoku.html", "minesweeper": "minesweeper.html", "mahjong": "mahjong.html",
+    "shisensho": "shisensho.html", "gomoku": "gomoku.html",
 }
 
 
@@ -237,10 +262,10 @@ def footer():
     <div class="site-footer-inner">
       <div class="f-about">
         <div class="f-brand"><span class="logo-mark">{ICONS['logo']}</span><div><strong>{BRAND}</strong><small>Classic card &amp; brain games</small></div></div>
-        <p>프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어 6종을 설치 없이 브라우저에서 즐기는 무료 고전 게임 사이트입니다. 게임 기록은 내 기기 브라우저에만 저장됩니다.</p>
+        <p>프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 즐기는 무료 고전 게임 사이트입니다. 게임 기록은 내 기기 브라우저에만 저장됩니다.</p>
       </div>
       <div><h4>카드 게임</h4><ul><li><a href="freecell.html">프리셀 (FreeCell)</a></li><li><a href="klondike.html">클론다이크 솔리테어</a></li><li><a href="spider.html">스파이더 솔리테어</a></li></ul></div>
-      <div><h4>두뇌 퍼즐</h4><ul><li><a href="sudoku.html">스도쿠</a></li><li><a href="minesweeper.html">지뢰찾기</a></li><li><a href="mahjong.html">마작 솔리테어</a></li><li><a href="index.html#daily">오늘의 데일리 챌린지</a></li></ul></div>
+      <div><h4>두뇌 퍼즐</h4><ul><li><a href="sudoku.html">스도쿠</a></li><li><a href="minesweeper.html">지뢰찾기</a></li><li><a href="mahjong.html">마작 솔리테어</a></li><li><a href="shisensho.html">사천성</a></li><li><a href="gomoku.html">오목</a></li><li><a href="index.html#daily">오늘의 데일리 챌린지</a></li></ul></div>
       <div><h4>사이트 안내</h4><ul>
         <li><a href="about.html">사이트 소개</a></li>
         <li><a href="index.html#records">내 기록</a></li>
@@ -324,7 +349,7 @@ def guide_panel(sections, lead):
     for icon_ch, title, body in sections:
         parts.append(f'<section><h2><span class="h-ico" aria-hidden="true">{icon_ch}</span>{title}</h2>{body}</section>')
     parts.append('<section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2>'
-                 '<ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패를 더 크고 굵게), '
+                 '<ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), '
                  '<b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), '
                  '<b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li>'
                  '<li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>')
@@ -679,6 +704,111 @@ FAQ["mahjong"] = [
 ]
 
 
+GUIDE["shisensho"] = [
+    ("🧭", "사천성 규칙", """
+<p>사천성은 <b>144장의 전통 마작패</b>를 격자에 펼쳐 놓고, <b>같은 패 두 장</b>을 보드 위 빈 칸만 지나는 선으로 이어 모든 패를 없애는 퍼즐입니다. 선은 <b>두 번까지 꺾을 수 있고</b>(직선 · 1번 꺾임 · 2번 꺾임), 보드 테두리 바깥의 <b>외곽 1칸 여백</b>을 통해서도 연결할 수 있습니다.</p>
+<h3>패의 구성 (144장)</h3>
+<ul class="tip-list">
+  <li><b>만수(萬子) 1~9 · 통수(筒子) 1~9 · 삭수(索子) 1~9</b> — 27종이 각 4장(108장). 같은 숫자·같은 무늬 두 장을 맞춥니다.</li>
+  <li><b>바람패 4종 · 삼원패 3종</b> — 동·남·서·북, 홍삼(中)·녹삼(發)·백삼(白)이 각 4장(28장).</li>
+  <li><b>화패 4장(매·난·국·죽)과 계절패 4장(봄·여름·가을·겨울)</b> — 화패는 다른 화패끼리, 계절패는 다른 계절패끼리 서로 짝이 됩니다.</li>
+  <li>짝 무리는 34종 기본 패 + 화패·계절패 2무리 = <b>36종 무리 × 4장</b>입니다.</li>
+</ul>
+<h3>연결(꺾은선) 규칙</h3>
+<ol class="guide-steps">
+  <li><b>직선(0번 꺾임)</b> — 같은 줄이나 같은 열에 있으면서 사이가 모두 빈 칸이면 바로 지워집니다.</li>
+  <li><b>1번 꺾임</b> — 빈 칸 하나를 모서리로 삼아 ㄱ자 또는 ┛자로 이어집니다.</li>
+  <li><b>2번 꺾임</b> — 세로-가로-세로 또는 가로-세로-가로로 빈 칸을 두 번 꺾어 지나갑니다. 보드 바깥 여백으로 돌아가는 경로도 가능합니다.</li>
+  <li>경로 중간에 다른 패가 있으면 그 길로는 연결할 수 없습니다. 3번 이상 꺾어야 만나는 패는 지울 수 없습니다.</li>
+  <li>144장을 모두 제거하면 클리어 — 이 사이트의 모든 판은 <b>해법이 존재하는 배치</b>만 생성됩니다.</li>
+</ol>
+"""),
+    ("🎯", "공략 팁", """
+<ul class="tip-list">
+  <li><b>바깥쪽 패부터</b> — 가장자리 패는 외곽 여백으로 바로 이어지기 쉬워 초반 선택지가 됩니다.</li>
+  <li><b>직선·1번 꺾임을 우선</b> — 험하게 2번 꺾는 것보다 짧은 경로로 지우는 편이 빈 길을 많이 남깁니다.</li>
+  <li><b>가운데를 비워 통로를 만드세요</b> — 중앙의 패를 지울 수 있는 직선 통로가 생기면 사방의 패가 서로 이어지기 쉬워집니다.</li>
+  <li><b>같은 패 4장을 활용</b> — 한 종류에 4장이 있으니 안쪽 두 장이 막혀 있으면 바깥쪽 짝부터 지워 길을 열어 보세요.</li>
+  <li><b>화패·계절패는 서로 짝</b> — 매·난·국·죽은 화패끼리, 봄·여름·가을·겨울은 계절패끼리 맞습니다.</li>
+  <li><b>막혔을 때</b> — 💡 힌트로 지금 이을 수 있는 쌍과 꺾임 수·이유를 확인하거나, ↶ 되돌리기로 이전 상태로 돌아가세요. 그래도 안 되면 🔀 섞기로 <b>남은 패만</b> 다시 풀 수 있는 배치로 바꿀 수 있습니다.</li>
+</ul>
+"""),
+    ("🖱️", "조작 방법 · 꺾은선 연결", """
+<ol class="guide-steps">
+  <li><b>패 두 장 고르기</b> — 같은 패 한 장을 클릭(탭)하고 다른 한 장을 클릭하면 두 패를 잇는 <b>꺾은선 빔</b>이 번짝 그려진 뒤 두 패가 팝·페이드로 사라집니다.</li>
+  <li><b>힌트</b> — ‘💡 힌트’를 누르면 지금 이을 수 있는 쌍 두 장을 반짝이며 보여 주고, 연결 경로를 점선으로 미리 보여 주며, 말풍선에 <b>몇 번 꺾는 연결인지·왜 좋은 수인지</b>를 알려 줍니다. (예: ‘직선 또는 1번 꺾임으로 바로 지워 막힌 길을 여는 쌍이에요’)</li>
+  <li><b>되돌리기</b> — 제거한 패나 섞은 배치를 몇 번이든 되돌릴 수 있습니다. (<b>Ctrl+Z</b>)</li>
+  <li><b>섞기</b> — ‘🔀 섞기’는 남은 패만 다시 섞어 <b>항상 풀 수 있는 배치</b>로 재구성합니다. 섞기도 되돌리기로 취소할 수 있습니다.</li>
+  <li><b>판 모양</b> — 컴퓨터에서는 가로 18×8, 모바일(가로 720px 이하)에서는 세로 9×16 격자로 자동 전환되어 좁은 화면에 꼭 맞습니다.</li>
+  <li><b>게임 번호 · 오늘의 도전</b> — 1~1,000,000 사이의 번호를 넣으면 같은 번호에서 항상 같은 패 배치가 나옵니다. ‘오늘의 도전’은 매일 자정에 새로 정해지는 공용 번호입니다.</li>
+  <li><b>큰 글씨 · 테마 · 사운드</b> — ‘⚙️ 화면·테마’에서 큰 글씨 모드, 테이블 테마 4종, 집중 사운드를 켜고 끌 수 있습니다.</li>
+</ol>
+<p class="note-text">승리 횟수·연승·최고 기록·오늘의 도전 완료 여부는 이 브라우저의 로컬 저장소에만 저장됩니다.</p>
+"""),
+]
+FAQ["shisensho"] = [
+    ("사천성은 어떤 규칙의 게임인가요?", "144장의 마작패를 격자에 펼쳐 놓고 같은 패 두 장을 빈 길로 이어 제거하는 퍼즐입니다. 선은 직선·1번 꺾임·2번 꺾임(최대 2회 꺾기)까지 가능하며, 보드 테두리 바깥의 외곽 여백을 지나는 연결도 허용됩니다."),
+    ("왜 점선 경로와 빔이 보이다가 패가 사라지나요?", "두 패가 연결되면 그 경로를 따라 잠시 꺾은선 빔이 번짝 그려지고, 곧 두 패가 팝 애니메이션과 함께 사라집니다. 힌트를 누르면 추천 쌍의 연결 경로를 점선으로 미리 보여 줍니다."),
+    ("모든 판이 정말 팔 수 있나요?", "네. 빈 판에서 패를 채우는 대신, 판에서 제거 가능한 두 칸을 차례로 비워 나가는 역산 방식으로 72쌍의 제거 순서를 먼저 정하고 그 순서대로 패 종류를 배정합니다. 그래서 모든 판에 해법이 존재합니다. 게임 번호가 같으면 같은 판 모양에서 항상 같은 배치가 나옵니다."),
+    ("힌트는 무엇을 알려 주나요?", "지금 이을 수 있는 쌍 중에서 꺾임 횟수가 적고, 그 쌍을 지웠을 때 이을 수 있는 쌍이 가장 많이 늘어나는 수를 골라 두 패를 반짝이고 점선 경로로 보여 주며, ‘1번 꺾임으로 바로 지워 막힌 길을 여는 쌍이에요’ 같은 이유를 말풍선으로 알려 줍니다."),
+    ("막혔을 때는 어떻게 하나요?", "‘💡 힌트’로 지금 이을 수 있는 쌍을 확인하거나 ‘↶ 되돌리기’로 이전 상태로 돌아가세요. 그래도 선택지가 없다면 ‘🔀 섞기’를 누르세요. 섞기는 남은 패만 다시 배치하며, 바뀐 배치도 항상 풀 수 있도록 재구성됩니다. 섞기 자체도 되돌리기로 취소할 수 있습니다."),
+    ("모바일에서 판 모양은 어떻게 되나요?", "컴퓨터에서는 가로 18×8 격자, 모바일(720px 이하)에서는 세로 9×16 격자로 자동 전환됩니다. 두 판 모두 144장이며, 화면 폭에 맞춰 타일 크기가 자동으로 조절되어 가로 스크롤이 생기지 않습니다."),
+    ("기록은 어디에 저장되나요?", "승리 횟수·연승·최고 기록·최근 플레이·오늘의 도전 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다."),
+]
+
+
+GUIDE["gomoku"] = [
+    ("🧭", "오목 규칙 · 렌주룰", """
+<p>오목은 <b>15×15 바둑판</b>의 교차점에 흑돌과 백돌을 번갈아 놓으며, 가로·세로·대각선으로 <b>5개의 돌을 먼저 이은 편</b>이 이기는 클래식 보드 게임입니다. 화점(星)은 5개(모서리 4곳과 천원)에 표시되어 있습니다.</p>
+<h3>기본 규칙</h3>
+<ol class="guide-steps">
+  <li>흑이 먼저 두고, 두 사람(또는 플레이어와 AI)이 번갈아 가며 빈 교차점에 돌을 하나씩 놓습니다.</li>
+  <li>가로·세로·대각선 중 어느 방향이든 내 돌이 <b>5개 이상 이어지면</b> 승리합니다. (기본: 자유 오목)</li>
+  <li>판이 225칸 모두 차도록 5목이 나오지 않으면 무승부입니다.</li>
+  <li><b>무르기</b> — 잘못 두었다면 언제든 되돌릴 수 있습니다. AI 대전에서는 <b>내 수와 AI의 응수를 함께</b> 무릅니다.</li>
+</ol>
+<h3>렌주룰 금수 옵션</h3>
+<ul class="tip-list">
+  <li>툴바의 ‘금수(렌주룰)’를 켜면 <b>흑에게만</b> 금수가 적용됩니다. 백은 제한이 없습니다.</li>
+  <li><b>3-3(이중 삼)</b> — 한 수로 열린 3을 두 개 만드는 자리</li>
+  <li><b>4-4(이중 사)</b> — 한 수로 4목을 두 개 만드는 자리</li>
+  <li><b>장목(長目)</b> — 흑이 6목 이상을 이어 만드는 자리 (흑의 승리는 정확히 5목)</li>
+  <li>금수 자리를 누르면 돌이 놓이지 않고 이유를 말해 줍니다. 백·AI(흑)도 같은 규칙을 지킵니다.</li>
+</ul>
+"""),
+    ("🎯", "공략 팁 · AI 대전", """
+<ul class="tip-list">
+  <li><b>초급·중급·고급</b> — 초급은 공격 위주로 두며 가끔 위협을 놓칩니다. 중급은 4목·열린 3을 차단하고, 고급은 상대의 응수와 내 후속수를 함께 견주는 3수 탐색으로 더 영리하게 둡니다.</li>
+  <li><b>상대의 4목은 반드시 막고</b>, 상대가 열린 3을 만들면 미리 막거나 나의 4목으로 역공하세요.</li>
+  <li><b>열린 3 · 이중 위협</b> — 상대가 막아도 한쪽은 열려 있는 ‘열린 4’나 두 개의 4목(4-4)을 만들면 승리로 이어집니다.</li>
+  <li><b>2인 대전</b> — 같은 기기에서 번갈아 두는 모드입니다. 흑·백 선택과 AI 난이도는 2인 대전에서도 다시 AI 대전으로 돌아갈 때 유지됩니다.</li>
+  <li><b>금수(렌주룰)</b>는 흑의 강한 첫 수를 제한해 백의 반격 여지를 남기는 공식 규칙입니다. 초보전에서는 끄고 해도 편합니다.</li>
+  <li>💡 <b>힌트</b>를 누르면 고급 AI가 추천하는 자리와 그 이유를 말풍선으로 알려 줍니다.</li>
+</ul>
+"""),
+    ("🖱️", "조작 방법 · 모드 설정", """
+<ol class="guide-steps">
+  <li><b>착수</b> — 빈 교차점을 클릭(탭)하면 현재 차례의 돌이 놓이고, 찰진 바둑알 소리와 함께 마지막 착수 위치에 빨간 점이 표시됩니다.</li>
+  <li><b>두 번 탭 확인</b> — ‘👆 두 번 탭 확인’을 켜면 한 번 누를 때 미리보기 돌만 보이고, 같은 자리를 다시 누르면 착수합니다. 손가락 오터치가 걱정될 때 켜 보세요.</li>
+  <li><b>모드 · 난이도 · 돌 색</b> — 툴바에서 ‘AI 대전 / 2인 대전’, ‘초급 / 중급 / 고급’, ‘흑 선공 / 백 후공’을 고를 수 있습니다. 돌 색을 바꾸면 같은 설정으로 새 대국이 시작됩니다.</li>
+  <li><b>오늘의 대결</b> — 매일 같은 조건(AI 중급 · 플레이어 흑 선공)으로 겨루는 오늘의 한 판입니다. 이기면 오늘의 대결 완료로 기록됩니다.</li>
+  <li><b>렌주룰 금수 · 좌표 · 큰 글씨</b> — ‘금수(렌주룰)’ 틀기, ‘🔤 좌표’ 표시, ‘⚙️ 화면·테마’의 큰 글씨 모드(좌표 고대면 확대)·테이블 테마 4종을 제공합니다.</li>
+  <li><b>무르기</b> — ‘↶ 무르기’는 AI대전에서 내 수와 AI 수를 함께 되돌립니다. (<b>Ctrl+Z</b>)</li>
+</ol>
+<p class="note-text">승리·패배·최고 기록·오늘의 대결 완료 여부는 이 브라우저의 로컬 저장소에만 저장됩니다.</p>
+"""),
+]
+FAQ["gomoku"] = [
+    ("AI 대전 난이도는 어떻게 다른가요?", "초급은 공격 성하를 중심으로 두고 가끔 상대의 위협을 놓칩니다. 중급은 5목 완성·4목·열린 3을 차단하며 1수 위협 계산으로 둡니다. 고급은 상대의 최선 응수와 내 후속수까지 견주는 3수 미니맥스 탐색과 이중 위협 차단으로 더 영리하게 둡니다."),
+    ("렌주룰 금수는 무엇인가요?", "공식 렌주 규칙에서 흑에게만 적용되는 반칙입니다. 한 수로 열린 3을 두 개 만들면 3-3, 4목을 두 개 만들면 4-4, 6목 이상을 이으면 장목이 되어 흑은 그 자리에 둘 수 없습니다. 이 사이트는 기본적으로 자율 오목(금수 없음)이며, ‘금수(렌주룰)’ 버튼으로 켜고 끌 수 있습니다."),
+    ("흑과 백을 바꿔서 둘 수 있나요?", "네. 툴바의 ‘흑 선공 / 백 후공’에서 고를 수 있습니다. 백을 고르면 AI(흑)가 먼저 첫 수를 둔 뒤 플레이어가 응수합니다. 2인 대전에서는 흑부터 번갈아 둡니다."),
+    ("무르기는 어떻게 동작하나요?", "AI 대전에서는 내 최근 한 수와 그에 대한 AI의 응수를 함께 되돌리고 다시 내 차례로 돌아갑니다. 2인 대전에서는 직전 한 수만 되돌립니다."),
+    ("힌트는 무엇을 알려 주나요?", "고급 AI 분석으로 지금 가장 좋은 자리 하나를 골라 청록색 고리로 표시하고, ‘상대의 열린 3을 막으면서 동시에 내 3줄을 잇는 자리예요’ 같은 이유를 말풍선으로 알려 줍니다."),
+    ("마지막 착수와 5목은 어떻게 표시되나요?", "마지막으로 놓은 돌 중앙에 빨간 점이 표시되고, 5목이 완성되면 그 5개의 돌이 금빛으로 반짝입니다. 승리하면 색종이 연출과 함께 결과 모달(수·시간·점수·전적)이 뜨고, 보드의 ‘🔄 한 게임 더’ 배너로 바로 새 대국을 시작할 수 있습니다."),
+    ("기록은 어디에 저장되나요?", "AI 대전의 승리·패배 횟수, 최고 기록, 최근 플레이, 오늘의 대결 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다."),
+]
+
+
 # ---------------------------------------------------------------------------
 # 게임별 플레이 영역 HTML
 # ---------------------------------------------------------------------------
@@ -706,7 +836,7 @@ SETTINGS_POP = """<div class="settings-pop" id="settingsPop" hidden role="dialog
         <div class="sp-row">
           <div class="sp-label">🛡️ 큰 글씨 모드 (시니어·눈 편한 모드)</div>
           <button type="button" class="toggle-btn sp-bigfont" id="opt-bigfont" aria-pressed="false">🔠 큰 글씨 모드</button>
-          <p class="sp-desc">카드 숫자·문양, 스도쿠·지뢰찾기 숫자, 마작패 글씨를 더 크고 굵게 보여 줍니다.</p>
+          <p class="sp-desc">카드 숫자·문양, 스도쿠·지뢰찾기 숫자, 마작패·사천성 패 문양, 오목 좌표를 더 크고 굵게 보여 줍니다.</p>
         </div>
         <div class="sp-row">
           <div class="sp-label">🎨 테이블 테마</div>
@@ -979,7 +1109,107 @@ PLAY["mahjong"] = """
       <div class="mj-legend"><span>🖱️ 밝게 빛나는 열린 패 두 장을 차례로 클릭</span><span>🌸 화패·계절패는 같은 무리끼리 짝</span><span>🔀 막히면 섞기 · 💡 힌트</span></div>
       <p class="note-text" style="margin-top:8px">위로 덮인 패가 없고 좌우 중 한쪽이라도 열려 있는 ‘열린 패’ 두 장이 같은 패이면 제거됩니다. 144장을 모두 제거하면 클리어 — 모든 판은 해법이 존재하는 패 배치만 생성됩니다.</p>"""
 
-# 일반 문자열 PLAY(스도쿠·지뢰찾기·마작)에도 공통 설정 UI·배지 주입
+
+PLAY["shisensho"] = """
+      <div class="game-toolbar">
+        <div class="toolbar-group tb-primary">
+          <button type="button" class="btn primary small" id="btn-new">새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-shuffle">🔀 섞기</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
+          <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
+          <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
+        </div>
+        {SETTINGS_BTN}
+        <div class="toolbar-spacer"></div>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-shape">가로 18×8 · 144패</span>
+          <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
+          <span class="stat-pill tb-wide">쌍 <b id="stat-pairs">0</b></span>
+          <span class="stat-pill tb-core"><span class="tb-hide">남은 </span>패 <b id="stat-left">144</b></span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
+        </div>
+      </div>
+      {SETTINGS_POP}
+      <div class="board-wrap ss-wrap">
+        <div class="ss-scroll" id="ssScroll">
+          <div class="ss-board" id="ssBoard" role="group" aria-label="사천성 패판">
+            <svg class="ss-beam-svg" id="ssBeam" aria-hidden="true"></svg>
+          </div>
+        </div>
+        <div class="game-overlay" id="overlay" hidden></div>
+      </div>
+      <div class="status-line">{SOLVABLE_BADGE}<span class="hint-msg" id="status-msg"></span><span class="ss-live" id="stat-live"></span></div>
+      <div class="ss-legend"><span>🖱️ 같은 패 두 장을 차례로 클릭 — 최대 2번 꺾임</span><span>↩ 보드 바깥 여백으로도 연결</span><span>🔀 막히면 섞기 · 💡 힌트</span></div>
+      <p class="note-text" style="margin-top:8px">같은 패 두 장을 직선·1번 꺾임·2번 꺾임(최대 2회)으로 빈 칸만 지나 이으면 꺾은선 빔과 함께 사라집니다. 144장을 모두 없애면 클리어 — 모든 판은 해법이 존재하는 배치만 생성됩니다.</p>"""
+
+PLAY["gomoku"] = """
+      <div class="game-toolbar">
+        <div class="toolbar-group tb-primary">
+          <button type="button" class="btn primary small" id="btn-new">새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">↶ 무르기</button>
+          <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-daily">오늘의 대결</button>
+          <div class="seg" role="group" aria-label="대전 모드">
+            <button type="button" class="seg-btn" id="btn-mode-ai" aria-pressed="true">AI 대전</button>
+            <button type="button" class="seg-btn" id="btn-mode-two" aria-pressed="false">2인 대전</button>
+          </div>
+          <div class="seg" id="lvSeg" role="group" aria-label="AI 난이도">
+            <button type="button" class="seg-btn" id="btn-lv-easy" aria-pressed="false">초급</button>
+            <button type="button" class="seg-btn" id="btn-lv-medium" aria-pressed="true">중급</button>
+            <button type="button" class="seg-btn" id="btn-lv-expert" aria-pressed="false">고급</button>
+          </div>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <div class="seg" role="group" aria-label="내 돌 색">
+            <button type="button" class="seg-btn" id="btn-color-black" aria-pressed="true">⚫ 흑 선공</button>
+            <button type="button" class="seg-btn" id="btn-color-white" aria-pressed="false">⚪ 백 후공</button>
+          </div>
+          <button type="button" class="toggle-btn" id="btn-renju" aria-pressed="false">금수(렌주룰)</button>
+          <button type="button" class="toggle-btn" id="btn-coords" aria-pressed="true">🔤 좌표</button>
+          <button type="button" class="toggle-btn" id="btn-twotap" aria-pressed="false">👆 두 번 탭 확인</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
+        </div>
+        {SETTINGS_BTN}
+        <div class="toolbar-spacer"></div>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-mode">AI 중급 · ⚫ 흑 차례</span>
+          <span class="stat-pill tb-core">수 <b id="stat-moves">0</b></span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-wins">0승 0패</span>
+        </div>
+      </div>
+      {SETTINGS_POP}
+      <div class="board-wrap go-wrap" id="goWrap">
+        <div class="go-frame" id="goFrame">
+          <div class="go-coord go-coord-top" id="goCoordTop" aria-hidden="true"></div>
+          <div class="go-coord go-coord-left" id="goCoordLeft" aria-hidden="true"></div>
+          <div class="go-board" id="goBoard" role="group" aria-label="오목 바둑판 15×15">
+            <svg class="go-lines" id="goLines" viewBox="0 0 15 15" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="go-points" id="goPoints"></div>
+          </div>
+          <div class="go-coord go-coord-right" id="goCoordRight" aria-hidden="true"></div>
+          <div class="go-coord go-coord-bottom" id="goCoordBottom" aria-hidden="true"></div>
+        </div>
+        <div class="game-overlay" id="overlay" hidden></div>
+      </div>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>
+      <div class="go-legend"><span>🖱️ 교차점 클릭으로 착수</span><span>⚫ 흑 선공 · ⚪ 백 후공</span><span>↶ 무르기 · 💡 힌트 · 🔄 한 게임 더</span></div>
+      <p class="note-text" style="margin-top:8px">가로·세로·대각선으로 5개의 돌을 먼저 이으면 이깁니다. AI 대전(초급·중급·고급)과 2인 대전을 고를 수 있고, ‘금수(렌주룰)’를 켜면 흑은 3-3·4-4·장목을 둘 수 없습니다.</p>"""
+
+# 일반 문자열 PLAY(스도쿠·지뢰찾기·마작·사천성·오목)에도 공통 설정 UI·배지 주입
 for _k in list(PLAY.keys()):
     PLAY[_k] = (PLAY[_k].replace("{SETTINGS_BTN}", SETTINGS_BTN)
                 .replace("{SETTINGS_POP}", SETTINGS_POP)
@@ -1025,13 +1255,13 @@ def build_home():
     cards_html = "\n        ".join(cards)
 
     faq_items = [
-        ("MindDeck은 무료인가요?", "네. 6종 게임 모두 무료이며 회원가입이나 설치가 필요 없습니다. 브라우저에서 페이지만 열면 바로 플레이할 수 있습니다."),
+        ("MindDeck은 무료인가요?", "네. 8종 게임 모두 무료이며 회원가입이나 설치가 필요 없습니다. 브라우저에서 페이지만 열면 바로 플레이할 수 있습니다."),
         ("게임 기록은 어디에 저장되나요?", "승리 횟수, 연승, 최고 기록, 최근 플레이 기록은 서버가 아닌 지금 사용하는 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 다른 기기와 자동으로 동기화되지 않으며 브라우저 데이터를 지우면 함께 사라집니다."),
         ("스마트폰에서도 플레이할 수 있나요?", "네. 모바일 화면에 맞춘 레이아웃과 터치 드래그, 왼쪽 메뉴 드로어를 지원합니다. 브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 전체 화면으로 실행할 수 있습니다."),
-        ("오늘의 데일리 챌린지는 무엇인가요?", "매일 날짜를 기준으로 새 게임 번호가 정해지는 공용 도전입니다. 프리셀·클론다이크·스파이더·마작 솔리테어는 오늘의 번호로, 스도쿠는 오늘의 퍼즐로 참여할 수 있으며, 같은 날에는 누구나 같은 문제를 풉니다."),
+        ("오늘의 데일리 챌린지는 무엇인가요?", "매일 날짜를 기준으로 새 게임 번호가 정해지는 공용 도전입니다. 프리셀·클론다이크·스파이더·마작 솔리테어·사천성은 오늘의 번호로, 스도쿠는 오늘의 퍼즐로, 오목은 ‘오늘의 대결’(AI 중급·흑 선공)로 참여할 수 있으며, 같은 날에는 누구나 같은 문제를 풉니다."),
         ("인터넷 연결 없이도 되나요?", "한 번 방문한 뒤에는 서비스 워커가 페이지와 게임 파일을 브라우저에 저장하므로 오프라인에서도 대부분의 게임을 즐길 수 있습니다. 처음 방문할 때만 인터넷 연결이 필요합니다."),
         ("하트나 에너지 제한, 전면 동영상 광고가 있나요?", "없습니다. 전면 동영상 광고나 하트·에너지 제한 없이 원할 때 원하는 만큼 플레이할 수 있습니다. 큰 글씨 모드, 테이블 테마 4종, 빗소리·화이트노이즈 집중 사운드는 툴바의 ‘⚙️ 화면·테마’에서 켜고 끌 수 있습니다."),
-        ("모든 판이 정말 풀 수 있나요?", "네. 프리셀은 해법 검증을 통과한 판만, 클론다이크·스파이더는 완성 상태에서 거꾸로 분배하고 해법을 검증한 판만 출제합니다. 스도쿠는 유일해 검증, 마작 솔리테어는 역산 방식, 지뢰찾기는 첫 클릭 안전을 보장하며 게임 화면에 ‘✓ 풀리는 판 보장’ 배지가 표시됩니다."),
+        ("모든 판이 정말 풀 수 있나요?", "네. 프리셀은 해법 검증을 통과한 판만, 클론다이크·스파이더는 완성 상태에서 거꾸로 분배하고 해법을 검증한 판만 출제합니다. 스도쿠는 유일해 검증, 마작 솔리테어·사천성은 역산 방식으로 100% 풀리는 배치만 출제하며, 지뢰찾기는 첫 클릭 안전을 보장합니다. 게임 화면에 ‘✓ 풀리는 판 보장’ 배지가 표시됩니다. (오목은 AI 대전 퍼즐입니다.)"),
         ("문의는 어떻게 하나요?", f"contact.html의 문의 페이지나 이메일 {MAIL}로 보내 주세요."),
     ]
     ld = {
@@ -1053,16 +1283,16 @@ def build_home():
     main = f"""<main id="main">
     <section class="hero">
       <div class="wrap">
-        <span class="hero-kicker">🃏 고전 카드 · 두뇌 게임 6종</span>
+        <span class="hero-kicker">🃏 고전 카드 · 두뇌 게임 8종</span>
         <h1>손끝에서 바로 즐기는 <em>고전 카드·두뇌 게임</em></h1>
-        <p class="hero-lead">{BRAND}은 프리셀, 클론다이크 솔리테어, 스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어 6종을 설치 없이 브라우저에서 바로 즐기는 무료 게임 사이트입니다. <b>전면 동영상 광고나 하트·에너지 제한 없이</b> 원할 때 원하는 만큼 즐길 수 있고, 모든 게임을 처음부터 직접 만들었으며 기록은 내 기기 브라우저에만 저장됩니다.</p>
+        <p class="hero-lead">{BRAND}은 프리셀, 클론다이크 솔리테어, 스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 바로 즐기는 무료 게임 사이트입니다. <b>전면 동영상 광고나 하트·에너지 제한 없이</b> 원할 때 원하는 만큼 즐길 수 있고, 모든 게임을 처음부터 직접 만들었으며 기록은 내 기기 브라우저에만 저장됩니다.</p>
         <div class="hero-actions">
-          <a class="btn primary" href="#games">6종 게임 둘러보기</a>
+          <a class="btn primary" href="#games">8종 게임 둘러보기</a>
           <a class="btn" href="#daily">오늘의 데일리 챌린지</a>
           <a class="btn ghost" href="#records">내 기록 보기</a>
         </div>
         <div class="hero-stats">
-          <div class="hero-stat"><b>6종</b><span>카드 3종 + 두뇌 퍼즐 3종</span></div>
+          <div class="hero-stat"><b>8종</b><span>카드 3종 + 두뇌 퍼즐 5종</span></div>
           <div class="hero-stat"><b>100%</b><span>무료 · 회원가입 없음</span></div>
           <div class="hero-stat"><b>0</b><span>설치 · 업로드 · 서버 저장</span></div>
           <div class="hero-stat"><b>0</b><span>전면 동영상 광고 · 하트 제한</span></div>
@@ -1084,6 +1314,8 @@ def build_home():
             <a class="daily-link" href="spider.html" data-daily-link="spider">스파이더 <small data-daily-num="spider">도전</small></a>
             <a class="daily-link" href="sudoku.html" data-daily-link="sudoku">스도쿠 <small>오늘의 퍼즐</small></a>
             <a class="daily-link" href="mahjong.html" data-daily-link="mahjong">마작 <small data-daily-num="mahjong">도전</small></a>
+            <a class="daily-link" href="shisensho.html" data-daily-link="shisensho">사천성 <small data-daily-num="shisensho">도전</small></a>
+            <a class="daily-link" href="gomoku.html" data-daily-link="gomoku">오목 <small>오늘의 대결</small></a>
           </div>
         </div>
       </div>
@@ -1092,7 +1324,7 @@ def build_home():
     <section class="home-section" id="games">
       <div class="wrap">
         <div class="section-head">
-          <div><h2>게임 6종</h2><p>카드를 정리하는 카드 게임 3종과 논리·추리·매칭을 즐기는 두뇌 퍼즐 3종입니다.</p></div>
+          <div><h2>게임 8종</h2><p>카드를 정리하는 카드 게임 3종과 논리·추리·매칭·연결·AI 대전을 즐기는 두뇌 퍼즐 5종입니다.</p></div>
         </div>
         <div class="games-grid">
         {cards_html}
@@ -1116,13 +1348,13 @@ def build_home():
           <div><h2>{BRAND}은 이런 곳이에요</h2><p>군더더기 없이 게임에만 집중할 수 있도록 만들었습니다.</p></div>
         </div>
         <div class="info-grid">
-          <div class="info-card"><h3>🃏 100% 자체 제작</h3><p>모든 카드·마작패 그림(SVG), 게임 규칙과 판정 로직, 스도쿠 퍼즐 생성기와 마작의 풀리는 배치 생성기까지 외부 라이브러리나 타사 이미지 없이 직접 만들었습니다. 페이지를 열기만 하면 바로 게임이 시작됩니다.</p></div>
+          <div class="info-card"><h3>🃏 100% 자체 제작</h3><p>모든 카드·마작패·사천성 패 그림(SVG), 게임 규칙과 판정 로직, 스도쿠 퍼즐 생성기, 마작·사천성의 풀리는 배치 생성기, 오목 AI 엔진까지 외부 라이브러리나 타사 이미지 없이 직접 만들었습니다. 페이지를 열기만 하면 바로 게임이 시작됩니다.</p></div>
           <div class="info-card"><h3>🔒 기록은 내 기기 안에</h3><p>승리 횟수, 연승, 최고 기록, 오늘의 도전 완료 여부는 서버가 아니라 지금 쓰는 브라우저의 로컬 저장소에만 저장됩니다. 계정도, 업로드도 필요 없습니다.</p></div>
           <div class="info-card"><h3>🌙 눈이 편한 화면</h3><p>시스템 설정을 따르는 3단 테마(시스템·라이트·다크), 시니어·눈 편한 <b>큰 글씨 모드</b>, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 빗소리·화이트노이즈 <b>집중 사운드</b>를 ‘⚙️ 화면·테마’에서 바로 바꿀 수 있습니다. 스마트폰에서는 화면에 맞춰 카드 크기가 자동으로 조절됩니다.</p></div>
-          <div class="info-card"><h3>🚫 전면 동영상 광고 · 하트/에너지 제한 없음</h3><p>게임 사이에 끼어드는 전면 동영상 광고도, 하트·에너지가 떨어지면 멈추는 제한도 없습니다. 기다림 없이 원할 때 끝까지 플레이하세요. 프리셀·클론다이크·스파이더·스도쿠·마작은 <b>풀리는 판·유일해를 검증해</b> 출제합니다.</p></div>
-          <div class="info-card"><h3>📅 오늘의 데일리 챌린지</h3><p>매일 날짜로 정해지는 공용 번호와 퍼즐로 도전해 보세요. 프리셀·클론다이크·스파이더·스도쿠·마작 솔리테어를 오늘의 문제로 풀고 완료 표시를 확인할 수 있습니다.</p></div>
+          <div class="info-card"><h3>🚫 전면 동영상 광고 · 하트/에너지 제한 없음</h3><p>게임 사이에 끼어드는 전면 동영상 광고도, 하트·에너지가 떨어지면 멈추는 제한도 없습니다. 기다림 없이 원할 때 끝까지 플레이하세요. 프리셀·클론다이크·스파이더·스도쿠·마작·사천성은 <b>풀리는 판·유일해를 검증해</b> 출제합니다. 게임이 끝나면 보드 위 <b>🔄 한 게임 더</b> 버튼으로 바로 다음 판을 시작하세요.</p></div>
+          <div class="info-card"><h3>📅 오늘의 데일리 챌린지</h3><p>매일 날짜로 정해지는 공용 번호와 퍼즐로 도전해 보세요. 프리셀·클론다이크·스파이더·스도쿠·마작 솔리테어·사천성·오목을 오늘의 문제로 풀고 완료 표시를 확인할 수 있습니다.</p></div>
           <div class="info-card"><h3>📱 설치 없이, 홈 화면에 추가</h3><p>PWA를 지원합니다. 브라우저 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 실행되고, 한 번 방문한 뒤에는 오프라인에서도 게임을 즐길 수 있습니다.</p></div>
-          <div class="info-card"><h3>🧠 두뇌 훈련과 휴식</h3><p>잠깐의 휴식에는 클론다이크와 프리셀, 집중력과 논리를 기르고 싶을 때는 스파이더·스도쿠·지뢰찾기·마작 솔리테어를 추천합니다. 무제한 되돌리기와 <b>이유까지 알려주는 전략 힌트</b>로 부담 없이 도전해 보세요.</p></div>
+          <div class="info-card"><h3>🧠 두뇌 훈련과 휴식</h3><p>잠깐의 휴식에는 클론다이크와 프리셀, 집중력과 논리를 기르고 싶을 때는 스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목(AI 대전)을 추천합니다. 무제한 되돌리기와 <b>이유까지 알려주는 전략 힌트</b>로 부담 없이 도전해 보세요.</p></div>
         </div>
       </div>
     </section>
@@ -1138,7 +1370,7 @@ def build_home():
   </main>"""
     # 홈 FAQ 패널은 탭이 없으므로 hidden 제거
     main = main.replace('<div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>', '<div class="tool-panel">')
-    return page_html("home", f"{BRAND} — 무료 고전 카드·두뇌 게임 6종 (프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어)", DESC_SITE, main, ld)
+    return page_html("home", f"{BRAND} — 무료 고전 카드·두뇌 게임 8종 (프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목)", DESC_SITE, main, ld)
 
 
 # ---------------------------------------------------------------------------
@@ -1153,7 +1385,7 @@ def build_about():
           <span class="game-title-ico">{ICONS['info']}</span>
           <div>
             <h1>{BRAND} 사이트 소개</h1>
-            <p class="game-lead">프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어 6종을 설치 없이 브라우저에서 즐기는 무료 고전 카드·두뇌 게임 사이트입니다.</p>
+            <p class="game-lead">프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 즐기는 무료 고전 카드·두뇌 게임 사이트입니다.</p>
           </div>
         </div>
       </div>
@@ -1165,16 +1397,16 @@ def build_about():
             <h2>{BRAND}을 만든 이유</h2>
             <p>고전 카드 게임과 두뇌 퍼즐은 잠깐의 휴식과 집중력 훈련에 좋지만, 인터넷에는 광고 팝업이 많거나 로그인을 요구하거나 설치를 강요하는 곳이 많습니다. {BRAND}은 누구나 부담 없이 열어 바로 즐길 수 있도록 다음과 같은 원칙으로 만들었습니다.</p>
             <ul>
-              <li><b>100% 자체 제작</b> — 트럼프 카드 그림(SVG), 마작패 42종 그림(SVG), 카드 이동 규칙, 스도쿠 퍼즐 생성기, 마작의 풀리는 배치 생성기, 지뢰 배치와 판정까지 외부 게임 라이브러리나 타사 이미지·사운드 없이 처음부터 직접 구현했습니다.</li>
+              <li><b>100% 자체 제작</b> — 트럼프 카드 그림(SVG), 마작패·사천성 패 그림(SVG), 카드 이동 규칙, 스도쿠 퍼즐 생성기, 마작·사천성의 풀리는 배치 생성기, 오목 AI 엔진, 지뢰 배치와 판정까지 외부 게임 라이브러리나 타사 이미지·사운드 없이 처음부터 직접 구현했습니다.</li>
               <li><b>설치·회원가입 없음</b> — 페이지를 열면 바로 게임이 시작됩니다. 계정을 만들 필요도, 정보를 입력할 필요도 없습니다.</li>
               <li><b>기록은 내 기기 안에</b> — 승리 횟수, 연승, 최고 기록, 최근 기록, 오늘의 도전 완료 여부는 서버가 아닌 사용자의 브라우저 로컬 저장소에만 저장됩니다.</li>
               <li><b>전면 동영상 광고 · 하트/에너지 제한 없음</b> — 게임 사이에 전면 동영상 광고를 끼워 넣거나, 하트·에너지가 떨어지면 멈추는 제한을 두지 않습니다. 원할 때 원하는 만큼 플레이할 수 있습니다.</li>
               <li><b>눈이 편한 화면</b> — 시스템 설정을 따르는 3단 테마(시스템·라이트·다크), 시니어·눈 편한 <b>큰 글씨 모드</b>, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 100% Web Audio로 합성한 빗소리·화이트노이즈 <b>집중 사운드</b>, 모바일 화면에 맞춘 반응형 레이아웃을 갖췄습니다.</li>
-              <li><b>풀리는 판 보장 · 이유 있는 힌트</b> — 프리셀은 해법 검증을 통과한 판만, 클론다이크·스파이더는 완성 상태에서 거꾸로 분산하고 해법을 검증한 판만 출제합니다(스도쿠 유일해, 마작 역산, 지뢰찾기 첫 클릭 안전). 💡 힌트는 수만 반짝이는 데서 끝나지 않고 <b>왜 그 수가 좋은지 한 줄 전략 이유</b>를 말풍선으로 알려 줍니다.</li>
+              <li><b>풀리는 판 보장 · 이유 있는 힌트</b> — 프리셀은 해법 검증을 통과한 판만, 클론다이크·스파이더는 완성 상태에서 거꾸로 분산하고 해법을 검증한 판만 출제합니다(스도쿠 유일해, 마작·사천성 역산, 지뢰찾기 첫 클릭 안전). 💡 힌트는 수만 반짝이는 데서 끝나지 않고 <b>왜 그 수가 좋은지 한 줄 전략 이유</b>를 말풍선으로 알려 줍니다. 게임이 끝나면 보드 위 <b>🔄 한 게임 더</b> 버튼으로 바로 다음 판을 시작할 수 있습니다.</li>
               <li><b>오프라인 PWA</b> — 서비스 워커가 페이지와 게임 파일을 브라우저에 캐시하므로 한 번 방문한 뒤에는 오프라인에서도 게임을 즐길 수 있습니다.</li>
             </ul>
 
-            <h2>수록 게임 6종</h2>
+            <h2>수록 게임 8종</h2>
             <h3>프리셀 (FreeCell)</h3>
             <p>4개의 프리셀과 8개의 캐스케이드, 4개의 파운데이션으로 52장의 카드를 정리하는 전략형 카드 게임입니다. 모든 카드가 앞면으로 공개되어 수 읽기와 공간 활용이 핵심입니다. 모든 판은 자체 해법 검증기를 통과한 <b>풀리는 판</b>만 출제되며, 클릭·더블클릭·드래그 이동, 무제한 되돌리기, 이유까지 알려주는 전략 힌트, 자동 완성, 게임 번호와 오늘의 도전, 승수·연승 기록을 지원합니다.</p>
             <h3>클론다이크 솔리테어 (Klondike)</h3>
@@ -1187,6 +1419,10 @@ def build_about():
             <p>숫자 단서를 조합해 지뢰를 피하며 모든 안전한 칸을 여는 추리 게임입니다. 초급(9×9·지뢰 10개), 중급(16×16·40개), 고급(30×16·99개) 난이도와 첫 클릭 안전 보장, 깃발 수와 숫자로 안전·지뢰 칸을 짚어 주는 <b>전략 힌트</b>, 우클릭 깃발, 모바일용 깃발 모드, 타이머·남은 지뢰 수를 지원합니다.</p>
             <h3>마작 솔리테어 (Mahjong Solitaire)</h3>
             <p>144장의 전통 마작패(만수·통수·삭수·바람·삼원·화패·계절)가 쌓인 판에서 열린 패 두 장을 맞춰 모두 제거하는 클래식 퍼즐입니다. 거북이(Turtle)·성(Fortress)·피라미드(Pyramid) 세 가지 레이아웃과 제거 순서를 먼저 정하는 역산 방식으로 항상 풀 수 있는 패 배치를 생성하며, 무제한 되돌리기, 이유까지 알려주는 전략 힌트, 남은 패 재셔플, 열린 패 강조, 게임 번호와 오늘의 도전을 지원합니다.</p>
+            <h3>사천성 (Shisen-Sho)</h3>
+            <p>144장의 전통 마작패(36종 무리 × 4장)를 18×8(모바일 9×16) 격자에 펼쳐, 같은 패 두 장을 <b>2번 이하로 꺾이는 선</b>(직선·1번 꺾임·2번 꺾임)으로 이어 모두 제거하는 퍼즐입니다. 보드 바깥 외곽 여백을 지나는 연결도 가능하며, 꺾은선 빔 연출, <b>역산 방식으로 100% 풀리는 판 보장</b>, 무제한 되돌리기, 연결 꺾임 수와 이유를 알려 주는 전략 힌트, 남은 패 재셔플, 게임 번호와 오늘의 도전을 지원합니다.</p>
+            <h3>오목 (Gomoku)</h3>
+            <p>표준 15×15 바둑판(화점 5개)에서 가로·세로·대각선 5목을 먼저 만드는 클래식 보드 게임입니다. <b>초급·중급·고급 AI 대전</b>과 2인 로컬 대전, 흑·백 선택, 렌주룰 금수(3-3·4-4·장목 금지) 옵션을 제공합니다. 100% 자체 구현 AI 엔진(패턴 가중치 평가 + 위협 차단 + 3수 미니맥스 탐색), 원목 바둑판 질감과 테이블 테마 4종, 입체 흑·백 돌, 마지막 착수 표시와 5목 줄 하이라이트, 바둑알 놓는 소리, 무르기, 전략 힌트, ‘오늘의 대결’을 지원합니다.</p>
 
             <h2>이용 방법</h2>
             <ol>
@@ -1204,7 +1440,7 @@ def build_about():
       </div>
     </div>
   </main>"""
-    desc = f"{BRAND} 소개 — 프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어 6종을 100% 자체 제작으로 제공하는 무료 고전 카드·두뇌 게임 사이트의 원칙과 이용 방법."
+    desc = f"{BRAND} 소개 — 프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목 8종을 100% 자체 제작으로 제공하는 무료 고전 카드·두뇌 게임 사이트의 원칙과 이용 방법."
     return page_html("about", "사이트 소개", desc, main)
 
 
@@ -1235,7 +1471,7 @@ def build_privacy():
               <li>화면 테마 설정 (시스템·라이트·다크), 큰 글씨 모드 설정, 테이블 테마(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 집중 사운드(끔·빗소리·화이트노이즈) 설정</li>
               <li>게임별 승리 횟수, 연승, 최고 기록, 최근 플레이 기록</li>
               <li>오늘의 데일리 챌린지 완료 여부</li>
-              <li>클론다이크 뽑기 방식(1장/3장), 스파이더 수트 수, 스도쿠 난이도, 지뢰찾기 난이도, 마작 레이아웃·열린 패 강조 같은 최근 선택한 설정</li>
+              <li>클론다이크 뽑기 방식(1장/3장), 스파이더 수트 수, 스도쿠 난이도, 지뢰찾기 난이도, 마작 레이아웃·열린 패 강조, 사천성 판 모양·게임 번호, 오목 모드·난이도·돌 색·렌주룰 금수 같은 최근 선택한 설정</li>
             </ul>
             <h2>3. 서비스 워커와 오프라인 캐시</h2>
             <p>오프라인에서도 게임을 이용할 수 있도록 서비스 워커가 페이지·스타일시트·스크립트·아이콘 파일을 브라우저 캐시에 저장합니다. 캐시에는 개인정보가 포함되지 않으며, 브라우저의 사이트 데이터 삭제로 언제든 제거할 수 있습니다.</p>

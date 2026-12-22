@@ -16,7 +16,7 @@
   if (elDate) elDate.textContent = (now.getMonth() + 1) + '월 ' + now.getDate() + '일 (' + weekdays[now.getDay()] + ')';
 
   // ---- 오늘의 번호 · 완료 표시 ----
-  ['freecell', 'klondike', 'spider', 'sudoku', 'mahjong'].forEach(function (g) {
+  ['freecell', 'klondike', 'spider', 'sudoku', 'mahjong', 'shisensho', 'gomoku'].forEach(function (g) {
     var numEl = document.querySelector('[data-daily-num="' + g + '"]');
     if (numEl) {
       if (g === 'sudoku') numEl.textContent = '오늘의 퍼즐';
@@ -43,11 +43,18 @@
 
   function summaryFor(g) {
     var s = stats[g] || {};
-    if (g === 'freecell' || g === 'klondike' || g === 'spider' || g === 'mahjong') {
+    if (g === 'freecell' || g === 'klondike' || g === 'spider' || g === 'mahjong' || g === 'shisensho') {
       return {
         wins: s.wins || 0,
         html: '승리 <b>' + (s.wins || 0) + '</b> · 연승 <b>' + (s.streak || 0) + '</b> · 최고 <b>' + MD.fmtTime(s.bestTime) + '</b>',
         foot: (s.wins ? '승리 ' + s.wins + ' · 연승 ' + (s.streak || 0) : '아직 기록 없음')
+      };
+    }
+    if (g === 'gomoku') {
+      return {
+        wins: s.wins || 0,
+        html: '승리 <b>' + (s.wins || 0) + '</b> · 패 <b>' + (s.losses || 0) + '</b> · 최고 기록 <b>' + MD.fmtTime(s.bestTime) + '</b>',
+        foot: (s.wins || s.losses ? '승리 ' + (s.wins || 0) + ' · 패 ' + (s.losses || 0) : '아직 기록 없음')
       };
     }
     var best = bestMin(s.bestTime);
@@ -61,8 +68,8 @@
   var recordsGrid = $('#recordsGrid');
   if (recordsGrid) {
     var recHtml = '';
-    var names = { freecell: '프리셀', klondike: '클론다이크', spider: '스파이더', sudoku: '스도쿠', minesweeper: '지뢰찾기', mahjong: '마작 솔리테어' };
-    ['freecell', 'klondike', 'spider', 'sudoku', 'minesweeper', 'mahjong'].forEach(function (g) {
+    var names = { freecell: '프리셀', klondike: '클론다이크', spider: '스파이더', sudoku: '스도쿠', minesweeper: '지뢰찾기', mahjong: '마작 솔리테어', shisensho: '사천성', gomoku: '오목' };
+    ['freecell', 'klondike', 'spider', 'sudoku', 'minesweeper', 'mahjong', 'shisensho', 'gomoku'].forEach(function (g) {
       var sm = summaryFor(g);
       recHtml += '<div class="record-card"><h4>' + names[g] + '</h4><div class="rc-stats">' + sm.html + '</div></div>';
     });

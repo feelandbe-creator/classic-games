@@ -168,6 +168,7 @@
       moves: 0, elapsed: 0, won: false, _t0: null, hint: null
     };
     history = [];
+    MD.clearEnded();
     MD.hideOverlay(overlay);
     render();
     setMsg('칸을 선택하고 숫자를 누르거나 키보드로 입력하세요. 메모(연필) 모드로 후보 숫자를 적을 수 있습니다.');
@@ -287,6 +288,12 @@
           { label: '오늘의 퍼즐', cls: '', onClick: startDaily },
           { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
         ]
+      });
+      var wasDaily = state.daily;
+      MD.markEnded({
+        daily: wasDaily,
+        onAgain: function () { if (wasDaily) startDaily(); else startGame(diffPref, newSeed()); },
+        onNormal: function () { startGame(diffPref, newSeed()); }
       });
     };
     // 콘페티가 터진 뒤 결과 모달
@@ -553,6 +560,7 @@
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
-    window.__mdTest = { state: function () { return state; }, hint: function () { return computeHint(); }, showHint: showHint };
+    window.__mdTest = { state: function () { return state; }, hint: function () { return computeHint(); }, showHint: showHint,
+      win: function () { if (state && !state.won) win(); } };
   }
 })();

@@ -4,10 +4,12 @@
 
 (1) projects/ 루트를 로컬 HTTP 서버로 띄워 GitHub Pages 프로젝트 경로(/classic-games/)로 서빙
 (2) 데스크톱(1440×900) · 모바일(390×844) · 라이트/다크 모드에서
-    - 10개 페이지 HTTP 200 · 콘솔 에러 0 · 외부 요청 0
-    - 6종 게임 실제 조작: 카드 클릭/더블클릭/드래그/힌트/Undo/시드, 스도쿠 입력/메모/실수/키보드,
+    - 12개 페이지 HTTP 200 · 콘솔 에러 0 · 외부 요청 0
+    - 8종 게임 실제 조작: 카드 클릭/더블클릭/드래그/힌트/Undo/시드, 스도쿠 입력/메모/실수/키보드,
       지뢰찾기 첫 클릭 안전/깃발/우클릭/깃발 모드/난이도/패배 흐름,
-      마작 솔리테어 144패 렌더/열린 패 짝 제거/Undo/힌트/셔플/레이아웃 전환/해법 검증/승리
+      마작 솔리테어 144패 렌더/열린 패 짝 제거/Undo/힌트/셔플/레이아웃 전환/해법 검증/승리,
+      사천성 144패 렌더/꺾은선 연결·빔/Undo/힌트/섞기/해법 검증/승리, 오목 AI 응수/무르기/힌트/승리/렌주룰
+    - 게임 종료 후 모달 닫기 → 보드 위 '🔄 한 게임 더' 배너·새 게임 버튼 강조(데스크톱·모바일)
     - 탭 전환(게임 플레이 | 규칙 및 공략 | FAQ), 테마 3단 전환, 모바일 드로어
 (3) 검증 스크린샷을 projects/classic-games/preview-*.png 로 저장
 
@@ -110,12 +112,12 @@ def test_index_desktop(page):
     cat = "홈(데스크톱)"
     st = goto(page, "index.html", "index")
     check(cat, "HTTP 200", st == 200, f"status={st}")
-    check(cat, "게임 카드 6개", page.locator(".game-card").count() == 6, str(page.locator(".game-card").count()))
-    check(cat, "데일리 링크 5개", page.locator(".daily-link").count() == 5)
+    check(cat, "게임 카드 8개", page.locator(".game-card").count() == 8, str(page.locator(".game-card").count()))
+    check(cat, "데일리 링크 7개", page.locator(".daily-link").count() == 7)
     check(cat, "데일리 날짜 표시", "월" in (page.locator("#daily-date").text_content() or ""))
     nums = page.evaluate("""() => Array.from(document.querySelectorAll('[data-daily-num]')).map(e => e.textContent)""")
     check(cat, "오늘의 도전 번호 표시", all(x and ("#" in x or "퍼즐" in x) for x in nums), str(nums))
-    check(cat, "기록 카드 6개", page.locator("#recordsGrid .record-card").count() == 6)
+    check(cat, "기록 카드 8개", page.locator("#recordsGrid .record-card").count() == 8)
     check(cat, "FAQ 아코디언", page.locator("#home-faq .faq-item").count() >= 5)
     shot(page, "home")
     # 테마 3단 전환
@@ -548,15 +550,21 @@ def test_home_records(page):
       MD.recordWin('sudoku', {time: 312, mode: 'easy', daily: false, label: '스도쿠 · 쉬움'});
       MD.recordWin('minesweeper', {time: 41, mode: 'beginner', label: '지뢰찾기 · 초급'});
       MD.recordWin('mahjong', {time: 205, mode: 'turtle', daily: true, label: '마작 솔리테어 · 오늘의 도전'});
+      MD.recordWin('shisensho', {time: 188, daily: true, label: '사천성 · 오늘의 도전'});
+      MD.recordWin('gomoku', {time: 95, mode: 'medium', label: '오목 · AI 중급'});
+      MD.recordLose('gomoku', {time: 61, label: '오목 · AI 중급'});
     }""")
     page.reload(wait_until="load"); page.wait_for_timeout(400)
     total_wins = page.evaluate("() => Array.from(document.querySelectorAll('#recordsGrid .rc-stats b')).map(b => b.textContent)")
-    check(cat, "기록 카드 렌더링", page.locator("#recordsGrid .record-card").count() == 6 and len(total_wins) >= 12)
+    check(cat, "기록 카드 렌더링", page.locator("#recordsGrid .record-card").count() == 8 and len(total_wins) >= 16)
     recent = page.locator("#recentList .recent-item").count()
     check(cat, "최근 플레이 기록 표시", recent >= 1, f"{recent}건")
-    check(cat, "게임 카드 하단 기록 요약", page.locator("[data-card-stat]").count() == 6)
+    check(cat, "게임 카드 하단 기록 요약", page.locator("[data-card-stat]").count() == 8)
     check(cat, "마작 솔리테어 기록 카드 · 연승 표시", "마작 솔리테어" in (page.locator("#recordsGrid").text_content() or "") and "연승" in (page.locator("#recordsGrid").text_content() or ""))
+    rec_txt = page.locator("#recordsGrid").text_content() or ""
+    check(cat, "사천성·오목 기록 카드(연승 · 승/패) 표시", "사천성" in rec_txt and "오목" in rec_txt and "패" in rec_txt, rec_txt[:120])
     check(cat, "오늘의 도전 마작 완료 표시", page.locator(".daily-link[data-daily-link='mahjong'].done").count() == 1 and "✓ 완료" in (page.locator(".daily-link[data-daily-link='mahjong']").text_content() or ""), page.locator(".daily-link[data-daily-link='mahjong']").text_content() or "")
+    check(cat, "오늘의 도전 사천성 완료 표시", page.locator(".daily-link[data-daily-link='shisensho'].done").count() == 1 and "✓ 완료" in (page.locator(".daily-link[data-daily-link='shisensho']").text_content() or ""), page.locator(".daily-link[data-daily-link='shisensho']").text_content() or "")
     page.locator("#records").scroll_into_view_if_needed(); page.wait_for_timeout(200)
     shot(page, "home-records")
 
@@ -572,8 +580,8 @@ def test_dark_game(page):
     # 새로고침 후에도 다크 유지 + 콘솔 에러 없음
     page.reload(wait_until="load"); page.wait_for_timeout(300)
     check(cat, "다크 모드 유지(새로고침)", page.evaluate("() => document.documentElement.dataset.theme") == "dark")
-    # 다크 모드 스도쿠·지뢰찾기·클론다이크·스파이더·마작 렌더
-    for path in ["klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "mahjong.html"]:
+    # 다크 모드 스도쿠·지뢰찾기·클론다이크·스파이더·마작·사천성·오목 렌더
+    for path in ["klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "mahjong.html", "shisensho.html", "gomoku.html"]:
         goto(page, path, path)
         check(cat, f"{path} 다크 렌더", page.evaluate("() => document.documentElement.dataset.theme") == "dark" and page.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(11, 18, 32)")
     goto(page, "sudoku.html", "sudoku-dark"); shot(page, "sudoku-dark")
@@ -587,6 +595,14 @@ def test_dark_game(page):
     check(cat, "마작 다크 모드: 펠트 그라데이션 · 스팃 타일 · 막힌 패 어둡게", "gradient" in mjd["grad"] and "gradient" in mjd["tile"] and mjd["free"] >= 10 and mjd["locked"] >= 50 and "brightness" in mjd["filter"], str({k: mjd[k] for k in ("free", "locked", "filter")}))
     page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }"); page.wait_for_timeout(150)
     shot(page, "mahjong-dark")
+    goto(page, "shisensho.html", "shisensho-dark"); page.wait_for_timeout(250)
+    ssd = page.evaluate("""() => { const b = document.getElementById('ssBoard'); const t = document.querySelector('.ss-tile .ss-face'); return { grad: getComputedStyle(b).backgroundImage, tile: getComputedStyle(t).backgroundImage, tiles: document.querySelectorAll('#ssBoard .ss-tile').length }; }""")
+    check(cat, "사천성 다크 모드: 펠트 그라데이션 · 스핏 타일 144", "gradient" in ssd["grad"] and "gradient" in ssd["tile"] and ssd["tiles"] == 144, str({k: ssd[k][:24] for k in ("grad", "tile")}))
+    shot(page, "shisensho-dark")
+    goto(page, "gomoku.html", "gomoku-dark"); page.wait_for_timeout(250)
+    god = page.evaluate("""() => { const b = document.getElementById('goBoard'); return { bg: getComputedStyle(b).backgroundImage, cell: document.getElementById('goFrame').dataset.cell, pts: document.querySelectorAll('#goPoints .go-pt').length }; }""")
+    check(cat, "오목 다크 모드: 원목 바둑판 그라데이션 · 15×15 교차점", "gradient" in god["bg"] and god["pts"] == 225, str({k: str(god[k])[:24] for k in ("bg", "cell")}))
+    shot(page, "gomoku-dark")
     # 라이트로 되돌리기
     page.locator(".theme-switch-btn[data-theme-value='light']").click(); page.wait_for_timeout(100)
 
@@ -929,6 +945,500 @@ def test_mahjong_mobile(browser):
     ctx.close()
 
 
+def test_shisensho(page):
+    cat = "사천성(데스크톱)"
+    st = goto(page, "shisensho.html?test=1", "shisensho")
+    check(cat, "HTTP 200", st == 200)
+    check(cat, "144패 렌더링 · 자체 벡터 SVG 144개",
+          page.locator("#ssBoard .ss-tile").count() == 144 and page.locator("#ssBoard .ss-face svg").count() == 144,
+          f"tiles={page.locator('#ssBoard .ss-tile').count()} svg={page.locator('#ssBoard .ss-face svg').count()}")
+    check(cat, "가로 18×8 격자 · 오늘의 도전으로 시작",
+          page.evaluate("() => { const b = document.getElementById('ssBoard'); return b.dataset.shape === 'wide' && b.dataset.cols === '18' && b.dataset.rows === '8'; }")
+          and "오늘의 도전" in (page.locator("#stat-game").text_content() or ""))
+    check(cat, "남은 패 144 · 이을 수 있는 쌍 실시간 표시",
+          page.locator("#stat-left").text_content() == "144" and int(page.locator("#stat-pairs").text_content() or "0") >= 1
+          and "남은 패 144장" in (page.locator("#stat-live").text_content() or ""), page.locator("#stat-live").text_content())
+    check(cat, "✓ 풀리는 판 보장 배지", (page.locator("#solvable-badge").text_content() or "").strip() == "✓ 풀리는 판 보장")
+    tw0 = page.evaluate("() => +document.getElementById('ssBoard').dataset.tw")
+    check(cat, "데스크톱 타일 크기 확보(40px 이상)", tw0 >= 40, f"tw={tw0}")
+
+    # 시드 고정 · 결정성
+    page.locator("#seed-input").fill("12345"); page.locator("#btn-seed").click(); page.wait_for_timeout(280)
+    check(cat, "시드 12345로 시작", "#12345" in (page.locator("#stat-game").text_content() or ""), page.locator("#stat-game").text_content())
+    kinds1 = page.evaluate("() => window.__mdTest.kinds().join(',')")
+    page.locator("#seed-input").fill("999"); page.locator("#btn-seed").click(); page.wait_for_timeout(240)
+    kinds_o = page.evaluate("() => window.__mdTest.kinds().join(',')")
+    page.locator("#seed-input").fill("12345"); page.locator("#btn-seed").click(); page.wait_for_timeout(240)
+    kinds2 = page.evaluate("() => window.__mdTest.kinds().join(',')")
+    check(cat, "같은 번호 = 같은 패 배치 · 다른 번호 = 다른 배치", len(kinds1) > 400 and kinds1 == kinds2 and kinds1 != kinds_o)
+    check(cat, "시드 12345 배치 해법 검증(풀 수 있음 72쌍)", page.evaluate("() => window.__mdTest.verifySolution()") == 72)
+    p0 = page.evaluate("() => window.__mdTest.pairs().slice(0, 8)")
+    check(cat, "이을 수 있는 쌍은 모두 2번 이하 꺾임", len(p0) >= 1 and all(0 <= p["turns"] <= 2 for p in p0) and all(page.evaluate("(p) => window.__mdTest.connect(p.a, p.b)", p) == p["turns"] for p in p0[:3]), str(p0[:2]))
+
+    # 연결 쌍 제거 → 꺾은선 빔 + 팝/페이드
+    pr = page.evaluate("() => window.__mdTest.pairs()[0]")
+    page.locator(f".ss-tile[data-i='{pr['a']}']").click(); page.wait_for_timeout(120)
+    check(cat, "첫 패 선택 → 선택 하이라이트", page.locator(".ss-tile.sel").count() == 1)
+    page.locator(f".ss-tile[data-i='{pr['b']}']").click(); page.wait_for_timeout(70)
+    mid = page.evaluate("""() => ({ beam: !!document.querySelector('#ssBeam .ss-beam-line'), glow: !!document.querySelector('#ssBeam .ss-beam-glow'), on: document.getElementById('ssBeam').classList.contains('on'),
+        pop: document.querySelectorAll('.ss-tile.ss-pop').length, left: document.getElementById('stat-left').textContent }) """)
+    check(cat, "연결 쌍 제거 → 꺾은선 빔 경로 + 팝·페이드 애니메이션", mid["beam"] and mid["glow"] and mid["on"] and mid["pop"] == 2 and mid["left"] == "142", str(mid))
+    page.wait_for_timeout(560)
+    after = page.evaluate("""() => ({ gone: document.querySelectorAll('.ss-tile.ss-gone').length, visible: Array.from(document.querySelectorAll('.ss-tile')).filter(e => e.getBoundingClientRect().width > 0).length,
+        left: document.getElementById('stat-left').textContent, beam: !!document.querySelector('#ssBeam .ss-beam-line'), msg: document.getElementById('status-msg').textContent,
+        pairs: document.getElementById('stat-pairs').textContent, live: document.getElementById('stat-live').textContent }) """)
+    check(cat, "제거 후 142패 · 빔 정리 · 가능한 쌍 실시간 갱신", after["gone"] == 2 and after["visible"] == 142 and after["left"] == "142" and not after["beam"]
+          and "지웠습니다" in after["msg"] and after["pairs"] == str(page.evaluate("() => window.__mdTest.pairs().length")) and "142장" in after["live"], str(after))
+
+    # 무제한 되돌리기
+    page.locator("#btn-undo").click(); page.wait_for_timeout(220)
+    un = page.evaluate("() => ({ gone: document.querySelectorAll('.ss-tile.ss-gone').length, visible: Array.from(document.querySelectorAll('.ss-tile')).filter(e => e.getBoundingClientRect().width > 0).length, left: document.getElementById('stat-left').textContent, msg: document.getElementById('status-msg').textContent })")
+    check(cat, "되돌리기(Undo) → 144패 복원", un["gone"] == 0 and un["visible"] == 144 and un["left"] == "144" and "되돌렸" in un["msg"], str({k: un[k] for k in ("gone", "visible", "left")}))
+
+    # 같은 패이지만 길이 막힌 쌍 → 제거 불가 안내
+    blocked = page.evaluate("""() => { const k = window.__mdTest.kinds(); const out = { a: -1, b: -1 };
+        for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) { if (k[i] !== k[j]) continue; if (window.__mdTest.connect(i, j) < 0) { out.a = i; out.b = j; return out; } }
+        return out; }""")
+    page.locator(f".ss-tile[data-i='{blocked['a']}']").click(); page.wait_for_timeout(100)
+    page.locator(f".ss-tile[data-i='{blocked['b']}']").click(); page.wait_for_timeout(150)
+    blk = page.evaluate("() => ({ left: document.getElementById('stat-left').textContent, msg: document.getElementById('status-msg').textContent, pop: document.querySelectorAll('.ss-tile.ss-pop').length })")
+    check(cat, "같은 패라도 2번 초과 꺾임 필요 → 제거 불가 + 안내", blk["left"] == "144" and blk["pop"] == 0 and "막혀" in blk["msg"], blk["msg"][:44])
+
+    # 다른 패 선택 → 선택 전환, 같은 패 다시 누르면 해제
+    pair_diff = page.evaluate("""() => { const k = window.__mdTest.kinds(); const i = 0; const isFl = s => s.indexOf('flower') === 0, isSe = s => s.indexOf('season') === 0;
+        let j = -1; for (let t = 1; t < k.length; t++) { if (k[t] === k[i]) continue; if (isFl(k[i]) && isFl(k[t])) continue; if (isSe(k[i]) && isSe(k[t])) continue; j = t; break; } return [i, j]; }""")
+    page.locator(f".ss-tile[data-i='{pair_diff[0]}']").click(); page.wait_for_timeout(100)
+    page.locator(f".ss-tile[data-i='{pair_diff[1]}']").click(); page.wait_for_timeout(130)
+    sw = page.evaluate("() => ({ sel: Array.from(document.querySelectorAll('.ss-tile.sel')).map(e => +e.dataset.i), left: document.getElementById('stat-left').textContent })")
+    check(cat, "다른 패 클릭 → 선택 전환", sw["sel"] == [pair_diff[1]] and sw["left"] == "144", str(sw))
+    page.locator(f".ss-tile[data-i='{pair_diff[1]}']").click(); page.wait_for_timeout(110)
+    check(cat, "같은 패 다시 클릭 → 선택 해제", page.locator(".ss-tile.sel").count() == 0)
+
+    # 전략 힌트 (꺾임 수·이유 말풍선 + 경로 점선)
+    page.locator("#btn-hint").click(); page.wait_for_timeout(220)
+    hi = page.evaluate("""() => ({ hint: document.querySelectorAll('.ss-tile.hint').length, show: document.getElementById('hintBubble').classList.contains('show'),
+        text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', preview: !!document.querySelector('#ssBeam .ss-path-preview') }) """)
+    check(cat, "힌트 → 추천 쌍 2장 강조 + 연결 경로 점선 + 이유 말풍선", hi["hint"] == 2 and hi["show"] and hi["preview"] and ("꺾임" in hi["text"] or "직선" in hi["text"]) and "막힌 길을 여는 쌍" in hi["text"] and "힌트:" in hi["msg"], hi["text"][:70])
+
+    # 남은 패 섞기 + Undo
+    k0 = page.evaluate("() => window.__mdTest.kinds().join(',')")
+    page.locator("#btn-shuffle").click(); page.wait_for_timeout(300)
+    sh = page.evaluate("(k0) => ({ changed: window.__mdTest.kinds().join(',') !== k0, left: document.getElementById('stat-left').textContent, msg: document.getElementById('status-msg').textContent, verify: window.__mdTest.verifySolution(), pairs: window.__mdTest.pairs().length })", k0)
+    check(cat, "섞기 → 남은 패 재배치 · 풀 수 있는 배치 보장", sh["changed"] and sh["left"] == "144" and sh["verify"] == 72 and sh["pairs"] >= 1 and "섞었습니다" in sh["msg"], str(sh))
+    page.locator("#btn-undo").click(); page.wait_for_timeout(220)
+    check(cat, "섞기 Undo → 이전 배치 복원", page.evaluate("(k0) => window.__mdTest.kinds().join(',') === k0", k0))
+
+    # 미리보기용 상태: 한 쌍 제거 후 한 패 선택
+    page.evaluate("() => window.__mdTest.deal(12345, 'wide', false)"); page.wait_for_timeout(220)
+    p1 = page.evaluate("() => window.__mdTest.pairs()[0]")
+    page.locator(f".ss-tile[data-i='{p1['a']}']").click(); page.wait_for_timeout(70)
+    page.locator(f".ss-tile[data-i='{p1['b']}']").click(); page.wait_for_timeout(560)
+    p2 = page.evaluate("() => window.__mdTest.pairs()[0]")
+    page.locator(f".ss-tile[data-i='{p2['a']}']").click(); page.wait_for_timeout(180)
+    page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); document.getElementById('toast').classList.remove('show'); }")
+    page.wait_for_timeout(200)
+    shot(page, "shisensho-desktop")
+
+    # 승리 흐름: 해법 순서대로 72쌍 제거 → MD.celebrate 콘페티 → 승리 모달
+    page.evaluate("() => window.__mdTest.deal(777, 'wide', false)"); page.wait_for_timeout(220)
+    solved = page.evaluate("() => window.__mdTest.solve()")
+    check(cat, "해법 순서 72쌍으로 144패 모두 제거", solved == 72 and page.evaluate("() => window.__mdTest.state().remaining") == 0, f"solved={solved}")
+    page.wait_for_timeout(140)
+    w1 = page.evaluate("() => ({fx: MD.fxActive(), canvas: !!document.querySelector('.fx-canvas'), fxOn: document.body.classList.contains('fx-on'), overlay: !document.getElementById('overlay').hidden})")
+    check(cat, "승리 직후 MD.celebrate 콘페티 캔버스 · 모달은 잠시 뒤", w1["fx"] and w1["canvas"] and w1["fxOn"] and not w1["overlay"], str(w1))
+    page.wait_for_timeout(1400)
+    modal = page.evaluate("""() => ({overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '', gold: !!document.querySelector('#overlay .stat-pill.gold'),
+        buttons: Array.from(document.querySelectorAll('#overlay button')).map(b => b.textContent.trim())}) """)
+    check(cat, "승리 모달: 시간·점수·연승·새 게임", modal["overlay"] and "클리어" in modal["text"] and modal["gold"] and "점수" in modal["text"] and "시간" in modal["text"] and "연승" in modal["text"] and "새 게임" in modal["buttons"], str(modal["buttons"]))
+    st_w = page.evaluate("() => (JSON.parse(localStorage.getItem('md:stats') || '{}').shisensho || {})")
+    check(cat, "승리 기록 저장(승리·연승·최고 기록)", st_w.get("wins") == 1 and st_w.get("streak") == 1 and st_w.get("bestTime") is not None, str(st_w))
+    page.locator("#overlay button", has_text="새 게임").click(); page.wait_for_timeout(280)
+    check(cat, "모달 '새 게임' → 새 판 144패", (not page.locator("#overlay").is_visible()) and page.locator("#ssBoard .ss-tile").count() == 144 and page.locator("#stat-left").text_content() == "144")
+
+    # 여러 시드×판 모양 전부 풀 수 있는 배치
+    sol = page.evaluate("""() => { const shapes = ['wide', 'tall']; const seeds = [1, 42, 777, 12345, 20261222, 999999]; let ok = 0, total = 0;
+        const t0 = performance.now();
+        for (const sh of shapes) for (const s of seeds) { total++; window.__mdTest.deal(s, sh, false); if (window.__mdTest.verifySolution() === 72) ok++; }
+        return {ok, total, ms: Math.round(performance.now() - t0)}; }""")
+    check(cat, "12개 시드×판 모양 전부 풀 수 있는 배치", sol["ok"] == sol["total"] == 12, str(sol))
+
+    # 탭 3종
+    goto(page, "shisensho.html", "shisensho-tabs"); page.wait_for_timeout(220)
+    test_tabs(page, cat, "사천성")
+
+
+def test_shisensho_mobile(browser):
+    cat = "모바일 사천성(390×844)"
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    attach_listeners(page, "shisensho-mobile")
+    st = goto(page, "shisensho.html?test=1", "ss-mobile")
+    page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(160)
+    check(cat, "HTTP 200 · 144패 렌더 · 자체 SVG 144개",
+          st == 200 and page.locator("#ssBoard .ss-tile").count() == 144 and page.locator("#ssBoard .ss-face svg").count() == 144)
+    st0 = page.evaluate("""() => { const b = document.getElementById('ssBoard').getBoundingClientRect(); const sc = document.getElementById('ssScroll'); const bd = document.getElementById('ssBoard');
+        return { docSW: document.documentElement.scrollWidth, sw: sc.scrollWidth, cw: sc.clientWidth, top: b.top, bottom: b.bottom, left: b.left, right: b.right,
+                 tw: +bd.dataset.tw, shape: bd.dataset.shape, cols: bd.dataset.cols, rows: bd.dataset.rows,
+                 headHidden: document.querySelector('.game-head').getBoundingClientRect().height === 0, toggle: document.getElementById('mobileHeadToggle').getBoundingClientRect().height > 0,
+                 barH: document.querySelector('.game-toolbar').getBoundingClientRect().height, verify: window.__mdTest.verifySolution() }; }""")
+    check(cat, "모바일 자동 세로형 9×16 격자 · 해법 검증", st0["shape"] == "tall" and st0["cols"] == "9" and st0["rows"] == "16" and st0["verify"] == 72, str({k: st0[k] for k in ("shape", "cols", "rows")}))
+    check(cat, "컴팩트: 게임 머리 접힘 · 소개 토글 표시 · 툴바 1줄", st0["headHidden"] and st0["toggle"] and st0["barH"] <= 44, f"barH={round(st0['barH'])}")
+    check(cat, "가로 넘침 0 · 가로 스크롤 0 · 390px에 꽉 차게",
+          st0["docSW"] <= 391 and st0["sw"] <= st0["cw"] + 1 and st0["left"] >= 0 and st0["right"] <= 390,
+          f"doc={st0['docSW']} sw={st0['sw']} cw={st0['cw']} right={round(st0['right'])}")
+    check(cat, "패판이 첫 화면 상단에서 시작 · 한 화면 안", st0["top"] <= 240 and st0["bottom"] <= 844, f"top={round(st0['top'])} bottom={round(st0['bottom'])}")
+    check(cat, "모바일 타일 크기 확보(폭 32px 이상)", st0["tw"] >= 32, f"tw={st0['tw']}")
+    tb = page.evaluate("""() => { const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none'; };
+        const els = ['btn-new', 'btn-undo', 'btn-hint', 'btn-tb-more'].map(id => document.getElementById(id)).concat([document.getElementById('stat-left').parentElement, document.getElementById('stat-time').parentElement]);
+        const r = els.map(e => e.getBoundingClientRect()); const cy = r.map(x => (x.top + x.bottom) / 2);
+        const hiddenExtra = ['btn-daily', 'btn-shuffle', 'btn-seed', 'stat-game', 'stat-pairs', 'stat-shape', 'stat-wins'].map(id => { const el = document.getElementById(id); return el ? el.getBoundingClientRect().height > 0 && getComputedStyle(el).display !== 'none' : false; });
+        return { allVis: els.every(vis), rowDiff: Math.max(...cy) - Math.min(...cy), barH: document.querySelector('.game-toolbar').getBoundingClientRect().height, right: Math.max(...r.map(x => x.right)), hiddenExtra }; }""")
+    check(cat, "핵심 컨트롤 1줄(새 게임·되돌리기·힌트·⋯·패·시간) · 보조 조작 기본 숨김",
+          tb["allVis"] and tb["rowDiff"] <= 12 and tb["barH"] <= 44 and tb["right"] <= 390 and not any(tb["hiddenExtra"]), str(tb))
+    page.locator("#btn-tb-more").tap(); page.wait_for_timeout(160)
+    exp = page.evaluate("""() => { const vis = id => { const el = document.getElementById(id); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none'; };
+        return { expanded: document.querySelector('.game-toolbar').classList.contains('expanded'), shuffle: vis('btn-shuffle'), sound: vis('btn-sound'), seed: vis('seed-input'), daily: vis('btn-daily'), docSW: document.documentElement.scrollWidth }; }""")
+    check(cat, "⋯ 더 보기 → 섞기·효과음·번호·오늘의 도전 펼침 · 넘침 없음",
+          exp["expanded"] and exp["shuffle"] and exp["sound"] and exp["seed"] and exp["daily"] and exp["docSW"] <= 391, str(exp))
+    page.locator("#btn-tb-more").tap(); page.wait_for_timeout(120)
+
+    pr = page.evaluate("() => window.__mdTest.pairs()[0]")
+    page.locator(f".ss-tile[data-i='{pr['a']}']").tap(); page.wait_for_timeout(140)
+    page.locator(f".ss-tile[data-i='{pr['b']}']").tap(); page.wait_for_timeout(80)
+    mid = page.evaluate("() => ({ beam: !!document.querySelector('#ssBeam .ss-beam-line'), pop: document.querySelectorAll('.ss-tile.ss-pop').length, left: document.getElementById('stat-left').textContent, docSW: document.documentElement.scrollWidth })")
+    check(cat, "같은 패 두 장 탭 → 꺾은선 빔 + 제거(남은 패 142) · 넘침 없음", mid["beam"] and mid["pop"] == 2 and mid["left"] == "142" and mid["docSW"] <= 391, str(mid))
+    page.wait_for_timeout(500)
+    p2 = page.evaluate("() => window.__mdTest.pairs()[0]")
+    page.locator(f".ss-tile[data-i='{p2['a']}']").tap(); page.wait_for_timeout(160)
+    page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(160)
+    shot(page, "shisensho-mobile")
+
+    # 모바일 승리 모달 + 한 게임 더 배너
+    page.evaluate("() => window.__mdTest.deal(777, 'tall', false)"); page.wait_for_timeout(220)
+    page.evaluate("() => window.__mdTest.solve()")
+    page.wait_for_timeout(1600)
+    mbox = page.evaluate("""() => { const el = document.querySelector('#overlay .overlay-card'); if (!el) return null; const r = el.getBoundingClientRect();
+        return { overlay: !document.getElementById('overlay').hidden, left: r.left, right: r.right, text: el.textContent, docSW: document.documentElement.scrollWidth }; } """)
+    check(cat, "모바일 승리 모달 표시 · 가로 화면 안 · 넘침 없음",
+          mbox is not None and mbox["overlay"] and mbox["left"] >= 0 and mbox["right"] <= 390 and "점수" in mbox["text"] and mbox["docSW"] <= 391,
+          str(mbox and {k: round(mbox[k]) for k in ("left", "right")}))
+    page.locator("#overlay button", has_text="닫기").tap(); page.wait_for_timeout(350)
+    page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(200)
+    bn = page.evaluate("""() => { const el = document.getElementById('endBanner'); if (!el) return null; const br = document.getElementById('btn-again').getBoundingClientRect(); const cr = el.querySelector('.eb-card').getBoundingClientRect();
+        return { hidden: el.hidden, btnText: document.getElementById('btn-again').textContent.trim(), btnW: Math.round(br.width), btnH: Math.round(br.height), cardTop: Math.round(cr.top), cardBottom: Math.round(cr.bottom), docSW: document.documentElement.scrollWidth }; }""")
+    check(cat, "모달 닫기 → 보드 위 '🔄 한 게임 더' 배너 표시(화면 안)",
+          bn is not None and not bn["hidden"] and bn["btnText"] == "🔄 한 게임 더" and bn["btnW"] >= 180 and bn["btnH"] >= 48 and bn["cardTop"] >= 0 and bn["cardBottom"] <= 844 and bn["docSW"] <= 391, str(bn))
+    page.locator("#btn-again").tap(); page.wait_for_timeout(400)
+    again = page.evaluate("() => ({ left: document.getElementById('stat-left').textContent, bannerHidden: document.getElementById('endBanner').hidden, pulse: document.getElementById('btn-new').classList.contains('ended-pulse') })")
+    check(cat, "'한 게임 더' 탭 → 새 판 144패 즉시 시작 · 배너 사라짐", again["left"] == "144" and again["bannerHidden"] and not again["pulse"], str(again))
+    ctx.close()
+
+
+def test_gomoku(page):
+    cat = "오목(데스크톱)"
+    st = goto(page, "gomoku.html?test=1", "gomoku")
+    check(cat, "HTTP 200", st == 200)
+    check(cat, "15×15 교차점 225개 · 격자선 30개 · 화점 5개",
+          page.locator("#goPoints .go-pt").count() == 225 and page.locator("#goLines line").count() == 30 and page.locator("#goLines .go-star").count() == 5,
+          f"pts={page.locator('#goPoints .go-pt').count()} lines={page.locator('#goLines line').count()} stars={page.locator('#goLines .go-star').count()}")
+    coords = page.evaluate("() => ({ top: document.getElementById('goCoordTop').textContent, left: document.getElementById('goCoordLeft').textContent, topN: document.querySelectorAll('#goCoordTop span').length })")
+    check(cat, "좌표 표시 A~O · 1~15", coords["top"] == "ABCDEFGHIJKLMNO" and coords["left"] == "123456789101112131415" and coords["topN"] == 15, str(coords))
+    smode = page.locator("#stat-mode").text_content() or ""
+    check(cat, "기본 AI 대전 중급 · 흑 선공 · 흑 차례", "AI 중급" in smode and "흑 선공" in smode and "흑 차례" in smode, smode)
+    check(cat, "데스크톱 바둑판 크기 확보(셀 34px 이상)", int(page.evaluate("() => document.getElementById('goFrame').dataset.cell")) >= 34, page.evaluate("() => document.getElementById('goFrame').dataset.cell"))
+    check(cat, "렌주룰 금수 기본 OFF · 좌표 표시 기본 ON · 두 번 탭 기본 OFF",
+          page.locator("#btn-renju").get_attribute("aria-pressed") == "false" and page.locator("#btn-coords").get_attribute("aria-pressed") == "true" and page.locator("#btn-twotap").get_attribute("aria-pressed") == "false")
+
+    # 착수 → AI 응수
+    page.locator(".go-pt[data-r='7'][data-c='7']").click(); page.wait_for_timeout(520)
+    mv = page.evaluate("""() => { const s = window.__mdTest.state(); return { moves: s.moves, hist: s.history, aiMs: s.aiMs, last: s.lastMove, black: document.querySelectorAll('.go-pt.black').length, white: document.querySelectorAll('.go-pt.white').length, lastMark: document.querySelectorAll('.go-pt.last').length }; }""")
+    check(cat, "교차점 클릭 → 내 돌(흑) 착수 + AI 응수(백) · 300ms 이내",
+          mv["moves"] == 2 and len(mv["hist"]) == 2 and mv["hist"][0]["p"] == 1 and mv["hist"][1]["p"] == 2 and 0 <= mv["aiMs"] <= 300 and mv["black"] == 1 and mv["white"] == 1 and mv["lastMark"] == 1, str({k: mv[k] for k in ("moves", "aiMs", "black", "white", "lastMark")}))
+    check(cat, "마지막 착수 위치 표시 점(.go-pt.last)", page.locator(".go-pt.last").count() == 1 and mv["last"] is not None)
+    check(cat, "수·시간 통계 갱신", page.locator("#stat-moves").text_content() == "2")
+
+    # 무르기: AI전은 내 수 + AI 수 함께
+    page.locator("#btn-undo").click(); page.wait_for_timeout(240)
+    un = page.evaluate("() => ({ moves: window.__mdTest.state().moves, stones: window.__mdTest.grid().filter(x => x).length, hist: window.__mdTest.state().history.length, msg: document.getElementById('status-msg').textContent })")
+    check(cat, "무르기(Undo) → 내 수 + AI 수 함께 되돌림", un["moves"] == 0 and un["stones"] == 0 and un["hist"] == 0 and "무르기" in un["msg"], str(un))
+
+    # 두 번 탭 확인 옵션
+    page.locator("#btn-twotap").click(); page.wait_for_timeout(120)
+    page.locator(".go-pt[data-r='7'][data-c='7']").click(); page.wait_for_timeout(140)
+    pv = page.evaluate("() => ({ preview: document.querySelectorAll('.go-pt.preview').length, moves: window.__mdTest.state().moves, msg: document.getElementById('status-msg').textContent })")
+    check(cat, "두 번 탭 확인 ON → 첫 클릭은 미리보기만", pv["preview"] == 1 and pv["moves"] == 0 and "미리보기" in pv["msg"], str(pv))
+    page.locator(".go-pt[data-r='7'][data-c='7']").click(); page.wait_for_timeout(520)
+    check(cat, "같은 자리 다시 클릭 → 착수 + AI 응수", page.locator(".go-pt.preview").count() == 0 and page.evaluate("() => window.__mdTest.state().moves") == 2)
+    page.locator("#btn-twotap").click(); page.wait_for_timeout(120)
+    page.locator("#btn-new").click(); page.wait_for_timeout(240)
+
+    # AI 3단계 연산 속도
+    tim = page.evaluate("""() => { window.__mdTest.setBoard([[7,7,1],[6,7,2],[7,6,1],[8,6,2],[6,6,1]], 2, {mode:'two'});
+        return ['easy', 'medium', 'expert'].map(lv => { const r = window.__mdTest.aiTimed(lv, 2); return { lv, ms: r.ms, r: r.r, c: r.c }; }); }""")
+    check(cat, "AI 3단계(초급·중급·고급) 응수 연산 300ms 이내", all(0 <= t["ms"] <= 300 for t in tim) and all(0 <= t["r"] < 15 and 0 <= t["c"] < 15 for t in tim), str(tim))
+    win_sets = page.evaluate("""() => { let res = {};
+        const mk = (g, p) => { const N = 15; let cnt = 0;
+          for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) { const cells = [[0,0]]; let run = 1; for (let i=1;;i++){ const r=g.r+dr*i, c=g.c+dc*i; if(r<0||r>=N||c<0||c>=N||g.grid[r*N+c]!==p) break; run++; } for (let i=1;;i++){ const r=g.r-dr*i, c=g.c-dc*i; if(r<0||r>=N||c<0||c>=N||g.grid[r*N+c]!==p) break; run++; } if (run >= 5) cnt++; } return cnt; };
+        // AI 응수에는 5목 완성·차단이 우선
+        window.__mdTest.setBoard([[7,3,2],[7,4,2],[7,5,2],[7,6,2],[5,5,1],[6,6,1]], 1, {mode:'two'});
+        const blk = window.__mdTest.aiTimed('expert', 1);
+        window.__mdTest.setBoard([[7,3,1],[7,4,1],[7,5,1],[7,6,1],[5,5,2],[6,6,2]], 1, {mode:'two'});
+        const win = window.__mdTest.aiTimed('expert', 1);
+        window.__mdTest.setBoard([[7,9,2],[7,10,2],[5,7,1],[6,7,1]], 1, {mode:'two'});
+        const open3 = window.__mdTest.aiTimed('expert', 1);
+        return { blk, win, open3 }; }""")
+    check(cat, "AI 고급: 상대 5목 차단 · 내 5목 완성 · 상대 열린 3 막으며 내 열린 3", win_sets["blk"]["r"] == 7 and win_sets["blk"]["c"] in (2, 7) and win_sets["win"]["r"] == 7 and win_sets["win"]["c"] in (2, 7) and win_sets["open3"]["r"] == 7 and win_sets["open3"]["c"] == 7, str(win_sets))
+
+    # 전략 힌트 (열린 3 막기 + 내 3줄 잇기)
+    page.evaluate("() => window.__mdTest.setBoard([[7,9,2],[7,10,2],[5,7,1],[6,7,1]], 1, {mode:'two'})"); page.wait_for_timeout(160)
+    page.locator("#btn-hint").click(); page.wait_for_timeout(260)
+    h1 = page.evaluate("""() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '',
+        hint: Array.from(document.querySelectorAll('.go-pt.hint')).map(e => e.dataset.r + ',' + e.dataset.c) })""")
+    check(cat, "힌트: 상대 열린 3을 막으며 내 3줄을 잇는 자리 + 이유 말풍선", h1["show"] and "상대의 열린 3을 막으면서 동시에 내 3줄을 잇는 자리예요" in h1["text"] and "힌트:" in h1["msg"] and h1["hint"] == ["7,7"], str(h1["text"][:70]))
+    page.evaluate("() => window.__mdTest.setBoard([[7,3,1],[7,4,1],[7,5,1],[7,6,1],[8,8,2],[8,9,2]], 1, {mode:'two'})"); page.wait_for_timeout(160)
+    page.locator("#btn-hint").click(); page.wait_for_timeout(260)
+    h2 = page.evaluate("() => ({ text: document.getElementById('hintBubble').textContent || '', hint: Array.from(document.querySelectorAll('.go-pt.hint')).map(e => e.dataset.r + ',' + e.dataset.c) })")
+    check(cat, "힌트: 내 5목 완성 자리 추천", "5목이 완성돼 바로 이기는 자리예요" in h2["text"] and len(h2["hint"]) == 1 and h2["hint"][0] in ("7,2", "7,7"), str(h2))
+
+    # 2인 로컬 대전 + 무르기 1수
+    page.locator("#btn-mode-two").click(); page.wait_for_timeout(260)
+    page.locator(".go-pt[data-r='7'][data-c='7']").click(); page.wait_for_timeout(100)
+    page.locator(".go-pt[data-r='7'][data-c='8']").click(); page.wait_for_timeout(100)
+    tp = page.evaluate("() => ({ mode: window.__mdTest.state().mode, black: document.querySelectorAll('.go-pt.black').length, white: document.querySelectorAll('.go-pt.white').length, turn: window.__mdTest.state().turn })")
+    check(cat, "2인 로컬 대전: 흑·백 번갈아 두기", tp["mode"] == "two" and tp["black"] == 1 and tp["white"] == 1 and tp["turn"] == 1, str(tp))
+    page.locator("#btn-undo").click(); page.wait_for_timeout(160)
+    check(cat, "2인 대전 무르기 → 직전 1수만 되돌림", page.locator(".go-pt.white").count() == 0 and page.locator(".go-pt.black").count() == 1 and page.evaluate("() => window.__mdTest.state().turn") == 2)
+
+    # 렌주룰 금수(3-3 · 4-4 · 장목) + 정확히 5목 허용
+    page.locator("#btn-renju").click(); page.wait_for_timeout(140)
+    check(cat, "금수(렌주룰) 토글 ON", page.locator("#btn-renju").get_attribute("aria-pressed") == "true")
+    page.evaluate("() => window.__mdTest.setBoard([[7,5,1],[7,6,1],[5,7,1],[6,7,1],[9,9,2],[9,10,2]], 1, {mode:'two', renju:true})"); page.wait_for_timeout(160)
+    rc1 = page.evaluate("() => window.__mdTest.renjuCheck(7, 7)")
+    page.locator(".go-pt[data-r='7'][data-c='7']").click(); page.wait_for_timeout(160)
+    rej = page.evaluate("() => ({ moves: window.__mdTest.state().moves, cell: window.__mdTest.grid()[7*15+7], msg: document.getElementById('status-msg').textContent })")
+    check(cat, "렌주룰: 흑 3-3(이중 삼) 금수 → 착수 거부 + 이유 안내", rc1["forbidden"] and "3-3" in rc1["reason"] and rej["moves"] == 6 and rej["cell"] == 0 and "금수" in rej["msg"], str(rej["msg"][:50]))
+    rc2 = page.evaluate("() => { window.__mdTest.setBoard([[7,4,1],[7,5,1],[7,6,1],[4,7,1],[5,7,1],[6,7,1],[9,9,2]], 1, {mode:'two', renju:true}); return window.__mdTest.renjuCheck(7, 7); }")
+    check(cat, "렌주룰: 흑 4-4(이중 사) 금수", rc2["forbidden"] and "4-4" in rc2["reason"], str(rc2))
+    rc3 = page.evaluate("() => { window.__mdTest.setBoard([[7,3,1],[7,4,1],[7,5,1],[7,6,1],[7,8,1],[9,9,2]], 1, {mode:'two', renju:true}); return window.__mdTest.renjuCheck(7, 7); }")
+    check(cat, "렌주룰: 흑 장목(6목 이상) 금수", rc3["forbidden"] and "장목" in rc3["reason"], str(rc3))
+    rc4 = page.evaluate("() => { window.__mdTest.setBoard([[7,4,1],[7,5,1],[7,6,1],[7,7,1],[9,9,2],[9,10,2]], 1, {mode:'two', renju:true}); return window.__mdTest.renjuCheck(7, 8); }")
+    check(cat, "렌주룰: 정확히 5목 완성은 허용(승리)", (not rc4["forbidden"]) and rc4["five"] is True, str(rc4))
+    page.locator("#btn-renju").click(); page.wait_for_timeout(120)
+
+    # 백 후공 선택 → AI(흑)가 먼저 둠
+    page.locator("#btn-color-white").click(); page.wait_for_timeout(560)
+    wh = page.evaluate("() => { const s = window.__mdTest.state(); return { pc: s.playerColor, mode: s.mode, hist: s.history, stones: document.querySelectorAll('.go-pt.black').length, turn: s.turn, msg: document.getElementById('status-msg').textContent }; }")
+    check(cat, "백 후공 선택 → AI(흑) 선착수 후 내 차례", wh["pc"] == 2 and wh["mode"] == "ai" and len(wh["hist"]) == 1 and wh["hist"][0]["p"] == 1 and wh["stones"] == 1 and wh["turn"] == 2, str(wh))
+    page.locator(".go-pt[data-r='6'][data-c='7']").click(); page.wait_for_timeout(520)
+    check(cat, "백으로 응수 → 내 돌(백) + AI 응수(흑)", page.locator(".go-pt.white").count() == 1 and page.evaluate("() => window.__mdTest.state().moves") == 3)
+    page.locator("#btn-color-black").click(); page.wait_for_timeout(300)
+    page.locator("#btn-lv-medium").click(); page.wait_for_timeout(240)
+
+    # 승리 흐름: 4목 + 빈 자리 클릭 → 5목 하이라이트 → 콘페티 → 결과 모달
+    page.evaluate("() => window.__mdTest.setBoard([[7,3,1],[7,4,1],[7,5,1],[7,6,1],[6,3,2],[6,4,2],[6,5,2],[5,9,2]], 1, {mode:'ai', level:'medium', color:1})"); page.wait_for_timeout(160)
+    page.locator(".go-pt[data-r='7'][data-c='7']").click(); page.wait_for_timeout(160)
+    w0 = page.evaluate("() => ({ win: document.querySelectorAll('.go-pt.win').length, fx: MD.fxActive(), canvas: !!document.querySelector('.fx-canvas'), overlay: !document.getElementById('overlay').hidden, over: window.__mdTest.state().over })")
+    check(cat, "5목 완성 → 5개 돌 하이라이트 + 콘페티(모달은 잠시 뒤)", w0["win"] == 5 and w0["fx"] and w0["canvas"] and not w0["overlay"] and w0["over"], str(w0))
+    page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); document.getElementById('toast').classList.remove('show'); MD.hideHintBubble && MD.hideHintBubble(); }"); page.wait_for_timeout(160)
+    shot(page, "gomoku-desktop")
+    page.wait_for_timeout(1350)
+    wm = page.evaluate("""() => ({overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '', gold: !!document.querySelector('#overlay .stat-pill.gold'),
+        buttons: Array.from(document.querySelectorAll('#overlay button')).map(b => b.textContent.trim())}) """)
+    check(cat, "승리 모달: 승리 · 수 · 시간 · 점수 · 전적 · 새 게임", wm["overlay"] and "승리!" in wm["text"] and wm["gold"] and "수" in wm["text"] and "시간" in wm["text"] and "점수" in wm["text"] and "전적" in wm["text"] and "새 게임" in wm["buttons"], str(wm["buttons"]))
+    st_g = page.evaluate("() => (JSON.parse(localStorage.getItem('md:stats') || '{}').gomoku || {})")
+    check(cat, "오목 승리 기록 저장(승리·연승)", st_g.get("wins") == 1 and st_g.get("streak") == 1, str(st_g))
+    page.locator("#overlay button", has_text="새 게임").click(); page.wait_for_timeout(260)
+    check(cat, "모달 '새 게임' → 새 대국(수 0)", (not page.locator("#overlay").is_visible()) and page.evaluate("() => window.__mdTest.state().moves") == 0 and page.locator("#stat-moves").text_content() == "0")
+
+    # 패배 흐름: AI(백)가 5목을 완성하는 차례
+    page.evaluate("() => window.__mdTest.setBoard([[4,4,1],[5,5,1],[3,7,2],[4,7,2],[5,7,2],[6,7,2],[12,12,1]], 2, {mode:'ai', level:'medium', color:1})")
+    page.wait_for_timeout(120)
+    page.evaluate("() => window.__mdTest.aiTurn()"); page.wait_for_timeout(600)
+    loss = page.evaluate("""() => ({overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '', win: document.querySelectorAll('.go-pt.win').length,
+        stats: JSON.parse(localStorage.getItem('md:stats') || '{}').gomoku || {}}) """)
+    check(cat, "AI 승리(패배) → 5목 하이라이트 + 패배 모달", loss["overlay"] and "패배" in loss["text"] and loss["win"] == 5, loss["text"][:50])
+    check(cat, "패배 기록 저장(패·연승 0)", loss["stats"].get("losses") == 1 and loss["stats"].get("streak") == 0, str(loss["stats"]))
+    page.locator("#overlay button", has_text="닫기").click(); page.wait_for_timeout(300)
+    check(cat, "패배 모달 닫기 → '한 게임 더' 배너 표시", (not page.locator("#endBanner").is_hidden()) and page.locator("#btn-again").is_visible() and page.locator("#btn-new").get_attribute("data-ended") == "1")
+    page.locator("#btn-again").click(); page.wait_for_timeout(300)
+    check(cat, "'한 게임 더' → 새 대국 시작 · 배너 숨김", page.locator("#endBanner").is_hidden() and page.evaluate("() => window.__mdTest.state().moves") == 0 and page.locator("#btn-new").get_attribute("data-ended") == "0")
+
+    # 탭 3종
+    goto(page, "gomoku.html", "gomoku-tabs"); page.wait_for_timeout(220)
+    test_tabs(page, cat, "오목")
+
+
+def test_gomoku_mobile(browser):
+    cat = "모바일 오목(390×844)"
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    attach_listeners(page, "gomoku-mobile")
+    st = goto(page, "gomoku.html?test=1", "go-mobile")
+    page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(160)
+    check(cat, "HTTP 200 · 15×15 교차점 225개", st == 200 and page.locator("#goPoints .go-pt").count() == 225)
+    g0 = page.evaluate("""() => { const b = document.getElementById('goBoard').getBoundingClientRect(); const f = document.getElementById('goFrame').getBoundingClientRect();
+        return { docSW: document.documentElement.scrollWidth, top: b.top, bottom: b.bottom, left: b.left, right: b.right, w: b.width, h: b.height, fw: f.width,
+                 cell: +document.getElementById('goFrame').dataset.cell, headHidden: document.querySelector('.game-head').getBoundingClientRect().height === 0,
+                 toggle: document.getElementById('mobileHeadToggle').getBoundingClientRect().height > 0, barH: document.querySelector('.game-toolbar').getBoundingClientRect().height,
+                 topDisp: getComputedStyle(document.getElementById('goCoordTop')).display, leftW: document.getElementById('goCoordLeft').getBoundingClientRect().width,
+                 botH: document.getElementById('goCoordBottom').getBoundingClientRect().height }; }""")
+    check(cat, "컴팩트: 게임 머리 접힘 · 소개 토글 표시 · 툴바 1줄", g0["headHidden"] and g0["toggle"] and g0["barH"] <= 44, f"barH={round(g0['barH'])}")
+    check(cat, "가로 넘침 0 · 15×15 바둑판 정사각형으로 화면 폭에 꽉 참",
+          g0["docSW"] <= 391 and g0["left"] >= 0 and g0["right"] <= 390 and abs(g0["w"] - g0["h"]) < 1 and g0["cell"] >= 22 and g0["top"] <= 240 and g0["bottom"] <= 844,
+          f"cell={g0['cell']} l={round(g0['left'])} r={round(g0['right'])} top={round(g0['top'])} bottom={round(g0['bottom'])} sw={g0['docSW']}")
+    check(cat, "모바일 좌표: 좌측 숫자·하단 알파벳 간소화 표시", g0["topDisp"] == "none" and g0["leftW"] > 0 and g0["botH"] > 0, str({k: g0[k] for k in ("topDisp", "leftW", "botH")}))
+    tb = page.evaluate("""() => { const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none'; };
+        const els = ['btn-new', 'btn-undo', 'btn-hint', 'btn-tb-more'].map(id => document.getElementById(id)).concat([document.getElementById('stat-moves').parentElement, document.getElementById('stat-time').parentElement]);
+        const r = els.map(e => e.getBoundingClientRect()); const cy = r.map(x => (x.top + x.bottom) / 2);
+        const hiddenExtra = ['btn-daily', 'btn-mode-ai', 'btn-lv-medium', 'btn-color-black', 'btn-renju', 'btn-coords', 'btn-twotap', 'btn-sound', 'stat-mode', 'stat-wins'].map(id => { const el = document.getElementById(id); return el ? el.getBoundingClientRect().height > 0 && getComputedStyle(el).display !== 'none' : false; });
+        return { allVis: els.every(vis), rowDiff: Math.max(...cy) - Math.min(...cy), barH: document.querySelector('.game-toolbar').getBoundingClientRect().height, right: Math.max(...r.map(x => x.right)), hiddenExtra }; }""")
+    check(cat, "핵심 컨트롤 1줄(새 게임·무르기·힌트·⋯·수·시간) · 보조 조작 기본 숨김",
+          tb["allVis"] and tb["rowDiff"] <= 12 and tb["barH"] <= 44 and tb["right"] <= 390 and not any(tb["hiddenExtra"]), str(tb))
+    page.locator("#btn-tb-more").tap(); page.wait_for_timeout(160)
+    exp = page.evaluate("""() => { const vis = id => { const el = document.getElementById(id); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none'; };
+        return { expanded: document.querySelector('.game-toolbar').classList.contains('expanded'), ids: ['btn-daily','btn-mode-ai','btn-mode-two','btn-lv-medium','btn-color-black','btn-color-white','btn-renju','btn-coords','btn-twotap','btn-sound'].map(vis), docSW: document.documentElement.scrollWidth }; }""")
+    check(cat, "⋯ 더 보기 → 모드·난이도·돌 색·금수·좌표·두 번 탭·효과음 펼침 · 넘침 없음",
+          exp["expanded"] and all(exp["ids"]) and exp["docSW"] <= 391, str(exp))
+    page.locator("#btn-tb-more").tap(); page.wait_for_timeout(120)
+
+    page.locator(".go-pt[data-r='7'][data-c='7']").tap(); page.wait_for_timeout(560)
+    mv = page.evaluate("() => { const s = window.__mdTest.state(); return { moves: s.moves, p1: s.history[0] && s.history[0].p, p2: s.history[1] && s.history[1].p, aiMs: s.aiMs, lastMark: document.querySelectorAll('.go-pt.last').length, msg: document.getElementById('status-msg').textContent }; }")
+    check(cat, "교차점 탭 → 내 돌(흑) + AI 응수(백) · 마지막 착수 표시", mv["moves"] == 2 and mv["p1"] == 1 and mv["p2"] == 2 and mv["lastMark"] == 1 and mv["aiMs"] <= 300, str(mv))
+    page.locator("#btn-undo").tap(); page.wait_for_timeout(260)
+    check(cat, "모바일 무르기 → 내 수 + AI 수 되돌림", page.evaluate("() => window.__mdTest.state().moves") == 0 and page.locator(".go-pt.black, .go-pt.white").count() == 0)
+
+    # 미리보기: 힌트 표시 후 스크린샷
+    page.evaluate("() => window.__mdTest.setBoard([[7,7,1],[6,7,2],[8,6,1],[8,7,2],[6,6,1],[9,7,2]], 1, {mode:'ai', level:'medium', color:1})"); page.wait_for_timeout(200)
+    page.locator("#btn-hint").tap(); page.wait_for_timeout(260)
+    check(cat, "모바일 힌트 → 추천 자리 강조 + 말풍선", page.locator(".go-pt.hint").count() == 1 and page.evaluate("() => document.getElementById('hintBubble').classList.contains('show')"))
+    page.evaluate("() => { window.scrollTo(0, 0); document.getElementById('toast').classList.remove('show'); }"); page.wait_for_timeout(200)
+    shot(page, "gomoku-mobile")
+
+    # 모바일 승리 모달 + 한 게임 더
+    page.evaluate("() => window.__mdTest.setBoard([[7,3,1],[7,4,1],[7,5,1],[7,6,1],[6,3,2],[6,4,2],[6,5,2],[5,9,2]], 1, {mode:'ai', level:'medium', color:1})"); page.wait_for_timeout(160)
+    page.locator(".go-pt[data-r='7'][data-c='7']").tap(); page.wait_for_timeout(200)
+    check(cat, "모바일 5목 완성 → 5개 돌 하이라이트 + 콘페티", page.locator(".go-pt.win").count() == 5 and page.evaluate("() => MD.fxActive()"))
+    page.wait_for_timeout(1500)
+    mbox = page.evaluate("""() => { const el = document.querySelector('#overlay .overlay-card'); if (!el) return null; const r = el.getBoundingClientRect();
+        return { overlay: !document.getElementById('overlay').hidden, left: r.left, right: r.right, text: el.textContent, docSW: document.documentElement.scrollWidth }; } """)
+    check(cat, "모바일 승리 모달 표시 · 가로 화면 안", mbox is not None and mbox["overlay"] and mbox["left"] >= 0 and mbox["right"] <= 390 and "승리!" in mbox["text"] and mbox["docSW"] <= 391, str(mbox and {k: round(mbox[k]) for k in ("left", "right")}))
+    page.locator("#overlay button", has_text="닫기").tap(); page.wait_for_timeout(350)
+    page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(200)
+    bn = page.evaluate("""() => { const el = document.getElementById('endBanner'); if (!el) return null; const br = document.getElementById('btn-again').getBoundingClientRect(); const cr = el.querySelector('.eb-card').getBoundingClientRect();
+        return { hidden: el.hidden, btnText: document.getElementById('btn-again').textContent.trim(), btnW: Math.round(br.width), btnH: Math.round(br.height), cardTop: Math.round(cr.top), cardBottom: Math.round(cr.bottom), docSW: document.documentElement.scrollWidth }; }""")
+    check(cat, "모달 닫기 → 보드 위 '🔄 한 게임 더' 배너 표시(화면 안)",
+          bn is not None and not bn["hidden"] and bn["btnText"] == "🔄 한 게임 더" and bn["btnW"] >= 180 and bn["btnH"] >= 48 and bn["cardTop"] >= 0 and bn["cardBottom"] <= 844 and bn["docSW"] <= 391, str(bn))
+    page.locator("#btn-again").tap(); page.wait_for_timeout(400)
+    check(cat, "'한 게임 더' 탭 → 새 대국 즉시 시작 · 배너 사라짐", page.evaluate("() => window.__mdTest.state().moves") == 0 and page.locator("#endBanner").is_hidden() and page.locator("#btn-new").get_attribute("data-ended") == "0")
+    ctx.close()
+
+
+def test_end_banner(browser):
+    cat = "한 게임 더 배너(데스크톱)"
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    attach_listeners(page, "endbanner")
+
+    # 1) 프리셀 승리(오늘의 도전) → 모달 닫기 → 배너(한 게임 더 + 일반 새 게임) → 일반 새 게임
+    goto(page, "freecell.html?test=1", "eb-fc"); page.wait_for_timeout(250)
+    check(cat, "프리셀: 시작 시 한 게임 더 배너 숨김 · 새 게임 강조 없음", page.locator("#endBanner").count() == 0 or page.locator("#endBanner").is_hidden())
+    page.evaluate("() => window.__mdTest.win()")
+    page.wait_for_timeout(2150)
+    modal = page.evaluate("() => ({ overlay: !document.getElementById('overlay').hidden, bannerHidden: document.getElementById('endBanner') ? document.getElementById('endBanner').hidden : true })")
+    check(cat, "승리 모달이 떠 있는 동안에는 배너를 가림", modal["overlay"] and modal["bannerHidden"], str(modal))
+    page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }"); page.wait_for_timeout(120)
+    page.locator("#overlay button", has_text="닫기").click(); page.wait_for_timeout(400)
+    bn = page.evaluate("""() => { const el = document.getElementById('endBanner'); const btn = document.getElementById('btn-again'); const nb = document.getElementById('btn-again-normal'); const br = btn.getBoundingClientRect(); const bw = document.querySelector('.board-wrap').getBoundingClientRect(); const r = el.getBoundingClientRect();
+        return { hidden: el.hidden, show: el.classList.contains('show'), text: btn.textContent.trim(), btnW: Math.round(br.width), btnH: Math.round(br.height), normalHidden: nb.hidden, normalText: nb.textContent.trim(),
+                 inside: r.left >= bw.left - 2 && r.right <= bw.right + 2 && r.top >= bw.top - 2 && r.bottom <= bw.bottom + 2, inView: br.top >= 0 && br.bottom <= 900,
+                 pulse: document.getElementById('btn-new').classList.contains('ended-pulse'), ended: document.getElementById('btn-new').getAttribute('data-ended'), overlay: !document.getElementById('overlay').hidden }; }""")
+    check(cat, "프리셀: 모달 닫기 → 보드 영역 안에 '🔄 한 게임 더' 큰 버튼 + 일반 새 게임(오늘의 도전)",
+          (not bn["hidden"]) and bn["show"] and bn["text"] == "🔄 한 게임 더" and bn["btnW"] >= 190 and bn["btnH"] >= 50 and (not bn["normalHidden"]) and bn["normalText"] == "일반 새 게임" and bn["inside"] and bn["inView"] and not bn["overlay"], str({k: bn[k] for k in ("btnW", "btnH", "normalHidden", "inside", "inView")}))
+    check(cat, "프리셀: 툴바 '새 게임' 버튼 강조(ended-pulse · data-ended=1)", bn["pulse"] and bn["ended"] == "1")
+    page.locator("#btn-again-close").click(); page.wait_for_timeout(150)
+    check(cat, "배너 ✕ 닫기 → 배너 숨김 · 새 게임 버튼 강조 유지", page.locator("#endBanner").is_hidden() and page.locator("#btn-new").get_attribute("data-ended") == "1")
+    page.locator("#btn-new").click(); page.wait_for_timeout(320)
+    check(cat, "강조된 '새 게임' 클릭 → 새 게임 시작 · 강조 해제", page.locator("#btn-new").get_attribute("data-ended") == "0" and page.locator("#stat-moves").text_content() == "0" and page.locator("#endBanner").is_hidden())
+
+    # 일반 새 게임 버튼(오늘의 도전이 아닌 새 게임)
+    page.locator("#btn-daily").click(); page.wait_for_timeout(350)
+    check(cat, "오늘의 도전 버튼 → 오늘의 도전으로 새 판", "오늘의 도전" in (page.locator("#stat-game").text_content() or ""), page.locator("#stat-game").text_content())
+    page.evaluate("() => window.__mdTest.win()"); page.wait_for_timeout(2150)
+    page.locator("#overlay button", has_text="닫기").click(); page.wait_for_timeout(350)
+    page.locator("#btn-again-normal").click(); page.wait_for_timeout(350)
+    fc_after = page.evaluate("() => ({ game: document.getElementById('stat-game').textContent, bannerHidden: document.getElementById('endBanner').hidden, moves: document.getElementById('stat-moves').textContent, pulse: document.getElementById('btn-new').classList.contains('ended-pulse') })")
+    check(cat, "'일반 새 게임' 클릭 → 오늘의 도전이 아닌 새 판 시작 · 배너 숨김", ("오늘의 도전" not in fc_after["game"]) and "#" in fc_after["game"] and fc_after["bannerHidden"] and fc_after["moves"] == "0" and not fc_after["pulse"], str(fc_after))
+
+    # 2) 지뢰찾기 패배 → 모달 닫기 → 한 게임 더 (일반 게임: 일반 새 게임 버튼 없음)
+    goto(page, "minesweeper.html?test=1", "eb-ms"); page.wait_for_timeout(250)
+    page.evaluate("() => window.__mdTest.lose()"); page.wait_for_timeout(220)
+    check(cat, "지뢰찾기 패배 모달 · 리셋 버튼 😵", page.locator("#overlay").is_visible() and (page.locator("#ms-face").text_content() or "") == "😵")
+    page.locator("#overlay button", has_text="닫기").click(); page.wait_for_timeout(400)
+    msb = page.evaluate("""() => { const el = document.getElementById('endBanner'); const btn = document.getElementById('btn-again'); const br = btn.getBoundingClientRect(); const nb = document.getElementById('btn-again-normal'); const face = document.getElementById('ms-face'); const fr = face.getBoundingClientRect();
+        return { hidden: el.hidden, text: btn.textContent.trim(), btnH: Math.round(br.height), normalHidden: nb.hidden, pulseFace: face.classList.contains('ended-pulse'), faceText: face.textContent, faceW: Math.round(fr.width), faceH: Math.round(fr.height), phase: document.getElementById('ms-face').getAttribute('data-ended') }; }""")
+    check(cat, "지뢰찾기: 모달 닫기 → 보드 위 '🔄 한 게임 더' · 리셋(😵) 버튼 강조",
+          (not msb["hidden"]) and msb["text"] == "🔄 한 게임 더" and msb["btnH"] >= 50 and msb["normalHidden"] and msb["pulseFace"] and msb["faceText"] == "😵" and msb["faceW"] >= 36 and msb["faceH"] >= 32, str(msb))
+    page.locator("#btn-again").click(); page.wait_for_timeout(320)
+    ms_after = page.evaluate("() => ({ revealed: document.querySelectorAll('#msBoard .ms-cell.revealed').length, flag: document.querySelectorAll('#msBoard .ms-cell.flag').length, bannerHidden: document.getElementById('endBanner').hidden, face: document.getElementById('ms-face').textContent, pulseFace: document.getElementById('ms-face').classList.contains('ended-pulse'), overlay: !document.getElementById('overlay').hidden })")
+    check(cat, "지뢰찾기: '한 게임 더' → 같은 난이도 새 보드 즉시 시작 · 배너·강조 해제", ms_after["revealed"] == 0 and ms_after["flag"] == 0 and ms_after["bannerHidden"] and ms_after["face"] == "🙂" and not ms_after["pulseFace"] and not ms_after["overlay"], str(ms_after))
+
+    # 3) 지뢰찾기 승리 → 모달 닫기 → 한 게임 더
+    page.evaluate("() => window.__mdTest.win()"); page.wait_for_timeout(1500)
+    check(cat, "지뢰찾기 승리 모달 · 리셋 버튼 😎", page.locator("#overlay").is_visible() and (page.locator("#ms-face").text_content() or "") == "😎")
+    page.locator("#overlay button", has_text="닫기").click(); page.wait_for_timeout(400)
+    check(cat, "지뢰찾기 승리 후 모달 닫기 → '한 게임 더' 배너 표시", (not page.locator("#endBanner").is_hidden()) and page.locator("#btn-again").is_visible() and page.locator("#ms-face").get_attribute("data-ended") == "1")
+    page.locator("#btn-again").click(); page.wait_for_timeout(300)
+    check(cat, "지뢰찾기 승리 후 '한 게임 더' → 새 보드 · 리셋 버튼 🙂", page.evaluate("() => document.querySelectorAll('#msBoard .ms-cell.revealed').length") == 0 and (page.locator("#ms-face").text_content() or "") == "🙂" and page.locator("#endBanner").is_hidden())
+
+    # 4) 스도쿠 승리 → 모달 닫기 → 한 게임 더
+    goto(page, "sudoku.html?test=1", "eb-su"); page.wait_for_timeout(250)
+    page.evaluate("() => window.__mdTest.win()"); page.wait_for_timeout(1500)
+    page.locator("#overlay button", has_text="닫기").click(); page.wait_for_timeout(400)
+    sub = page.evaluate("""() => { const el = document.getElementById('endBanner'); const card = document.querySelector('.sudoku-board-card').getBoundingClientRect(); const r = el.getBoundingClientRect(); const br = document.getElementById('btn-again').getBoundingClientRect();
+        return { hidden: el.hidden, inside: r.left >= card.left - 2 && r.right <= card.right + 2 && r.top >= card.top - 2 && r.bottom <= card.bottom + 2, btnH: Math.round(br.height), pulse: document.getElementById('btn-new').classList.contains('ended-pulse') }; }""")
+    check(cat, "스도쿠: 모달 닫기 → 스도쿠 보드 위 '한 게임 더' 배너 · 새 게임 버튼 강조", (not sub["hidden"]) and sub["inside"] and sub["btnH"] >= 50 and sub["pulse"], str(sub))
+    page.locator("#btn-again").click(); page.wait_for_timeout(350)
+    check(cat, "스도쿠: '한 게임 더' → 새 퍼즐 시작 · 배너 숨김", page.locator("#endBanner").is_hidden() and page.evaluate("() => window.__mdTest.state().moves === 0 && window.__mdTest.state().won === false"))
+    ctx.close()
+
+    # ---- 모바일: 지뢰찾기 패배 + 프리셀 승리에서 배너 표시·탭으로 새 게임 ----
+    cat_m = "한 게임 더 배너(모바일 390×844)"
+    mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    mp = mctx.new_page()
+    attach_listeners(mp, "endbanner-mobile")
+    goto(mp, "minesweeper.html?test=1", "eb-m-ms"); mp.wait_for_timeout(250)
+    mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
+    mp.evaluate("() => window.__mdTest.lose()"); mp.wait_for_timeout(220)
+    mp.locator("#overlay button", has_text="닫기").tap(); mp.wait_for_timeout(400)
+    mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(180)
+    mb1 = mp.evaluate("""() => { const el = document.getElementById('endBanner'); const btn = document.getElementById('btn-again'); const br = btn.getBoundingClientRect(); const cr = el.querySelector('.eb-card').getBoundingClientRect(); const face = document.getElementById('ms-face'); const fr = face.getBoundingClientRect();
+        return { hidden: el.hidden, text: btn.textContent.trim(), btnW: Math.round(br.width), btnH: Math.round(br.height), cardTop: Math.round(cr.top), cardBottom: Math.round(cr.bottom), cardLeft: Math.round(cr.left), cardRight: Math.round(cr.right),
+                 pulseFace: face.classList.contains('ended-pulse'), faceText: face.textContent, faceH: Math.round(fr.height), docSW: document.documentElement.scrollWidth }; }""")
+    check(cat_m, "지뢰찾기 패배(모바일): 모달 닫기 → 화면 안에 '🔄 한 게임 더' · 리셋(😵) 강조",
+          (not mb1["hidden"]) and mb1["text"] == "🔄 한 게임 더" and mb1["btnW"] >= 170 and mb1["btnH"] >= 46 and mb1["cardTop"] >= 0 and mb1["cardBottom"] <= 844 and mb1["cardLeft"] >= 0 and mb1["cardRight"] <= 390
+          and mb1["pulseFace"] and mb1["faceText"] == "😵" and mb1["docSW"] <= 391, str({k: mb1[k] for k in ("btnW", "btnH", "cardTop", "cardBottom", "faceText", "docSW")}))
+    mp.locator("#btn-again").tap(); mp.wait_for_timeout(350)
+    check(cat_m, "지뢰찾기(모바일): '한 게임 더' 탭 → 새 보드 · 배너 사라짐 · 버튼 🙂",
+          mp.evaluate("() => document.querySelectorAll('#msBoard .ms-cell.revealed').length") == 0 and mp.locator("#endBanner").is_hidden() and (mp.locator("#ms-face").text_content() or "") == "🙂" and mp.locator("#ms-face").get_attribute("data-ended") == "0")
+
+    goto(mp, "freecell.html?test=1", "eb-m-fc"); mp.wait_for_timeout(250)
+    mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
+    mp.evaluate("() => window.__mdTest.win()"); mp.wait_for_timeout(2200)
+    mp.locator("#overlay button", has_text="닫기").tap(); mp.wait_for_timeout(400)
+    mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(180)
+    mb2 = mp.evaluate("""() => { const el = document.getElementById('endBanner'); const btn = document.getElementById('btn-again'); const nb = document.getElementById('btn-again-normal'); const br = btn.getBoundingClientRect(); const cr = el.querySelector('.eb-card').getBoundingClientRect(); const nr = nb.getBoundingClientRect();
+        return { hidden: el.hidden, text: btn.textContent.trim(), btnW: Math.round(br.width), btnH: Math.round(br.height), cardTop: Math.round(cr.top), cardBottom: Math.round(cr.bottom), normalHidden: nb.hidden, normalW: Math.round(nr.width), normalH: Math.round(nr.height),
+                 pulse: document.getElementById('btn-new').classList.contains('ended-pulse'), docSW: document.documentElement.scrollWidth }; }""")
+    check(cat_m, "프리셀 승리(모바일): 모달 닫기 → 화면 안에 '🔄 한 게임 더' + '일반 새 게임' · 새 게임 강조",
+          (not mb2["hidden"]) and mb2["text"] == "🔄 한 게임 더" and mb2["btnW"] >= 170 and mb2["btnH"] >= 46 and mb2["cardTop"] >= 0 and mb2["cardBottom"] <= 844
+          and (not mb2["normalHidden"]) and mb2["normalW"] >= 80 and mb2["normalH"] >= 36 and mb2["pulse"] and mb2["docSW"] <= 391, str({k: mb2[k] for k in ("btnW", "btnH", "cardTop", "cardBottom", "normalHidden", "normalW", "docSW")}))
+    mp.locator("#btn-again").tap(); mp.wait_for_timeout(400)
+    fc_m = mp.evaluate("() => ({ moves: document.getElementById('stat-moves').textContent, cards: document.querySelectorAll('#board .playing-card').length, bannerHidden: document.getElementById('endBanner').hidden, overlay: !document.getElementById('overlay').hidden, pulse: document.getElementById('btn-new').classList.contains('ended-pulse'), statGame: document.getElementById('stat-game').textContent })")
+    check(cat_m, "프리셀(모바일): '한 게임 더' 탭 → 새 판 즉시 시작(이동 0 · 52장) · 배너 숨김",
+          fc_m["moves"] == "0" and fc_m["cards"] == 52 and fc_m["bannerHidden"] and not fc_m["overlay"] and not fc_m["pulse"], str(fc_m))
+    mctx.close()
+
+
 KL_INFO_JS = """() => {
   const st = window.__mdTest.state();
   const red = s => s===1||s===2;
@@ -980,7 +1490,8 @@ def test_mobile_compact(browser):
 
     # 1) 게임 플레이 탭: 머리(브레드크럼·큰 제목·설명·배지) 기본 접힘 + 작은 토글로 펼침
     for path, name in [("freecell.html", "프리셀"), ("klondike.html", "클론다이크"), ("spider.html", "스파이더"),
-                       ("sudoku.html", "스도쿠"), ("minesweeper.html", "지뢰찾기"), ("mahjong.html", "마작 솔리테어")]:
+                       ("sudoku.html", "스도쿠"), ("minesweeper.html", "지뢰찾기"), ("mahjong.html", "마작 솔리테어"),
+                       ("shisensho.html", "사천성"), ("gomoku.html", "오목")]:
         goto(page, path, "mc-" + path)
         page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(140)
         st = page.evaluate("""() => {
@@ -1196,16 +1707,18 @@ def test_html_static():
             missing.append(f.name)
     check(cat, "모든 페이지 문의 메일 표기", not missing, str(missing))
     # 필수 페이지 존재
-    need = ["index.html", "about.html", "privacy.html", "contact.html", "freecell.html", "klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "mahjong.html", "manifest.json", "sw.js"]
+    need = ["index.html", "about.html", "privacy.html", "contact.html", "freecell.html", "klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "mahjong.html", "shisensho.html", "gomoku.html", "manifest.json", "sw.js"]
     absent = [n for n in need if not (PROJECT / n).exists()]
-    check(cat, "필수 파일 12종 존재", not absent, str(absent))
-    # 마작 반영 일관성: 모든 HTML의 사이드바·푸터·sitemap·manifest·sw
-    nav_bad = [f.name for f in PROJECT.glob("*.html") if 'href="mahjong.html"' not in f.read_text(encoding="utf-8")]
-    check(cat, "모든 페이지에서 마작 페이지 링크 확인", not nav_bad, str(nav_bad))
+    check(cat, "필수 파일 14종 존재", not absent, str(absent))
+    # 사천성·오목 반영 일관성: 모든 HTML의 사이드바·푸터·sitemap·manifest·sw
+    nav_bad = [f.name for f in PROJECT.glob("*.html") if 'href="shisensho.html"' not in f.read_text(encoding="utf-8") or 'href="gomoku.html"' not in f.read_text(encoding="utf-8")]
+    check(cat, "모든 페이지에서 사천성·오목 페이지 링크 확인", not nav_bad, str(nav_bad))
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js에 마작 반영 · 캐시 버징 20261222c", "mahjong.html" in sitemap and "마작" in man and "mahjong.html" in sw and "js/mahjong.js" in sw and "20261222c" in sw)
+    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261222d",
+          "shisensho.html" in sitemap and "gomoku.html" in sitemap and "사천성" in man and "오목" in man
+          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261222d" in sw)
     # 외부 리소스(CDN) 미참조
     ext = []
     for f in list(PROJECT.glob("*.html")) + list((PROJECT / "assets").glob("*")) + list((PROJECT / "js").glob("*")):
@@ -1576,6 +2089,35 @@ def test_diff_features(browser):
         const tx = svg.querySelector('text'); return { transform: cs.transform, weight: tx ? parseInt(getComputedStyle(tx).fontWeight, 10) : 0 }; }""")
     check(cat, "마작: 큰 글씨 모드에서 패 문양·글씨 확대", mj["transform"] not in ("none", "") and "1.16" in mj["transform"] and mj["weight"] >= 800, str(mj))
 
+    goto(page, "shisensho.html", "diff-ss-big"); page.wait_for_timeout(350)
+    ssb = page.evaluate("""() => { const svg = document.querySelector('#ssBoard .ss-tile .ss-face svg'); const cs = getComputedStyle(svg);
+        const tx = document.querySelector('#ssBoard .ss-tile .ss-face svg text'); return { transform: cs.transform, weight: tx ? parseInt(getComputedStyle(tx).fontWeight, 10) : 0 }; }""")
+    check(cat, "사천성: 큰 글씨 모드에서 패 문양·글씨 확대", ssb["transform"] not in ("none", "") and "1.16" in ssb["transform"] and ssb["weight"] >= 800, str(ssb))
+
+    goto(page, "gomoku.html", "diff-go-big"); page.wait_for_timeout(350)
+    gob = page.evaluate("""() => { const sp = document.querySelector('#goCoordLeft span'); const cs = getComputedStyle(sp); return { fs: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight, 10), bg: cs.backgroundColor }; }""")
+    check(cat, "오목: 큰 글씨 모드에서 좌표 고대면 확대·굵게", gob["fs"] >= 18 and gob["weight"] >= 800 and gob["bg"] != "rgba(0, 0, 0, 0)", str(gob))
+
+    # 테이블 테마 4종: 사천성·오목에도 적용
+    goto(page, "shisensho.html", "diff-ss-theme"); page.wait_for_timeout(300)
+    ss_g = page.evaluate("() => getComputedStyle(document.getElementById('ssBoard')).backgroundImage")
+    page.locator("#btn-settings").click(); page.wait_for_timeout(100)
+    page.locator('.theme-swatch[data-table-theme="navy"]').click(); page.wait_for_timeout(150)
+    ss_n = page.evaluate("() => ({ bg: getComputedStyle(document.getElementById('ssBoard')).backgroundImage, t: document.documentElement.dataset.tableTheme })")
+    page.locator('.theme-swatch[data-table-theme="green"]').click(); page.wait_for_timeout(120)
+    page.keyboard.press("Escape"); page.wait_for_timeout(80)
+    check(cat, "사천성: 테이블 테마 '미드나잇 네이비' 적용", ss_n["t"] == "navy" and ss_n["bg"] != ss_g and "gradient" in ss_n["bg"])
+    goto(page, "gomoku.html", "diff-go-theme"); page.wait_for_timeout(300)
+    go_g = page.evaluate("() => getComputedStyle(document.getElementById('goFrame')).getPropertyValue('--go-1').trim()")
+    page.locator("#btn-settings").click(); page.wait_for_timeout(100)
+    page.locator('.theme-swatch[data-table-theme="wood"]').click(); page.wait_for_timeout(150)
+    go_w = page.evaluate("() => ({ g1: getComputedStyle(document.getElementById('goFrame')).getPropertyValue('--go-1').trim(), t: document.documentElement.dataset.tableTheme })")
+    page.locator('.theme-swatch[data-table-theme="navy"]').click(); page.wait_for_timeout(150)
+    go_n = page.evaluate("() => getComputedStyle(document.getElementById('goFrame')).getPropertyValue('--go-1').trim()")
+    page.locator('.theme-swatch[data-table-theme="green"]').click(); page.wait_for_timeout(120)
+    page.keyboard.press("Escape"); page.wait_for_timeout(80)
+    check(cat, "오목: 원목 우드·미드나잇 네이비 테마에서 바둑판 색 변화", go_w["t"] == "wood" and go_w["g1"] != go_g and go_n == "#3a5f9e", f"{go_g}/{go_w['g1']}/{go_n}")
+
     # ---------- 5) 100% 풀리는 판 보장 (프리셀·클론다이크·스파이더) ----------
     goto(page, "freecell.html?test=1", "diff-fc-verify"); page.wait_for_timeout(250)
     fc_sigs = {}
@@ -1616,7 +2158,7 @@ def test_diff_features(browser):
         sp_res[suits] = (bool(v), won)
     check(cat, "스파이더: 1·2·4수트 모두 해법 검증 · 기록된 해법대로 실제 게임에서 8세트 완성", all(v and won == 8 for v, won in sp_res.values()), str(sp_res))
 
-    # ---------- 6) 이유까지 알려주는 전략 힌트 (6종) ----------
+    # ---------- 6) 이유까지 알려주는 전략 힌트 (8종) ----------
     goto(page, "freecell.html?test=1", "diff-h-fc"); page.wait_for_timeout(250)
     page.locator("#seed-input").fill("12345"); page.locator("#btn-seed").click(); page.wait_for_timeout(240)
     page.locator("#btn-hint").click(); page.wait_for_timeout(180)
@@ -1673,6 +2215,21 @@ def test_diff_features(browser):
     mjb = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', hl: document.querySelectorAll('.mj-tile.hint').length })")
     check(cat, "마작 전략 힌트: 윗층·좌우 열림 우선 패 이유 말풍선 + 두 패 강조",
           mjb["show"] and "윗층을 누르고 있거나 좌우가 열려 다음 패들을 풀어주는 우선 패예요" in mjb["text"] and "힌트:" in mjb["msg"] and mjb["hl"] == 2, str(mjb["text"][:70]))
+
+    goto(page, "shisensho.html?test=1", "diff-h-ss"); page.wait_for_timeout(350)
+    page.locator("#btn-hint").click(); page.wait_for_timeout(200)
+    ssb2 = page.evaluate("""() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '',
+        hl: document.querySelectorAll('.ss-tile.hint').length, preview: !!document.querySelector('#ssBeam .ss-path-preview') })""")
+    check(cat, "사천성 전략 힌트: 꺾임 수·이유 말풍선 + 두 패 강조 + 연결 경로 점선",
+          ssb2["show"] and ("꺾임" in ssb2["text"] or "직선" in ssb2["text"]) and "막힌 길을 여는 쌍" in ssb2["text"] and "힌트:" in ssb2["msg"] and ssb2["hl"] == 2 and ssb2["preview"], str(ssb2["text"][:70]))
+
+    goto(page, "gomoku.html?test=1", "diff-h-go"); page.wait_for_timeout(350)
+    page.evaluate("""() => window.__mdTest.setBoard([[7,9,2],[7,10,2],[5,7,1],[6,7,1]], 1, {mode:'two'})"""); page.wait_for_timeout(150)
+    page.locator("#btn-hint").click(); page.wait_for_timeout(250)
+    gob2 = page.evaluate("""() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '',
+        hint: Array.from(document.querySelectorAll('.go-pt.hint')).map(e => e.dataset.r + ',' + e.dataset.c) })""")
+    check(cat, "오목 전략 힌트: 상대 열린 3을 막으며 내 3줄을 잇는 자리 이유 말풍선",
+          gob2["show"] and "상대의 열린 3을 막으면서 동시에 내 3줄을 잇는 자리예요" in gob2["text"] and "힌트:" in gob2["msg"] and gob2["hint"] == ["7,7"], str(gob2["text"][:70]))
 
     # ---------- 7) 홈·소개·개인정보 문구 ----------
     goto(page, "index.html", "diff-home"); page.wait_for_timeout(250)
@@ -1734,12 +2291,13 @@ def test_diff_features(browser):
     shot(mp, "diff-navy-mobile")
     mobile_ok = True
     mobile_info = {}
-    for pgname in ["klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "mahjong.html"]:
+    for pgname in ["klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "mahjong.html", "shisensho.html", "gomoku.html"]:
         goto(mp, pgname, "diff-m-" + pgname); mp.wait_for_timeout(320)
         info = mp.evaluate("() => ({ sw: document.documentElement.scrollWidth, big: document.documentElement.dataset.bigfont, theme: document.documentElement.dataset.tableTheme, badge: (document.getElementById('solvable-badge') || {}).textContent || '' })")
         mobile_info[pgname] = info
-        mobile_ok = mobile_ok and info["sw"] <= 391 and info["big"] == "on" and info["theme"] == "navy" and "풀리는 판 보장" in info["badge"]
-    check(cat_m, "모바일 6종 모두 큰 글씨·네이비 유지 · ✓ 풀리는 판 보장 · 가로 넘침 0", mobile_ok, str(mobile_info))
+        need_badge = pgname != "gomoku.html"
+        mobile_ok = mobile_ok and info["sw"] <= 391 and info["big"] == "on" and info["theme"] == "navy" and ("풀리는 판 보장" in info["badge"] or not need_badge)
+    check(cat_m, "모바일 7종 모두 큰 글씨·네이비 유지 · ✓ 풀리는 판 보장 · 가로 넘침 0", mobile_ok, str(mobile_info))
     mctx.close()
 
 
@@ -1761,6 +2319,8 @@ def main():
             test_sudoku(page)
             test_minesweeper(page)
             test_mahjong(page)
+            test_shisensho(page)
+            test_gomoku(page)
             test_static_pages(page)
             test_home_records(page)
             test_guide_screenshot(page)
@@ -1777,6 +2337,8 @@ def main():
             test_mobile(browser)
             test_mobile_compact(browser)
             test_mahjong_mobile(browser)
+            test_shisensho_mobile(browser)
+            test_gomoku_mobile(browser)
 
             # ---- 데스크톱 원탭 옵션 ----
             test_desktop_onetap(browser)
@@ -1787,6 +2349,9 @@ def main():
 
             # ---- 차별화 기능: 큰 글씨 모드 · 풀리는 판 · 전략 힌트 · 테마/집중 사운드 ----
             test_diff_features(browser)
+
+            # ---- 게임 종료 후 '한 게임 더' 배너 · 새 게임 버튼 강조 ----
+            test_end_banner(browser)
 
             browser.close()
     finally:

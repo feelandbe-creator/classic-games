@@ -179,6 +179,7 @@
     };
     history = [];
     sel = null; hint = null; lastTap = null;
+    MD.clearEnded();
     MD.hideOverlay(overlay);
     suppressFlip = true;
     render();
@@ -534,6 +535,12 @@
           { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('freecell'), true); } },
           { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
         ]
+      });
+      var wasDaily = state.daily;
+      MD.markEnded({
+        daily: wasDaily,
+        onAgain: function () { if (wasDaily) newDaily(); else newRandom(); },
+        onNormal: function () { newRandom(); }
       });
     };
     // 콘페티 + 카드 폭포가 펼쳐진 뒤 결과 모달

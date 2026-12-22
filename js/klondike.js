@@ -201,6 +201,7 @@
       found: [0, 0, 0, 0], tab: tab, moves: 0, elapsed: 0, won: false, _t0: null
     };
     history = []; sel = null; hint = null; lastTap = null;
+    MD.clearEnded();
     MD.hideOverlay(overlay);
     suppressFlip = true;
     render();
@@ -523,6 +524,12 @@
           { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('klondike'), true); } },
           { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
         ]
+      });
+      var wasDaily = state.daily;
+      MD.markEnded({
+        daily: wasDaily,
+        onAgain: function () { if (wasDaily) deal(MD.dailyNumber('klondike'), true); else newRandom(); },
+        onNormal: function () { newRandom(); }
       });
     };
     MD.celebrate({ cascade: true, onDone: showModal });

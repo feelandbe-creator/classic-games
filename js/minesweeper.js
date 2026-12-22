@@ -48,6 +48,7 @@
       started: false, over: false, won: false, flags: 0, revealedCount: 0,
       exploded: -1, elapsed: 0, _t0: null, flagMode: state ? state.flagMode : false, hint: -1
     };
+    MD.clearEnded();
     MD.hideOverlay(overlay);
     render();
     stats();
@@ -194,6 +195,7 @@
           { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
         ]
       });
+      MD.markEnded({ daily: false, onAgain: function () { newGame(state.mode); } });
     };
     // 콘페티가 터진 뒤 결과 모달
     MD.celebrate({ cascade: false, onDone: showModal });
@@ -222,6 +224,7 @@
         { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
       ]
     });
+    MD.markEnded({ daily: false, onAgain: function () { newGame(state.mode); } });
   }
 
   // ---------- 렌더링 ----------
@@ -405,6 +408,8 @@
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
-    window.__mdTest = { state: function () { return state; }, hint: computeHint, showHint: showHint };
+    window.__mdTest = { state: function () { return state; }, hint: computeHint, showHint: showHint,
+      win: function () { if (state && !state.over) win(); },
+      lose: function () { if (state && !state.over) { state.started = true; if (!state._t0) state._t0 = Date.now(); lose(); } } };
   }
 })();

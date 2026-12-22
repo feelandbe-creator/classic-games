@@ -1,0 +1,936 @@
+// =========================================================================
+// MindDeck — 오목 (Gomoku)
+//  · 표준 15×15 바둑판(화점 5개) · AI 대전(초급·중급·고급) · 2인 로컬 대전
+//  · 흑/백 선택(기본: 플레이어 흑 선공) · 렌주룰 금수 옵션(흑 3-3 · 4-4 · 장목 금지)
+//  · 100% 자체 구현 AI 엔진: 패턴 가중치 평가(5목·열린 4·막힌 4·열린 3·막힌 3·열린 2)
+//    + 위협 차단(승리/4목/열린 3) + 2~3수 미니맥스(후보수 정렬) · 연산 50~150ms
+//  · 원목 바둑판 질감(테마 4종·다크 모드) · 입체 흑돌·백돌 · 마지막 착수 표시 점
+//  · 찰진 바둑알 소리(MD.sound('stone')) · 무르기 · 전략 힌트(#hintBubble) · 5목 줄 하이라이트
+//  · 승리 콘페티(MD.celebrate) + 결과 모달 · 100% 자체 코드 · 외부 이미지/라이브러리 없음
+// =========================================================================
+(function () {
+  'use strict';
+  var MD = window.MD;
+  if (!MD) return;
+
+  var SIZE = 15, EMPTY = 0, BLACK = 1, WHITE = 2;
+  var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  var COL_LETTERS = 'ABCDEFGHIJKLMNO';
+  var LEVELS = {
+    easy: { id: 'easy', name: '초급' },
+    medium: { id: 'medium', name: '중급' },
+    expert: { id: 'expert', name: '고급' }
+  };
+
+  function inB(r, c) { return r >= 0 && r < SIZE && c >= 0 && c < SIZE; }
+  function coordName(r, c) { return COL_LETTERS.charAt(c) + (r + 1); }
+  function stoneName(p) { return p === BLACK ? '흑' : (p === WHITE ? '백' : ''); }
+
+  // -----------------------------------------------------------------------
+  // 1) 패턴 평가 엔진 (100% 자체 구현)
+  //    가운데에 내 돌을 놓은 9칸 창(center = X, 빈칸 = '.', 상대 = 'O', 밖 = '#')
+  // -----------------------------------------------------------------------
+  function windowStr(grid, r, c, dr, dc, p) {
+    var s = '';
+    for (var k = -4; k <= 4; k++) {
+      if (k === 0) { s += 'X'; continue; }
+      var rr = r + dr * k, cc = c + dc * k;
+      if (!inB(rr, cc)) { s += '#'; continue; }
+      var v = grid[rr * SIZE + cc];
+      s += v === EMPTY ? '.' : (v === p ? 'X' : 'O');
+    }
+    return s;
+  }
+  function wHasFive(s) { return s.indexOf('XXXXX') !== -1; }
+  function wHasOpen4(s) { return s.indexOf('.XXXX.') !== -1; }
+  function wHasFour(s) {
+    // 5칸 창에 내 돌 4 + 빈칸 1 (상대·경계 없음) → 한 수 뒤 5목
+    for (var i = 0; i + 5 <= s.length; i++) {
+      var w = s.substr(i, 5), x = 0, ok = true;
+      for (var j = 0; j < 5; j++) {
+        var ch = w.charAt(j);
+        if (ch === 'X') x++;
+        else if (ch !== '.') { ok = false; break; }
+      }
+      if (ok && x === 4) return true;
+    }
+    return false;
+  }
+  function wCanOpen4(s) {
+    // 빈칸 하나를 채워 '.XXXX.'(열린 4)가 되는가 → 열린 3
+    for (var i = 0; i < s.length; i++) {
+      if (s.charAt(i) !== '.') continue;
+      var t = s.substring(0, i) + 'X' + s.substring(i + 1);
+      if (t.indexOf('.XXXX.') !== -1) return true;
+    }
+    return false;
+  }
+  function wCanFour(s) {
+    // 빈칸 하나를 채워 4목(다음 수 5목)이 되는가 → 3
+    for (var i = 0; i < s.length; i++) {
+      if (s.charAt(i) !== '.') continue;
+      var t = s.substring(0, i) + 'X' + s.substring(i + 1);
+      if (wHasFour(t)) return true;
+    }
+    return false;
+  }
+  function wHasThree(s) {
+    for (var i = 0; i + 5 <= s.length; i++) {
+      var w = s.substr(i, 5), x = 0, ok = true;
+      for (var j = 0; j < 5; j++) {
+        var ch = w.charAt(j);
+        if (ch === 'X') x++;
+        else if (ch !== '.') { ok = false; break; }
+      }
+      if (ok && x === 3) return true;
+    }
+    return false;
+  }
+  function emptyPattern() { return { five: 0, open4: 0, four: 0, open3: 0, three: 0, two: 0, score: 0 }; }
+  function analyzeMove(grid, r, c, p) {
+    var res = { five: 0, open4: 0, four: 0, open3: 0, three: 0, two: 0, score: 0 };
+    if (!inB(r, c) || grid[r * SIZE + c] !== EMPTY) return res;
+    for (var k = 0; k < 4; k++) {
+      var s = windowStr(grid, r, c, DIRS[k][0], DIRS[k][1], p);
+      if (wHasFive(s)) res.five++;
+      else if (wHasOpen4(s)) res.open4++;
+      else if (wHasFour(s)) res.four++;
+      else if (wCanOpen4(s)) res.open3++;
+      else if (wCanFour(s)) res.three++;
+      else if (wHasThree(s)) res.two++;
+    }
+    res.score = res.five * 10000000 + res.open4 * 120000 + res.four * 15000 + res.open3 * 9000 + res.three * 900 + res.two * 120;
+    return res;
+  }
+  function isWinThreat(a) { return a.open4 > 0 || a.four >= 2; }
+  function isDoubleThreat(a) { return a.open3 >= 2 || (a.four >= 1 && a.open3 >= 1); }
+  function isStrong(a) { return isWinThreat(a) || isDoubleThreat(a); }
+  function isBoardEmpty(grid) {
+    for (var i = 0; i < grid.length; i++) if (grid[i]) return false;
+    return true;
+  }
+  function candidateMoves(grid) {
+    var mark = new Uint8Array(SIZE * SIZE), any = false, i, r, c, dr, dc, rr, cc;
+    for (i = 0; i < grid.length; i++) {
+      if (!grid[i]) continue;
+      any = true;
+      r = Math.floor(i / SIZE); c = i % SIZE;
+      for (dr = -2; dr <= 2; dr++) {
+        for (dc = -2; dc <= 2; dc++) {
+          if (!dr && !dc) continue;
+          rr = r + dr; cc = c + dc;
+          if (rr < 0 || rr >= SIZE || cc < 0 || cc >= SIZE) continue;
+          mark[rr * SIZE + cc] = 1;
+        }
+      }
+    }
+    var out = [];
+    if (!any) return [[7, 7]];
+    for (i = 0; i < mark.length; i++) if (mark[i] && !grid[i]) out.push([Math.floor(i / SIZE), i % SIZE]);
+    return out;
+  }
+
+  // ---- 렌주룰(흑 금수) 판정 -------------------------------------------------
+  // grid[r][c] 가 빈 칸일 때 흑이 (r,c)에 두는 수가 3-3 · 4-4 · 장목이면 forbidden
+  function make11(grid, r, c, dr, dc, p) {
+    var s = '';
+    for (var k = -5; k <= 5; k++) {
+      if (k === 0) { s += 'X'; continue; }
+      var rr = r + dr * k, cc = c + dc * k;
+      if (!inB(rr, cc)) { s += '#'; continue; }
+      var v = grid[rr * SIZE + cc];
+      s += v === EMPTY ? '.' : (v === p ? 'X' : 'O');
+    }
+    return s;
+  }
+  function runThrough(s, idx) {
+    var n = 1, i = idx - 1, j = idx + 1;
+    while (i >= 0 && s.charAt(i) === 'X') { n++; i--; }
+    while (j < s.length && s.charAt(j) === 'X') { n++; j++; }
+    return n;
+  }
+  function renjuCheck(grid, r, c) {
+    // 흑 전용. grid 에는 아직 돌이 없어야 한다.
+    var tmp = new Uint8Array(grid);
+    tmp[r * SIZE + c] = BLACK;
+    var overline = false, five = false, k;
+    for (k = 0; k < 4; k++) {
+      var s0 = make11(grid, r, c, DIRS[k][0], DIRS[k][1], BLACK);
+      var len = runThrough(s0, 5);
+      if (len === 5) five = true;
+      else if (len >= 6) overline = true;
+    }
+    if (five && !overline) return { forbidden: false, five: true, reason: '' };
+    if (overline) return { forbidden: true, five: false, reason: '장목(6목 이상)' };
+    var fours = 0, threes = 0;
+    for (k = 0; k < 4; k++) {
+      var s = make11(grid, r, c, DIRS[k][0], DIRS[k][1], BLACK);
+      var hasFour = false, hasOpen3 = false;
+      for (var i = 0; i < s.length; i++) {
+        if (s.charAt(i) !== '.') continue;
+        var t = s.substring(0, i) + 'X' + s.substring(i + 1);
+        if (!hasFour) {
+          for (var w = 0; w + 5 <= t.length; w++) {
+            if (t.substr(w, 5) !== 'XXXXX') continue;
+            var before = w > 0 ? t.charAt(w - 1) : '#';
+            var after = w + 5 < t.length ? t.charAt(w + 5) : '#';
+            if (before !== 'X' && after !== 'X') { hasFour = true; break; }
+          }
+        }
+        if (!hasOpen3 && t.indexOf('.XXXX.') !== -1) {
+          for (var p2 = 0; p2 + 6 <= t.length; p2++) {
+            if (t.substr(p2, 6) === '.XXXX.' && p2 + 1 <= 5 && 5 <= p2 + 4) { hasOpen3 = true; break; }
+          }
+        }
+      }
+      if (hasFour) fours++;
+      if (hasOpen3) threes++;
+    }
+    if (fours >= 2) return { forbidden: true, five: false, reason: '4-4(이중 사)' };
+    if (threes >= 2) return { forbidden: true, five: false, reason: '3-3(이중 삼)' };
+    return { forbidden: false, five: false, reason: '' };
+  }
+
+  // ---- AI 착수 선택 ---------------------------------------------------------
+  function scoreList(grid, p, opp, cand) {
+    var list = [];
+    for (var i = 0; i < cand.length; i++) {
+      var r = cand[i][0], c = cand[i][1];
+      var m = analyzeMove(grid, r, c, p);
+      var t = analyzeMove(grid, r, c, opp);
+      list.push({ r: r, c: c, m: m, t: t, ms: m.score, ts: t.score, heur: m.score + t.score * 0.95 });
+    }
+    return list;
+  }
+  function pickBest(list, fn) {
+    var best = list[0], bv = -Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var v = fn(list[i]);
+      if (v > bv) { bv = v; best = list[i]; }
+    }
+    return best;
+  }
+  function filterLegal(list, grid, p, renju) {
+    if (!renju || p !== BLACK) return list;
+    var ok = [];
+    for (var i = 0; i < list.length; i++) {
+      if (!renjuCheck(grid, list[i].r, list[i].c).forbidden) ok.push(list[i]);
+    }
+    if (ok.length) return ok;
+    // 모두 금수인 예외적 상황: 점수가 낮은 빈 칸 하나를 고른다
+    var out = [];
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        if (grid[r * SIZE + c]) continue;
+        var m = analyzeMove(grid, r, c, p), t = analyzeMove(grid, r, c, 3 - p);
+        out.push({ r: r, c: c, m: m, t: t, ms: m.score, ts: t.score, heur: m.score + t.score });
+      }
+    }
+    out.sort(function (a, b) { return a.heur - b.heur; });
+    return out.length ? [out[0]] : list;
+  }
+  function chooseMove(grid, p, level, renju) {
+    var opp = 3 - p;
+    if (isBoardEmpty(grid)) return renju && p === BLACK && renjuCheck(grid, 7, 7).forbidden ? { r: 7, c: 8 } : { r: 7, c: 7 };
+    var cand = candidateMoves(grid);
+    var list = scoreList(grid, p, opp, cand);
+    list = filterLegal(list, grid, p, renju);
+
+    // 1) 지금 바로 5목을 완성하는 수
+    var wins = list.filter(function (x) { return x.m.five > 0; });
+    if (wins.length) { var w = pickBest(wins, function (x) { return x.ms; }); return { r: w.r, c: w.c }; }
+    // 2) 상대의 5목 완성 차단
+    var oppWins = list.filter(function (x) { return x.t.five > 0; });
+    if (oppWins.length) {
+      if (level === 'easy' && Math.random() < 0.3) {
+        // 초급은 가끔 상대의 5목을 놓친다
+      } else {
+        var b = pickBest(oppWins, function (x) { return x.ts + x.ms * 0.9; });
+        return { r: b.r, c: b.c };
+      }
+    }
+    if (level === 'easy') {
+      // 초급: 공격 위주·낮은 수비 가중치·약간의 무작위성
+      var noisy = list.map(function (x) {
+        return { x: x, v: x.ms + x.ts * 0.3 + Math.random() * Math.max(420, x.ms * 0.65 + 250) };
+      });
+      noisy.sort(function (a, b2) { return b2.v - a.v; });
+      return { r: noisy[0].x.r, c: noisy[0].x.c };
+    }
+    // 3) 내 즉승 위협(열린 4 · 이중 4) → 다음 수에 반드시 이긴다
+    var myWinT = list.filter(function (x) { return isWinThreat(x.m); });
+    if (myWinT.length) { var s1 = pickBest(myWinT, function (x) { return x.ms + x.ts * 0.2; }); return { r: s1.r, c: s1.c }; }
+    // 4) 내 4목(상대의 응수를 강요하는 선수)
+    var myFour = list.filter(function (x) { return x.m.four > 0; });
+    if (myFour.length) { var c1 = pickBest(myFour, function (x) { return x.ms + x.ts * 0.4; }); return { r: c1.r, c: c1.c }; }
+    // 5) 상대 즉승 위협(열린 4 · 이중 4) 차단
+    var oppWinT = list.filter(function (x) { return isWinThreat(x.t); });
+    if (oppWinT.length) {
+      var bestOppBlock = pickBest(oppWinT, function (x) { return x.ts + x.ms * 0.55; });
+      return { r: bestOppBlock.r, c: bestOppBlock.c };
+    }
+    // 6) 내 이중 열린 3(이중 위협)
+    var myDouble = list.filter(function (x) { return isDoubleThreat(x.m); });
+    if (myDouble.length) { var d1 = pickBest(myDouble, function (x) { return x.ms + x.ts * 0.3; }); return { r: d1.r, c: d1.c }; }
+    // 7) 상대 이중 위협 차단
+    var oppDouble = list.filter(function (x) { return isDoubleThreat(x.t); });
+    if (oppDouble.length) {
+      var d2 = pickBest(oppDouble, function (x) { return x.ts + x.ms * 0.55; });
+      return { r: d2.r, c: d2.c };
+    }
+    // 8) 상대 4목 위협 차단
+    var oppFour = list.filter(function (x) { return x.t.four > 0; });
+    if (oppFour.length) {
+      var blk = pickBest(oppFour, function (x) { return x.ts + x.ms * 0.5; });
+      return { r: blk.r, c: blk.c };
+    }
+    // 9) 내 열린 3 만들기 — 상대의 열린 3 예비 동작을 막는 것보다 선수가 좋다
+    var myOpen3 = list.filter(function (x) { return x.m.open3 > 0; });
+    if (myOpen3.length) { var a1 = pickBest(myOpen3, function (x) { return x.ms + x.ts * 0.7; }); return { r: a1.r, c: a1.c }; }
+    // 10) 상대 열린 3 위협(상대가 열린 2를 가지고 있음) → 가장 큰 자리를 먼저 막는다
+    var oppOpen3 = list.filter(function (x) { return x.t.open3 > 0; });
+    if (oppOpen3.length) {
+      var blk3 = pickBest(oppOpen3, function (x) { return x.ts + x.ms * 0.6; });
+      return { r: blk3.r, c: blk3.c };
+    }
+    // 8) 중급: 1수 휴리스틱 (+ 중앙 가중)
+    function centerBias(x) { return -(Math.abs(x.r - 7) + Math.abs(x.c - 7)) * 4; }
+    if (level !== 'expert') {
+      var b2 = pickBest(list, function (x) { return x.heur + centerBias(x) + (x.m.four > 0 ? 20000 : 0); });
+      return { r: b2.r, c: b2.c };
+    }
+    // 9) 고급: 상위 후보 10개로 3수 미니맥스(내 수 → 상대 최선 응수 → 내 후속 최선)
+    list.sort(function (a, b3) { return (b3.heur + centerBias(b3)) - (a.heur + centerBias(a)); });
+    var top = list.slice(0, 10);
+    var best = top[0], bestVal = -Infinity;
+    for (var ti = 0; ti < top.length; ti++) {
+      var x0 = top[ti];
+      grid[x0.r * SIZE + x0.c] = p;
+      var oc = candidateMoves(grid);
+      var oppBest = -1, oppBestCell = null;
+      for (var oi = 0; oi < oc.length; oi++) {
+        var om = analyzeMove(grid, oc[oi][0], oc[oi][1], opp);
+        if (om.score > oppBest) { oppBest = om.score; oppBestCell = oc[oi]; }
+      }
+      var my2 = 0;
+      if (oppBestCell) {
+        grid[oppBestCell[0] * SIZE + oppBestCell[1]] = opp;
+        var mc = candidateMoves(grid);
+        for (var mi = 0; mi < mc.length; mi++) {
+          var mm = analyzeMove(grid, mc[mi][0], mc[mi][1], p);
+          if (mm.score > my2) my2 = mm.score;
+        }
+        grid[oppBestCell[0] * SIZE + oppBestCell[1]] = EMPTY;
+      }
+      grid[x0.r * SIZE + x0.c] = EMPTY;
+      var val = x0.ms * 0.9 + my2 * 0.34 - oppBest * 1.08 + centerBias(x0) * 0.5;
+      if (val > bestVal) { bestVal = val; best = x0; }
+    }
+    return { r: best.r, c: best.c };
+  }
+
+  function findWin(grid, r, c, p) {
+    for (var k = 0; k < 4; k++) {
+      var dr = DIRS[k][0], dc = DIRS[k][1];
+      var cells = [[r, c]];
+      var i;
+      for (i = 1; inB(r + dr * i, c + dc * i) && grid[(r + dr * i) * SIZE + c + dc * i] === p; i++) cells.push([r + dr * i, c + dc * i]);
+      for (i = 1; inB(r - dr * i, c - dc * i) && grid[(r - dr * i) * SIZE + c - dc * i] === p; i++) cells.unshift([r - dr * i, c - dc * i]);
+      if (cells.length >= 5) return cells;
+    }
+    return null;
+  }
+
+  // 힌트 이유 한 줄
+  function hintReason(grid, r, c, p) {
+    var opp = 3 - p;
+    var m = analyzeMove(grid, r, c, p);
+    var t = analyzeMove(grid, r, c, opp);
+    if (m.five) return '여기에 두면 5목이 완성돼 바로 이기는 자리예요.';
+    if (t.five) {
+      if (m.four || m.open3) return '상대의 5목 완성을 막으면서 동시에 내 ' + (m.four ? '4줄' : '3줄') + '을 잇는 자리예요.';
+      return '상대가 다음 수에 5목을 완성하려 해요 — 지금 막아야 하는 자리예요.';
+    }
+    if (isWinThreat(m)) return '열린 4목(또는 이중 4)을 만들어 다음 수에 반드시 이기는 자리예요.';
+    if (m.four) return '4목을 만들어 상대의 응수를 강요하는 자리예요.';
+    if (isWinThreat(t)) return '상대의 열린 4목·이중 4 위협을 막아야 하는 자리예요.';
+    if (isDoubleThreat(m)) return '이중 위협(열린 3 두 줄·4목+열린 3)을 만들어 승리로 이어 가는 자리예요.';
+    if (isDoubleThreat(t)) return '상대의 이중 위협을 막아야 하는 자리예요.';
+    if (t.four) return '상대의 4목 위협을 미리 막는 자리예요.';
+    if (t.open3) {
+      if (m.open3) return '상대의 열린 3을 막으면서 동시에 내 3줄을 잇는 자리예요.';
+      return '상대의 열린 3을 막아야 하는 자리예요.';
+    }
+    if (m.open3) return '열린 3을 만들어 다음 수에 열린 4목으로 이어 가는 자리예요.';
+    if (m.four) return '4목을 만들어 상대의 응수를 강요하는 자리예요.';
+    if (m.three) return '3줄을 만들며 상대의 흐름을 막는 자리예요.';
+    return '내 2·3줄을 키우며 상대의 흐름을 막는 자리예요.';
+  }
+
+  // -----------------------------------------------------------------------
+  // 2) DOM · 상태
+  // -----------------------------------------------------------------------
+  var goWrap = document.getElementById('goWrap');
+  var goFrame = document.getElementById('goFrame');
+  var goBoard = document.getElementById('goBoard');
+  var goPoints = document.getElementById('goPoints');
+  var goLines = document.getElementById('goLines');
+  var overlay = document.getElementById('overlay');
+  var elMsg = document.getElementById('status-msg');
+  var elMode = document.getElementById('stat-mode');
+  var elMoves = document.getElementById('stat-moves');
+  var elTime = document.getElementById('stat-time');
+  var elWins = document.getElementById('stat-wins');
+  var coordTop = document.getElementById('goCoordTop');
+  var coordBottom = document.getElementById('goCoordBottom');
+  var coordLeft = document.getElementById('goCoordLeft');
+  var coordRight = document.getElementById('goCoordRight');
+
+  var state = null;
+  var pointEls = [];
+  var aiTimer = null;
+  var layoutTimer = null;
+  var tickTimer = null;
+
+  var modePref = MD.get('gomoku:mode', 'ai') === 'two' ? 'two' : 'ai';
+  var levelPref = LEVELS[MD.get('gomoku:level', 'medium')] ? MD.get('gomoku:level', 'medium') : 'medium';
+  var colorPref = MD.get('gomoku:color', BLACK) === WHITE ? WHITE : BLACK;
+  var renjuPref = !!MD.get('gomoku:renju', false);
+  var coordsPref = MD.get('gomoku:coords', null);
+  var coordsOn = (coordsPref === null) ? true : !!coordsPref;
+  var twoTapPref = MD.get('gomoku:twotap', null);
+  var twoTapOn = (twoTapPref === null) ? false : !!twoTapPref;
+
+  function getElapsed() { return state ? state.elapsed + (state._t0 ? (Date.now() - state._t0) / 1000 : 0) : 0; }
+  function startTimer() { if (state && !state._t0 && !state.over) state._t0 = Date.now(); }
+  function stopTimer() { if (state) { state.elapsed = getElapsed(); state._t0 = null; } }
+  function setMsg(t) { if (elMsg) elMsg.textContent = t; }
+  function setDefaultMsg() {
+    if (!state) return;
+    if (state.mode === 'two') setMsg('흑부터 번갈아 두는 2인 대전입니다. 가로·세로·대각선으로 5목을 먼저 완성하면 이깁니다.');
+    else if (state.turn === state.playerColor) setMsg('내 차례입니다 — 15×15 교차점을 눌러 돌을 놓으세요. (상대 AI: ' + LEVELS[state.level].name + ')');
+    else setMsg('AI가 생각 중입니다…');
+  }
+
+  // ---------- 좌표 · 격자 SVG ----------
+  function buildCoords() {
+    var top = '', bot = '', left = '', right = '';
+    for (var i = 0; i < SIZE; i++) {
+      var ch = COL_LETTERS.charAt(i), num = String(i + 1);
+      top += '<span>' + ch + '</span>';
+      bot += '<span>' + ch + '</span>';
+      left += '<span>' + num + '</span>';
+      right += '<span>' + num + '</span>';
+    }
+    if (coordTop) coordTop.innerHTML = top;
+    if (coordBottom) coordBottom.innerHTML = bot;
+    if (coordLeft) coordLeft.innerHTML = left;
+    if (coordRight) coordRight.innerHTML = right;
+  }
+  function buildLines() {
+    if (!goLines) return;
+    var html = '';
+    for (var i = 0; i < SIZE; i++) {
+      var p = 0.5 + i;
+      html += '<line x1="0.5" y1="' + p + '" x2="14.5" y2="' + p + '"/>';
+      html += '<line x1="' + p + '" y1="0.5" x2="' + p + '" y2="14.5"/>';
+    }
+    // 화점 5개 (귀 4 + 천원)
+    var stars = [[3, 3], [3, 11], [11, 3], [11, 11], [7, 7]];
+    for (var s = 0; s < stars.length; s++) {
+      html += '<circle class="go-star" cx="' + (stars[s][1] + 0.5) + '" cy="' + (stars[s][0] + 0.5) + '" r="0.17"/>';
+    }
+    goLines.innerHTML = html;
+  }
+  function buildPoints() {
+    if (!goPoints) return;
+    pointEls = [];
+    var html = '';
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        html += '<button type="button" class="go-pt" data-r="' + r + '" data-c="' + c + '" aria-label="' + coordName(r, c) + ' 빈 교차점"><span class="go-stone"></span></button>';
+      }
+    }
+    goPoints.innerHTML = html;
+    pointEls = Array.prototype.slice.call(goPoints.querySelectorAll('.go-pt'));
+  }
+
+  // ---------- 새 게임 ----------
+  function newGame(opts) {
+    opts = opts || {};
+    MD.stopCelebrate();
+    MD.clearEnded();
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    if (state && state.moves > 0 && !state.over) MD.resetStreak('gomoku');
+    if (opts.mode) modePref = opts.mode === 'two' ? 'two' : 'ai';
+    if (opts.level && LEVELS[opts.level]) levelPref = opts.level;
+    if (opts.color) colorPref = opts.color === WHITE ? WHITE : BLACK;
+    if (opts.daily != null) dailyMode = !!opts.daily;
+    if (opts.mode || opts.level || opts.color || opts.daily != null) {
+      MD.set('gomoku:mode', modePref);
+      MD.set('gomoku:level', levelPref);
+      MD.set('gomoku:color', colorPref);
+    }
+    var playerColor = modePref === 'two' ? BLACK : colorPref;
+    state = {
+      mode: modePref, level: levelPref, playerColor: playerColor, renju: renjuPref,
+      daily: !!dailyMode, grid: new Uint8Array(SIZE * SIZE),
+      turn: BLACK, history: [], lastMove: null,
+      moves: 0, elapsed: 0, _t0: null, over: false, winner: 0, winLine: [],
+      thinking: false, hint: null, preview: null, aiMs: 0
+    };
+    dailyMode = false;
+    MD.hideOverlay(overlay);
+    MD.hideHintBubble && MD.hideHintBubble();
+    render();
+    syncButtons();
+    stats();
+    setDefaultMsg();
+    if (state.mode === 'ai' && state.playerColor === WHITE) scheduleAi();
+  }
+  var dailyMode = false;
+
+  function startDaily() { newGame({ mode: 'ai', level: 'medium', color: BLACK, daily: true }); }
+
+  // ---------- 반응형 크기 ----------
+  function layout() {
+    if (!state || !goFrame) return;
+    var avail = goWrap ? goWrap.clientWidth : 360;
+    if (!avail) avail = 360;
+    var mobile = (window.innerWidth || 1024) <= 720;
+    var pad = mobile ? 2 : 10;
+    var labelW = coordsOn ? (mobile ? 14 : 22) : 0;
+    var fitW = Math.floor((avail - pad * 2 - labelW) / SIZE);
+    var topPx = 0;
+    try { topPx = goWrap.getBoundingClientRect().top + (window.pageYOffset || window.scrollY || 0); } catch (e) { topPx = 0; }
+    var vh = window.innerHeight || 800;
+    if (!topPx || topPx < 0 || topPx > vh * 0.55) topPx = mobile ? 158 : 196;
+    var extraH = (mobile ? 0 : 1) * 16 + (coordsOn ? (mobile ? 16 : 34) : 0) + (mobile ? 6 : 20);
+    var fitH = Math.floor((vh - topPx - extraH) / SIZE);
+    var maxCell = mobile ? 26 : 40;
+    var minCell = mobile ? 12 : 34;
+    var cell = Math.max(minCell, Math.min(maxCell, fitW, fitH));
+    goFrame.style.setProperty('--cell', cell + 'px');
+    goFrame.dataset.cell = String(cell);
+    goFrame.classList.toggle('no-coords', !coordsOn);
+    layoutPoints(cell);
+  }
+  function layoutPoints(cell) {
+    if (!goBoard) return;
+    goBoard.style.width = (cell * SIZE) + 'px';
+    goBoard.style.height = (cell * SIZE) + 'px';
+    for (var i = 0; i < pointEls.length; i++) {
+      var el = pointEls[i];
+      el.style.left = ((i % SIZE) * cell) + 'px';
+      el.style.top = (Math.floor(i / SIZE) * cell) + 'px';
+      el.style.width = cell + 'px';
+      el.style.height = cell + 'px';
+    }
+  }
+
+  // ---------- 화면 그리기 ----------
+  function render() {
+    if (!state) return;
+    layout();
+    var winSet = {};
+    if (state.winLine && state.winLine.length) {
+      for (var w = 0; w < state.winLine.length; w++) winSet[state.winLine[w][0] * SIZE + state.winLine[w][1]] = true;
+    }
+    for (var i = 0; i < pointEls.length; i++) {
+      var el = pointEls[i], r = Math.floor(i / SIZE), c = i % SIZE;
+      var p = state.grid[i];
+      var cls = 'go-pt';
+      if (p) cls += p === BLACK ? ' black' : ' white';
+      if (state.lastMove && state.lastMove.r * SIZE + state.lastMove.c === i) cls += ' last';
+      if (winSet[i]) cls += ' win';
+      if (state.hint && state.hint.r * SIZE + state.hint.c === i) cls += ' hint';
+      if (!p && state.preview && state.preview.r === r && state.preview.c === c) cls += ' preview';
+      el.className = cls;
+      var stone = el.firstElementChild;
+      if (p) {
+        if (!stone) { stone = document.createElement('span'); stone.className = 'go-stone'; el.appendChild(stone); }
+        stone.className = 'go-stone ' + (p === BLACK ? 'black' : 'white');
+      } else if (stone) {
+        el.removeChild(stone);
+      }
+      el.setAttribute('aria-label', coordName(r, c) + (p ? ' · ' + stoneName(p) + '돌' : ' · 빈 교차점'));
+      el.setAttribute('aria-pressed', p ? 'true' : 'false');
+    }
+    stats();
+  }
+  function turnLabel() {
+    if (!state) return '';
+    if (state.over) return '대국 종료';
+    if (state.thinking) return 'AI 생각 중…';
+    return (state.turn === BLACK ? '⚫ 흑' : '⚪ 백') + ' 차례';
+  }
+  function stats() {
+    if (!state) return;
+    if (elMode) {
+      var label = state.mode === 'two' ? '2인 대전' : ('AI ' + LEVELS[state.level].name + (state.playerColor === WHITE ? ' · 백 후공' : ' · 흑 선공'));
+      if (state.daily) label = '오늘의 대결 · ' + label;
+      elMode.textContent = label + ' · ' + turnLabel();
+    }
+    if (elMoves) elMoves.textContent = String(state.moves);
+    if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
+    if (elWins) {
+      var st = MD.getStats().gomoku || {};
+      elWins.textContent = (st.wins || 0) + '승 ' + (st.losses || 0) + '패';
+    }
+  }
+  function syncButtons() {
+    var ids = [['btn-mode-ai', state && state.mode === 'ai'], ['btn-mode-two', state && state.mode === 'two'],
+      ['btn-lv-easy', state && state.level === 'easy'], ['btn-lv-medium', state && state.level === 'medium'], ['btn-lv-expert', state && state.level === 'expert'],
+      ['btn-color-black', state && state.playerColor === BLACK], ['btn-color-white', state && state.playerColor === WHITE]];
+    ids.forEach(function (it) {
+      var b = document.getElementById(it[0]);
+      if (b) b.setAttribute('aria-pressed', it[1] ? 'true' : 'false');
+    });
+    var rj = document.getElementById('btn-renju'); if (rj) { rj.setAttribute('aria-pressed', renjuPref ? 'true' : 'false'); rj.classList.toggle('on', renjuPref); }
+    var co = document.getElementById('btn-coords'); if (co) { co.setAttribute('aria-pressed', coordsOn ? 'true' : 'false'); co.classList.toggle('on', coordsOn); }
+    var tt = document.getElementById('btn-twotap'); if (tt) { tt.setAttribute('aria-pressed', twoTapOn ? 'true' : 'false'); tt.classList.toggle('on', twoTapOn); }
+    if (goFrame) goFrame.classList.toggle('no-coords', !coordsOn);
+    var lvSeg = document.getElementById('lvSeg'); if (lvSeg) lvSeg.classList.toggle('dim', state && state.mode === 'two');
+  }
+
+  // ---------- 착수 · 승리 ----------
+  function applyMove(r, c, p) {
+    state.grid[r * SIZE + c] = p;
+    state.history.push({ r: r, c: c, p: p });
+    state.moves++;
+    state.lastMove = { r: r, c: c };
+    state.hint = null;
+    state.preview = null;
+    MD.sound('stone');
+    var line = findWin(state.grid, r, c, p);
+    state.turn = 3 - p;
+    render();
+    if (line) { finish(p, line); return true; }
+    if (state.moves >= SIZE * SIZE) { finish(0, []); return true; }
+    return false;
+  }
+
+  function scheduleAi() {
+    if (!state || state.over || state.mode !== 'ai') return;
+    var myState = state;
+    state.thinking = true;
+    state.aiT0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    render();
+    if (aiTimer) clearTimeout(aiTimer);
+    aiTimer = setTimeout(function () {
+      aiTimer = null;
+      if (!state || state !== myState || state.over || !state.thinking) return;
+      if (state.mode !== 'ai' || state.turn === state.playerColor) { state.thinking = false; render(); return; }
+      var p = state.turn;
+      var mv = chooseMove(state.grid, p, state.level, state.renju);
+      state.thinking = false;
+      state.aiMs = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - state.aiT0);
+      if (!mv) { render(); return; }
+      var ended = applyMove(mv.r, mv.c, p);
+      if (!ended) { setDefaultMsg(); render(); }
+    }, 40);
+  }
+
+  function onPoint(r, c) {
+    if (!state || state.over) return;
+    if (state.thinking) { MD.toast('AI가 생각 중입니다…'); return; }
+    if (state.mode === 'ai' && state.turn !== state.playerColor) return;
+    if (state.grid[r * SIZE + c]) { MD.sound('invalid'); return; }
+    if (MD.hideHintBubble) MD.hideHintBubble();
+    if (state.renju && state.turn === BLACK) {
+      var rc = renjuCheck(state.grid, r, c);
+      if (rc.forbidden) {
+        MD.sound('invalid');
+        var pe = pointEls[r * SIZE + c];
+        if (pe) { pe.classList.remove('go-shake'); void pe.offsetWidth; pe.classList.add('go-shake'); setTimeout(function () { pe.classList.remove('go-shake'); }, 300); }
+        setMsg('금수입니다 — 렌주룰에서 흑은 ' + rc.reason + ' 자리에 둘 수 없습니다. 다른 자리를 골라 주세요.');
+        MD.toast('금수(' + rc.reason + ') — 흑은 이 자리에 둘 수 없습니다.');
+        return;
+      }
+    }
+    if (twoTapOn) {
+      if (!state.preview || state.preview.r !== r || state.preview.c !== c) {
+        state.preview = { r: r, c: c };
+        state.hint = null;
+        MD.sound('select');
+        render();
+        setMsg(coordName(r, c) + ' 미리보기 — 같은 자리를 한 번 더 누르면 착수합니다.');
+        return;
+      }
+      state.preview = null;
+    }
+    state.hint = null;
+    startTimer();
+    var p = state.turn;
+    var ended = applyMove(r, c, p);
+    if (!ended) {
+      if (state.mode === 'ai' && state.turn !== state.playerColor) scheduleAi();
+      setDefaultMsg();
+      render();
+    }
+  }
+
+  function undo() {
+    if (!state) return;
+    if (state.over) { MD.toast('대국이 끝났습니다 — 새 게임을 시작해 주세요.'); return; }
+    if (!state.history.length) { MD.toast('되돌릴 수 있는 수가 없습니다.'); return; }
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    state.thinking = false;
+    state.hint = null;
+    state.preview = null;
+    if (state.mode === 'two') {
+      var m = state.history.pop();
+      state.grid[m.r * SIZE + m.c] = EMPTY;
+      state.moves = Math.max(0, state.moves - 1);
+      state.turn = m.p;
+    } else {
+      var removed = 0;
+      while (state.history.length && removed < 2) {
+        var m2 = state.history.pop();
+        state.grid[m2.r * SIZE + m2.c] = EMPTY;
+        state.moves = Math.max(0, state.moves - 1);
+        removed++;
+        if (m2.p === state.playerColor) break;
+      }
+      if (!state.history.length && state.playerColor === WHITE) {
+        state.lastMove = null;
+        state.turn = BLACK;
+        MD.sound('undo');
+        setMsg('무르기 — 첫 수를 되돌렸습니다. AI가 다시 시작합니다.');
+        render();
+        scheduleAi();
+        return;
+      }
+      state.turn = state.playerColor;
+    }
+    var last = state.history.length ? state.history[state.history.length - 1] : null;
+    state.lastMove = last ? { r: last.r, c: last.c } : null;
+    MD.sound('undo');
+    setMsg('무르기 — 방금 둔 수를 되돌렸습니다.' + (state.mode === 'ai' ? ' (내 수와 AI 수를 함께)' : ''));
+    render();
+  }
+
+  function showHint() {
+    if (!state || state.over) {
+      if (state && state.over) MD.toast('대국이 끝났습니다 — 새 게임을 시작해 주세요.');
+      return;
+    }
+    if (state.thinking || (state.mode === 'ai' && state.turn !== state.playerColor)) {
+      MD.sound('invalid');
+      MD.toast('AI가 응수한 뒤에 힌트를 볼 수 있습니다.');
+      return;
+    }
+    if (state.grid[7 * SIZE + 7] === EMPTY && isBoardEmpty(state.grid)) {
+      state.hint = { r: 7, c: 7 };
+      state.preview = null;
+      MD.sound('select');
+      var r0 = '첫 수는 중앙(천원, H8)이 가장 좋아요 — 사방으로 길을 열어 주는 자리예요.';
+      setMsg('힌트: H8(천원) — ' + r0);
+      if (MD.hintBubble) MD.hintBubble('H8(천원) — ' + r0);
+      render();
+      return;
+    }
+    var mv = chooseMove(state.grid, state.turn, 'expert', state.renju);
+    if (!mv) return;
+    state.hint = { r: mv.r, c: mv.c };
+    state.preview = null;
+    MD.sound('select');
+    var reason = hintReason(state.grid, mv.r, mv.c, state.turn);
+    var cn = coordName(mv.r, mv.c);
+    setMsg('힌트: ' + cn + ' — ' + reason);
+    if (MD.hintBubble) MD.hintBubble(cn + ' — ' + reason);
+    render();
+  }
+
+  function finish(winner, line) {
+    if (!state || state.over) return;
+    stopTimer();
+    state.over = true;
+    state.winner = winner;
+    state.winLine = line || [];
+    state.hint = null;
+    state.preview = null;
+    state.thinking = false;
+    var p = state.playerColor;
+    var t = Math.round(state.elapsed);
+    var wasDaily = state.daily;
+    var isAi = state.mode === 'ai';
+    var humanWin = winner !== 0 && (!isAi || winner === p);
+    render();
+    // 기록
+    if (isAi && winner !== 0) {
+      if (humanWin) MD.recordWin('gomoku', { time: t, mode: state.level, daily: wasDaily, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · 오늘의 대결' : '') });
+      else MD.recordLose('gomoku', { time: t, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · 오늘의 대결' : '') });
+    }
+    var st = MD.getStats().gomoku || {};
+    var score = winner === 0 ? 0 : MD.calcScore(t, state.moves);
+    var icon, title, text;
+    if (winner === 0) {
+      icon = '🤝'; title = '무승부'; text = '225칸을 모두 채웠지만 5목이 나오지 않았습니다.';
+      setMsg('무승부 — 판이 가득 찼습니다.');
+    } else if (!isAi) {
+      icon = winner === BLACK ? '⚫' : '⚪'; title = stoneName(winner) + ' 승리!';
+      text = '5목을 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수';
+      setMsg('축하합니다! ' + stoneName(winner) + '이(가) 5목을 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
+    } else if (humanWin) {
+      icon = '🏆'; title = '승리!';
+      text = 'AI ' + LEVELS[state.level].name + '을(를) 상대로 5목을 완성했습니다.';
+      setMsg('축하합니다! AI ' + LEVELS[state.level].name + '을(를) 이겼습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
+    } else {
+      icon = '😢'; title = '아쉽게 패배';
+      text = 'AI ' + LEVELS[state.level].name + '이(가) 5목을 먼저 완성했습니다. 무르기·힌트로 다시 도전해 보세요.';
+      setMsg('아쉽게 패배했습니다 — AI가 5목을 먼저 완성했습니다. 무르기·힌트로 다시 도전해 보세요.');
+    }
+    stats();
+    var showModal = function () {
+      if (!state || state.over !== true || state.winner !== winner) return;
+      MD.showOverlay(overlay, {
+        icon: icon, title: title, text: text,
+        stats: [
+          { label: '수', value: state.moves + '수' },
+          { label: '시간', value: MD.fmtTime(t) },
+          { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
+          { label: isAi ? '전적' : '모드', value: isAi ? ((st.wins || 0) + '승 ' + (st.losses || 0) + '패') : '2인 대전' }
+        ],
+        buttons: [
+          { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+          { label: '오늘의 대결', cls: '', onClick: function () { startDaily(); } },
+          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
+        ]
+      });
+      MD.markEnded({
+        daily: wasDaily,
+        onAgain: function () { if (wasDaily) startDaily(); else newRandom(); },
+        onNormal: function () { newRandom(); }
+      });
+    };
+    if (humanWin) MD.celebrate({ cascade: false, onDone: showModal });
+    else showModal();
+  }
+
+  // ---------- 새 게임 버튼 ----------
+  function newRandom() {
+    newGame({ mode: modePref, level: levelPref, color: colorPref, daily: false });
+  }
+
+  // ---------- 이벤트 ----------
+  if (goPoints) {
+    goPoints.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.go-pt') : null;
+      if (!b) return;
+      onPoint(+b.dataset.r, +b.dataset.c);
+    });
+  }
+  function bindSeg(id, fn) {
+    var b = document.getElementById(id);
+    if (b) b.addEventListener('click', fn);
+  }
+  bindSeg('btn-mode-ai', function () { newGame({ mode: 'ai', level: levelPref, color: colorPref }); MD.toast('AI 대전 — ' + LEVELS[levelPref].name + (colorPref === WHITE ? ' · 내가 백(후공)' : ' · 내가 흑(선공)')); });
+  bindSeg('btn-mode-two', function () { newGame({ mode: 'two' }); MD.toast('2인 대전 — 흑부터 번갈아 둡니다.'); });
+  bindSeg('btn-lv-easy', function () { newGame({ mode: 'ai', level: 'easy' }); MD.toast('AI 초급과 새 대국을 시작합니다.'); });
+  bindSeg('btn-lv-medium', function () { newGame({ mode: 'ai', level: 'medium' }); MD.toast('AI 중급과 새 대국을 시작합니다.'); });
+  bindSeg('btn-lv-expert', function () { newGame({ mode: 'ai', level: 'expert' }); MD.toast('AI 고급과 새 대국을 시작합니다.'); });
+  bindSeg('btn-color-black', function () { newGame({ mode: 'ai', level: levelPref, color: BLACK }); MD.toast('흑 선공 — 내가 먼저 둡니다.'); });
+  bindSeg('btn-color-white', function () { newGame({ mode: 'ai', level: levelPref, color: WHITE }); MD.toast('백 후공 — AI(흑)가 먼저 둡니다.'); });
+  var btnNew = document.getElementById('btn-new');
+  var btnDaily = document.getElementById('btn-daily');
+  var btnUndo = document.getElementById('btn-undo');
+  var btnHint = document.getElementById('btn-hint');
+  var btnRenju = document.getElementById('btn-renju');
+  var btnCoords = document.getElementById('btn-coords');
+  var btnTwoTap = document.getElementById('btn-twotap');
+  if (btnNew) btnNew.addEventListener('click', newRandom);
+  if (btnDaily) btnDaily.addEventListener('click', startDaily);
+  if (btnUndo) btnUndo.addEventListener('click', undo);
+  if (btnHint) btnHint.addEventListener('click', showHint);
+  if (btnRenju) btnRenju.addEventListener('click', function () {
+    renjuPref = !renjuPref;
+    MD.set('gomoku:renju', renjuPref);
+    if (state) state.renju = renjuPref;
+    syncButtons();
+    MD.toast(renjuPref ? '렌주룰 금수 ON — 흑은 3-3(이중 삼)·4-4(이중 사)·장목(6목 이상)을 둘 수 없습니다.' : '렌주룰 금수 OFF — 자유 오목(일반 오목) 규칙으로 둡니다.');
+  });
+  if (btnCoords) btnCoords.addEventListener('click', function () {
+    coordsOn = !coordsOn;
+    MD.set('gomoku:coords', coordsOn);
+    syncButtons();
+    render();
+    MD.toast(coordsOn ? '좌표 표시 ON — A~O · 1~15 좌표를 보여 줍니다.' : '좌표 표시 OFF.');
+  });
+  if (btnTwoTap) btnTwoTap.addEventListener('click', function () {
+    twoTapOn = !twoTapOn;
+    MD.set('gomoku:twotap', twoTapOn);
+    if (state) state.preview = null;
+    syncButtons();
+    render();
+    MD.toast(twoTapOn ? '두 번 탭 확인 ON — 한 번 누르면 미리보기, 같은 자리를 다시 누르면 착수합니다.' : '두 번 탭 확인 OFF — 한 번 누르면 바로 착수합니다.');
+  });
+  MD.bindSoundToggle(document.getElementById('btn-sound'));
+
+  window.addEventListener('resize', function () {
+    if (!state) return;
+    if (layoutTimer) clearTimeout(layoutTimer);
+    layoutTimer = setTimeout(function () { layoutTimer = null; if (state) layout(); }, 100);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+    if (e.key === 'Escape' && state && state.preview) { state.preview = null; render(); }
+  });
+  tickTimer = setInterval(function () { if (state && state._t0 && !state.over && elTime) elTime.textContent = MD.fmtTime(getElapsed()); }, 500);
+
+  // 초기화
+  buildCoords();
+  buildLines();
+  buildPoints();
+  newGame({ mode: modePref, level: levelPref, color: colorPref });
+
+  // 검증용 훅 (?test=1 일 때만)
+  if (/[?&]test=1\b/.test(window.location.search)) {
+    window.__mdTest = {
+      state: function () { return state; },
+      grid: function () { return state ? Array.prototype.slice.call(state.grid) : []; },
+      coordName: coordName,
+      newGame: function (opts) { newGame(opts || {}); },
+      // 테스트용: 보드를 직접 구성한다. stones: [[r,c,p], ...], turn: 다음 차례 색
+      setBoard: function (stones, turn, opts) {
+        opts = opts || {};
+        if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+        var playerColor = opts.mode === 'two' ? BLACK : (opts.color === WHITE ? WHITE : BLACK);
+        state = {
+          mode: opts.mode === 'two' ? 'two' : 'ai', level: LEVELS[opts.level] ? opts.level : levelPref,
+          playerColor: playerColor, renju: !!opts.renju, daily: false, grid: new Uint8Array(SIZE * SIZE),
+          turn: turn || BLACK, history: [], lastMove: null, moves: 0, elapsed: 0, _t0: null,
+          over: false, winner: 0, winLine: [], thinking: false, hint: null, preview: null, aiMs: 0
+        };
+        for (var i = 0; i < stones.length; i++) {
+          var s = stones[i];
+          state.grid[s[0] * SIZE + s[1]] = s[2];
+          state.history.push({ r: s[0], c: s[1], p: s[2] });
+          state.moves++;
+          state.lastMove = { r: s[0], c: s[1] };
+        }
+        MD.hideOverlay(overlay);
+        MD.clearEnded();
+        render(); syncButtons(); stats();
+      },
+      play: function (r, c) { onPoint(r, c); },
+      aiTurn: function () { if (state && !state.over && state.mode === 'ai') scheduleAi(); },
+      aiMove: function () {
+        if (!state || state.over) return null;
+        var mv = chooseMove(state.grid, state.turn, state.level, state.renju);
+        return mv;
+      },
+      aiTimed: function (level, p) {
+        var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+        var mv = chooseMove(state.grid, p || state.turn, level || 'expert', state.renju);
+        return { r: mv.r, c: mv.c, ms: Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0) };
+      },
+      hint: function () { showHint(); },
+      undo: function () { undo(); },
+      finish: function (winner, line) { finish(winner, line || []); },
+      renjuCheck: function (r, c) { if (!state) return null; return renjuCheck(state.grid, r, c); },
+      analyze: function (r, c, p) { if (!state) return null; return analyzeMove(state.grid, r, c, p); }
+    };
+  }
+})();
