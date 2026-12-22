@@ -6,12 +6,12 @@
   <title>스파이더 솔리테어 | MindDeck</title>
   <meta name="description" content="스파이더 솔리테어를 무료로 즐기세요. 1수트(쉬움)·2수트(보통)·4수트(어려움) 난이도, 클릭·드래그 이동, 무제한 되돌리기, 힌트, 자동 세트 제거, 오늘의 도전을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261222b">
+  <link rel="manifest" href="manifest.json?v=20261222c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222b">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222c">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="스파이더 솔리테어 | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/spider.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222b">
-  <script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261222b">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222c">
+  <script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
+  <link rel="stylesheet" href="assets/styles.css?v=20261222c">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -76,7 +76,7 @@
           "name": "완성된 세트는 어떻게 처리되나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "한 열에 같은 수트의 K부터 A까지 10장이 내림차순으로 모이면 자동으로 제거되어 완성 세트가 됩니다. 8세트를 모두 완성하면 승리입니다."
+            "text": "한 열에 같은 수트의 K부터 A까지 13장이 내림차순으로 모이면 자동으로 제거되어 완성 세트가 됩니다. 8세트를 모두 완성하면 승리입니다."
           }
         },
         {
@@ -84,7 +84,15 @@
           "name": "힌트는 어떤 수를 추천하나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "우선 같은 수트 위에 이어 붙이는 수, 세트를 완성하는 수, 뒤집힌 카드를 드러내는 수, 빈 열을 확보하는 수 순으로 점수를 매겨 가장 좋은 이동을 알려 줍니다. 이동이 없으면 덱을 나누라고 안내합니다."
+            "text": "우선 같은 수트 위에 이어 붙이는 수, 세트를 완성하는 수, 뒤집힌 카드를 드러내는 수, 빈 열을 확보하는 수 순으로 점수를 매겨 가장 좋은 이동을 알려 줍니다. 말풍선에 ‘같은 무늬끼리 이어져 한 번에 옮길 수 있는 줄이 길어져요’, ‘뒤집힌 카드를 여는 이동이에요’ 같은 한 줄 전략 이유도 함께 표시합니다. 이동이 없으면 덱을 나누라고 안내합니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "모든 판이 정말 풀 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. 1수트·2수트·4수트 모두 완성된 8세트를 판에 되돌려 놓고 합법적인 역수순으로 카드를 흩어 놓은 뒤, 기록한 수순을 실제 규칙으로 되짚어 8세트가 모두 완성되는지 검증한 배치만 출제합니다. 화면의 ‘✓ 풀리는 판 보장’ 배지로 알려 줍니다."
           }
         },
         {
@@ -158,7 +166,7 @@
           <div>
             <h1>스파이더 솔리테어</h1>
             <p class="game-lead">104장의 카드로 8개의 세트를 완성하는 깊이 있는 솔리테어입니다. 1수트(쉬움)부터 4수트(어려움)까지 원하는 난이도로 도전해 보세요.</p>
-            <div class="chip-row"><span class="chip green">🔒 설치·회원가입 없음</span><span class="chip ">1·2·4수트 난이도</span><span class="chip ">무제한 되돌리기</span><span class="chip plain">힌트</span></div>
+            <div class="chip-row"><span class="chip green">🔒 설치·회원가입 없음</span><span class="chip gold">✓ 풀리는 판 보장</span><span class="chip ">1·2·4수트 난이도</span><span class="chip ">무제한 되돌리기</span><span class="chip plain">힌트</span></div>
           </div>
         </div>
       </div>
@@ -204,6 +212,9 @@
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
+        <div class="toolbar-group tb-extra tb-settings-group">
+          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" title="화면·테마 설정">⚙️ 화면·테마</button>
+        </div>
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
           <span class="stat-pill green tb-wide" id="stat-mode">1수트 (쉬움)</span>
@@ -212,6 +223,31 @@
           <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
           <span class="stat-pill tb-wide">세트 <b id="stat-sets">0 / 8</b></span>
           <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
+        </div>
+      </div>
+      <div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
+        <div class="sp-row">
+          <div class="sp-label">🛡️ 큰 글씨 모드 (시니어·눈 편한 모드)</div>
+          <button type="button" class="toggle-btn sp-bigfont" id="opt-bigfont" aria-pressed="false">🔠 큰 글씨 모드</button>
+          <p class="sp-desc">카드 숫자·문양, 스도쿠·지뢰찾기 숫자, 마작패 글씨를 더 크고 굵게 보여 줍니다.</p>
+        </div>
+        <div class="sp-row">
+          <div class="sp-label">🎨 테이블 테마</div>
+          <div class="theme-swatches" role="radiogroup" aria-label="테이블 테마">
+            <button type="button" class="theme-swatch" data-table-theme="green" data-label="클래식 그린" role="radio" aria-checked="true"><span class="sw-dot green"></span>클래식 그린</button>
+            <button type="button" class="theme-swatch" data-table-theme="navy" data-label="미드나잇 네이비" role="radio" aria-checked="false"><span class="sw-dot navy"></span>미드나잇 네이비</button>
+            <button type="button" class="theme-swatch" data-table-theme="wood" data-label="원목 우드" role="radio" aria-checked="false"><span class="sw-dot wood"></span>원목 우드</button>
+            <button type="button" class="theme-swatch" data-table-theme="white" data-label="미니멀 화이트" role="radio" aria-checked="false"><span class="sw-dot white"></span>미니멀 화이트</button>
+          </div>
+        </div>
+        <div class="sp-row">
+          <div class="sp-label">🎧 집중 사운드 (100% Web Audio 합성)</div>
+          <div class="ambient-opts" role="radiogroup" aria-label="집중 사운드">
+            <button type="button" class="ambient-opt" data-ambient="off" role="radio" aria-checked="true">끔</button>
+            <button type="button" class="ambient-opt" data-ambient="rain" role="radio" aria-checked="false">🌧️ 빗소리</button>
+            <button type="button" class="ambient-opt" data-ambient="noise" role="radio" aria-checked="false">🔥 화이트노이즈</button>
+          </div>
+          <p class="sp-desc">외부 오디오 파일 없이 합성한 앰비언트입니다. 첫 터치·클릭 후에 재생되며, 효과음과 따로 켜고 끌 수 있습니다.</p>
         </div>
       </div>
 
@@ -226,8 +262,8 @@
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>
-      <p class="note-text" style="margin-top:8px">같은 수트의 내림차순 묶음만 옮길 수 있으며, 놓여 있는 카드보다 1 높은 카드 위나 빈 열에 놓습니다. 덱을 누르면 10개 열에 1장씩 나누고(빈 열이 있으면 불가), 같은 수트 K→A 10장이 모이면 세트가 자동으로 완성됩니다.</p>
+      <div class="status-line"><span class="solvable-badge" id="solvable-badge" title="해법 검증을 통과한 풀리는 판만 출제합니다">✓ 풀리는 판 보장</span><span class="hint-msg" id="status-msg"></span></div>
+      <p class="note-text" style="margin-top:8px">같은 수트의 내림차순 묶음만 옮길 수 있으며, 놓여 있는 카드보다 1 높은 카드 위나 빈 열에 놓습니다. 덱을 누르면 10개 열에 1장씩 나누고(빈 열이 있으면 불가), 같은 수트 K→A 13장이 모이면 세트가 자동으로 완성됩니다.</p>
       </div>
     </section>
     <div class="wrap">
@@ -240,7 +276,7 @@
 <ul class="tip-list">
   <li><b>10개 열</b> — 왼쪽 4개 열에는 6장씩, 나머지 6개 열에는 5장씩 놓이며 맨 아래 카드만 앞면입니다.</li>
   <li><b>덱(스톡)</b> — 나머지 50장이 10장씩 5번 나눠 놓을 수 있도록 준비되어 있습니다.</li>
-  <li><b>완성 세트</b> — 같은 수트 K→A 10장이 한 열에 모이면 자동으로 제거되어 세트가 됩니다. 8세트를 모두 만들면 승리입니다.</li>
+  <li><b>완성 세트</b> — 같은 수트 K→A 13장이 한 열에 모이면 자동으로 제거되어 세트가 됩니다. 8세트를 모두 만들면 승리입니다.</li>
 </ul>
 <h3>카드 이동 규칙</h3>
 <ol class="guide-steps">
@@ -248,7 +284,7 @@
   <li>카드를 옮길 수 있는 목적지는 <b>놓여 있는 카드보다 정확히 1 높은 카드</b> 위입니다. 수트는 같지 않아도 됩니다. (예: ♥9 위에 ♠8)</li>
   <li><b>빈 열</b>에는 어떤 카드나 묶음이든 놓을 수 있습니다.</li>
   <li><b>덱 나누기</b> — 덱을 누르면 10개 열에 카드를 1장씩 나눠 놓습니다. 단, 빈 열이 하나라도 있으면 새 카드를 나눌 수 없습니다.</li>
-  <li>한 열에 같은 수트의 K부터 A까지 10장이 내림차순으로 모이면 자동으로 세트가 완성되어 제거됩니다.</li>
+  <li>한 열에 같은 수트의 K부터 A까지 13장이 내림차순으로 모이면 자동으로 세트가 완성되어 제거됩니다.</li>
 </ol>
 </section>
         <section><h2><span class="h-ico" aria-hidden="true">🎯</span>공략 팁</h2>
@@ -272,14 +308,16 @@
   <li><b>되돌리기</b> — 이전 수를 몇 번이든 되돌릴 수 있습니다. (<b>Ctrl+Z</b>)</li>
 </ol>
 </section>
+        <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>
         </div>
         <div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>
         <section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>1수트·2수트·4수트 난이도는 어떻게 다른가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>1수트(쉬움)는 스페이드 1종류로 8벌(104장)을 구성해 같은 수트 묶음을 만들기 쉽습니다. 2수트(보통)는 스페이드·하트 2종류, 4수트(어려움)는 4가지 수트가 모두 나와 같은 수트를 모으기가 가장 어렵습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>어떤 카드 묶음을 한 번에 옮길 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>맨 아래 카드까지 같은 수트이면서 1씩 작아지는 묶음만 옮길 수 있습니다. 예를 들어 ♠9 ♠8 ♠7은 한 번에 옮길 수 있지만 ♠9 ♥8 ♠7처럼 중간에 수트가 바뀌면 함께 옮길 수 없습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>빈 열이 있는데 덱을 나눌 수 없나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 스파이더 규칙상 빈 열이 하나라도 있으면 새 카드를 나눌 수 없습니다. 빈 열을 카드로 채운 뒤 덱을 눌러 주세요.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>완성된 세트는 어떻게 처리되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>한 열에 같은 수트의 K부터 A까지 10장이 내림차순으로 모이면 자동으로 제거되어 완성 세트가 됩니다. 8세트를 모두 완성하면 승리입니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트는 어떤 수를 추천하나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>우선 같은 수트 위에 이어 붙이는 수, 세트를 완성하는 수, 뒤집힌 카드를 드러내는 수, 빈 열을 확보하는 수 순으로 점수를 매겨 가장 좋은 이동을 알려 줍니다. 이동이 없으면 덱을 나누라고 안내합니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>완성된 세트는 어떻게 처리되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>한 열에 같은 수트의 K부터 A까지 13장이 내림차순으로 모이면 자동으로 제거되어 완성 세트가 됩니다. 8세트를 모두 완성하면 승리입니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트는 어떤 수를 추천하나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>우선 같은 수트 위에 이어 붙이는 수, 세트를 완성하는 수, 뒤집힌 카드를 드러내는 수, 빈 열을 확보하는 수 순으로 점수를 매겨 가장 좋은 이동을 알려 줍니다. 말풍선에 ‘같은 무늬끼리 이어져 한 번에 옮길 수 있는 줄이 길어져요’, ‘뒤집힌 카드를 여는 이동이에요’ 같은 한 줄 전략 이유도 함께 표시합니다. 이동이 없으면 덱을 나누라고 안내합니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>모든 판이 정말 풀 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 1수트·2수트·4수트 모두 완성된 8세트를 판에 되돌려 놓고 합법적인 역수순으로 카드를 흩어 놓은 뒤, 기록한 수순을 실제 규칙으로 되짚어 8세트가 모두 완성되는지 검증한 배치만 출제합니다. 화면의 ‘✓ 풀리는 판 보장’ 배지로 알려 줍니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>게임 기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>승수·연승·최고 기록은 브라우저의 로컬 저장소에만 저장되며 서버로 전송되지 않습니다. 브라우저 데이터를 지우면 기록도 사라집니다.</p></div></details>
         </div></section></div>
       </div>
@@ -306,8 +344,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261222b" defer></script>
-  <script src="assets/games-common.js?v=20261222b" defer></script>
-  <script src="js/spider.js?v=20261222b" defer></script>
+  <script src="assets/site.js?v=20261222c" defer></script>
+  <script src="assets/games-common.js?v=20261222c" defer></script>
+  <script src="js/spider.js?v=20261222c" defer></script>
 </body>
 </html>

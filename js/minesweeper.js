@@ -21,6 +21,7 @@
   var btnBeginner = document.getElementById('btn-beginner');
   var btnInter = document.getElementById('btn-intermediate');
   var btnExpert = document.getElementById('btn-expert');
+  var btnHint = document.getElementById('btn-hint');
 
   var MODES = {
     beginner: { name: '초급', w: 9, h: 9, mines: 10, maxCell: 42 },
@@ -45,7 +46,7 @@
     state = {
       mode: modePref, w: cfg.w, h: cfg.h, mines: cfg.mines, cells: cells,
       started: false, over: false, won: false, flags: 0, revealedCount: 0,
-      exploded: -1, elapsed: 0, _t0: null, flagMode: state ? state.flagMode : false
+      exploded: -1, elapsed: 0, _t0: null, flagMode: state ? state.flagMode : false, hint: -1
     };
     MD.hideOverlay(overlay);
     render();
@@ -105,6 +106,7 @@
 
   function reveal(idx) {
     if (!state || state.over) return;
+    state.hint = -1;
     var cell = state.cells[idx];
     if (!cell || cell.flagged || cell.revealed) return;
     if (!state.started) {
@@ -140,6 +142,7 @@
 
   function toggleFlag(idx) {
     if (!state || state.over) return;
+    state.hint = -1;
     var cell = state.cells[idx];
     if (!cell || cell.revealed) return;
     cell.flagged = !cell.flagged;
@@ -149,6 +152,7 @@
 
   function chord(idx) {
     if (!state || state.over) return;
+    state.hint = -1;
     var cell = state.cells[idx];
     if (!cell.revealed || cell.adj === 0) return;
     var nbs = neighbors(idx);
@@ -269,6 +273,7 @@
         }
         aria += c.mine ? ' 지뢰' : (c.adj ? ' 주변 지뢰 ' + c.adj : ' 빈칸');
       } else {
+        if (state.hint === i) cls.push('hint');
         if (c.flagged) {
           cls.push('flag');
           content = FLAG_SVG;
@@ -301,6 +306,61 @@
     if (btnBeginner) btnBeginner.setAttribute('aria-pressed', state && state.mode === 'beginner' ? 'true' : 'false');
     if (btnInter) btnInter.setAttribute('aria-pressed', state && state.mode === 'intermediate' ? 'true' : 'false');
     if (btnExpert) btnExpert.setAttribute('aria-pressed', state && state.mode === 'expert' ? 'true' : 'false');
+  }
+
+  // ---------- 이유까지 알려주는 전략 힌트 ----------
+  function computeHint() {
+    if (!state) return null;
+    if (state.over) return { idx: -1, text: '게임이 끝났어요 — 새 게임을 시작하면 다시 도와드릴게요.' };
+    if (!state.started) {
+      var mid = Math.floor(state.h / 2) * state.w + Math.floor(state.w / 2);
+      return { idx: mid, text: '첫 클릭은 항상 안전해요. 아무 칸이나 눌러도 지뢰가 나오지 않아요.' };
+    }
+    var i, k;
+    // 1) 주변 깃발 수가 숫자와 일치 → 남은 닫힌 칸은 모두 안전 확정
+    for (i = 0; i < state.cells.length; i++) {
+      var c = state.cells[i];
+      if (!c.revealed || c.adj === 0) continue;
+      var nbs = neighbors(i);
+      var flags = 0, hidden = [];
+      for (k = 0; k < nbs.length; k++) { var nb = state.cells[nbs[k]]; if (nb.flagged) flags++; else if (!nb.revealed) hidden.push(nbs[k]); }
+      if (flags === c.adj && hidden.length) {
+        var safeIdx = hidden[0];
+        for (k = 0; k < hidden.length; k++) { if (!state.cells[hidden[k]].mine) { safeIdx = hidden[k]; break; } }
+        return { idx: safeIdx, text: '주변 숫자의 깃발 수와 남은 빈 칸이 일치해 안전이 확정된 칸이에요. (주변 지뢰 ' + c.adj + ' · 깃발 ' + flags + '개)' };
+      }
+    }
+    // 2) 남은 닫힌 칸 수 = 지뢰−깃발 → 모두 지뢰 확정
+    for (i = 0; i < state.cells.length; i++) {
+      var c2 = state.cells[i];
+      if (!c2.revealed || c2.adj === 0) continue;
+      var nbs2 = neighbors(i);
+      var flags2 = 0, hidden2 = [];
+      for (k = 0; k < nbs2.length; k++) { var nb2 = state.cells[nbs2[k]]; if (nb2.flagged) flags2++; else if (!nb2.revealed) hidden2.push(nbs2[k]); }
+      if (flags2 < c2.adj && hidden2.length && hidden2.length === c2.adj - flags2) {
+        return { idx: hidden2[0], text: '주변 숫자와 깃발 수로 보아 이 칸은 지뢰가 확실해요. 깃발을 꽂아 표시해 두세요. (주변 지뢰 ' + c2.adj + ' · 깃발 ' + flags2 + '개)' };
+      }
+    }
+    // 3) 확정 추리가 안 되면 지뢰가 아닌 칸을 안내
+    for (i = 0; i < state.cells.length; i++) {
+      var c3 = state.cells[i];
+      if (!c3.revealed && !c3.flagged && !c3.mine) return { idx: i, text: '주변 숫자만으로는 아직 확정할 수 없어요. 이 칸은 지뢰가 아니니 열어서 새 단서를 얻어 보세요.' };
+    }
+    // 4) 남은 닫힌 칸이 모두 지뢰
+    for (i = 0; i < state.cells.length; i++) {
+      var c4 = state.cells[i];
+      if (!c4.revealed && !c4.flagged) return { idx: i, text: '남은 칸은 모두 지뢰예요 — 깃발을 꽂아 표시해 두세요.' };
+    }
+    return null;
+  }
+  function showHint() {
+    if (!state) return;
+    var h = computeHint();
+    if (!h) { var noMsg = '지금은 알려드릴 수 있는 칸이 없어요.'; setMsg(noMsg); if (MD.hintBubble) MD.hintBubble(noMsg); return; }
+    state.hint = h.idx;
+    render();
+    setMsg('힌트: ' + h.text);
+    if (MD.hintBubble) MD.hintBubble(h.text);
   }
 
   // ---------- 이벤트 ----------
@@ -336,9 +396,15 @@
   if (btnBeginner) btnBeginner.addEventListener('click', function () { newGame('beginner'); MD.set('minesweeper:mode', 'beginner'); });
   if (btnInter) btnInter.addEventListener('click', function () { newGame('intermediate'); MD.set('minesweeper:mode', 'intermediate'); });
   if (btnExpert) btnExpert.addEventListener('click', function () { newGame('expert'); MD.set('minesweeper:mode', 'expert'); });
+  if (btnHint) btnHint.addEventListener('click', showHint);
 
   window.addEventListener('resize', function () { if (state) render(); });
   tickTimer = setInterval(function () { if (state && state.started && !state.over) stats(); }, 500);
 
   newGame(modePref);
+
+  // 검증용 훅 (?test=1 일 때만)
+  if (/[?&]test=1\b/.test(window.location.search)) {
+    window.__mdTest = { state: function () { return state; }, hint: computeHint, showHint: showHint };
+  }
 })();

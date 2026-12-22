@@ -1367,3 +1367,164 @@ a { color: inherit; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   html { scroll-behavior: auto; }
 }
+
+/* =========================================================================
+   차별화 기능 — 큰 글씨 모드 · 테이블 테마 4종 · 집중 사운드 · 전략 힌트 말풍선
+   ========================================================================= */
+
+/* ---- 테이블 테마 4종 (기본: 클래식 그린 = 기존 펠트 변수 그대로) ---- */
+:root[data-table-theme="navy"] {
+  --felt-1: #24437f; --felt-2: #13264f; --felt-3: #081430;
+  --felt-glow: rgba(132, 186, 255, 0.22); --felt-line: rgba(255, 255, 255, 0.24); --felt-ink: #eef4ff;
+}
+:root[data-table-theme="wood"] {
+  --felt-1: #9a6634; --felt-2: #6b421f; --felt-3: #3f2410;
+  --felt-glow: rgba(255, 206, 140, 0.22); --felt-line: rgba(255, 240, 214, 0.30); --felt-ink: #fff7e8;
+}
+:root[data-table-theme="white"] {
+  --felt-1: #ffffff; --felt-2: #f2f5f9; --felt-3: #e2e8ef;
+  --felt-glow: rgba(255, 255, 255, 0.85); --felt-line: rgba(30, 41, 59, 0.24); --felt-ink: #1e293b;
+}
+:root[data-table-theme="navy"] .game-board,
+:root[data-table-theme="navy"] .mj-board {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.05) 0.6px, transparent 0.8px),
+    radial-gradient(120% 70% at 50% -8%, rgba(170, 206, 255, 0.16), transparent 60%),
+    radial-gradient(85% 65% at 50% 42%, var(--felt-glow), transparent 72%),
+    radial-gradient(130% 120% at 50% 0%, var(--felt-1) 0%, var(--felt-2) 58%, var(--felt-3) 100%);
+  background-size: 3px 3px, 100% 100%, 100% 100%, 100% 100%;
+}
+:root[data-table-theme="wood"] .game-board,
+:root[data-table-theme="wood"] .mj-board {
+  background-color: #6b421f;
+  background-image:
+    repeating-linear-gradient(92deg, rgba(34, 17, 4, 0.16) 0 2px, transparent 2px 26px),
+    repeating-linear-gradient(88deg, rgba(255, 224, 178, 0.05) 0 1px, transparent 1px 13px),
+    radial-gradient(120% 70% at 50% -8%, rgba(255, 236, 200, 0.2), transparent 60%),
+    radial-gradient(85% 65% at 50% 42%, var(--felt-glow), transparent 72%),
+    radial-gradient(130% 120% at 50% 0%, var(--felt-1) 0%, var(--felt-2) 58%, var(--felt-3) 100%);
+  background-size: auto, auto, 100% 100%, 100% 100%, 100% 100%;
+}
+:root[data-table-theme="white"] .game-board,
+:root[data-table-theme="white"] .mj-board {
+  background-color: #f2f5f9;
+  background-image:
+    radial-gradient(120% 70% at 50% -8%, rgba(255, 255, 255, 0.95), transparent 60%),
+    radial-gradient(130% 120% at 50% 0%, #ffffff 0%, #f4f7fa 55%, #e6ecf2 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(15, 23, 42, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 14px 32px rgba(15, 23, 42, 0.12),
+    0 2px 0 rgba(255, 255, 255, 0.6);
+  color: #1e293b;
+}
+:root[data-table-theme="white"] .slot {
+  border-color: rgba(15, 23, 42, 0.22);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.04) 0%, rgba(15, 23, 42, 0.08) 100%);
+  box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.08);
+  color: rgba(15, 23, 42, 0.42);
+}
+:root[data-table-theme="white"] .slot .slot-hint,
+:root[data-table-theme="white"] .slot-free .slot-hint { color: rgba(15, 23, 42, 0.48); }
+:root[data-table-theme="white"] .slot.slot-free::before { color: rgba(15, 23, 42, 0.35); }
+:root[data-table-theme="white"] .col.empty-col::before { border-color: rgba(15, 23, 42, 0.24); background: rgba(15, 23, 42, 0.04); }
+:root[data-table-theme="white"] .col-hint { color: rgba(15, 23, 42, 0.16); }
+:root[data-table-theme="white"] .klondike .stock-empty { border-color: rgba(15, 23, 42, 0.26); background: rgba(15, 23, 42, 0.05); color: rgba(15, 23, 42, 0.55); }
+:root[data-table-theme="white"] .spider .sp-stock.empty::before { border-color: rgba(15, 23, 42, 0.26); background: rgba(15, 23, 42, 0.05); color: rgba(15, 23, 42, 0.55); }
+:root[data-table-theme="white"] .spider .set-slot { border-color: rgba(15, 23, 42, 0.26); background: rgba(15, 23, 42, 0.05); color: rgba(15, 23, 42, 0.4); }
+:root[data-table-theme="white"] .spider .set-slot.filled { border-color: rgba(15, 23, 42, 0.55); }
+:root[data-table-theme="white"] .spider .set-slot.red { color: #b91c1c; }
+:root[data-table-theme="white"] .spider .set-slot.black { color: #0f172a; }
+
+/* ---- 큰 글씨 모드 (시니어·눈 편한 모드) ---- */
+:root[data-bigfont="on"] .playing-card { font-size: calc(var(--cw) * 0.36); }
+:root[data-bigfont="on"] .playing-card .c-corner { font-weight: 900; letter-spacing: -0.06em; }
+:root[data-bigfont="on"] .playing-card .c-corner i { width: 0.78em; height: 0.78em; }
+:root[data-bigfont="on"] .playing-card .c-mid { width: 54%; height: 54%; }
+:root[data-bigfont="on"] .playing-card.rank-ace .c-mid { width: 62%; height: 62%; }
+:root[data-bigfont="on"] .playing-card.rank-court .c-mid.court-emblem { width: 64%; height: 74%; }
+:root[data-bigfont="on"] .s-cell { font-size: clamp(21px, 5.6vw, 33px); font-weight: 900; }
+:root[data-bigfont="on"] .s-cell.given { font-weight: 900; }
+:root[data-bigfont="on"] .s-notes span { font-size: clamp(9px, 1.95vw, 12px); font-weight: 800; }
+:root[data-bigfont="on"] .numpad-btn { font-size: 24px; font-weight: 900; }
+:root[data-bigfont="on"] .ms-cell { font-size: calc(var(--cell) * 0.68); font-weight: 900; }
+:root[data-bigfont="on"] .mj-tile .mj-face svg { transform: scale(1.16); transform-origin: 50% 50%; }
+:root[data-bigfont="on"] .mj-tile .mj-face text { font-weight: 900; }
+
+/* ---- 풀리는 판 보장 배지 ---- */
+.solvable-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
+  background: var(--brand-soft); color: var(--brand-text); border: 1px solid transparent;
+  font-size: 11.5px; font-weight: 800; white-space: nowrap; letter-spacing: -0.01em;
+}
+
+/* ---- 전략 힌트 말풍선 ---- */
+.hint-bubble {
+  position: fixed; top: 76px; left: 50%; z-index: 260; transform: translate(-50%, -10px);
+  display: flex; align-items: flex-start; gap: 8px; pointer-events: none;
+  max-width: min(580px, calc(100vw - 24px)); padding: 11px 15px; border-radius: 14px;
+  background: #0f172a; color: #fff; font-size: 13.5px; font-weight: 700; line-height: 1.5;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  opacity: 0; transition: opacity 0.18s, transform 0.18s; text-align: left; word-break: keep-all;
+}
+.hint-bubble.show { opacity: 1; transform: translate(-50%, 0); }
+.hint-bubble .hb-ico { flex: none; line-height: 1.4; }
+:root[data-theme="dark"] .hint-bubble { background: #e2e8f0; color: #0f172a; }
+@media (max-width: 720px) {
+  .hint-bubble { top: 58px; font-size: 12.5px; padding: 9px 12px; border-radius: 12px; }
+}
+
+/* ---- ⚙️ 화면·테마 설정 팝오버 ---- */
+.game-toolbar { position: relative; }
+.settings-pop {
+  position: fixed; right: 12px; top: 90px; z-index: 275;
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px); overflow-y: auto;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 16px; padding: 13px 14px; box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.settings-pop[hidden] { display: none; }
+.sp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.sp-row + .sp-row { padding-top: 11px; border-top: 1px solid var(--line); }
+.sp-label { width: 100%; font-size: 12.5px; font-weight: 800; color: var(--ink-strong); }
+.sp-desc { width: 100%; margin: 0; font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.5; }
+.theme-swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.theme-swatch {
+  display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 5px 9px; border-radius: 10px;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+  font-size: 12px; font-weight: 700; cursor: pointer; text-align: left; white-space: nowrap;
+}
+.theme-swatch:hover { border-color: var(--brand); color: var(--brand-text); }
+.theme-swatch[aria-checked="true"] { border-color: var(--brand); color: var(--brand-text); box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.22); background: var(--brand-hover-bg); }
+.theme-swatch:focus-visible, .ambient-opt:focus-visible { outline: 3px solid rgba(21, 128, 61, 0.4); outline-offset: 1px; }
+.sw-dot { width: 16px; height: 16px; border-radius: 5px; flex: none; border: 1px solid rgba(0, 0, 0, 0.18); }
+.sw-dot.green { background: linear-gradient(135deg, #1d7a53, #0d4630); }
+.sw-dot.navy { background: linear-gradient(135deg, #24437f, #081430); }
+.sw-dot.wood { background: linear-gradient(135deg, #9a6634, #3f2410); }
+.sw-dot.white { background: linear-gradient(135deg, #ffffff, #dfe6ee); }
+.ambient-opts { display: flex; gap: 6px; width: 100%; flex-wrap: wrap; }
+.ambient-opt {
+  flex: 1 1 auto; min-height: 34px; padding: 5px 8px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.ambient-opt:hover { border-color: var(--brand); color: var(--brand-text); }
+.ambient-opt[aria-checked="true"] { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(21, 128, 61, 0.28); }
+
+/* 지뢰찾기 모바일 컴팩트 툴바: 💡 힌트 + ⋯ 버튼이 한 줄에 들어가도록 폭 조정 */
+@media (max-width: 720px) {
+  body[data-page="minesweeper"] .game-toolbar { gap: 3px; }
+  body[data-page="minesweeper"] .game-toolbar .tb-primary { gap: 3px; flex: 1 1 auto; }
+  body[data-page="minesweeper"] .game-toolbar .seg { flex: none; }
+  body[data-page="minesweeper"] .game-toolbar .seg-btn { padding: 5px 5px; font-size: 11px; }
+  body[data-page="minesweeper"] .game-toolbar .tb-stats { gap: 3px; flex: none; }
+  body[data-page="minesweeper"] .game-toolbar .stat-pill { padding: 3px 5px; font-size: 11px; gap: 3px; }
+  body[data-page="minesweeper"] .game-toolbar .btn.small { padding: 4px 6px; }
+  body[data-page="minesweeper"] .game-toolbar .toggle-btn { padding: 4px 7px; }
+  body[data-page="minesweeper"] .game-toolbar .tb-more { padding: 4px 5px; }
+  body[data-page="minesweeper"] .game-toolbar .ms-face { width: 32px; }
+}
+
+/* 힌트 칸 강조: 스도쿠·지뢰찾기 */
+.s-cell.hint { background: var(--gold-soft); box-shadow: inset 0 0 0 2.5px var(--gold); z-index: 1; }
+.ms-cell.hint { box-shadow: inset 0 0 0 3px var(--gold), 0 0 12px rgba(245, 158, 11, 0.75); z-index: 2; position: relative; }

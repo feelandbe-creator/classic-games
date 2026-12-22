@@ -26,6 +26,7 @@
   var btnEasy = document.getElementById('btn-easy');
   var btnMed = document.getElementById('btn-medium');
   var btnHard = document.getElementById('btn-hard');
+  var btnHint = document.getElementById('btn-hint');
 
   var DIFFS = {
     easy: { name: '쉬움', clues: 40 },
@@ -164,7 +165,7 @@
       puzzle: gen.puzzle, solution: gen.solution, grid: gen.puzzle.slice(),
       notes: new Array(81).fill(0), wrong: new Array(81).fill(false),
       selected: -1, memo: false, mistakeCheck: true, mistakes: 0,
-      moves: 0, elapsed: 0, won: false, _t0: null
+      moves: 0, elapsed: 0, won: false, _t0: null, hint: null
     };
     history = [];
     MD.hideOverlay(overlay);
@@ -196,6 +197,7 @@
 
   function inputNumber(n) {
     if (!state || state.won) return;
+    state.hint = null;
     var i = state.selected;
     if (i < 0) { MD.toast('먼저 숫자를 넣을 칸을 선택하세요.'); return; }
     if (isGiven(i)) { MD.toast('처음에 주어진 숫자는 바꿀 수 없습니다.'); return; }
@@ -232,6 +234,7 @@
 
   function eraseCell() {
     if (!state || state.won) return;
+    state.hint = null;
     var i = state.selected;
     if (i < 0) return;
     if (isGiven(i)) { MD.toast('처음에 주어진 숫자는 지울 수 없습니다.'); return; }
@@ -244,6 +247,7 @@
 
   function undo() {
     if (!state) return;
+    state.hint = null;
     if (!history.length) { MD.toast('되돌릴 수 있는 입력이 없습니다.'); return; }
     restore(history.pop());
     MD.hideOverlay(overlay);
@@ -337,6 +341,7 @@
         if (r === selRow || c === selCol || b === selBox) cls.push('peer');
         if (selVal && (val || (given ? state.puzzle[i] : 0)) === selVal) cls.push('same');
       }
+      if (state.hint && state.hint.i === i) cls.push('hint');
       if (bad[i] && !state.wrong[i]) cls.push('conflict');
       var content = '';
       if (val) content = '<span class="sv">' + val + '</span>';
@@ -408,11 +413,84 @@
     setMsg(state.mistakeCheck ? '실수 체크가 켜졌습니다. 틀린 숫자는 빨간색으로 표시되고 실수 횟수가 올라갑니다.' : '실수 체크가 꺼졌습니다. 자유롭게 숫자를 시험해 볼 수 있습니다.');
   }
 
+  // ---------- 이유까지 알려주는 전략 힌트 ----------
+  function bitDigit(bit) { var d = 1; while (d <= 9) { if (bit & (1 << (d - 1))) return d; d++; } return 0; }
+  function computeHint() {
+    if (!state || state.won) return null;
+    var rows = new Int32Array(9), cols = new Int32Array(9), boxes = new Int32Array(9);
+    for (var i = 0; i < 81; i++) {
+      var v = state.grid[i];
+      if (!v) continue;
+      var bit = 1 << (v - 1);
+      rows[Math.floor(i / 9)] |= bit; cols[i % 9] |= bit; boxes[boxOf(i)] |= bit;
+    }
+    var EMPTY = 0x1FF;
+    var empties = [];
+    var cand = new Int32Array(81);
+    for (var j = 0; j < 81; j++) {
+      if (state.grid[j] !== 0 || isGiven(j)) continue;
+      var mask = (~(rows[Math.floor(j / 9)] | cols[j % 9] | boxes[boxOf(j)])) & EMPTY;
+      cand[j] = mask;
+      var n = POP[mask];
+      if (n > 0) empties.push({ i: j, mask: mask, n: n });
+    }
+    // 1) 단독 후보 (naked single)
+    for (var e = 0; e < empties.length; e++) {
+      if (empties[e].n === 1) {
+        var d = bitDigit(empties[e].mask);
+        return { i: empties[e].i, num: d, text: '이 행과 열, 3×3 박스를 소거하면 들어갈 수 있는 숫자가 1개뿐이에요 (단독 후보). ' + d + '을(를) 이 칸에 넣어 보세요.' };
+      }
+    }
+    // 2) 숨은 단독 후보 (hidden single): 행 · 열 · 박스
+    function checkUnit(cellsIdx, label) {
+      for (var d2 = 1; d2 <= 9; d2++) {
+        var b2 = 1 << (d2 - 1);
+        var found = -1, cnt = 0;
+        for (var q = 0; q < cellsIdx.length; q++) {
+          var idx = cellsIdx[q];
+          if (state.grid[idx] === 0 && !isGiven(idx) && (cand[idx] & b2)) { cnt++; found = idx; }
+        }
+        if (cnt === 1) return { i: found, num: d2, text: label + '에서 숫자 ' + d2 + '이(가) 들어갈 수 있는 칸이 여기 하나뿐이에요 (숨은 단독 후보).' };
+      }
+      return null;
+    }
+    for (var r = 0; r < 9; r++) {
+      var rowCells = []; for (var c = 0; c < 9; c++) rowCells.push(r * 9 + c);
+      var hr = checkUnit(rowCells, (r + 1) + '번째 행'); if (hr) return hr;
+    }
+    for (var c2 = 0; c2 < 9; c2++) {
+      var colCells = []; for (var r2 = 0; r2 < 9; r2++) colCells.push(r2 * 9 + c2);
+      var hc = checkUnit(colCells, (c2 + 1) + '번째 열'); if (hc) return hc;
+    }
+    for (var b = 0; b < 9; b++) {
+      var boxCells = []; var br = Math.floor(b / 3) * 3, bc = (b % 3) * 3;
+      for (var rr = 0; rr < 3; rr++) for (var cc = 0; cc < 3; cc++) boxCells.push((br + rr) * 9 + bc + cc);
+      var hb = checkUnit(boxCells, '3×3 박스'); if (hb) return hb;
+    }
+    // 3) 후보가 가장 적은 칸 안내
+    if (empties.length) {
+      empties.sort(function (a, b2) { return a.n - b2.n; });
+      return { i: empties[0].i, num: 0, text: '지금은 단독 후보가 없어요. 후보가 ' + empties[0].n + '개로 가장 적은 이 칸부터 메모(연필)로 후보를 적어 보세요.' };
+    }
+    return null;
+  }
+  function showHint() {
+    if (!state || state.won) return;
+    var h = computeHint();
+    if (!h) { var noMsg = '지금은 힌트로 채울 빈칸이 없어요.'; setMsg(noMsg); if (MD.hintBubble) MD.hintBubble(noMsg); return; }
+    state.hint = { i: h.i, num: h.num };
+    if (h.i >= 0) state.selected = h.i;
+    render();
+    setMsg('힌트: ' + h.text);
+    if (MD.hintBubble) MD.hintBubble(h.text);
+  }
+
   // ---------- 입력 이벤트 ----------
   if (gridEl) gridEl.addEventListener('click', function (e) {
     var cell = e.target.closest ? e.target.closest('.s-cell') : null;
     if (!cell) return;
     state.selected = +cell.dataset.i;
+    state.hint = null;
     render();
   });
 
@@ -444,6 +522,7 @@
   if (btnEasy) btnEasy.addEventListener('click', function () { setDiff('easy'); });
   if (btnMed) btnMed.addEventListener('click', function () { setDiff('medium'); });
   if (btnHard) btnHard.addEventListener('click', function () { setDiff('hard'); });
+  if (btnHint) btnHint.addEventListener('click', showHint);
 
   document.addEventListener('keydown', function (e) {
     if (!state || state.won) return;
@@ -471,4 +550,9 @@
   tickTimer = setInterval(function () { if (state && !state.won) stats(); }, 500);
 
   startDaily();
+
+  // 검증용 훅 (?test=1 일 때만)
+  if (/[?&]test=1\b/.test(window.location.search)) {
+    window.__mdTest = { state: function () { return state; }, hint: function () { return computeHint(); }, showHint: showHint };
+  }
 })();

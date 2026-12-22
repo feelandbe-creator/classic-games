@@ -117,7 +117,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261222b 배포 반영", "v=20261222b" in up["css"] and "v=20261222b" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261222c 배포 반영", "v=20261222c" in up["css"] and "v=20261222c" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
         page.locator("#btn-sound").click(); page.wait_for_timeout(100)
@@ -155,6 +155,35 @@ def main():
         w1 = page.evaluate("() => ({ overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '' })")
         check("라이브 업그레이드", "승리: 콘페티·카드 폭포 캔버스 → 결과 모달(점수·새 게임)",
               w0["fx"] and w0["canvas"] and not w0["overlay"] and w1["overlay"] and "점수" in w1["text"] and "새 게임" in w1["text"], f"{w0} / {w1['text'][:30]}")
+
+        # ---- 라이브 차별화 기능: 큰 글씨 · 테마 4종 · 집중 사운드 · 전략 힌트 · 풀리는 판 보장 ----
+        resp = page.goto(LIVE + "freecell.html", wait_until="load"); page.wait_for_timeout(600)
+        check("라이브 차별화", "✓ 풀리는 판 보장 배지 · ⚙️ 화면·테마 버튼",
+              (page.locator("#solvable-badge").text_content() or "").strip() == "✓ 풀리는 판 보장" and page.locator("#btn-settings").count() == 1)
+        b0 = page.evaluate("() => parseFloat(getComputedStyle(document.querySelector('#board .playing-card')).fontSize)")
+        page.locator("#btn-settings").click(); page.wait_for_timeout(150)
+        page.locator("#opt-bigfont").click(); page.wait_for_timeout(180)
+        b1 = page.evaluate("() => parseFloat(getComputedStyle(document.querySelector('#board .playing-card')).fontSize)")
+        check("라이브 차별화", "큰 글씨 모드 ON → 글씨 확대·저장", b1 >= b0 * 1.25 and page.evaluate("() => document.documentElement.dataset.bigfont") == "on", f"{b0}→{b1}")
+        page.locator('.theme-swatch[data-table-theme="wood"]').click(); page.wait_for_timeout(160)
+        w1 = page.evaluate("() => getComputedStyle(document.getElementById('board')).getPropertyValue('--felt-1').trim()")
+        page.locator('.theme-swatch[data-table-theme="navy"]').click(); page.wait_for_timeout(140)
+        n1 = page.evaluate("() => getComputedStyle(document.getElementById('board')).getPropertyValue('--felt-1').trim()")
+        page.locator('.theme-swatch[data-table-theme="white"]').click(); page.wait_for_timeout(140)
+        wh = page.evaluate("() => getComputedStyle(document.getElementById('board')).getPropertyValue('--felt-1').trim()")
+        page.locator('.theme-swatch[data-table-theme="green"]').click(); page.wait_for_timeout(140)
+        g1 = page.evaluate("() => getComputedStyle(document.getElementById('board')).getPropertyValue('--felt-1').trim()")
+        check("라이브 차별화", "테이블 테마 4종 전환(원목 우드·미드나잇 네이비·미니멀 화이트·클래식 그린)",
+              w1 == "#9a6634" and n1 == "#24437f" and wh == "#ffffff" and g1 == "#1d7a53", f"{w1}/{n1}/{wh}/{g1}")
+        page.locator('.ambient-opt[data-ambient="rain"]').click(); page.wait_for_timeout(200)
+        am = page.evaluate("() => ({ mode: MD.ambientMode(), active: MD.ambientActive(), store: localStorage.getItem('md:ambient') })")
+        page.locator('.ambient-opt[data-ambient="off"]').click(); page.wait_for_timeout(140)
+        check("라이브 차별화", "집중 사운드 빗소리 ON → Web Audio 재생 → 끔", am["mode"] == "rain" and am["active"] and am["store"] == "rain", str(am))
+        page.locator("#opt-bigfont").click(); page.wait_for_timeout(140)
+        page.keyboard.press("Escape"); page.wait_for_timeout(100)
+        page.locator("#btn-hint").click(); page.wait_for_timeout(220)
+        hb = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '' })")
+        check("라이브 차별화", "전략 힌트: 한 줄 이유 말풍선 표시", hb["show"] and "힌트:" in hb["msg"] and len(hb["text"]) > 15, hb["text"][:64])
 
         # ---- 클론다이크 ----
         resp = page.goto(LIVE + "klondike.html", wait_until="load"); page.wait_for_timeout(500)

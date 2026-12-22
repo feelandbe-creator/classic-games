@@ -6,12 +6,12 @@
   <title>마작 솔리테어 (Mahjong Solitaire) | MindDeck</title>
   <meta name="description" content="마작 솔리테어를 무료로 즐기세요. 전통 마작패 144장(만수·통수·삭수·바람·삼원·화패·계절), 거북이·성·피라미드 레이아웃, 항상 풀 수 있는 패 배치, 무제한 되돌리기, 힌트, 섞기, 게임 번호와 오늘의 도전을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261222b">
+  <link rel="manifest" href="manifest.json?v=20261222c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222b">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222c">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="마작 솔리테어 (Mahjong Solitaire) | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/mahjong.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222b">
-  <script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261222b">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222c">
+  <script>(function(){var c='system',t=null;try{t=localStorage.getItem('md:theme');}catch(e){}if(t==='dark'||t==='light'){c=t;}var d=c==='dark'||(c==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=d?'dark':'light';var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
+  <link rel="stylesheet" href="assets/styles.css?v=20261222c">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -73,6 +73,14 @@
         },
         {
           "@type": "Question",
+          "name": "힌트는 무엇을 알려 주나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "지금 제거할 수 있는 쌍 중 윗층 패를 우선으로 골라 두 패를 반짝이며 보여 주고, ‘윗층을 누르고 있거나 좌우가 열려 다음 패들을 풀어주는 우선 패예요.’ 같은 한 줄 전략 이유를 말풍선으로 함께 알려 줍니다."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "막혔을 때는 어떻게 하나요?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -93,6 +101,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "승리 횟수·연승·최고 기록·최근 플레이·오늘의 도전 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "큰 글씨 모드와 집중 사운드는 어디에서 켜나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "툴바의 ‘⚙️ 화면·테마’에서 큰 글씨 모드, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 집중 사운드(빗소리·화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다."
           }
         }
       ]
@@ -158,7 +174,7 @@
           <div>
             <h1>마작 솔리테어 (Mahjong Solitaire)</h1>
             <p class="game-lead">144장의 마작패가 탑처럼 쌓인 판에서 같은 패 두 장을 맞춰 모두 제거하는 클래식 퍼즐입니다. 거북이·성·피라미드 세 가지 레이아웃과 항상 풀 수 있는 패 배치를 제공합니다.</p>
-            <div class="chip-row"><span class="chip green">🔒 설치·회원가입 없음</span><span class="chip gold">144패 · 3가지 레이아웃</span><span class="chip ">항상 풀 수 있는 배치</span><span class="chip plain">힌트 · 섞기 · 되돌리기</span></div>
+            <div class="chip-row"><span class="chip green">🔒 설치·회원가입 없음</span><span class="chip gold">✓ 풀리는 판 보장</span><span class="chip gold">144패 · 3가지 레이아웃</span><span class="chip ">항상 풀 수 있는 배치</span><span class="chip plain">힌트 · 섞기 · 되돌리기</span></div>
           </div>
         </div>
       </div>
@@ -206,6 +222,9 @@
           <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
           <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
         </div>
+        <div class="toolbar-group tb-extra tb-settings-group">
+          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" title="화면·테마 설정">⚙️ 화면·테마</button>
+        </div>
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
           <span class="stat-pill green tb-wide" id="stat-layout">거북이 · 144패</span>
@@ -216,13 +235,38 @@
           <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
         </div>
       </div>
+      <div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
+        <div class="sp-row">
+          <div class="sp-label">🛡️ 큰 글씨 모드 (시니어·눈 편한 모드)</div>
+          <button type="button" class="toggle-btn sp-bigfont" id="opt-bigfont" aria-pressed="false">🔠 큰 글씨 모드</button>
+          <p class="sp-desc">카드 숫자·문양, 스도쿠·지뢰찾기 숫자, 마작패 글씨를 더 크고 굵게 보여 줍니다.</p>
+        </div>
+        <div class="sp-row">
+          <div class="sp-label">🎨 테이블 테마</div>
+          <div class="theme-swatches" role="radiogroup" aria-label="테이블 테마">
+            <button type="button" class="theme-swatch" data-table-theme="green" data-label="클래식 그린" role="radio" aria-checked="true"><span class="sw-dot green"></span>클래식 그린</button>
+            <button type="button" class="theme-swatch" data-table-theme="navy" data-label="미드나잇 네이비" role="radio" aria-checked="false"><span class="sw-dot navy"></span>미드나잇 네이비</button>
+            <button type="button" class="theme-swatch" data-table-theme="wood" data-label="원목 우드" role="radio" aria-checked="false"><span class="sw-dot wood"></span>원목 우드</button>
+            <button type="button" class="theme-swatch" data-table-theme="white" data-label="미니멀 화이트" role="radio" aria-checked="false"><span class="sw-dot white"></span>미니멀 화이트</button>
+          </div>
+        </div>
+        <div class="sp-row">
+          <div class="sp-label">🎧 집중 사운드 (100% Web Audio 합성)</div>
+          <div class="ambient-opts" role="radiogroup" aria-label="집중 사운드">
+            <button type="button" class="ambient-opt" data-ambient="off" role="radio" aria-checked="true">끔</button>
+            <button type="button" class="ambient-opt" data-ambient="rain" role="radio" aria-checked="false">🌧️ 빗소리</button>
+            <button type="button" class="ambient-opt" data-ambient="noise" role="radio" aria-checked="false">🔥 화이트노이즈</button>
+          </div>
+          <p class="sp-desc">외부 오디오 파일 없이 합성한 앰비언트입니다. 첫 터치·클릭 후에 재생되며, 효과음과 따로 켜고 끌 수 있습니다.</p>
+        </div>
+      </div>
       <div class="board-wrap mj-wrap">
         <div class="mj-scroll" id="mjScroll">
           <div class="mj-board" id="mjBoard" role="group" aria-label="마작 솔리테어 패판"></div>
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span></div>
+      <div class="status-line"><span class="solvable-badge" id="solvable-badge" title="해법 검증을 통과한 풀리는 판만 출제합니다">✓ 풀리는 판 보장</span><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span></div>
       <div class="mj-legend"><span>🖱️ 밝게 빛나는 열린 패 두 장을 차례로 클릭</span><span>🌸 화패·계절패는 같은 무리끼리 짝</span><span>🔀 막히면 섞기 · 💡 힌트</span></div>
       <p class="note-text" style="margin-top:8px">위로 덮인 패가 없고 좌우 중 한쪽이라도 열려 있는 ‘열린 패’ 두 장이 같은 패이면 제거됩니다. 144장을 모두 제거하면 클리어 — 모든 판은 해법이 존재하는 패 배치만 생성됩니다.</p>
       </div>
@@ -270,15 +314,18 @@
 </ol>
 <p class="note-text">승리 횟수·연승·최고 기록·오늘의 도전 완료 여부는 이 브라우저의 로컬 저장소에만 저장됩니다.</p>
 </section>
+        <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>
         </div>
         <div class="tool-panel" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq" hidden>
         <section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>어떤 패 두 장을 맞출 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>같은 모양의 패 두 장(예: 만수 3과 만수 3, 동풍과 동풍)을 맞출 수 있습니다. 화패(매·난·국·죽)는 화패끼리, 계절패(봄·여름·가을·겨울)는 계절패끼리 내용이 달라도 서로 짝이 됩니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>‘열린 패’는 무슨 뜻인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>위에 다른 패가 덮여 있지 않고, 같은 층에서 바로 왼쪽과 오른쪽이 둘 다 막혀 있지 않은 패입니다. 즉 한쪽 옆면이라도 비어 있으면 열린 패입니다. 밝게 빛나는 패가 지금 고를 수 있는 열린 패입니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>모든 판이 정말 풀 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 빈 판에서 패를 놓는 대신, 제거 가능한 두 패를 차례로 비워 나가는 역산 방식으로 72쌍의 제거 순서를 먼저 정하고 그 순서대로 패 종류를 배정하기 때문에 모든 판에 해법이 존재합니다. 게임 번호가 같으면 같은 레이아웃에서 항상 같은 판이 나오며, 오늘의 도전도 같은 방식으로 매일 공용 번호를 만듭니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트는 무엇을 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>지금 제거할 수 있는 쌍 중 윗층 패를 우선으로 골라 두 패를 반짝이며 보여 주고, ‘윗층을 누르고 있거나 좌우가 열려 다음 패들을 풀어주는 우선 패예요.’ 같은 한 줄 전략 이유를 말풍선으로 함께 알려 줍니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>막혔을 때는 어떻게 하나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘💡 힌트’로 지금 맞출 수 있는 쌍을 확인하거나, ‘↶ 되돌리기’로 이전 상태로 돌아가세요. 그때도 선택지가 없다면 ‘🔀 섞기’를 누르세요. 섞기는 남은 패만 다시 배치하며, 바뀐 배치도 항상 풀 수 있도록 재구성됩니다. 섞기 자체도 되돌리기로 취소할 수 있습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>레이아웃은 무엇이 다른가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘거북이’는 가장 널리 쓰이는 144패 클래식 판(87+36+16+4+1), ‘성’은 12×8 아래층(96패) 위에 8×6 성벽(48패)이 올라간 2층 판, ‘피라미드’는 9×8부터 3×2까지 계단을 쌓고 반 칸 어긋난 2×2 꼭대기를 올린 5층 판입니다. 세 레이아웃 모두 144패입니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>승리 횟수·연승·최고 기록·최근 플레이·오늘의 도전 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>큰 글씨 모드와 집중 사운드는 어디에서 켜나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>툴바의 ‘⚙️ 화면·테마’에서 큰 글씨 모드, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 집중 사운드(빗소리·화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</p></div></details>
         </div></section></div>
       </div>
     </div>
@@ -304,8 +351,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261222b" defer></script>
-  <script src="assets/games-common.js?v=20261222b" defer></script>
-  <script src="js/mahjong.js?v=20261222b" defer></script>
+  <script src="assets/site.js?v=20261222c" defer></script>
+  <script src="assets/games-common.js?v=20261222c" defer></script>
+  <script src="js/mahjong.js?v=20261222c" defer></script>
 </body>
 </html>

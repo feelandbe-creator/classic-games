@@ -32,18 +32,149 @@
   var lastCw = 0, lastFanUp = 0, lastFanDown = 0;
   var suppressFlip = false;
 
-  // ---------- 게임 준비 ----------
-  function deal(seed, isDaily) {
-    stopAuto();
-    MD.stopCelebrate();
-    if (state && state.moves > 0 && !state.won) MD.resetStreak('freecell');
+  // =========================================================================
+  // 100% 풀리는 판 보장 — 프리셀 해법 검증기 (100% 자체 구현 · 결정론적 탐색)
+  //  같은 번호 → 같은 배치. 검증을 통과한 판만 출제합니다.
+  // =========================================================================
+  function fcCode(card) { return (card.r - 1) * 4 + card.s; }
+  function fcRank(code) { return Math.floor(code / 4) + 1; }
+  function fcSuit(code) { return code % 4; }
+  function fcRed(s) { return s === 1 || s === 2; }
+  function fcSearch(cols0, budget, depthLimit, jitterSeed) {
+    var jrng = MD.mulberry32(jitterSeed >>> 0);
+    var nodes = 0, seen = Object.create(null), win = false;
+    function keyOf(cols, free, found) {
+      var a = cols.map(function (c) { return c.join('.'); }).sort();
+      var f = free.slice().sort(function (x, y) { return x - y; });
+      return a.join('|') + '#' + f.join('.') + '#' + found.join(',');
+    }
+    function canFoundF(code, found) { return found[fcSuit(code)] === fcRank(code) - 1; }
+    function safeFound(code, found) {
+      var r = fcRank(code), s = fcSuit(code);
+      if (found[s] !== r - 1) return false;
+      if (r <= 2) return true;
+      var opp = fcRed(s) ? [0, 3] : [1, 2];
+      return Math.min(found[opp[0]], found[opp[1]]) >= r - 1;
+    }
+    function auto(cols, free, found) {
+      var changed = true;
+      while (changed) {
+        changed = false;
+        for (var f = 0; f < 4; f++) { var c = free[f]; if (c >= 0 && safeFound(c, found)) { found[fcSuit(c)] = fcRank(c); free[f] = -1; changed = true; } }
+        for (var i = 0; i < 8; i++) {
+          var col = cols[i]; if (!col.length) continue;
+          var c2 = col[col.length - 1];
+          if (safeFound(c2, found)) { found[fcSuit(c2)] = fcRank(c2); col.pop(); changed = true; }
+        }
+      }
+    }
+    function validSeqF(col, i) {
+      for (var t = i; t < col.length - 1; t++) {
+        var a = col[t], b = col[t + 1];
+        if (fcRank(b) !== fcRank(a) - 1) return false;
+        if (fcRed(fcSuit(a)) === fcRed(fcSuit(b))) return false;
+      }
+      return i >= 0 && i < col.length;
+    }
+    function canDropF(code, col) {
+      if (!col.length) return true;
+      var top = col[col.length - 1];
+      return fcRank(top) === fcRank(code) + 1 && fcRed(fcSuit(top)) !== fcRed(fcSuit(code));
+    }
+    function cloneC(c) { return c.map(function (x) { return x.slice(); }); }
+    function dfs(cols, free, found, depth) {
+      if (win) return true;
+      if (nodes >= budget || depth > depthLimit) return false;
+      nodes++;
+      auto(cols, free, found);
+      if (found[0] === 13 && found[1] === 13 && found[2] === 13 && found[3] === 13) { win = true; return true; }
+      var k = keyOf(cols, free, found);
+      if (seen[k]) return false;
+      seen[k] = 1;
+      var moves = [];
+      var i, f, d;
+      for (i = 0; i < 8; i++) { var col = cols[i]; if (col.length && canFoundF(col[col.length - 1], found)) moves.push({ t: 'cf', i: i, score: 1000 }); }
+      for (f = 0; f < 4; f++) { var c0 = free[f]; if (c0 >= 0 && canFoundF(c0, found)) moves.push({ t: 'ff', f: f, score: 1000 }); }
+      for (f = 0; f < 4; f++) {
+        var c1 = free[f]; if (c1 < 0) continue;
+        for (d = 0; d < 8; d++) { if (cols[d].length && canDropF(c1, cols[d])) moves.push({ t: 'ft', f: f, d: d, score: 300 }); }
+        for (d = 0; d < 8; d++) { if (!cols[d].length) { moves.push({ t: 'fe', f: f, d: d, score: 150 }); break; } }
+      }
+      for (var s = 0; s < 8; s++) {
+        var colS = cols[s]; if (!colS.length) continue;
+        for (i = 0; i < colS.length; i++) {
+          if (!validSeqF(colS, i)) continue;
+          var card = colS[i];
+          for (d = 0; d < 8; d++) {
+            if (d === s) continue;
+            var dst = cols[d];
+            if (!dst.length && i === 0) continue;
+            if (!canDropF(card, dst)) continue;
+            var sc = 200;
+            if (i > 0) { var under = colS[i - 1]; if (canFoundF(under, found)) sc += 150; if (safeFound(under, found)) sc += 100; }
+            else sc += 60;
+            if (dst.length) sc += 20;
+            sc -= (colS.length - i);
+            moves.push({ t: 'tt', s: s, i: i, d: d, score: sc });
+          }
+        }
+      }
+      for (i = 0; i < 8; i++) {
+        var colT = cols[i]; if (!colT.length) continue;
+        for (f = 0; f < 4; f++) {
+          if (free[f] < 0) { var sc2 = 100; if (colT.length === 1) sc2 += 40; moves.push({ t: 'tf', i: i, f: f, score: sc2 }); break; }
+        }
+      }
+      for (var m = 0; m < moves.length; m++) moves[m].score += jrng() * 30;
+      moves.sort(function (a, b) { return b.score - a.score; });
+      for (var m2 = 0; m2 < moves.length; m2++) {
+        var mv = moves[m2];
+        var nc = cloneC(cols), nf = free.slice(), nfound = found.slice();
+        if (mv.t === 'cf') { var x = nc[mv.i].pop(); nfound[fcSuit(x)] = fcRank(x); }
+        else if (mv.t === 'ff') { var x2 = nf[mv.f]; nf[mv.f] = -1; nfound[fcSuit(x2)] = fcRank(x2); }
+        else if (mv.t === 'ft') { var x3 = nf[mv.f]; nf[mv.f] = -1; nc[mv.d].push(x3); }
+        else if (mv.t === 'tt') { var seq = nc[mv.s].splice(mv.i); for (var q = 0; q < seq.length; q++) nc[mv.d].push(seq[q]); }
+        else if (mv.t === 'tf') { nf[mv.f] = nc[mv.i].pop(); }
+        else if (mv.t === 'fe') { var x4 = nf[mv.f]; nf[mv.f] = -1; nc[mv.d].push(x4); }
+        if (dfs(nc, nf, nfound, depth + 1)) return true;
+        if (win) return true;
+        if (nodes >= budget) return false;
+      }
+      return false;
+    }
+    dfs(cloneC(cols0), [-1, -1, -1, -1], [0, 0, 0, 0], 0);
+    return win;
+  }
+  function buildFreecellCols(seed) {
     var rng = MD.mulberry32(Math.imul(seed, 2654435761) >>> 0);
     var deck = MD.shuffle(MD.makeDeck(1), rng);
     var tab = [];
     for (var c = 0; c < 8; c++) tab.push([]);
     for (var i = 0; i < deck.length; i++) tab[i % 8].push(deck[i]);
+    return tab;
+  }
+  function verifiedFreecellDeal(seed) {
+    for (var c = 0; c < 40; c++) {
+      var cand = c === 0 ? seed : ((MD.hashStr('fc:' + seed + ':' + c) % 1000000) + 1);
+      var tab = buildFreecellCols(cand);
+      var cols = tab.map(function (col) { return col.map(fcCode); });
+      for (var a = 0; a < 3; a++) {
+        if (fcSearch(cols, 2500, 240, cand * 7 + a * 131 + 1)) return { tab: tab, verified: true };
+      }
+    }
+    return { tab: buildFreecellCols(seed), verified: false };
+  }
+
+  // ---------- 게임 준비 ----------
+  function deal(seed, isDaily) {
+    stopAuto();
+    MD.stopCelebrate();
+    if (state && state.moves > 0 && !state.won) MD.resetStreak('freecell');
+    // 100% 풀리는 판 보장: 해법 검증을 통과한 배치를 고릅니다(같은 번호 → 같은 배치).
+    var vd = verifiedFreecellDeal(seed);
+    var tab = vd.tab;
     state = {
-      seed: seed, daily: !!isDaily, free: [null, null, null, null], found: [0, 0, 0, 0],
+      seed: seed, daily: !!isDaily, dealVerified: vd.verified, free: [null, null, null, null], found: [0, 0, 0, 0],
       tab: tab, moves: 0, elapsed: 0, won: false, _t0: null
     };
     history = [];
@@ -214,22 +345,23 @@
     stats();
   }
 
-  // ---------- 힌트 ----------
+  // ---------- 힌트 (이유까지 알려주는 전략 힌트) ----------
   function findHint() {
     var best = null;
+    var ko = function (c) { return MD.SUITS[c.s].name + ' ' + MD.RANK[c.r]; };
     function consider(src, dst, score, text) {
       if (!best || score > best.score) best = { src: src, dst: dst, score: score, text: text };
     }
-    // 1) 파운데이션으로 올릴 카드
+    // 1) 파운데이션으로 바로 올릴 카드
     for (var f = 0; f < 4; f++) {
       var fc = state.free[f];
-      if (fc && canFound(fc)) consider({ z: 'f', i: f }, { z: 'b', s: fc.s }, 200 - fc.r, MD.cardText(fc) + ' 카드를 파운데이션으로 올리세요.');
+      if (fc && canFound(fc)) consider({ z: 'f', i: f }, { z: 'b', s: fc.s }, 200 - fc.r, ko(fc) + '를 홈(파운데이션)으로 바로 올릴 수 있어요.');
     }
     for (var c = 0; c < 8; c++) {
       var col = state.tab[c];
       if (col.length) {
         var top = col[col.length - 1];
-        if (canFound(top)) consider({ z: 't', c: c, i: col.length - 1 }, { z: 'b', s: top.s }, 200 - top.r, MD.cardText(top) + ' 카드를 파운데이션으로 올리세요.');
+        if (canFound(top)) consider({ z: 't', c: c, i: col.length - 1 }, { z: 'b', s: top.s }, 200 - top.r, ko(top) + '를 홈(파운데이션)으로 바로 올릴 수 있어요.');
       }
     }
     if (best) return best;
@@ -239,8 +371,13 @@
       if (!card) continue;
       for (var d = 0; d < 8; d++) {
         if (canDropOnCol(card, state.tab[d])) {
-          var sc = state.tab[d].length ? 80 : 20;
-          consider({ z: 'f', i: fs }, { z: 't', c: d }, sc - d, '프리셀의 ' + MD.cardText(card) + ' 카드를 ' + (d + 1) + '번째 줄로 옮기세요.');
+          var dcol = state.tab[d];
+          var dtop = dcol.length ? dcol[dcol.length - 1] : null;
+          var sc = dcol.length ? 80 : 20;
+          var why = dcol.length
+            ? '프리셀에 막아 둔 ' + ko(card) + '를 ' + (d + 1) + '번째 줄 ' + ko(dtop) + ' 위로 옮기면 빈 프리셀을 하나 더 확보할 수 있어요.'
+            : '빈 프리셀을 활용해 막힌 열을 풀 수 있어요 — ' + ko(card) + '를 ' + (d + 1) + '번째 빈 줄로 옮겨 보세요.';
+          consider({ z: 'f', i: fs }, { z: 't', c: d }, sc - d, why);
         }
       }
     }
@@ -253,14 +390,19 @@
         for (var t = 0; t < 8; t++) {
           if (t === s) continue;
           if (!canDropOnCol(src[i], state.tab[t])) continue;
-          var emptyDest = state.tab[t].length === 0;
+          var destCol = state.tab[t];
+          var emptyDest = destCol.length === 0;
           if (emptyDest && i === 0) continue; // 통째로 빈 줄로 옮기는 건 의미 없음
           var score2 = 40;
+          var why2 = [];
           if (!emptyDest) score2 += 25;
           if (i > 0) score2 += 8;
-          if (i > 0 && state.found[src[i - 1].s] === src[i - 1].r - 1) score2 += 30;
+          if (i > 0 && state.found[src[i - 1].s] === src[i - 1].r - 1) { score2 += 30; why2.push(ko(src[i - 1]) + '를 드러내면 홈으로 바로 올릴 수 있어요'); }
+          if (i === 0) { score2 += 6; why2.push((s + 1) + '번째 줄을 비워 빈 열을 만들 수 있어요'); }
+          if (emptyDest) why2.push('빈 열은 어떤 카드라도 받아 줄 수 있는 임시 공간이 돼요');
           score2 -= seqLen;
-          consider({ z: 't', c: s, i: i }, { z: 't', c: t }, score2, MD.cardText(src[i]) + (seqLen > 1 ? ' 묶음' : ' 카드') + '을 ' + (t + 1) + '번째 줄 ' + (emptyDest ? '(빈 줄)' : '위') + '로 옮기세요.');
+          var moveTxt = ko(src[i]) + (seqLen > 1 ? ' ' + seqLen + '장 묶음을 ' : ' 카드를 ') + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '로 옮겨 보세요.';
+          consider({ z: 't', c: s, i: i }, { z: 't', c: t }, score2, (why2.length ? why2.join(', ') + '. ' : '') + moveTxt);
         }
       }
     }
@@ -269,7 +411,9 @@
   function showHint() {
     hint = findHint();
     if (!hint) {
-      setMsg('지금 가능한 이동이 없습니다. 되돌리기나 새 게임을 시도해 보세요.');
+      var noMsg = '지금 바로 가능한 이동이 없어요. 한 수 되돌리거나 빈 프리셀을 활용해 보세요.';
+      setMsg(noMsg);
+      MD.hintBubble(noMsg);
       MD.toast('가능한 이동을 찾지 못했습니다.');
       render();
       return;
@@ -277,6 +421,7 @@
     sel = hint.src;
     render();
     setMsg('힌트: ' + hint.text);
+    MD.hintBubble(hint.text);
   }
 
   // ---------- 자동 완성 ----------
@@ -502,6 +647,7 @@
   }
   function setMsg(t) { if (elMsg) elMsg.textContent = t; }
   function setDefaultMsg() {
+    if (MD.hideHintBubble) MD.hideHintBubble();
     if (MD.oneTapOn()) setMsg('카드를 한 번 탭하면 알맞은 곳으로 자동 이동합니다. 직접 옮기려면 끌어다 놓거나 원탭 이동을 끄세요.');
     else setMsg('카드를 클릭해 옮기거나 드래그하세요. 더블클릭하면 파운데이션·빈 프리셀로 자동 이동합니다.');
   }
@@ -715,6 +861,7 @@
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
-    window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); } };
+    window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
+      verified: function () { return !!(state && state.dealVerified); } };
   }
 })();

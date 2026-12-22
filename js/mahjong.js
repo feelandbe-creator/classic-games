@@ -665,7 +665,9 @@
     if (!state || state.won) return;
     if (!state.pairs.length) {
       MD.sound('invalid');
-      setMsg('지금 바로 맞출 수 있는 쌍이 없습니다 — 🔀 섞기로 남은 패를 다시 배치해 보세요.');
+      var noMsg = '지금 바로 맞출 수 있는 쌍이 없어요 — 🔀 섞기로 남은 패를 다시 배치해 보세요.';
+      setMsg(noMsg);
+      if (MD.hintBubble) MD.hintBubble(noMsg);
       MD.toast('가능한 쌍이 없습니다 — 🔀 섞기를 사용해 보세요.');
       return;
     }
@@ -681,7 +683,9 @@
     MD.sound('select');
     var ka = KIND_BY_ID[state.kinds[best[0]]], kb = KIND_BY_ID[state.kinds[best[1]]];
     var what = ka.id === kb.id ? ka.name + ' 두 패' : ka.name + ' · ' + kb.name + ' (같은 무리)';
-    setMsg('힌트: ' + what + '를 제거하세요 — 반짝이는 두 패를 보세요.');
+    var reason = '윗층을 누르고 있거나 좌우가 열려 다음 패들을 풀어주는 우선 패예요.';
+    setMsg('힌트: ' + what + '를 제거하세요 — ' + reason);
+    if (MD.hintBubble) MD.hintBubble(what + ' 제거가 우선 — ' + reason);
     refresh();
   }
 
@@ -774,6 +778,7 @@
 
   function onTile(i) {
     if (!state || state.won || !state.present[i]) return;
+    if (MD.hideHintBubble) MD.hideHintBubble();
     var el = tileEls[i];
     var kind = KIND_BY_ID[state.kinds[i]];
     startTimer();

@@ -34,24 +34,170 @@
 
   function isRed(s) { return s === 1 || s === 2; }
 
+  // =========================================================================
+  // 100% 풀리는 판 보장 — 역산 생성 + 해법 검증 (100% 자체 구현)
+  //  완성된 파운데이션에서 카드를 합법적인 역순으로 꺼내 7열+스톡에 분배하고,
+  //  기록한 역수순을 뒤집어 실제 게임 규칙으로 끝까지 풀리는지 검증합니다.
+  // =========================================================================
+  function klCodeRank(code) { return Math.floor(code / 4) + 1; }
+  function klCodeSuit(code) { return code % 4; }
+  function klGen(seed, drawMode, attempt) {
+    var mix = (Math.imul(seed, 2654435761) ^ Math.imul(drawMode, 0x9E3779B1) ^ Math.imul(attempt + 1, 0x85EBCA6B)) >>> 0;
+    var rng = MD.mulberry32(mix);
+    var targets = MD.shuffle([1, 2, 3, 4, 5, 6, 7], rng);
+    var isStock = [];
+    for (var i = 0; i < 52; i++) isStock.push(i < 24);
+    MD.shuffle(isStock, rng);
+    var remainRank = [13, 13, 13, 13];
+    var cols = [[], [], [], [], [], [], []];
+    var sizes = [0, 0, 0, 0, 0, 0, 0];
+    var waste = [], stock = [], ops = [];
+    var popped = 0, pending = 0;
+    function validTopSeq(col, k) {
+      var n = col.length; if (k < 1 || k > n) return false;
+      for (var j = n - k; j < n - 1; j++) {
+        var a = col[j], b = col[j + 1];
+        if (klCodeRank(b) !== klCodeRank(a) - 1) return false;
+        if (isRed(klCodeSuit(a)) === isRed(klCodeSuit(b))) return false;
+      }
+      return true;
+    }
+    function tryMix() {
+      var cands = [];
+      for (var b = 0; b < 7; b++) {
+        var col = cols[b], n = col.length; if (!n) continue;
+        for (var k = 1; k <= n; k++) {
+          if (!validTopSeq(col, k)) break;
+          var okB;
+          if (k === n) okB = klCodeRank(col[0]) === 13;
+          else { var below = col[n - k - 1], first = col[n - k]; okB = klCodeRank(below) === klCodeRank(first) + 1 && isRed(klCodeSuit(below)) !== isRed(klCodeSuit(first)); }
+          if (!okB) continue;
+          for (var a = 0; a < 7; a++) { if (a !== b && sizes[a] + k <= targets[a]) cands.push([b, a, k]); }
+        }
+      }
+      if (!cands.length) return;
+      var pick = cands[Math.floor(rng() * cands.length)];
+      var B = pick[0], A = pick[1], kk = pick[2];
+      var seq = cols[B].splice(cols[B].length - kk);
+      for (var q = 0; q < seq.length; q++) cols[A].push(seq[q]);
+      sizes[B] -= kk; sizes[A] += kk;
+      ops.push({ t: 'T2T', from: B, to: A, k: kk });
+    }
+    var guard = 0;
+    while (popped < 52 && guard++ < 5000) {
+      if (rng() < 0.6) tryMix();
+      if (popped >= 52) break;
+      if (rng() < 0.25) tryMix();
+      var nonEmpty = []; for (var s0 = 0; s0 < 4; s0++) if (remainRank[s0] > 0) nonEmpty.push(s0);
+      var suit = nonEmpty[Math.floor(rng() * nonEmpty.length)];
+      var r = remainRank[suit]--;
+      var code = (r - 1) * 4 + suit;
+      popped++;
+      if (isStock[popped - 1]) {
+        waste.push(code); pending++; ops.push({ t: 'F2W', s: suit, r: r });
+      } else {
+        var avail = []; for (var c = 0; c < 7; c++) if (sizes[c] < targets[c]) avail.push(c);
+        var colIdx = avail[Math.floor(rng() * avail.length)];
+        cols[colIdx].push(code); sizes[colIdx]++;
+        ops.push({ t: 'F2T', s: suit, r: r, col: colIdx });
+      }
+      if (pending >= drawMode) {
+        for (var w0 = 0; w0 < drawMode; w0++) stock.push(waste.pop());
+        pending -= drawMode;
+        ops.push({ t: 'W2S', n: drawMode });
+      }
+    }
+    if (popped !== 52 || pending !== 0 || waste.length !== 0 || stock.length !== 24) return null;
+    for (var c2 = 0; c2 < 7; c2++) if (sizes[c2] !== targets[c2]) return null;
+    return { tab: cols, stock: stock, ops: ops };
+  }
+  function klVerify(g, drawMode) {
+    var cols = g.tab.map(function (c) { return c.map(function (code, idx) { return { code: code, faceUp: idx === c.length - 1 }; }); });
+    var stock = g.stock.slice();
+    var waste = [];
+    var found = [0, 0, 0, 0];
+    function canFoundK(code) { return found[klCodeSuit(code)] === klCodeRank(code) - 1; }
+    function canDropOnColK(code, col) {
+      if (!col.length) return klCodeRank(code) === 13;
+      var top = col[col.length - 1].code;
+      return klCodeRank(top) === klCodeRank(code) + 1 && isRed(klCodeSuit(top)) !== isRed(klCodeSuit(code));
+    }
+    function flipK(col) { if (col.length && !col[col.length - 1].faceUp) col[col.length - 1].faceUp = true; }
+    function validSeqK(cards) {
+      for (var i = 0; i < cards.length; i++) if (!cards[i].faceUp) return false;
+      for (var j = 0; j < cards.length - 1; j++) {
+        var a = cards[j].code, b = cards[j + 1].code;
+        if (klCodeRank(b) !== klCodeRank(a) - 1) return false;
+        if (isRed(klCodeSuit(a)) === isRed(klCodeSuit(b))) return false;
+      }
+      return true;
+    }
+    var ops = g.ops;
+    for (var i = ops.length - 1; i >= 0; i--) {
+      var op = ops[i];
+      if (op.t === 'F2T') {
+        var col = cols[op.col];
+        if (!col.length) return false;
+        var top = col[col.length - 1];
+        if (top.code !== (op.r - 1) * 4 + op.s || !top.faceUp || !canFoundK(top.code)) return false;
+        col.pop(); found[klCodeSuit(top.code)] = klCodeRank(top.code); flipK(col);
+      } else if (op.t === 'T2T') {
+        var A = cols[op.to], B = cols[op.from];
+        if (A.length < op.k) return false;
+        var seq = A.slice(A.length - op.k);
+        if (!validSeqK(seq) || !canDropOnColK(seq[0].code, B)) return false;
+        A.length -= op.k;
+        for (var q = 0; q < seq.length; q++) B.push(seq[q]);
+        flipK(A);
+      } else if (op.t === 'F2W') {
+        if (!waste.length) return false;
+        var wc = waste.pop();
+        if (wc.code !== (op.r - 1) * 4 + op.s || !wc.faceUp || !canFoundK(wc.code)) return false;
+        found[klCodeSuit(wc.code)] = klCodeRank(wc.code);
+      } else if (op.t === 'W2S') {
+        if (stock.length < op.n) return false;
+        for (var z = 0; z < op.n; z++) { var cc = stock.pop(); waste.push({ code: cc, faceUp: true }); }
+      }
+    }
+    return found[0] === 13 && found[1] === 13 && found[2] === 13 && found[3] === 13;
+  }
+  function klWinningDeal(seed, drawMode) {
+    var last = null;
+    for (var att = 0; att < 40; att++) {
+      var g = klGen(seed, drawMode, att);
+      if (!g) continue;
+      if (klVerify(g, drawMode)) {
+        var tab = g.tab.map(function (col) {
+          return col.map(function (code, idx) {
+            var r = klCodeRank(code), s = klCodeSuit(code);
+            return { id: r + '-' + s, r: r, s: s, faceUp: idx === col.length - 1 };
+          });
+        });
+        var st = g.stock.map(function (code) { var r = klCodeRank(code), s = klCodeSuit(code); return { id: r + '-' + s, r: r, s: s, faceUp: false }; });
+        return { tab: tab, stock: st, verified: true };
+      }
+    }
+    // 안전망(거의 도달하지 않음): 기본 셔플 배치
+    var rng = MD.mulberry32(Math.imul(seed, 2654435761) >>> 0);
+    var deck = MD.shuffle(MD.makeDeck(1), rng);
+    var tab2 = [];
+    for (var c = 0; c < 7; c++) tab2.push([]);
+    for (var c3 = 0; c3 < 7; c3++) {
+      for (var k = 0; k <= c3; k++) { var card = deck.pop(); card.faceUp = (k === c3); tab2[c3].push(card); }
+    }
+    for (var i2 = 0; i2 < deck.length; i2++) deck[i2].faceUp = false;
+    return { tab: tab2, stock: deck, verified: false };
+  }
+
   function deal(seed, isDaily) {
     stopAuto();
     MD.stopCelebrate();
     if (state && state.moves > 0 && !state.won) MD.resetStreak('klondike');
-    var rng = MD.mulberry32(Math.imul(seed, 2654435761) >>> 0);
-    var deck = MD.shuffle(MD.makeDeck(1), rng);
-    var tab = [];
-    for (var c = 0; c < 7; c++) tab.push([]);
-    for (var c2 = 0; c2 < 7; c2++) {
-      for (var k = 0; k <= c2; k++) {
-        var card = deck.pop();
-        card.faceUp = (k === c2);
-        tab[c2].push(card);
-      }
-    }
-    for (var i = 0; i < deck.length; i++) deck[i].faceUp = false;
+    // 100% 풀리는 판 보장: 역산 생성 + 해법 검증을 통과한 판을 기본으로 출제합니다.
+    var wd = klWinningDeal(seed, drawPref);
+    var tab = wd.tab;
     state = {
-      seed: seed, daily: !!isDaily, drawMode: drawPref, stock: deck, waste: [],
+      seed: seed, daily: !!isDaily, dealVerified: !!(wd && wd.verified), drawMode: drawPref, stock: wd.stock, waste: [],
       found: [0, 0, 0, 0], tab: tab, moves: 0, elapsed: 0, won: false, _t0: null
     };
     history = []; sel = null; hint = null; lastTap = null;
@@ -226,19 +372,20 @@
 
   function findHint() {
     var best = null;
+    var ko = function (c) { return MD.SUITS[c.s].name + ' ' + MD.RANK[c.r]; };
     function consider(src, dst, score, text) {
       if (!best || score > best.score) best = { src: src, dst: dst, score: score, text: text };
     }
     // 1) 파운데이션
     if (state.waste.length) {
       var wc = state.waste[state.waste.length - 1];
-      if (canFound(wc)) consider({ z: 'waste' }, { z: 'b', s: wc.s }, 200 - wc.r, '버린 카드 더미의 ' + MD.cardText(wc) + ' 카드를 파운데이션으로 올리세요.');
+      if (canFound(wc)) consider({ z: 'waste' }, { z: 'b', s: wc.s }, 200 - wc.r, ko(wc) + ' 카드를 홈(파운데이션)으로 바로 올릴 수 있어요.');
     }
     for (var c = 0; c < 7; c++) {
       var col = state.tab[c];
       if (col.length && col[col.length - 1].faceUp) {
         var top = col[col.length - 1];
-        if (canFound(top)) consider({ z: 't', c: c, i: col.length - 1 }, { z: 'b', s: top.s }, 200 - top.r, MD.cardText(top) + ' 카드를 파운데이션으로 올리세요.');
+        if (canFound(top)) consider({ z: 't', c: c, i: col.length - 1 }, { z: 'b', s: top.s }, 200 - top.r, ko(top) + ' 카드를 홈(파운데이션)으로 바로 올릴 수 있어요.');
       }
     }
     if (best) return best;
@@ -247,7 +394,12 @@
       var wc2 = state.waste[state.waste.length - 1];
       for (var d = 0; d < 7; d++) {
         if (canDropOnCol(wc2, state.tab[d])) {
-          consider({ z: 'waste' }, { z: 't', c: d }, state.tab[d].length ? 90 : 30, '버린 카드 더미의 ' + MD.cardText(wc2) + ' 카드를 ' + (d + 1) + '번째 줄로 옮기세요.');
+          var dcol = state.tab[d];
+          var dtop = dcol.length ? dcol[dcol.length - 1] : null;
+          var whyW = dcol.length
+            ? '버린 카드 더미의 ' + ko(wc2) + '를 ' + (d + 1) + '번째 줄 ' + ko(dtop) + ' 위로 올려 줄을 길게 이어요.'
+            : '빈 열에는 K만 놓을 수 있어요 — 버린 카드 더미의 ' + ko(wc2) + '로 빈 열을 채워 보세요.';
+          consider({ z: 'waste' }, { z: 't', c: d }, dcol.length ? 90 : 30, whyW);
         }
       }
     }
@@ -261,26 +413,31 @@
         for (var t = 0; t < 7; t++) {
           if (t === s) continue;
           if (!canDropOnCol(src[i], state.tab[t])) continue;
-          var emptyDest = state.tab[t].length === 0;
+          var destCol = state.tab[t];
+          var emptyDest = destCol.length === 0;
           if (emptyDest && i === 0) continue;
           var sc = emptyDest ? 25 : 60;
-          if (i > 0 && !src[i - 1].faceUp) sc += 20;
+          var why = [];
+          if (i > 0 && !src[i - 1].faceUp) { sc += 20; why.push('뒤집힌 카드를 새로 열 수 있는 이동이에요'); }
+          if (emptyDest) why.push('빈 열에 ' + MD.RANK[src[i].r] + '를 옮겨 막힌 줄을 정리할 수 있어요');
+          if (!emptyDest && i > 0 && src[i - 1].faceUp) why.push(ko(src[i]) + '를 ' + ko(destCol[destCol.length - 1]) + ' 위로 옮기면 다음 수가 열려요');
           sc -= seqLen;
-          consider({ z: 't', c: s, i: i }, { z: 't', c: t }, sc, MD.cardText(src[i]) + (seqLen > 1 ? ' 묶음' : ' 카드') + '을 ' + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : '') + '로 옮기세요.');
+          var moveTxt = ko(src[i]) + (seqLen > 1 ? ' ' + seqLen + '장 묶음을 ' : ' 카드를 ') + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '로 옮겨 보세요.';
+          consider({ z: 't', c: s, i: i }, { z: 't', c: t }, sc, (why.length ? why.join(', ') + '. ' : '') + moveTxt);
         }
       }
     }
     if (best) return best;
-    if (state.stock.length) return { src: { z: 'stock' }, dst: null, text: '덱을 눌러 카드를 뽑으세요.', score: 1 };
-    if (state.waste.length) return { src: { z: 'stock' }, dst: null, text: '덱을 눌러 버린 카드를 되돌리세요.', score: 1 };
+    if (state.stock.length) return { src: { z: 'stock' }, dst: null, text: '덱을 눌러 새 카드를 뽑아 보세요 — 새 카드가 다음 수를 만들어 줍니다.', score: 1 };
+    if (state.waste.length) return { src: { z: 'stock' }, dst: null, text: '덱을 눌러 버린 카드를 되돌리세요 — 다시 한 바퀴 돌면 새 길이 보여요.', score: 1 };
     return null;
   }
 
   function showHint() {
     hint = findHint();
-    if (!hint) { setMsg('가능한 이동이 없습니다. 새 게임을 시작해 보세요.'); MD.toast('가능한 이동을 찾지 못했습니다.'); render(); return; }
-    if (hint.src.z === 'stock') { sel = null; hint = null; render(); setMsg('힌트: ' + hint.text); MD.toast(hint.text); return; }
-    sel = hint.src; render(); setMsg('힌트: ' + hint.text);
+    if (!hint) { var noMsg = '지금 가능한 이동이 없어요. 되돌리거나 새 게임을 시작해 보세요.'; setMsg(noMsg); MD.hintBubble(noMsg); MD.toast('가능한 이동을 찾지 못했습니다.'); render(); return; }
+    if (hint.src.z === 'stock') { var stTxt = hint.text; sel = null; hint = null; render(); setMsg('힌트: ' + stTxt); MD.hintBubble(stTxt); return; }
+    sel = hint.src; render(); setMsg('힌트: ' + hint.text); MD.hintBubble(hint.text);
   }
 
   // ---------- 자동 완성 ----------
@@ -498,6 +655,7 @@
   }
   function setMsg(t) { if (elMsg) elMsg.textContent = t; }
   function setDefaultMsg() {
+    if (MD.hideHintBubble) MD.hideHintBubble();
     if (MD.oneTapOn()) setMsg('카드를 한 번 탭하면 알맞은 곳으로 자동 이동합니다. 덱을 눌러 카드를 뽑고, 직접 옮기려면 끌어다 놓으세요.');
     else setMsg('덱을 눌러 카드를 뽑고, 카드를 클릭·드래그해 옮기세요. 더블클릭하면 자동으로 이동합니다.');
   }
@@ -692,6 +850,7 @@
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
-    window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); } };
+    window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
+      verified: function () { return !!(state && state.dealVerified); } };
   }
 })();

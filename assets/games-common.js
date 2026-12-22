@@ -241,6 +241,198 @@
     toast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
   }
 
+  // ---- 전략 힌트 말풍선 (왜 이 수가 좋은지 한 줄 이유) ----
+  function hideHintBubble() {
+    var el = document.getElementById('hintBubble');
+    if (el) el.classList.remove('show');
+  }
+  function hintBubble(text) {
+    if (!text) return;
+    var el = document.getElementById('hintBubble');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'hintBubble';
+      el.className = 'hint-bubble';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      el.innerHTML = '<span class="hb-ico" aria-hidden="true">💡</span><span class="hb-text"></span>';
+      document.body.appendChild(el);
+    }
+    var t = el.querySelector('.hb-text');
+    if (t) t.textContent = text;
+    el.classList.add('show');
+    clearTimeout(hintBubble._t);
+    hintBubble._t = setTimeout(function () { el.classList.remove('show'); }, 9500);
+  }
+
+  // =========================================================================
+  // 환경 설정 — 큰 글씨 모드 · 테이블 테마 4종 · 집중 사운드(Web Audio 합성)
+  // =========================================================================
+  var TABLE_THEMES = ['green', 'navy', 'wood', 'white'];
+  var TABLE_THEME_LABEL = { green: '클래식 그린', navy: '미드나잇 네이비', wood: '원목 우드', white: '미니멀 화이트' };
+  function bigFontOn() {
+    var v = get('bigfont', null);
+    return v === true || v === 1 || v === '1' || v === 'on';
+  }
+  function applyBigFont() {
+    document.documentElement.dataset.bigfont = bigFontOn() ? 'on' : 'off';
+  }
+  function setBigFont(on) {
+    set('bigfont', !!on);
+    applyBigFont();
+  }
+  function tableTheme() {
+    var v = get('table-theme', 'green');
+    return TABLE_THEMES.indexOf(v) !== -1 ? v : 'green';
+  }
+  function setTableTheme(v) {
+    if (TABLE_THEMES.indexOf(v) === -1) v = 'green';
+    set('table-theme', v);
+    document.documentElement.dataset.tableTheme = v;
+  }
+  var AMBIENT_MODES = ['off', 'rain', 'noise'];
+  var ambientMode = (function () {
+    var v = get('ambient', 'off');
+    return AMBIENT_MODES.indexOf(v) !== -1 ? v : 'off';
+  })();
+  var ambientNodes = null;
+  var ambientStarting = false;
+  function ambientModeName() { return ambientMode; }
+  function ambientActive() { return !!ambientNodes; }
+  function stopAmbient() {
+    if (ambientNodes) {
+      try { ambientNodes.src.stop(); } catch (e) { /* noop */ }
+      try { if (ambientNodes.extra) ambientNodes.extra.stop(); } catch (e2) { /* noop */ }
+      try { ambientNodes.gain.disconnect(); } catch (e3) { /* noop */ }
+      ambientNodes = null;
+    }
+  }
+  function buildAmbient(ctx, mode) {
+    var len = Math.floor(ctx.sampleRate * 4);
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    var i;
+    if (mode === 'rain') {
+      for (i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } else {
+      var last = 0;
+      for (i = 0; i < len; i++) { var w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+    }
+    var src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    var gain = ctx.createGain();
+    var t0 = ctx.currentTime;
+    var target = mode === 'rain' ? 0.085 : 0.16;
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(target, t0 + 1.4);
+    var extra = null;
+    if (mode === 'rain') {
+      var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 680;
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = 0.4;
+      var pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.Q.value = 0.7; pk.gain.value = 5;
+      src.connect(hp); hp.connect(lp); lp.connect(pk); pk.connect(gain);
+      // 아주 느린 세기 변화(LFO)로 빗소리가 살아 있게
+      extra = ctx.createOscillator(); extra.type = 'sine'; extra.frequency.value = 0.12;
+      var lfoG = ctx.createGain(); lfoG.gain.value = 0.016;
+      extra.connect(lfoG); lfoG.connect(gain.gain); extra.start(t0);
+    } else {
+      var lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 430; lp2.Q.value = 0.4;
+      src.connect(lp2); lp2.connect(gain);
+    }
+    gain.connect(ctx.destination);
+    src.start(t0);
+    return { src: src, gain: gain, extra: extra };
+  }
+  function startAmbient(mode) {
+    stopAmbient();
+    if (mode === 'off' || !soundUnlocked) return;
+    var ctx = getSoundCtx();
+    if (!ctx) return;
+    // 사용자 상호작용 직후 건드리면 일부 브라우저는 잠깐 pending 상태 → 다음 틱에 재확인
+    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { /* noop */ } }
+    try { ambientNodes = buildAmbient(ctx, mode); } catch (e2) { ambientNodes = null; }
+  }
+  function setAmbient(mode) {
+    if (AMBIENT_MODES.indexOf(mode) === -1) mode = 'off';
+    ambientMode = mode;
+    set('ambient', mode);
+    if (mode === 'off') stopAmbient();
+    else startAmbient(mode);
+    ambientStarting = false;
+  }
+  function syncSettingsUI() {
+    var bf = document.getElementById('opt-bigfont');
+    if (bf) { bf.setAttribute('aria-pressed', bigFontOn() ? 'true' : 'false'); bf.classList.toggle('on', bigFontOn()); }
+    Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch'), function (b) {
+      b.setAttribute('aria-checked', b.getAttribute('data-table-theme') === tableTheme() ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.ambient-opt'), function (b) {
+      b.setAttribute('aria-checked', b.getAttribute('data-ambient') === ambientMode ? 'true' : 'false');
+    });
+  }
+  function initGameSettings() {
+    var btn = document.getElementById('btn-settings');
+    var pop = document.getElementById('settingsPop');
+    function closePop() { if (pop) pop.hidden = true; if (btn) btn.setAttribute('aria-expanded', 'false'); }
+    function placePop() {
+      if (!btn || !pop || pop.hidden) return;
+      var r = btn.getBoundingClientRect();
+      var vw = window.innerWidth || document.documentElement.clientWidth;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var w = Math.min(340, vw - 16);
+      var left = r.right - w;
+      if (left < 8) left = 8;
+      if (left + w > vw - 8) left = vw - 8 - w;
+      pop.style.width = w + 'px';
+      pop.style.left = Math.round(left) + 'px';
+      pop.style.right = 'auto';
+      var top = r.bottom + 6;
+      pop.style.top = Math.round(top) + 'px';
+      var ph = pop.offsetHeight || 0;
+      if (ph && top + ph > vh - 8) pop.style.top = Math.max(8, Math.round(vh - 8 - ph)) + 'px';
+    }
+    if (btn && pop) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = pop.hidden;
+        pop.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        placePop();
+        syncSettingsUI();
+      });
+      window.addEventListener('scroll', placePop, { passive: true });
+      window.addEventListener('resize', placePop);
+      document.addEventListener('click', function (ev) {
+        if (!pop.hidden && !pop.contains(ev.target) && ev.target !== btn && !btn.contains(ev.target)) closePop();
+      });
+      document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !pop.hidden) closePop(); });
+    }
+    var bf = document.getElementById('opt-bigfont');
+    if (bf) bf.addEventListener('click', function () {
+      var next = !bigFontOn();
+      setBigFont(next);
+      syncSettingsUI();
+      toast(next ? '큰 글씨 모드 켜짐 — 카드·숫자·패 글씨를 더 크고 굵게 보여 줍니다.' : '큰 글씨 모드 꺼짐.');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch'), function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-table-theme');
+        setTableTheme(v);
+        syncSettingsUI();
+        toast('테이블 테마: ' + (TABLE_THEME_LABEL[v] || v));
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.ambient-opt'), function (b) {
+      b.addEventListener('click', function () {
+        var m = b.getAttribute('data-ambient');
+        setAmbient(m);
+        syncSettingsUI();
+        toast(m === 'off' ? '집중 사운드를 껐습니다.' : (m === 'rain' ? '🌧️ 빗소리 집중 사운드를 켰습니다.' : '🔥 화이트노이즈 집중 사운드를 켰습니다.'));
+      });
+    });
+    syncSettingsUI();
+  }
+
   // ---- 결과 오버레이 ----
   // opts: { icon, title, text, stats:[{label,value,cls}], buttons:[{label, cls, onClick}] }
   function showOverlay(el, opts) {
@@ -352,7 +544,11 @@
   var soundCtx = null;
   var soundNoise = null;
   var soundUnlocked = false;
-  function unlockSound() { soundUnlocked = true; }
+  function unlockSound() {
+    var was = soundUnlocked;
+    soundUnlocked = true;
+    if (!was && ambientMode !== 'off' && !ambientNodes) startAmbient(ambientMode);
+  }
   try {
     document.addEventListener('pointerdown', unlockSound, { capture: true, passive: true });
     document.addEventListener('keydown', unlockSound, { capture: true });
@@ -937,8 +1133,18 @@
     return startFx(o);
   }
 
+  // 초기 적용: 큰 글씨 모드 · 테이블 테마
+  try { applyBigFont(); document.documentElement.dataset.tableTheme = tableTheme(); } catch (e) { /* noop */ }
+  // 설정 팝오버가 있는 페이지에서 자동 연결 (defer 스크립트: DOM 준비 완료)
+  try { if (document.getElementById('btn-settings')) initGameSettings(); } catch (e2) { /* noop */ }
+
   window.MD = {
     SUITS: SUITS, RANK: RANK, GAME_NAMES: GAME_NAMES,
+    bigFontOn: bigFontOn, setBigFont: setBigFont,
+    tableTheme: tableTheme, setTableTheme: setTableTheme, TABLE_THEMES: TABLE_THEMES,
+    ambientMode: ambientModeName, ambientActive: ambientActive, setAmbient: setAmbient,
+    hintBubble: hintBubble, hideHintBubble: hideHintBubble,
+    cardKo: function (c) { return SUITS[c.s].name + ' ' + RANK[c.r]; },
     suitSVG: suitSVG, suitSymbol: suitSymbol, isRed: isRed, cardName: cardName, cardText: cardText,
     makeDeck: makeDeck, mulberry32: mulberry32, hashStr: hashStr, shuffle: shuffle,
     dateKey: dateKey, prevDateKey: prevDateKey, dateLabel: dateLabel,
