@@ -402,8 +402,7 @@ def main():
               mh["cards"] == 8 and not mh["clipped"] and mh["removed"] == 0 and mh["footH"] <= 80 and mh["footSameRow"]
               and mh["footLinks"] == ["사이트 소개", "문의", "개인정보처리방침"], str({k: mh[k] for k in ("cards", "clipped", "removed", "footH", "footSameRow")}))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-home.png"))
-        mp.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)"); mp.wait_for_timeout(200)
-        mp.screenshot(path=str(PROJECT / "preview-live-mobile-footer.png"))
+        mp.locator(".site-footer").screenshot(path=str(PROJECT / "preview-live-mobile-footer.png"))
         mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
         mp.locator("#nav-toggle").click(); mp.wait_for_timeout(350)
         check("라이브 모바일", "☰ 드로어 열림", mp.evaluate("() => document.body.classList.contains('sidebar-open')"))
