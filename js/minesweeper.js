@@ -169,24 +169,30 @@
       if (c.mine && !c.flagged) { c.flagged = true; state.flags++; }
     }
     render(); stats();
+    var wonState = state;
     var t = Math.round(state.elapsed);
     var cfg = MODES[state.mode];
     MD.recordWin('minesweeper', { time: t, mode: state.mode, label: '지뢰찾기 · ' + cfg.name });
     var st = MD.getStats().minesweeper;
     setMsg('축하합니다! ' + cfg.name + ' 지뢰찾기를 클리어했습니다 — ' + MD.fmtTime(t));
-    MD.showOverlay(overlay, {
-      icon: '🎉', title: '클리어!',
-      text: cfg.name + ' (' + cfg.w + '×' + cfg.h + ' · 지뢰 ' + cfg.mines + '개)를 모두 찾았습니다.',
-      stats: [
-        { label: '시간', value: MD.fmtTime(t) },
-        { label: '난이도', value: cfg.name },
-        { label: '최고 기록', value: MD.fmtTime(st.bestTime ? st.bestTime[state.mode] : null) }
-      ],
-      buttons: [
-        { label: '다시 도전', cls: 'primary', onClick: function () { newGame(state.mode); } },
-        { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-      ]
-    });
+    var showModal = function () {
+      if (!state || state !== wonState || !state.won) return;
+      MD.showOverlay(overlay, {
+        icon: '🎉', title: '클리어!',
+        text: cfg.name + ' (' + cfg.w + '×' + cfg.h + ' · 지뢰 ' + cfg.mines + '개)를 모두 찾았습니다.',
+        stats: [
+          { label: '시간', value: MD.fmtTime(t) },
+          { label: '난이도', value: cfg.name },
+          { label: '최고 기록', value: MD.fmtTime(st.bestTime ? st.bestTime[state.mode] : null) }
+        ],
+        buttons: [
+          { label: '다시 도전', cls: 'primary', onClick: function () { newGame(state.mode); } },
+          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
+        ]
+      });
+    };
+    // 콘페티가 터진 뒤 결과 모달
+    MD.celebrate({ cascade: false, onDone: showModal });
   }
 
   function lose() {

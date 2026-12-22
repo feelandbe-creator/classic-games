@@ -30,10 +30,12 @@
   var autoSeq = 0;
   var tickTimer = null;
   var lastCw = 0, lastFanUp = 0, lastFanDown = 0;
+  var suppressFlip = false;
 
   // ---------- 게임 준비 ----------
   function deal(seed, isDaily) {
     stopAuto();
+    MD.stopCelebrate();
     if (state && state.moves > 0 && !state.won) MD.resetStreak('freecell');
     var rng = MD.mulberry32(Math.imul(seed, 2654435761) >>> 0);
     var deck = MD.shuffle(MD.makeDeck(1), rng);
@@ -47,7 +49,10 @@
     history = [];
     sel = null; hint = null; lastTap = null;
     MD.hideOverlay(overlay);
+    suppressFlip = true;
     render();
+    suppressFlip = false;
+    MD.sound('deal');
     setDefaultMsg();
     stats();
     if (seedInput) seedInput.value = String(seed);
@@ -130,6 +135,7 @@
     state.moves++;
     startTimer();
     sel = null; hint = null; lastTap = null;
+    MD.sound('place');
     if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) {
       win();
     } else {
@@ -138,6 +144,19 @@
       maybeAuto();
     }
     return true;
+  }
+
+  // 드롭 가능 여부 (드래그 하이라이트·스냅 판정용, 상태를 바꾸지 않음)
+  function validDrop(src, dst) {
+    if (!src || !dst || samePlace(src, dst)) return false;
+    var cards = sourceCards(src);
+    if (!cards.length) return false;
+    if (src.z === 't' && !isValidSeq(state.tab[src.c], src.i)) return false;
+    if (src.z === 'f' && !state.free[src.i]) return false;
+    if (dst.z === 'b') return cards.length === 1 && state.found[cards[0].s] === cards[0].r - 1;
+    if (dst.z === 't') return canDropOnCol(cards[0], state.tab[dst.c]);
+    if (dst.z === 'f') return cards.length === 1 && state.free[dst.i] === null;
+    return false;
   }
 
   // ---------- 자동 이동(더블클릭 · 원탭) ----------
@@ -189,6 +208,7 @@
     restore(history.pop());
     sel = null; hint = null;
     MD.hideOverlay(overlay);
+    MD.sound('undo');
     render();
     setDefaultMsg();
     stats();
@@ -330,6 +350,7 @@
         clearInterval(autoTimer); autoTimer = null;
         win();
       } else {
+        MD.sound('place');
         render();
         setMsg('자동 완성 중… (' + moved + '장 정리)');
       }
@@ -343,27 +364,35 @@
     state.won = true;
     sel = null; hint = null;
     render();
+    var wonState = state;
     var t = Math.round(state.elapsed);
     MD.recordWin('freecell', { time: t, daily: state.daily, label: state.daily ? '프리셀 · 오늘의 도전' : '프리셀 #' + state.seed });
     var st = MD.getStats().freecell;
+    var score = MD.calcScore(t, state.moves);
     setMsg('축하합니다! 게임 #' + state.seed + ' 클리어 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
-    MD.showOverlay(overlay, {
-      icon: '🏆',
-      title: '클리어!',
-      text: (state.daily ? '오늘의 도전' : '게임 #' + state.seed) + '을 해결했습니다.',
-      stats: [
-        { label: '시간', value: MD.fmtTime(t) },
-        { label: '이동', value: state.moves + '수' },
-        { label: '연승', value: st.streak + '승' },
-        { label: '최고 기록', value: MD.fmtTime(st.bestTime) }
-      ],
-      buttons: [
-        { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-        { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('freecell'), true); } },
-        { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-      ]
-    });
     stats();
+    var showModal = function () {
+      if (!state || state !== wonState || !state.won) return;
+      MD.showOverlay(overlay, {
+        icon: '🏆',
+        title: '클리어!',
+        text: (state.daily ? '오늘의 도전' : '게임 #' + state.seed) + '을 해결했습니다.',
+        stats: [
+          { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
+          { label: '시간', value: MD.fmtTime(t) },
+          { label: '이동', value: state.moves + '수' },
+          { label: '연승', value: st.streak + '승' },
+          { label: '최고 기록', value: MD.fmtTime(st.bestTime) }
+        ],
+        buttons: [
+          { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+          { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('freecell'), true); } },
+          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
+        ]
+      });
+    };
+    // 콘페티 + 카드 폭포가 펼쳐진 뒤 결과 모달
+    MD.celebrate({ cascade: true, onDone: showModal });
   }
 
   // ---------- 렌더링 ----------
@@ -387,7 +416,7 @@
   function render() {
     if (!state) return;
     layout();
-    var frag = document.createDocumentFragment();
+    var prevRects = suppressFlip ? null : MD.captureRects(inner);
 
     // 상단 줄: 프리셀 4 + 간격 + 파운데이션 4
     topRow.innerHTML = '';
@@ -403,6 +432,10 @@
         if (sel && sel.z === 'f' && sel.i === f) cel.classList.add('selected');
         if (hint && hint.src.z === 'f' && hint.src.i === f) cel.classList.add('hint-from');
         slot.appendChild(cel);
+      } else {
+        var fhint = document.createElement('span');
+        fhint.className = 'slot-hint'; fhint.textContent = '빈칸';
+        slot.appendChild(fhint);
       }
       if (hint && hint.dst.z === 'f' && hint.dst.i === f) slot.classList.add('hint-to');
       topRow.appendChild(slot);
@@ -418,7 +451,7 @@
       pile.setAttribute('aria-label', '파운데이션 ' + MD.SUITS[s].name);
       var fslot = document.createElement('div');
       fslot.className = 'slot';
-      fslot.innerHTML = MD.suitSymbol(s);
+      fslot.innerHTML = MD.suitSymbol(s) + '<span class="slot-hint">A</span>';
       pile.appendChild(fslot);
       if (state.found[s] > 0) {
         var fcard = MD.createCardEl({ r: state.found[s], s: s }, true);
@@ -432,7 +465,7 @@
     tabRow.innerHTML = '';
     for (var c = 0; c < 8; c++) {
       var colEl = document.createElement('div');
-      colEl.className = 'col';
+      colEl.className = 'col' + (state.tab[c].length ? '' : ' empty-col');
       colEl.dataset.z = 't'; colEl.dataset.c = String(c);
       var col = state.tab[c];
       var topPx = 0;
@@ -453,6 +486,7 @@
       if (hint && hint.dst.z === 't' && hint.dst.c === c && col.length === 0) colEl.classList.add('hint-to');
       tabRow.appendChild(colEl);
     }
+    if (prevRects) MD.playFlip(inner, prevRects, { duration: 190 });
     stats();
   }
 
@@ -502,7 +536,7 @@
     var now = (window.performance && performance.now) ? performance.now() : Date.now();
     var isTop = src.z === 'f' || src.i === state.tab[src.c].length - 1;
     var oneTap = MD.oneTapOn();
-    if (!oneTap && lastTap && lastTap.key === key && now - lastTap.t < 400 && isTop) {
+    if (!oneTap && lastTap && lastTap.key === key && now - lastTap.t < 450 && isTop) {
       lastTap = null; hint = null; sel = null;
       if (!autoMove(src)) { render(); setDefaultMsg(); }
       return;
@@ -518,7 +552,7 @@
       hint = null;
       if (autoMove(src)) return;
     }
-    sel = src; hint = null; render(); setDefaultMsg();
+    sel = src; hint = null; MD.sound('select'); render(); setDefaultMsg();
   }
   function tapZone(zoneEl) {
     var dst = parseDst(zoneEl);
@@ -532,6 +566,7 @@
     setDefaultMsg();
   }
 
+  var DROP_SEL = '#tabRow .col, #topRow .slot-free, #topRow .foundation-pile';
   inner.addEventListener('pointerdown', function (e) {
     if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
@@ -543,44 +578,65 @@
     var dragging = false;
     var ghost = null;
     var hiddenEls = [];
+    var zones = null;
+    var hoverEl = null;
+    var hoverDst = null;
 
-    function onMove(ev) {
-      if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 7 && !dragging) return;
-      if (!src) return;
-      if (!dragging) {
-        dragging = true;
-        var cards = sourceCards(src);
-        var offs = cards.map(function (_, i) { return i * lastFanUp; });
-        ghost = MD.showGhost(cards, cards.map(function () { return true; }), ev.clientX, ev.clientY, offs, lastCw);
-        if (src.z === 't') {
-          var col = state.tab[src.c];
-          for (var i = src.i; i < col.length; i++) {
-            var el = inner.querySelector('.playing-card[data-z="t"][data-c="' + src.c + '"][data-i="' + i + '"]');
-            if (el) { el.classList.add('drag-hidden'); hiddenEls.push(el); }
-          }
-        } else {
-          var fel = inner.querySelector('.playing-card[data-z="f"][data-i="' + src.i + '"]');
-          if (fel) { fel.classList.add('drag-hidden'); hiddenEls.push(fel); }
+    function startDrag(ev) {
+      var cards = sourceCards(src);
+      var offs = cards.map(function (_, i) { return i * lastFanUp; });
+      var rect = cardEl.getBoundingClientRect();
+      var grabX = Math.max(0, Math.min(rect.width, sx - rect.left));
+      var grabY = Math.max(0, Math.min(rect.height, sy - rect.top));
+      ghost = MD.showGhost(cards, cards.map(function () { return true; }), ev.clientX, ev.clientY, offs, lastCw, Math.round(lastCw * 1.4), grabX, grabY);
+      if (src.z === 't') {
+        var col = state.tab[src.c];
+        for (var i = src.i; i < col.length; i++) {
+          var el = inner.querySelector('.playing-card[data-z="t"][data-c="' + src.c + '"][data-i="' + i + '"]');
+          if (el) { el.classList.add('drag-hidden'); hiddenEls.push(el); }
         }
+      } else {
+        var fel = inner.querySelector('.playing-card[data-z="f"][data-i="' + src.i + '"]');
+        if (fel) { fel.classList.add('drag-hidden'); hiddenEls.push(fel); }
       }
+      zones = MD.prepareDropZones(inner, DROP_SEL, parseDst, function (dst) { return validDrop(src, dst); });
+      MD.sound('select');
+    }
+    function onMove(ev) {
+      if (!dragging && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 7) return;
+      if (!src) return;
+      if (!dragging) { dragging = true; startDrag(ev); }
       MD.moveGhost(ghost, ev.clientX, ev.clientY);
+      var hit = MD.hoverDropZone(zones, ev.clientX, ev.clientY, Math.max(34, lastCw * 0.55));
+      hoverEl = MD.setDropHover(hoverEl, hit ? hit.el : null);
+      hoverDst = hit ? hit.dst : null;
     }
     function cleanup() {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
       MD.removeGhost(ghost);
+      ghost = null;
       hiddenEls.forEach(function (el) { el.classList.remove('drag-hidden'); });
+      hiddenEls = [];
+      MD.clearDropZones(zones);
+      zones = null; hoverEl = null;
     }
     function onCancel() { cleanup(); }
     function onUp(ev) {
+      var wasDragging = dragging;
+      var droppedDst = hoverDst;
+      var droppedAt = ev.clientX + ',' + ev.clientY;
       cleanup();
-      if (dragging) {
-        var target = MD.closestEl(ev.clientX, ev.clientY, '[data-z]');
-        var dst = parseDst(target);
-        if (dst && src && !samePlace(src, dst)) {
-          if (move(src, dst)) return;
+      if (wasDragging) {
+        if (src && droppedDst && validDrop(src, droppedDst)) {
+          if (move(src, droppedDst)) return;
         }
+        var xy = droppedAt.split(',');
+        var target = MD.closestEl(+xy[0], +xy[1], '[data-z]');
+        var dst = parseDst(target);
+        if (src && dst && validDrop(src, dst)) { if (move(src, dst)) return; }
+        MD.sound('invalid');
         setDefaultMsg();
         return;
       }
@@ -644,8 +700,9 @@
   if (btnSeed) btnSeed.addEventListener('click', goSeed);
   if (seedInput) seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); goSeed(); } });
   MD.bindOneTapToggle(document.getElementById('btn-onetap'), function () { if (state && !state.won) { render(); setDefaultMsg(); } });
+  MD.bindSoundToggle(document.getElementById('btn-sound'));
 
-  window.addEventListener('resize', function () { if (state) render(); });
+  window.addEventListener('resize', function () { if (state) { suppressFlip = true; render(); suppressFlip = false; } });
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
@@ -655,4 +712,9 @@
 
   // 시작: 오늘의 도전 번호로 시작
   deal(MD.dailyNumber('freecell'), true);
+
+  // 검증용 훅 (?test=1 일 때만)
+  if (/[?&]test=1\b/.test(window.location.search)) {
+    window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); } };
+  }
 })();

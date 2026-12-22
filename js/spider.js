@@ -31,6 +31,7 @@
   var hint = null;
   var lastTap = null;
   var lastCw = 0, lastCh = 0, lastFanUp = 0, lastFanDown = 0;
+  var suppressFlip = false;
   var suitPref = [1, 2, 4].indexOf(MD.get('spider:suits', 1)) !== -1 ? MD.get('spider:suits', 1) : 1;
   var SUIT_NAMES = { 1: '1수트 (쉬움)', 2: '2수트 (보통)', 4: '4수트 (어려움)' };
 
@@ -52,6 +53,7 @@
   }
 
   function deal(seed, isDaily) {
+    MD.stopCelebrate();
     if (state && state.moves > 0 && !state.won) MD.resetStreak('spider');
     var rng = MD.mulberry32(Math.imul(seed, 2654435761) >>> 0);
     var deck = makeSpiderDeck(suitPref, rng);
@@ -71,7 +73,11 @@
     };
     history = []; sel = null; hint = null; lastTap = null;
     MD.hideOverlay(overlay);
-    render(); setDefaultMsg(); stats(); syncSuitButtons();
+    suppressFlip = true;
+    render();
+    suppressFlip = false;
+    MD.sound('deal');
+    setDefaultMsg(); stats(); syncSuitButtons();
     if (seedInput) seedInput.value = String(seed);
   }
 
@@ -150,12 +156,23 @@
     state.tab[dst.c].push.apply(state.tab[dst.c], cards);
     flipExposed(col);
     state.moves++; startTimer(); sel = null; hint = null; lastTap = null;
+    MD.sound('place');
     var removed = checkCompleteSets();
     if (removed) setMsg(removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)');
     if (state.completed.length >= 8) { win(); return true; }
+    if (removed) { MD.sound('complete'); MD.confetti({ count: 90 }); }
     render();
     if (!removed) setDefaultMsg();
     return true;
+  }
+
+  // 드롭 가능 여부 (드래그 하이라이트·스냅 판정용, 상태를 바꾸지 않음)
+  function validDrop(src, dst) {
+    if (!src || !dst || dst.z !== 't' || samePlace(src, dst)) return false;
+    var col = state.tab[src.c];
+    if (!isValidSeq(col, src.i)) return false;
+    var cards = col.slice(src.i);
+    return canDropOnCol(cards[0], state.tab[dst.c]);
   }
 
   function dealStock() {
@@ -172,8 +189,10 @@
       state.tab[c].push(card);
     }
     state.moves++; startTimer(); sel = null; hint = null;
+    MD.sound('draw');
     var removed = checkCompleteSets();
     if (state.completed.length >= 8) { win(); return; }
+    if (removed) { MD.sound('complete'); MD.confetti({ count: 90 }); }
     render(); stats();
     setMsg(removed ? removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)' : '10줄에 새 카드를 1장씩 나눴습니다. 덱에 ' + state.stock.length + '장 남았습니다.');
     if (state.stock.length === 0) MD.toast('마지막 덱까지 나눴습니다.');
@@ -184,6 +203,7 @@
     restore(history.pop());
     sel = null; hint = null;
     MD.hideOverlay(overlay);
+    MD.sound('undo');
     render(); setDefaultMsg(); stats();
   }
 
@@ -273,25 +293,32 @@
     state.won = true; sel = null; hint = null;
     MD.hideOverlay(overlay);
     render();
+    var wonState = state;
     var t = Math.round(state.elapsed);
     MD.recordWin('spider', { time: t, daily: state.daily, mode: String(state.suits), label: '스파이더 ' + state.suits + '수트' + (state.daily ? ' · 오늘의 도전' : ' #' + state.seed) });
     var st = MD.getStats().spider;
+    var score = MD.calcScore(t, state.moves);
     setMsg('축하합니다! 8세트를 모두 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
-    MD.showOverlay(overlay, {
-      icon: '🕷️', title: '8세트 완성!',
-      text: SUIT_NAMES[state.suits] + ' 게임을 클리어했습니다.',
-      stats: [
-        { label: '시간', value: MD.fmtTime(t) },
-        { label: '이동', value: state.moves + '수' },
-        { label: '연승', value: st.streak + '승' }
-      ],
-      buttons: [
-        { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-        { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('spider'), true); } },
-        { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-      ]
-    });
     stats();
+    var showModal = function () {
+      if (!state || state !== wonState || !state.won) return;
+      MD.showOverlay(overlay, {
+        icon: '🕷️', title: '8세트 완성!',
+        text: SUIT_NAMES[state.suits] + ' 게임을 클리어했습니다.',
+        stats: [
+          { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
+          { label: '시간', value: MD.fmtTime(t) },
+          { label: '이동', value: state.moves + '수' },
+          { label: '연승', value: st.streak + '승' }
+        ],
+        buttons: [
+          { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+          { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('spider'), true); } },
+          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
+        ]
+      });
+    };
+    MD.celebrate({ cascade: true, onDone: showModal });
   }
 
   // ---------- 렌더링 ----------
@@ -314,6 +341,7 @@
   function render() {
     if (!state) return;
     layout();
+    var prevRects = suppressFlip ? null : MD.captureRects(inner);
     topRow.innerHTML = '';
     // 덱
     var stockPile = document.createElement('div');
@@ -324,7 +352,7 @@
     if (state.stock.length) {
       var dealsLeft = Math.ceil(state.stock.length / 10);
       for (var k = 0; k < Math.min(3, dealsLeft); k++) {
-        var bc = MD.createCardEl({ r: 1, s: 0 }, false);
+        var bc = MD.createCardEl({ r: 1, s: 0, id: '__stock' + k }, false);
         bc.style.left = (k * 3) + 'px'; bc.style.top = (k * -2) + 'px'; bc.style.zIndex = String(k + 1);
         bc.style.display = 'block';
         stockPile.appendChild(bc);
@@ -357,7 +385,7 @@
     tabRow.innerHTML = '';
     for (var c = 0; c < 10; c++) {
       var colEl = document.createElement('div');
-      colEl.className = 'col';
+      colEl.className = 'col' + (state.tab[c].length ? '' : ' empty-col');
       colEl.dataset.z = 't'; colEl.dataset.c = String(c);
       var col = state.tab[c];
       var y = 0, lastOff = 0;
@@ -381,6 +409,7 @@
       if (hint && hint.dst && hint.dst.z === 't' && hint.dst.c === c && col.length === 0) colEl.classList.add('hint-to');
       tabRow.appendChild(colEl);
     }
+    if (prevRects) MD.playFlip(inner, prevRects, { duration: 190 });
     stats();
   }
 
@@ -452,7 +481,7 @@
       hint = null;
       if (autoMove(src)) return;
     }
-    sel = src; hint = null; render(); setDefaultMsg();
+    sel = src; hint = null; MD.sound('select'); render(); setDefaultMsg();
   }
   function tapZone(el) {
     var dst = parseDst(el);
@@ -462,6 +491,7 @@
     setDefaultMsg();
   }
 
+  var DROP_SEL = '#tabRow .col';
   inner.addEventListener('pointerdown', function (e) {
     if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
@@ -472,36 +502,52 @@
     if (cardEl && !src && cardEl.dataset.z === 't') cardEl = null;
     var sx = e.clientX, sy = e.clientY;
     var dragging = false, ghost = null, hiddenEls = [];
+    var zones = null, hoverEl = null, hoverDst = null;
 
-    function onMove(ev) {
-      if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 7 && !dragging) return;
-      if (!src) return;
-      if (!dragging) {
-        dragging = true;
-        var cards = state.tab[src.c].slice(src.i);
-        var offs = cards.map(function (_, i) { return i * lastFanUp; });
-        ghost = MD.showGhost(cards, cards.map(function () { return true; }), ev.clientX, ev.clientY, offs, lastCw);
-        for (var i = src.i; i < state.tab[src.c].length; i++) {
-          var el = inner.querySelector('.playing-card[data-z="t"][data-c="' + src.c + '"][data-i="' + i + '"]');
-          if (el) { el.classList.add('drag-hidden'); hiddenEls.push(el); }
-        }
+    function startDrag(ev) {
+      var cards = state.tab[src.c].slice(src.i);
+      var offs = cards.map(function (_, i) { return i * lastFanUp; });
+      var rect = cardEl.getBoundingClientRect();
+      var grabX = Math.max(0, Math.min(rect.width, sx - rect.left));
+      var grabY = Math.max(0, Math.min(rect.height, sy - rect.top));
+      ghost = MD.showGhost(cards, cards.map(function () { return true; }), ev.clientX, ev.clientY, offs, lastCw, lastCh, grabX, grabY);
+      for (var i = src.i; i < state.tab[src.c].length; i++) {
+        var el = inner.querySelector('.playing-card[data-z="t"][data-c="' + src.c + '"][data-i="' + i + '"]');
+        if (el) { el.classList.add('drag-hidden'); hiddenEls.push(el); }
       }
+      zones = MD.prepareDropZones(inner, DROP_SEL, parseDst, function (dst) { return validDrop(src, dst); });
+      MD.sound('select');
+    }
+    function onMove(ev) {
+      if (!dragging && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 7) return;
+      if (!src) return;
+      if (!dragging) { dragging = true; startDrag(ev); }
       MD.moveGhost(ghost, ev.clientX, ev.clientY);
+      var hit = MD.hoverDropZone(zones, ev.clientX, ev.clientY, Math.max(30, lastCw * 0.55));
+      hoverEl = MD.setDropHover(hoverEl, hit ? hit.el : null);
+      hoverDst = hit ? hit.dst : null;
     }
     function cleanup() {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
-      MD.removeGhost(ghost);
+      MD.removeGhost(ghost); ghost = null;
       hiddenEls.forEach(function (el) { el.classList.remove('drag-hidden'); });
+      hiddenEls = [];
+      MD.clearDropZones(zones);
+      zones = null; hoverEl = null;
     }
     function onCancel() { cleanup(); }
     function onUp(ev) {
+      var wasDragging = dragging;
+      var droppedDst = hoverDst;
       cleanup();
-      if (dragging) {
+      if (wasDragging) {
+        if (droppedDst && droppedDst.z === 't' && src && validDrop(src, droppedDst)) { if (move(src, droppedDst)) return; }
         var target = MD.closestEl(ev.clientX, ev.clientY, '[data-z]');
         var dst = parseDst(target);
-        if (dst && dst.z === 't' && src && !samePlace(src, dst)) { if (move(src, dst)) return; }
+        if (dst && dst.z === 't' && src && validDrop(src, dst)) { if (move(src, dst)) return; }
+        MD.sound('invalid');
         setDefaultMsg(); return;
       }
       if (cardEl && src) tapSrc(cardEl, src);
@@ -543,8 +589,9 @@
   if (btnSuit2) btnSuit2.addEventListener('click', function () { setSuits(2); });
   if (btnSuit4) btnSuit4.addEventListener('click', function () { setSuits(4); });
   MD.bindOneTapToggle(document.getElementById('btn-onetap'), function () { if (state && !state.won) { render(); setDefaultMsg(); } });
+  MD.bindSoundToggle(document.getElementById('btn-sound'));
 
-  window.addEventListener('resize', function () { if (state) render(); });
+  window.addEventListener('resize', function () { if (state) { suppressFlip = true; render(); suppressFlip = false; } });
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
@@ -552,4 +599,9 @@
   setInterval(function () { if (state && !state.won) stats(); }, 500);
 
   deal(MD.dailyNumber('spider'), true);
+
+  // 검증용 훅 (?test=1 일 때만)
+  if (/[?&]test=1\b/.test(window.location.search)) {
+    window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); } };
+  }
 })();

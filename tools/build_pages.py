@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261221b"
+VERSION = "20261222a"
 MAIL = "j2doc@naver.com"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기 5종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
@@ -629,6 +629,7 @@ PLAY["freecell"] = f"""
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
           <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
           <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
         </div>
         <div class="toolbar-group tb-extra">
           <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
@@ -659,6 +660,7 @@ PLAY["klondike"] = f"""
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
           <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
           <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
         </div>
         <div class="toolbar-group tb-extra">
           <div class="seg" role="group" aria-label="뽑기 방식">
@@ -694,6 +696,7 @@ PLAY["spider"] = f"""
         <div class="toolbar-group tb-extra">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
           <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
         </div>
         <div class="toolbar-group tb-extra">
           <div class="seg" role="group" aria-label="난이도 (수트 수)">

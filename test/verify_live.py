@@ -106,6 +106,56 @@ def main():
         page.locator("#tab-guide").click(); page.wait_for_timeout(150)
         check("라이브 프리셀", "규칙 탭 전환", page.locator("#panel-guide").is_visible())
 
+        # ---- 라이브 업그레이드: 캐시 버스팅·디자인·드래그·효과음·승리 연출 ----
+        resp = page.goto(LIVE + "freecell.html", wait_until="load"); page.wait_for_timeout(700)
+        up = page.evaluate("""() => {
+          const css = Array.from(document.querySelectorAll('link[rel=stylesheet]')).map(l => l.getAttribute('href')).join(' ');
+          const js = Array.from(document.querySelectorAll('script[src]')).map(s => s.getAttribute('src')).join(' ');
+          const bs = getComputedStyle(document.getElementById('board'));
+          return { css, js, bg: bs.backgroundImage, felt: bs.getPropertyValue('--felt-1').trim(),
+                   tl: document.querySelectorAll('#board .playing-card .c-tl').length, br: document.querySelectorAll('#board .playing-card .c-br').length,
+                   hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
+                   pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
+        }""")
+        check("라이브 업그레이드", "캐시 버스팅 v=20261222a 배포 반영", "v=20261222a" in up["css"] and "v=20261222a" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
+        check("라이브 업그레이드", "효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
+        page.locator("#btn-sound").click(); page.wait_for_timeout(100)
+        check("라이브 업그레이드", "효과음 토글 → 🔇", page.locator("#btn-sound").get_attribute("aria-pressed") == "false" and (page.locator("#btn-sound").text_content() or "").strip() == "🔇")
+        page.locator("#btn-sound").click(); page.wait_for_timeout(80)
+        page.locator("#seed-input").fill("12345"); page.locator("#btn-seed").click(); page.wait_for_timeout(260)
+        page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }")
+        page.wait_for_timeout(150)
+        sb = page.locator('#tabRow .col[data-c="5"] .playing-card').last.bounding_box()
+        db = page.locator("#topRow .slot-free").first.bounding_box()
+        page.mouse.move(sb["x"] + sb["width"] / 2, sb["y"] + sb["height"] * 0.3); page.mouse.down()
+        page.mouse.move(sb["x"] + sb["width"] / 2 + 18, sb["y"] - 10, steps=3); page.wait_for_timeout(60)
+        d0 = page.evaluate("""() => { const g = document.querySelector('.drag-ghost'); if (!g) return null; const m = new DOMMatrixReadOnly(getComputedStyle(g).transform);
+            return { lifted: g.classList.contains('lifted'), scale: Math.round(m.a * 100) / 100, ok: document.querySelectorAll('.drop-ok').length }; }""")
+        page.mouse.move(db["x"] + db["width"] / 2, db["y"] + db["height"] / 2, steps=8); page.wait_for_timeout(90)
+        d1 = page.evaluate("""() => { const h = document.querySelector('.drop-hover'); return h ? h.className : ''; }""")
+        check("라이브 업그레이드", "드래그: scale(1.03) 들어 올림 · 합법 칸 하이라이트 · 스냅",
+              d0 and d0["lifted"] and abs(d0["scale"] - 1.03) <= 0.01 and d0["ok"] >= 4 and "drop-hover" in d1 and "slot-free" in d1, f"{d0} / {d1}")
+        page.mouse.up(); page.wait_for_timeout(140)
+        check("라이브 업그레이드", "드래그 드롭 이동", page.locator("#topRow .slot-free").first.locator(".playing-card").count() == 1 and page.locator("#stat-moves").text_content() == "1")
+        page.wait_for_timeout(260)
+        page.locator("#btn-undo").click(); page.wait_for_timeout(280)
+        page.locator('#tabRow .col[data-c="2"] .playing-card').last.click(); page.wait_for_timeout(90)
+        page.locator("#topRow .foundation-pile").first.click()
+        flip = page.evaluate("""() => Array.from(document.querySelectorAll('#board .playing-card')).filter(e => (e.style.transform || '').indexOf('translate3d') !== -1 || (e.style.transition || '').indexOf('transform') !== -1).length""")
+        check("라이브 업그레이드", "날아가는 이동(FLIP) 애니메이션", flip >= 1, f"flip={flip}")
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(PROJECT / "preview-live-upgraded-freecell.png"))
+        # 승리 연출(테스트 훅): 콘페티·카드 폭포 캔버스 → 잠시 뒤 결과 모달(점수)
+        resp = page.goto(LIVE + "freecell.html?test=1", wait_until="load"); page.wait_for_timeout(500)
+        page.evaluate("() => window.__mdTest && window.__mdTest.win()")
+        page.wait_for_timeout(140)
+        w0 = page.evaluate("() => ({ fx: MD.fxActive(), canvas: !!document.querySelector('.fx-canvas'), overlay: !document.getElementById('overlay').hidden })")
+        page.wait_for_timeout(1950)
+        w1 = page.evaluate("() => ({ overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '' })")
+        check("라이브 업그레이드", "승리: 콘페티·카드 폭포 캔버스 → 결과 모달(점수·새 게임)",
+              w0["fx"] and w0["canvas"] and not w0["overlay"] and w1["overlay"] and "점수" in w1["text"] and "새 게임" in w1["text"], f"{w0} / {w1['text'][:30]}")
+
         # ---- 클론다이크 ----
         resp = page.goto(LIVE + "klondike.html", wait_until="load"); page.wait_for_timeout(500)
         check("라이브 클론다이크", "HTTP 200 · 타블로 28장 + 덱 24", resp.status == 200 and page.locator("#tabRow .playing-card").count() == 28 and page.locator(".stock-badge").text_content() == "24")

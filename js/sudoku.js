@@ -260,27 +260,33 @@
     stopTimer();
     state.won = true; state.selected = -1;
     render(); stats();
+    var wonState = state;
     var t = Math.round(state.elapsed);
     var levelName = DIFFS[state.mode].name;
     MD.recordWin('sudoku', { time: t, mode: state.daily ? 'daily' : state.mode, daily: state.daily, label: '스도쿠 · ' + levelName + (state.daily ? '' : ' (' + state.mode + ')') });
     var st = MD.getStats().sudoku;
     var bestKey = state.daily ? 'daily' : state.mode;
     setMsg('축하합니다! 스도쿠를 완성했습니다 — ' + MD.fmtTime(t) + ' · 실수 ' + state.mistakes + '회');
-    MD.showOverlay(overlay, {
-      icon: '🎉', title: '스도쿠 완성!',
-      text: levelName + ' 퍼즐을 모두 채웠습니다.',
-      stats: [
-        { label: '시간', value: MD.fmtTime(t) },
-        { label: '난이도', value: levelName },
-        { label: '실수', value: state.mistakes + '회' },
-        { label: '이 난이도 최고', value: MD.fmtTime(st.bestTime ? st.bestTime[bestKey] : null) }
-      ],
-      buttons: [
-        { label: '새 퍼즐', cls: 'primary', onClick: function () { startGame(diffPref, newSeed()); } },
-        { label: '오늘의 퍼즐', cls: '', onClick: startDaily },
-        { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-      ]
-    });
+    var showModal = function () {
+      if (!state || state !== wonState || !state.won) return;
+      MD.showOverlay(overlay, {
+        icon: '🎉', title: '스도쿠 완성!',
+        text: levelName + ' 퍼즐을 모두 채웠습니다.',
+        stats: [
+          { label: '시간', value: MD.fmtTime(t) },
+          { label: '난이도', value: levelName },
+          { label: '실수', value: state.mistakes + '회' },
+          { label: '이 난이도 최고', value: MD.fmtTime(st.bestTime ? st.bestTime[bestKey] : null) }
+        ],
+        buttons: [
+          { label: '새 퍼즐', cls: 'primary', onClick: function () { startGame(diffPref, newSeed()); } },
+          { label: '오늘의 퍼즐', cls: '', onClick: startDaily },
+          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
+        ]
+      });
+    };
+    // 콘페티가 터진 뒤 결과 모달
+    MD.celebrate({ cascade: false, onDone: showModal });
   }
 
   function newSeed() { return (Math.floor(Math.random() * 0xFFFFFFFF) >>> 0); }

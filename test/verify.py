@@ -148,6 +148,11 @@ def test_freecell(page):
           and page.locator("#btn-onetap").is_visible())
     shot(page, "freecell")
 
+    # 이후 조작 검증은 날짜(오늘의 도전 번호)와 무관하게 항상 같은 배치가 나오도록 시드 12345로 고정
+    page.locator("#seed-input").fill("12345")
+    page.locator("#btn-seed").click(); page.wait_for_timeout(220)
+    check(cat, "조작 검증용 시드 12345 고정", "#12345" in (page.locator("#stat-game").text_content() or ""), page.locator("#stat-game").text_content())
+
     # 1) 드래그 앤 드롭: 첫 열 맨 위 카드 → 빈 프리셀 0
     src = page.locator('#tabRow .col[data-c="0"] .playing-card').last
     dst = page.locator("#topRow .slot-free").first
@@ -163,9 +168,9 @@ def test_freecell(page):
     page.locator("#btn-undo").click(); page.wait_for_timeout(100)
     check(cat, "드래그 이동 Undo", page.locator("#topRow .slot-free .playing-card").count() == 0 and page.locator("#stat-moves").text_content() == "0")
 
-    # 2) 더블클릭 자동 이동 (파운데이션 또는 빈 프리셀)
+    # 2) 더블클릭 자동 이동 (파운데이션 또는 빈 프리셀) — 시드 12345의 2열 맨 위 A♠ → 파운데이션
     before = page.locator("#topRow .slot-free .playing-card").count() + page.locator("#topRow .foundation-pile .playing-card").count()
-    page.locator('#tabRow .col[data-c="1"] .playing-card').last.dblclick()
+    page.locator('#tabRow .col[data-c="2"] .playing-card').last.dblclick()
     page.wait_for_timeout(200)
     after = page.locator("#topRow .slot-free .playing-card").count() + page.locator("#topRow .foundation-pile .playing-card").count()
     check(cat, "더블클릭 자동 이동(파운데이션/빈 셀)", after == before + 1, f"{before}→{after}")
@@ -944,6 +949,273 @@ def test_html_static():
     check(cat, "PWA manifest", m.get("name") and m.get("start_url") and len(m.get("icons", [])) >= 4)
 
 
+def _flip_poll(page, ms=160):
+    """직전 동작으로 시작된 FLIP(날아가는 이동) 인라인 transform/transition을 잠깐 폴링해 감지"""
+    return page.evaluate("""(ms) => new Promise(res => {
+      const t0 = performance.now();
+      function poll() {
+        const els = Array.from(document.querySelectorAll('#board .playing-card'));
+        const n = els.filter(e => (e.style.transform || '').indexOf('translate3d') !== -1 || (e.style.transition || '').indexOf('transform') !== -1).length;
+        if (n > 0) return res(n);
+        if (performance.now() - t0 > ms) return res(0);
+        requestAnimationFrame(poll);
+      }
+      poll();
+    })""", ms)
+
+
+def _drag(page, src_loc, dst_x, dst_y, hold_check=None):
+    sb = src_loc.bounding_box()
+    sx, sy = sb["x"] + sb["width"] / 2, sb["y"] + sb["height"] * 0.3
+    page.mouse.move(sx, sy)
+    page.mouse.down()
+    page.mouse.move(sx + 18, sy - 10, steps=3)
+    page.wait_for_timeout(60)
+    info = {}
+    if hold_check:
+        info = hold_check()
+    page.mouse.move(dst_x, dst_y, steps=8)
+    page.wait_for_timeout(90)
+    if hold_check:
+        info2 = hold_check()
+        info = {"start": info, "over": info2}
+    return info
+
+
+def test_upgrades(browser):
+    cat = "업그레이드(데스크톱)"
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    attach_listeners(page, "upgrade")
+
+    # ---------- 1) 디자인 · 효과음 토글 ----------
+    goto(page, "freecell.html", "up-freecell")
+    page.wait_for_timeout(200)
+    design = page.evaluate("""() => {
+      const board = document.getElementById('board');
+      const bs = getComputedStyle(board);
+      const card = document.querySelector('#board .playing-card');
+      const cs = getComputedStyle(card);
+      return {
+        boardBg: bs.backgroundImage,
+        felt: bs.getPropertyValue('--felt-1').trim(),
+        cardBg: cs.backgroundImage,
+        cardRadius: parseFloat(cs.borderTopLeftRadius),
+        tl: document.querySelectorAll('#board .playing-card .c-tl').length,
+        br: document.querySelectorAll('#board .playing-card .c-br').length,
+        court: document.querySelectorAll('#board .playing-card.rank-court .court-emblem svg').length,
+        slotHints: document.querySelectorAll('#topRow .slot-hint').length,
+        freeHint: (document.querySelector('#topRow .slot-free .slot-hint') || {}).textContent || '',
+        foundHint: (document.querySelector('#topRow .foundation-pile .slot-hint') || {}).textContent || '',
+        overflow: document.documentElement.scrollWidth > 1441
+      };
+    }""")
+    check(cat, "펄트 그라데이션 테이블 배경", "gradient" in design["boardBg"] and design["felt"] != "", design["felt"])
+    check(cat, "카드 다층 그림자·둥근 모서리", "gradient" in design["cardBg"] and design["cardRadius"] >= 5, f"radius={design['cardRadius']}")
+    check(cat, "카드 양쪽 모서리 인덱스(좌상·우하)", design["tl"] == 52 and design["br"] == 52, f"{design['tl']}/{design['br']}")
+    check(cat, "J/Q/K 코트 카드 자체 벡터 엠블럼", design["court"] >= 12, f"{design['court']}장")
+    check(cat, "은은한 빈 슬롯 표시(빈칸·A)", design["slotHints"] == 8 and design["freeHint"] == "빈칸" and design["foundHint"] == "A", design["freeHint"] + "/" + design["foundHint"])
+    check(cat, "데스크톱 가로 넘침 없음", not design["overflow"])
+
+    check(cat, "효과음 토글 존재(기본 켜짐 🔊)",
+          page.locator("#btn-sound").count() == 1 and page.locator("#btn-sound").get_attribute("aria-pressed") == "true"
+          and (page.locator("#btn-sound").text_content() or "").strip() == "🔊")
+    page.locator("#btn-sound").click(); page.wait_for_timeout(100)
+    check(cat, "음소거 토글 → 🔇 · 저장",
+          page.locator("#btn-sound").get_attribute("aria-pressed") == "false"
+          and (page.locator("#btn-sound").text_content() or "").strip() == "🔇"
+          and page.evaluate("() => localStorage.getItem('md:sound')") == "false")
+    page.locator("#btn-sound").click(); page.wait_for_timeout(80)
+    check(cat, "음소거 해제 → 🔊",
+          page.locator("#btn-sound").get_attribute("aria-pressed") == "true"
+          and (page.locator("#btn-sound").text_content() or "").strip() == "🔊")
+
+    # ---------- 2) 드래그: 들어 올림(scale 1.03)·드롭 하이라이트·넓은 스냅 히트박스 ----------
+    page.locator("#seed-input").fill("12345"); page.locator("#btn-seed").click(); page.wait_for_timeout(250)
+    page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }")
+    page.wait_for_timeout(120)
+    src = page.locator('#tabRow .col[data-c="5"] .playing-card').last
+    dst = page.locator("#topRow .slot-free").first
+    db = dst.bounding_box()
+
+    def hold_info():
+        return page.evaluate("""() => {
+          const g = document.querySelector('.drag-ghost');
+          if (!g) return null;
+          const m = new DOMMatrixReadOnly(getComputedStyle(g).transform);
+          const hover = document.querySelector('.drop-hover');
+          return { lifted: g.classList.contains('lifted'), scale: Math.round(m.a * 100) / 100,
+                   ok: document.querySelectorAll('.drop-ok').length, hover: hover ? hover.className : '',
+                   ghostShadow: getComputedStyle(g.querySelector('.ghost-lead') || g.querySelector('.playing-card')).boxShadow,
+                   gx: m.e, gy: m.f };
+        }""")
+
+    held = _drag(page, src, db["x"] + db["width"] / 2, db["y"] + db["height"] / 2, hold_info)
+    st0, st1 = held["start"], held["over"]
+    check(cat, "드래그 고스트: 들어 올림 scale(1.03) · 깊은 그림자",
+          st0 and st0["lifted"] and abs(st0["scale"] - 1.03) <= 0.01 and "px" in st0["ghostShadow"], str(st0 and {k: st0[k] for k in ("lifted", "scale", "ghostShadow")}))
+    check(cat, "드래그 중 합법 목표 칸 골드 하이라이트(.drop-ok)", st0 and st0["ok"] >= 4, f"ok={st0 and st0['ok']}")
+    check(cat, "포인터 가까운 칸 강조(.drop-hover) — 빈 프리셀 스냅",
+          st1 and "drop-hover" in st1["hover"] and "slot-free" in st1["hover"], st1 and st1["hover"])
+    check(cat, "드래그 고스트가 포인터를 따라 이동", abs(st1["gx"] - st0["gx"]) + abs(st1["gy"] - st0["gy"]) > 50, f"start=({st0['gx']:.0f},{st0['gy']:.0f}) over=({st1['gx']:.0f},{st1['gy']:.0f})")
+    page.mouse.up(); page.wait_for_timeout(120)
+    check(cat, "드래그 드롭 이동 성공 · 고스트 정리",
+          page.locator("#topRow .slot-free").first.locator(".playing-card").count() == 1
+          and page.locator("#stat-moves").text_content() == "1"
+          and page.locator(".drag-ghost").count() == 0 and page.locator(".drop-ok, .drop-hover").count() == 0,
+          f"moves={page.locator('#stat-moves').text_content()}")
+    page.wait_for_timeout(260)
+    page.locator("#btn-undo").click(); page.wait_for_timeout(280)
+    check(cat, "드래그 이동 되돌리기", page.locator("#topRow .slot-free .playing-card").count() == 0 and page.locator("#stat-moves").text_content() == "0")
+
+    # ---------- 3) FLIP 날아가는 애니메이션 (원탭 아님: 클릭 선택 → 대상 클릭) ----------
+    page.locator('#tabRow .col[data-c="2"] .playing-card').last.click(); page.wait_for_timeout(100)
+    page.locator("#topRow .foundation-pile").first.click()
+    flip_n = _flip_poll(page)
+    check(cat, "클릭 이동 시 카드가 날아가는 FLIP 애니메이션", flip_n >= 1 and page.locator("#topRow .foundation-pile").first.locator(".playing-card").count() == 1, f"flip={flip_n}")
+    page.wait_for_timeout(300)
+    check(cat, "FLIP 종료 후 인라인 스타일 정리",
+          page.evaluate("() => Array.from(document.querySelectorAll('#board .playing-card')).every(e => !e.style.transform && !e.style.transition)") is True)
+    page.locator("#btn-undo").click()
+    flip_u = _flip_poll(page)
+    page.wait_for_timeout(280)
+    check(cat, "되돌리기(Undo)도 날아가는 애니메이션", flip_u >= 1 and page.locator("#stat-moves").text_content() == "0", f"flip={flip_u}")
+
+    # ---------- 4) 클론다이크: 카드 뒷면 패턴 · 드래그 하이라이트·드롭 · 스톡 백 uid ----------
+    goto(page, "klondike.html", "up-klondike"); page.wait_for_timeout(200)
+    page.locator("#seed-input").fill("777"); page.locator("#btn-seed").click(); page.wait_for_timeout(250)
+    back = page.evaluate("""() => {
+      const b = document.querySelector('.stock-pile .playing-card.back');
+      if (!b) return null;
+      const cs = getComputedStyle(b);
+      return { bg: cs.backgroundImage, uid: b.dataset.uid, before: getComputedStyle(b, '::before').borderTopStyle, after: getComputedStyle(b, '::after').backgroundImage };
+    }""")
+    check(cat, "클론다이크 카드 뒷면 자체 기하 패턴", back and "gradient" in back["bg"] and back["uid"] == "__stock" and "gradient" in back["after"], str(back and {k: back[k] for k in ("uid", "before")}))
+    page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }")
+    page.wait_for_timeout(120)
+    ksrc = page.locator('#tabRow .col[data-c="0"] .playing-card').last
+    col1 = page.locator('#tabRow .col[data-c="1"]').bounding_box()
+    kheld = _drag(page, ksrc, col1["x"] + col1["width"] / 2, col1["y"] + 24, hold_info)
+    k0, k1 = kheld["start"], kheld["over"]
+    check(cat, "클론다이크 드래그: 합법 열만 하이라이트 + 스냅 강조",
+          k0 and k0["ok"] >= 1 and k1 and "drop-hover" in k1["hover"] and "col" in k1["hover"], str(k1 and k1["hover"]))
+    page.mouse.up(); page.wait_for_timeout(140)
+    ktop = page.evaluate("() => { const c = document.querySelectorAll('#tabRow .col')[1].querySelectorAll('.playing-card'); return c.length ? c[c.length - 1].dataset.card : null; }")
+    check(cat, "클론다이크 드래그 드롭(4♦→5♣)", page.locator("#stat-moves").text_content() == "1" and ktop == "4-2", f"col1top={ktop}")
+
+    # ---------- 5) 스파이더: 드래그 드롭(8♠→9♠) ----------
+    goto(page, "spider.html", "up-spider"); page.wait_for_timeout(200)
+    page.locator("#seed-input").fill("777"); page.locator("#btn-seed").click(); page.wait_for_timeout(250)
+    page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }")
+    page.wait_for_timeout(120)
+    ssrc = page.locator('#tabRow .col[data-c="0"] .playing-card').last
+    col8 = page.locator('#tabRow .col[data-c="8"]').bounding_box()
+    sheld = _drag(page, ssrc, col8["x"] + col8["width"] / 2, col8["y"] + 24, hold_info)
+    s0, s1 = sheld["start"], sheld["over"]
+    check(cat, "스파이더 드래그: 합법 열 하이라이트 + 스냅", s0 and s0["ok"] >= 1 and s1 and "drop-hover" in s1["hover"], str(s1 and s1["hover"]))
+    page.mouse.up(); page.wait_for_timeout(140)
+    sp_cols = page.evaluate("() => Array.from(document.querySelectorAll('#tabRow .col')).map(col => { const c = col.querySelectorAll('.playing-card'); return c.length ? c[c.length - 1].dataset.card : null; })")
+    check(cat, "스파이더 드래그 드롭(8♠→9♠)", page.locator("#stat-moves").text_content() == "1" and sp_cols[8] == "8-0" and sp_cols[0] == "10-0", f"col8={sp_cols[8]}")
+
+    # ---------- 6) 승리 세리머니: 콘페티 + 카드 폭포 → 결과 모달(점수·새 게임) ----------
+    goto(page, "freecell.html?test=1", "up-win"); page.wait_for_timeout(250)
+    check(cat, "검증용 승리 훅 (?test=1)", page.evaluate("() => !!window.__mdTest") is True)
+    page.locator("#seed-input").fill("12345"); page.locator("#btn-seed").click(); page.wait_for_timeout(200)
+    page.evaluate("() => window.__mdTest.win()")
+    page.wait_for_timeout(120)
+    win1 = page.evaluate("""() => ({ fx: MD.fxActive(), canvas: !!document.querySelector('.fx-canvas'), overlay: !document.getElementById('overlay').hidden,
+                                             fxOn: document.body.classList.contains('fx-on') })""")
+    check(cat, "승리 직후: 콘페티·카드 폭포 캔버스 표시 · 모달은 잠시 뒤",
+          win1["fx"] and win1["canvas"] and win1["fxOn"] and (not win1["overlay"]), str(win1))
+    page.wait_for_timeout(520)
+    drawn = page.evaluate("""() => {
+      const c = document.querySelector('.fx-canvas');
+      if (!c) return 0;
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let n = 0; for (let i = 3; i < d.length; i += 4 * 59) if (d[i] > 0) n++;
+      return n;
+    }""")
+    check(cat, "캔버스에 실제로 그려지는 꽃가루·카드 파티클", drawn > 20, f"샘플 픽셀 {drawn}")
+    shot(page, "upgraded-victory")
+    page.wait_for_timeout(1500)
+    modal = page.evaluate("""() => ({ overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '',
+        scorePill: !!document.querySelector('#overlay .stat-pill.gold'), buttons: Array.from(document.querySelectorAll('#overlay button')).map(b => b.textContent.trim()) })""")
+    check(cat, "폭포가 펼쳐진 뒤 승리 결과 모달 표시", modal["overlay"] and "클리어" in modal["text"], modal["text"][:40])
+    check(cat, "결과 모달: 점수·시간·이동·새 게임 버튼", modal["scorePill"] and "점수" in modal["text"] and "시간" in modal["text"] and "이동" in modal["text"] and "새 게임" in modal["buttons"], str(modal["buttons"]))
+    st_wins = page.evaluate("() => (JSON.parse(localStorage.getItem('md:stats') || '{}').freecell || {}).wins || 0")
+    check(cat, "승리 기록 저장", st_wins == 1, f"wins={st_wins}")
+    page.wait_for_timeout(900)
+    check(cat, "연출 종료 후 캔버스 자동 제거", page.evaluate("() => !MD.fxActive() && !document.querySelector('.fx-canvas')") is True)
+    page.locator("#overlay button", has_text="새 게임").click(); page.wait_for_timeout(200)
+    check(cat, "모달 '새 게임' → 새 판 시작", (not page.locator("#overlay").is_visible()) and page.locator("#stat-moves").text_content() == "0" and page.locator("#board .playing-card").count() == 52)
+
+    # ---------- 7) 다크 모드 펠트 ----------
+    goto(page, "freecell.html", "up-dark"); page.wait_for_timeout(150)
+    page.locator(".theme-switch-btn[data-theme-value='dark']").click(); page.wait_for_timeout(220)
+    dark = page.evaluate("""() => { const b = document.getElementById('board'); const cs = getComputedStyle(b);
+        return { theme: document.documentElement.dataset.theme, bg: cs.backgroundImage, felt: cs.getPropertyValue('--felt-1').trim(),
+                 card: getComputedStyle(document.querySelector('#board .playing-card')).backgroundImage }; }""")
+    check(cat, "다크 모드 카지노 펠트 그라데이션", dark["theme"] == "dark" and "gradient" in dark["bg"] and dark["felt"] == "#124c35" and "gradient" in dark["card"], dark["felt"])
+    shot(page, "upgraded-freecell-dark")
+    page.locator(".theme-switch-btn[data-theme-value='light']").click(); page.wait_for_timeout(120)
+
+    # ---------- 8) 업그레이드 스크린샷 (데스크톱) ----------
+    goto(page, "freecell.html", "up-shot"); page.wait_for_timeout(180)
+    page.locator("#seed-input").fill("12345"); page.locator("#btn-seed").click(); page.wait_for_timeout(240)
+    page.locator('#tabRow .col[data-c="2"] .playing-card').last.click(); page.wait_for_timeout(60)
+    page.locator("#topRow .foundation-pile").first.click(); page.wait_for_timeout(260)
+    page.locator('#tabRow .col[data-c="5"] .playing-card').last.click(); page.wait_for_timeout(60)
+    page.locator('#tabRow .col[data-c="0"]').click(); page.wait_for_timeout(260)
+    page.locator('#tabRow .col[data-c="7"] .playing-card').last.click(); page.wait_for_timeout(60)
+    page.locator("#topRow .slot-free").first.click(); page.wait_for_timeout(320)
+    page.evaluate("() => { const el = document.querySelector('.tabs-bar'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72); }")
+    page.wait_for_timeout(200)
+    check(cat, "업그레이드 프리뷰 배치(파운데이션·프리셀·열 이동)", page.locator("#stat-moves").text_content() == "3" and page.locator("#topRow .foundation-pile .playing-card").count() == 1 and page.locator("#topRow .slot-free .playing-card").count() == 1, page.locator("#stat-moves").text_content())
+    shot(page, "upgraded-freecell-desktop")
+    ctx.close()
+
+
+def test_upgrades_mobile(browser):
+    cat = "업그레이드(모바일 390×844)"
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    attach_listeners(page, "upgrade-mobile")
+    goto(page, "freecell.html", "up-m-freecell"); page.wait_for_timeout(260)
+    page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(120)
+    info = page.evaluate("""() => {
+      const sw = document.documentElement.scrollWidth;
+      const boardEl = document.getElementById('board');
+      const board = boardEl.getBoundingClientRect();
+      const card = document.querySelector('#board .playing-card').getBoundingClientRect();
+      const cs = getComputedStyle(boardEl);
+      return { sw, docOk: sw <= 391, boardRight: board.right, cardW: card.width,
+               tl: document.querySelectorAll('#board .playing-card .c-tl').length,
+               br: document.querySelectorAll('#board .playing-card .c-br').length,
+               slots: document.querySelectorAll('#topRow .slot-hint').length,
+               bg: cs.backgroundImage, scrollW: boardEl.parentElement.scrollWidth, clientW: boardEl.parentElement.clientWidth };
+    }""")
+    check(cat, "모바일 프리셀: 가로 넘침 0 · 보드 화면 안", info["docOk"] and info["boardRight"] <= 390 and info["scrollW"] <= info["clientW"] + 1, f"sw={info['sw']} right={round(info['boardRight'])}")
+    check(cat, "모바일 카드 폭·모서리·빈 슬롯 표시 유지", info["cardW"] >= 42 and info["tl"] == 52 and info["br"] == 52 and info["slots"] == 8 and "gradient" in info["bg"], f"cw={info['cardW']} slots={info['slots']}")
+    shot(page, "upgraded-freecell-mobile")
+    # 모바일 ⋯ 더 보기 안에 효과음 토글
+    page.locator("#btn-tb-more").tap(); page.wait_for_timeout(120)
+    sb = page.locator("#btn-sound").bounding_box()
+    check(cat, "모바일 ⋯ 더 보기 → 🔊 효과음 토글 표시", page.locator("#btn-sound").is_visible() and page.locator("#btn-sound").get_attribute("aria-pressed") == "true" and sb and (sb["x"] + sb["width"]) <= 390, str(sb))
+    page.locator("#btn-tb-more").tap(); page.wait_for_timeout(100)
+    # 모바일 승리 연출: 모달이 390px 안에 들어오고 새 게임 버튼 동작
+    goto(page, "freecell.html?test=1", "up-m-win"); page.wait_for_timeout(240)
+    page.evaluate("() => window.__mdTest.win()")
+    page.wait_for_timeout(150)
+    mw = page.evaluate("() => ({ fx: MD.fxActive(), canvas: !!document.querySelector('.fx-canvas'), overlay: !document.getElementById('overlay').hidden })")
+    check(cat, "모바일 승리 직후 캔버스 연출(모달은 뒤)", mw["fx"] and mw["canvas"] and not mw["overlay"], str(mw))
+    page.wait_for_timeout(1950)
+    mbox = page.evaluate("""() => { const el = document.querySelector('#overlay .overlay-card'); if (!el) return null; const r = el.getBoundingClientRect();
+        return { overlay: !document.getElementById('overlay').hidden, left: r.left, right: r.right, top: r.top, bottom: r.bottom, text: el.textContent }; }""")
+    check(cat, "모바일 승리 모달 표시 · 가로 화면 안", mbox and mbox["overlay"] and mbox["left"] >= 0 and mbox["right"] <= 390 and "점수" in mbox["text"], str(mbox and {k: round(mbox[k]) if isinstance(mbox[k], (int, float)) else mbox[k] for k in ("left", "right", "top", "bottom")}))
+    check(cat, "모바일 승리 후 화면 가로 넘침 없음", page.evaluate("() => document.documentElement.scrollWidth <= 391"))
+    ctx.close()
+
+
 def main():
     global BASE
     srv, BASE = start_server()
@@ -979,6 +1251,10 @@ def main():
 
             # ---- 데스크톱 원탭 옵션 ----
             test_desktop_onetap(browser)
+
+            # ---- 업그레이드(드래그·FLIP·승리 연출·효과음·다크 펠트) ----
+            test_upgrades(browser)
+            test_upgrades_mobile(browser)
 
             browser.close()
     finally:

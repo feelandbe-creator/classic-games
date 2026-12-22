@@ -40,19 +40,23 @@
   --sidebar-w: 256px;
   --header-h: 64px;
 
-  /* 카드 놀이 영역 (딥 그린 펠트) */
-  --felt-1: #1c6a47;
-  --felt-2: #0d3b29;
-  --felt-line: rgba(255, 255, 255, 0.26);
+  /* 카드 놀이 영역 (딥 그린 카지노 펠트) */
+  --felt-1: #1d7a53;
+  --felt-2: #0d4630;
+  --felt-3: #082c1e;
+  --felt-glow: rgba(96, 224, 160, 0.16);
+  --felt-line: rgba(255, 255, 255, 0.22);
   --felt-ink: #f0fdf4;
-  --card-bg: #fffdf7;
-  --card-bg-2: #f1ebda;
-  --card-ink: #172033;
+  --card-bg: #ffffff;
+  --card-bg-2: #f3efe2;
+  --card-ink: #151d2e;
   --card-red: #c81e3a;
-  --card-edge: rgba(15, 23, 42, 0.28);
-  --back-1: #1e3a8a;
-  --back-2: #0f2860;
-  --back-edge: rgba(255, 255, 255, 0.72);
+  --card-edge: rgba(15, 23, 42, 0.22);
+  --back-1: #2a4aa8;
+  --back-2: #14235e;
+  --back-gold: #d9bc72;
+  --back-edge: rgba(255, 255, 255, 0.78);
+  --drop-gold: #fde047;
 
   /* 지뢰찾기 */
   --ms-grid: #9fb2a6;
@@ -98,18 +102,22 @@
   --red-ink: #fecdd3;
   --shadow: 0 8px 26px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
-  --felt-1: #10402c;
-  --felt-2: #071f16;
-  --felt-line: rgba(255, 255, 255, 0.22);
+  --felt-1: #124c35;
+  --felt-2: #0a3021;
+  --felt-3: #041710;
+  --felt-glow: rgba(52, 211, 153, 0.10);
+  --felt-line: rgba(255, 255, 255, 0.18);
   --felt-ink: #e9f9ef;
-  --card-bg: #f6f2e6;
-  --card-bg-2: #e6dfcb;
-  --card-ink: #162033;
+  --card-bg: #f8f5ec;
+  --card-bg-2: #e7e1cf;
+  --card-ink: #141c2c;
   --card-red: #c2203b;
-  --card-edge: rgba(0, 0, 0, 0.5);
-  --back-1: #27357a;
-  --back-2: #121d4a;
-  --back-edge: rgba(226, 232, 240, 0.6);
+  --card-edge: rgba(0, 0, 0, 0.45);
+  --back-1: #2d3f92;
+  --back-2: #131d4e;
+  --back-gold: #cdb372;
+  --back-edge: rgba(226, 232, 240, 0.62);
+  --drop-gold: #facc15;
 
   --ms-grid: #0d1728;
   --ms-hidden-1: #33465f;
@@ -477,11 +485,20 @@ a { color: inherit; }
   --gap: 8px;
   position: relative; width: fit-content; margin: 0 auto;
   border-radius: 22px; padding: 0;
-  background: radial-gradient(120% 120% at 50% 0%, var(--felt-1) 0%, var(--felt-2) 78%);
+  background-color: var(--felt-2);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.045) 0.6px, transparent 0.8px),
+    radial-gradient(120% 70% at 50% -8%, rgba(255, 255, 255, 0.13), transparent 58%),
+    radial-gradient(85% 65% at 50% 42%, var(--felt-glow), transparent 72%),
+    radial-gradient(130% 120% at 50% 0%, var(--felt-1) 0%, var(--felt-2) 58%, var(--felt-3) 100%);
+  background-size: 3px 3px, 100% 100%, 100% 100%, 100% 100%;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 14px 46px rgba(0, 0, 0, 0.26),
-    0 12px 30px rgba(15, 23, 42, 0.16);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 20px 52px rgba(0, 0, 0, 0.30),
+    inset 0 -26px 64px rgba(0, 0, 0, 0.24),
+    0 18px 42px rgba(2, 24, 14, 0.30),
+    0 2px 0 rgba(255, 255, 255, 0.05);
   color: var(--felt-ink);
 }
 .board-inner { padding: 14px; }
@@ -497,62 +514,112 @@ a { color: inherit; }
 .playing-card {
   position: absolute; left: 0; top: 0;
   width: var(--cw); height: var(--ch);
-  font-size: calc(var(--cw) * 0.27);
-  border-radius: calc(var(--cw) * 0.1);
-  background: linear-gradient(160deg, var(--card-bg) 0%, var(--card-bg-2) 100%);
+  font-size: calc(var(--cw) * 0.26);
+  border-radius: calc(var(--cw) * 0.095);
+  background:
+    radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.9), transparent 60%),
+    linear-gradient(155deg, var(--card-bg) 0%, var(--card-bg-2) 100%);
   border: 1px solid var(--card-edge);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 2px 5px rgba(0, 0, 0, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 1px 1.5px rgba(0, 0, 0, 0.28),
+    0 3px 7px rgba(0, 0, 0, 0.18);
   color: var(--card-ink);
   user-select: none; -webkit-user-select: none; touch-action: none;
   cursor: pointer; overflow: hidden;
+  transform-origin: 50% 55%;
 }
 .playing-card.red { color: var(--card-red); }
-.playing-card .c-tl {
-  position: absolute; top: 5%; left: 7%; display: flex; flex-direction: column;
-  align-items: center; line-height: 0.95; font-weight: 800;
+.playing-card .c-corner {
+  position: absolute; display: flex; flex-direction: column; align-items: center;
+  line-height: 0.92; font-weight: 800; letter-spacing: -0.05em;
+  font-size: 0.98em; text-align: center;
 }
-.playing-card .c-tl b { font-size: 1em; letter-spacing: -0.04em; }
-.playing-card .c-tl svg { width: 0.72em; height: 0.72em; margin-top: 0.08em; }
+.playing-card .c-tl { top: 4.5%; left: 6.5%; }
+.playing-card .c-br { bottom: 4.5%; right: 6.5%; transform: rotate(180deg); }
+.playing-card .c-corner b { font-size: 1em; letter-spacing: -0.06em; }
+.playing-card .c-corner i { display: block; width: 0.7em; height: 0.7em; margin-top: 0.08em; font-style: normal; }
+.playing-card .c-corner i svg { display: block; width: 100%; height: 100%; }
 .playing-card .c-mid {
-  position: absolute; right: 9%; bottom: 8%; width: 52%; height: 52%;
+  position: absolute; left: 50%; top: 50%; width: 46%; height: 46%;
+  transform: translate(-50%, -50%);
   display: grid; place-items: center; opacity: 0.96;
 }
-.playing-card .c-mid svg { width: 100%; height: 100%; }
+.playing-card .c-mid > svg { width: 100%; height: 100%; }
+.playing-card.rank-ace .c-mid { width: 54%; height: 54%; }
+.playing-card.rank-court .c-mid.court-emblem { width: 56%; height: 66%; }
+.playing-card.rank-court .c-mid.court-emblem > svg { width: 100%; height: 100%; }
 .playing-card.back {
-  background: linear-gradient(140deg, var(--back-1) 0%, var(--back-2) 100%);
-  border: calc(var(--cw) * 0.04) solid var(--card-bg);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  background-color: var(--back-2);
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.2) 0 9%, transparent 10%),
+    repeating-conic-gradient(from 45deg, rgba(255, 255, 255, 0.10) 0 25%, transparent 0 50%),
+    linear-gradient(150deg, var(--back-1) 0%, var(--back-2) 100%);
+  background-size: 100% 100%, calc(var(--cw) * 0.24) calc(var(--cw) * 0.24), 100% 100%;
+  border: calc(var(--cw) * 0.045) solid #f7f3e6;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.3), 0 3px 7px rgba(0, 0, 0, 0.2);
+}
+.playing-card.back::before {
+  content: ""; position: absolute; inset: 8%;
+  border-radius: calc(var(--cw) * 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12), inset 0 0 0 3px rgba(255, 255, 255, 0.12);
 }
 .playing-card.back::after {
-  content: ""; position: absolute; inset: 8%;
-  border-radius: calc(var(--cw) * 0.05); border: 1px solid rgba(255, 255, 255, 0.4);
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 7px),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 7px);
+  content: ""; position: absolute; left: 50%; top: 50%; width: 26%; height: 26%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: linear-gradient(135deg, var(--back-gold), rgba(255, 255, 255, 0.85) 55%, var(--back-gold));
+  border-radius: 14%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.3);
+  opacity: 0.92;
 }
 .playing-card.selected {
-  outline: 3px solid #fbbf24; outline-offset: -1px; z-index: 30 !important;
-  box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.32), 0 6px 16px rgba(0, 0, 0, 0.35);
+  outline: none; z-index: 30 !important;
+  box-shadow: 0 0 0 2.5px #fbbf24, 0 0 0 5px rgba(251, 191, 36, 0.28), 0 8px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
-.playing-card.hint-from { box-shadow: 0 0 0 3px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.7); z-index: 28 !important; }
-.playing-card.hint-to { box-shadow: 0 0 0 3px #facc15, 0 0 18px rgba(250, 204, 21, 0.65); z-index: 27 !important; }
-.playing-card.drag-hidden { opacity: 0.28; }
+.playing-card.hint-from { box-shadow: 0 0 0 2.5px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.7), 0 3px 7px rgba(0, 0, 0, 0.2); z-index: 28 !important; }
+.playing-card.hint-to { box-shadow: 0 0 0 2.5px #facc15, 0 0 18px rgba(250, 204, 21, 0.65), 0 3px 7px rgba(0, 0, 0, 0.2); z-index: 27 !important; }
+.playing-card.drag-hidden { opacity: 0.2; filter: saturate(0.55); }
+.playing-card.flipping { will-change: transform; }
 
-.drag-ghost { position: fixed; z-index: 999; pointer-events: none; left: 0; top: 0; will-change: transform; }
-.drag-ghost .playing-card { position: absolute; left: 0; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4); }
-.drag-ghost .playing-card:first-child { box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); }
+@keyframes cardReveal {
+  0% { transform: rotateY(88deg) scale(0.96); opacity: 0.45; }
+  100% { transform: rotateY(0deg) scale(1); opacity: 1; }
+}
+.playing-card.card-reveal { animation: cardReveal 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+
+.drag-ghost {
+  position: fixed; z-index: 999; pointer-events: none; left: 0; top: 0;
+  will-change: transform; transform-origin: 50% 60%;
+}
+.drag-ghost .playing-card {
+  left: 0; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22), 0 12px 22px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.drag-ghost .playing-card.ghost-lead {
+  box-shadow: 0 4px 7px rgba(0, 0, 0, 0.22), 0 20px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
 
 .slot {
   position: relative; width: var(--cw); height: var(--ch);
-  border-radius: calc(var(--cw) * 0.1);
-  border: 1.5px dashed var(--felt-line); background: rgba(0, 0, 0, 0.14);
-  display: grid; place-items: center; color: rgba(255, 255, 255, 0.28);
+  border-radius: calc(var(--cw) * 0.095);
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(0, 0, 0, 0.18) 100%);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  display: grid; place-items: center; color: rgba(255, 255, 255, 0.26);
+  transition: box-shadow 0.14s, background 0.14s;
 }
-.slot svg { width: 44%; height: 44%; }
+.slot svg { width: 40%; height: 40%; opacity: 0.72; }
 .slot.slot-free::before {
-  content: "+"; font-size: calc(var(--cw) * 0.4); font-weight: 300; line-height: 1; opacity: 0.55;
+  content: "+"; font-size: calc(var(--cw) * 0.4); font-weight: 300; line-height: 1; opacity: 0.45;
 }
 .slot .playing-card { position: absolute; left: 0; top: 0; }
+.slot-hint {
+  position: absolute; right: 8%; bottom: 6%; z-index: 1;
+  font-size: calc(var(--cw) * 0.2); font-weight: 800; line-height: 1;
+  letter-spacing: -0.02em; color: rgba(255, 255, 255, 0.34); pointer-events: none;
+}
+.slot-free .slot-hint { right: auto; bottom: auto; top: 5%; left: 7%; font-size: calc(var(--cw) * 0.165); color: rgba(255, 255, 255, 0.42); }
 .slot.hint-to, .col.hint-to, .slot.hint-from, .col.hint-from {
   outline: 3px solid #38bdf8; outline-offset: 2px; border-radius: calc(var(--cw) * 0.1);
 }
@@ -564,24 +631,81 @@ a { color: inherit; }
 .col { position: relative; width: var(--cw); }
 .col .playing-card { position: absolute; left: 0; }
 .col .col-drop { position: absolute; inset: 0; pointer-events: none; }
+/* 빈 줄 솰롯 표시 (은은한 반목명 빈 칸) */
+.col.empty-col::before {
+  content: ""; position: absolute; left: 0; top: 0; width: 100%; height: var(--ch);
+  border-radius: calc(var(--cw) * 0.095); border: 1.5px dashed rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.10); pointer-events: none;
+}
+.col-hint {
+  position: absolute; left: 0; top: 0; width: 100%; height: var(--ch);
+  display: grid; place-items: center; pointer-events: none;
+  font-size: calc(var(--cw) * 0.32); font-weight: 800; letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.16);
+}
+
+/* 드래그 중 드롭 가능 칸 하이라이트 */
+.col.drop-ok::after, .col.drop-hover::after {
+  content: ""; position: absolute; left: -2px; right: -2px; bottom: -2px; height: calc(var(--ch) + 4px);
+  z-index: 60; pointer-events: none; border-radius: calc(var(--cw) * 0.11);
+  border: 2px solid rgba(253, 224, 71, 0.5);
+  background: rgba(253, 224, 71, 0.09);
+  box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.12), 0 0 18px rgba(253, 224, 71, 0.3), inset 0 0 14px rgba(253, 224, 71, 0.16);
+}
+.col.drop-hover::after {
+  border-color: var(--drop-gold); background: rgba(253, 224, 71, 0.18);
+  box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.22), 0 0 26px rgba(253, 224, 71, 0.55), inset 0 0 18px rgba(253, 224, 71, 0.24);
+}
+.slot-free.drop-ok, .foundation-pile.drop-ok .slot {
+  border-color: rgba(253, 224, 71, 0.55);
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.5), 0 0 18px rgba(253, 224, 71, 0.32), inset 0 0 14px rgba(253, 224, 71, 0.18);
+}
+.slot-free.drop-hover, .foundation-pile.drop-hover .slot {
+  border-color: var(--drop-gold);
+  background: linear-gradient(180deg, rgba(253, 224, 71, 0.2) 0%, rgba(253, 224, 71, 0.06) 100%);
+  box-shadow: 0 0 0 3px var(--drop-gold), 0 0 26px rgba(253, 224, 71, 0.6), inset 0 0 18px rgba(253, 224, 71, 0.26);
+}
+.foundation-pile.drop-ok, .foundation-pile.drop-hover { border-radius: calc(var(--cw) * 0.1); }
+
+/* ---- 승리 연출 캔버스 (콘페티 + 카드 폭포) ---- */
+.fx-canvas {
+  position: fixed; inset: 0; z-index: 45; pointer-events: none;
+  width: 100vw; height: 100vh;
+}
 
 /* ---- 결과 오버레이 ---- */
 .game-overlay {
   position: absolute; inset: 0; z-index: 50; display: grid; place-items: center;
-  background: rgba(5, 20, 13, 0.62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  background: rgba(4, 22, 14, 0.58); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
   border-radius: 22px; padding: 16px;
+  animation: ovFade 0.24s ease both;
+}
+@keyframes ovFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ovIn {
+  0% { opacity: 0; transform: translateY(16px) scale(0.93); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .overlay-card {
-  background: var(--surface); color: var(--ink); border-radius: 18px; padding: 22px 24px;
-  width: 100%; max-width: 360px; text-align: center; box-shadow: var(--shadow-lg);
+  background: var(--surface); color: var(--ink); border-radius: 20px; padding: 24px 24px 20px;
+  width: 100%; max-width: 380px; text-align: center; box-shadow: var(--shadow-lg),
+    0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 60px rgba(2, 20, 12, 0.42);
   border: 1px solid var(--line);
+  animation: ovIn 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.12) both;
 }
-.overlay-card .ov-ico { font-size: 34px; line-height: 1; margin-bottom: 6px; }
-.overlay-card h3 { font-size: 21px; font-weight: 800; color: var(--ink-strong); letter-spacing: -0.02em; }
+.overlay-card .ov-ico {
+  font-size: 38px; line-height: 1; margin-bottom: 8px;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.18));
+}
+.overlay-card h3 { font-size: 22px; font-weight: 800; color: var(--ink-strong); letter-spacing: -0.02em; }
 .overlay-card p { margin-top: 6px; color: var(--muted); font-size: 13px; }
 .overlay-stats { display: flex; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .overlay-stats .stat-pill { background: var(--surface-2); }
-.overlay-actions { display: flex; justify-content: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.overlay-stats .stat-pill.gold { background: var(--gold-soft); color: var(--gold); border-color: transparent; }
+.overlay-stats .stat-pill.gold b { color: inherit; }
+.overlay-actions { display: flex; justify-content: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+
+.icon-btn { min-width: 34px; padding-left: 8px; padding-right: 8px; font-size: 14px; line-height: 1; }
+.icon-btn.muted { opacity: 0.72; }
 
 /* =========================================================================
    프리셀 · 클론다이크 · 스파이더 공통 보드
