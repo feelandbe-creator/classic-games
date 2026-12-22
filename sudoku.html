@@ -6,12 +6,12 @@
   <title>스도쿠 (Sudoku) | MindDeck</title>
   <meta name="description" content="스도쿠를 무료로 즐기세요. 쉬움·보통·어려움 난이도와 유일해가 보장되는 오늘의 퍼즐, 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261222f">
+  <link rel="manifest" href="manifest.json?v=20261223a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261222f">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223a">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="스도쿠 (Sudoku) | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/sudoku.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261222f">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223a">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261222f">
+  <link rel="stylesheet" href="assets/styles.css?v=20261223a">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -189,6 +189,12 @@
           <p class="sp-desc">카드 숫자·문양, 스도쿠·지뢰찾기 숫자, 마작패·사천성 패 문양, 오목 좌표를 더 크고 굵게 보여 줍니다.</p>
         </div>
         <div class="sp-row">
+          <div class="sp-label">🪄 자동 도우미 (프리셀·클론다이크)</div>
+          <button type="button" class="toggle-btn sp-autofound" id="opt-autofound" aria-pressed="true">🃏 안전한 카드 자동 올리기</button>
+          <button type="button" class="toggle-btn sp-autocomplete" id="opt-autocomplete" aria-pressed="true">⚡ 자동 완성 자동 시작</button>
+          <p class="sp-desc">A·2처럼 더 이상 받침으로 쓰이지 않는 안전한 카드는 파운데이션으로 자동으로 올라가고, 남은 카드를 모두 정리할 수 있게 되면 자동 완성이 시작됩니다.</p>
+        </div>
+        <div class="sp-row">
           <div class="sp-label">🎨 테이블 테마</div>
           <div class="theme-swatches" role="radiogroup" aria-label="테이블 테마">
             <button type="button" class="theme-swatch" data-table-theme="green" data-label="클래식 그린" role="radio" aria-checked="true"><span class="sw-dot green"></span>클래식 그린</button>
@@ -311,8 +317,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261222f" defer></script>
-  <script src="assets/games-common.js?v=20261222f" defer></script>
-  <script src="js/sudoku.js?v=20261222f" defer></script>
+  <script src="assets/site.js?v=20261223a" defer></script>
+  <script src="assets/games-common.js?v=20261223a" defer></script>
+  <script src="js/sudoku.js?v=20261223a" defer></script>
 </body>
 </html>

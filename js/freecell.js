@@ -29,8 +29,9 @@
   var autoTimer = null;
   var autoSeq = 0;
   var tickTimer = null;
-  var lastCw = 0, lastFanUp = 0, lastFanDown = 0;
+  var lastCw = 0, lastFanUp = 0;
   var suppressFlip = false;
+  var lastOneTap = null;
 
   // =========================================================================
   // 100% 풀리는 판 보장 — 프리셀 해법 검증기 (100% 자체 구현 · 결정론적 탐색)
@@ -231,6 +232,17 @@
     return i >= 0 && i < col.length;
   }
 
+  // 표준 프리셀 슈퍼무브 한도: (빈 프리셀 + 1) × 2^(빈 열).
+  // 목적지가 빈 열이면 그 빈 열은 2배 계산에서 제외합니다(표준 규칙).
+  function maxMovable(dst) {
+    var freeEmpty = 0, emptyCols = 0;
+    for (var f = 0; f < 4; f++) if (state.free[f] === null) freeEmpty++;
+    for (var c = 0; c < 8; c++) if (state.tab[c].length === 0) emptyCols++;
+    if (dst && dst.z === 't' && state.tab[dst.c].length === 0) emptyCols--;
+    if (emptyCols < 0) emptyCols = 0;
+    return (freeEmpty + 1) * Math.pow(2, emptyCols);
+  }
+
   function sourceCards(src) {
     if (src.z === 't') return state.tab[src.c].slice(src.i);
     if (src.z === 'f') { var c = state.free[src.i]; return c ? [c] : []; }
@@ -245,6 +257,8 @@
     var cards = sourceCards(src);
     if (!cards.length) return false;
     if (src.z === 't' && !isValidSeq(state.tab[src.c], src.i)) return false;
+    // 묶음 이동은 빈 프리셀·빈 열로 허용되는 장수(슈퍼무브 한도) 안에서만
+    if (src.z === 't' && dst.z === 't' && cards.length > maxMovable(dst)) return false;
 
     if (dst.z === 'b') {
       if (cards.length !== 1) return false;
@@ -273,7 +287,7 @@
     } else {
       render();
       setDefaultMsg();
-      maybeAuto();
+      afterMove();
     }
     return true;
   }
@@ -286,7 +300,7 @@
     if (src.z === 't' && !isValidSeq(state.tab[src.c], src.i)) return false;
     if (src.z === 'f' && !state.free[src.i]) return false;
     if (dst.z === 'b') return cards.length === 1 && state.found[cards[0].s] === cards[0].r - 1;
-    if (dst.z === 't') return canDropOnCol(cards[0], state.tab[dst.c]);
+    if (dst.z === 't') return cards.length <= maxMovable(dst) && canDropOnCol(cards[0], state.tab[dst.c]);
     if (dst.z === 'f') return cards.length === 1 && state.free[dst.i] === null;
     return false;
   }
@@ -307,6 +321,7 @@
       var col = state.tab[d];
       if (!col.length) continue;
       if (!canDropOnCol(card, col)) continue;
+      if (cards.length > maxMovable({ z: 't', c: d })) continue;
       var sc = 10 + Math.max(0, 8 - col.length);
       if (sc > bestScore) { bestScore = sc; best = d; }
     }
@@ -315,6 +330,7 @@
     if (src.z === 't' && cards.length < state.tab[src.c].length) {
       for (var e = 0; e < 8; e++) {
         if (e === src.c || state.tab[e].length) continue;
+        if (cards.length > maxMovable({ z: 't', c: e })) continue;
         return { z: 't', c: e };
       }
     }
@@ -391,6 +407,7 @@
         for (var t = 0; t < 8; t++) {
           if (t === s) continue;
           if (!canDropOnCol(src[i], state.tab[t])) continue;
+          if (seqLen > maxMovable({ z: 't', c: t })) continue;
           var destCol = state.tab[t];
           var emptyDest = destCol.length === 0;
           if (emptyDest && i === 0) continue; // 통째로 빈 줄로 옮기는 건 의미 없음
@@ -425,11 +442,73 @@
     MD.hintBubble(hint.text);
   }
 
-  // ---------- 자동 완성 ----------
+  // ---------- 자동 도우미: 안전한 카드 자동 파운데이션 · 자동 완성 ----------
   function stopAuto() {
     autoSeq++;
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
   }
+  function allFound() { return state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13; }
+
+  // '안전한 카드' 판정 — A·2는 무조건, 그 외에는 반대 색(♥♦ 또는 ♠♣) 두 수트의 (숫자-1) 카드가
+  // 이미 모두 파운데이션에 올라가 더 이상 열 받침으로 쓰일 일이 없는 카드.
+  function isSafeFoundation(card) {
+    if (!card || state.found[card.s] !== card.r - 1) return false;
+    if (card.r <= 2) return true;
+    var oppMin = isRed(card.s) ? Math.min(state.found[0], state.found[3]) : Math.min(state.found[1], state.found[2]);
+    return oppMin >= card.r - 1;
+  }
+  function safeCandidates() {
+    var out = [];
+    for (var f = 0; f < 4; f++) {
+      var fc = state.free[f];
+      if (fc && isSafeFoundation(fc)) out.push({ card: fc, src: { z: 'f', i: f } });
+    }
+    for (var c = 0; c < 8; c++) {
+      var col = state.tab[c];
+      if (!col.length) continue;
+      var top = col[col.length - 1];
+      if (isSafeFoundation(top)) out.push({ card: top, src: { z: 't', c: c, i: col.length - 1 } });
+    }
+    out.sort(function (a, b) { return a.card.r - b.card.r || a.card.s - b.card.s; });
+    return out;
+  }
+  // 이동이 끝날 때마다: ① 안전한 카드는 파운데이션으로 자동 이동 → ② 다 정리 가능하면 자동 완성
+  function afterMove() {
+    if (!state || state.won) return;
+    if (maybeAutoFound()) return;
+    maybeAuto();
+  }
+  function maybeAutoFound() {
+    if (state.won || !MD.autoFoundOn()) return false;
+    if (autoTimer) return true; // 이미 자동 이동이 진행 중
+    if (!safeCandidates().length) return false;
+    startAutoFound();
+    return true;
+  }
+  function startAutoFound() {
+    var seq = ++autoSeq;
+    var moved = 0, snapPushed = false;
+    autoTimer = setInterval(function () {
+      if (seq !== autoSeq || !state || state.won) { stopAuto(); return; }
+      if (!MD.autoFoundOn()) { clearInterval(autoTimer); autoTimer = null; render(); return; }
+      var cands = safeCandidates();
+      if (!cands.length) {
+        clearInterval(autoTimer); autoTimer = null;
+        if (!state.won) { render(); maybeAuto(); }
+        return;
+      }
+      var best = cands[0];
+      if (!snapPushed) { history.push(snapshot()); snapPushed = true; }
+      if (best.src.z === 'f') state.free[best.src.i] = null; else state.tab[best.src.c].pop();
+      state.found[best.card.s] = best.card.r;
+      state.moves++; startTimer(); sel = null; hint = null; moved++;
+      MD.sound('place');
+      if (allFound()) { clearInterval(autoTimer); autoTimer = null; win(); return; }
+      render();
+      setMsg('🪄 ' + MD.cardText(best.card) + ' 카드를 파운데이션으로 자동으로 올렸습니다.');
+    }, 130);
+  }
+
   function isAutoCompletable() {
     var found = state.found.slice();
     var free = state.free.slice();
@@ -449,13 +528,15 @@
     return found[0] === 13 && found[1] === 13 && found[2] === 13 && found[3] === 13;
   }
   function maybeAuto() {
-    if (state.won) return;
+    if (state.won || autoTimer) return;
+    if (!MD.autoCompleteOn()) return;
     if (!isAutoCompletable()) return;
+    if (MD.autoFoundOn() && safeCandidates().length) return; // 안전한 카드부터 먼저
     setMsg('자동 완성 가능! 카드를 모두 정리합니다…');
     var seq = ++autoSeq;
     setTimeout(function () {
-      if (seq !== autoSeq || !state || state.won) return;
-      if (isAutoCompletable()) autoComplete();
+      if (seq !== autoSeq || !state || state.won || autoTimer) return;
+      if (MD.autoCompleteOn() && isAutoCompletable()) autoComplete();
     }, 500);
   }
   function autoComplete() {
@@ -492,7 +573,7 @@
       startTimer();
       moved++;
       sel = null; hint = null;
-      if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) {
+      if (allFound()) {
         clearInterval(autoTimer); autoTimer = null;
         win();
       } else {
@@ -555,8 +636,25 @@
     var gap = mobile ? 2 : 8;
     var r = MD.calcCardWidth(board, 8, gap, 26, 98);
     lastCw = r.cw;
-    lastFanUp = Math.round(r.ch * 0.27);
-    lastFanDown = lastFanUp;
+    // 인덱스 탭 높이(--hd)가 다음 카드에 가리지 않도록 겹침 간격 = 탭 높이 + 여유.
+    // 열이 길어지면 화면 높이에 맞춰 간격을 자동으로 미세 조정합니다(탭 높이 아래로는 줄이지 않음).
+    var headH = MD.cardHeadH(r.cw);
+    var desiredFan = headH + Math.max(2, Math.round(r.cw * 0.05));
+    var minFan = headH + 1;
+    var maxLen = 0;
+    if (state) for (var li = 0; li < 8; li++) maxLen = Math.max(maxLen, state.tab[li].length);
+    var fan = desiredFan;
+    if (maxLen > 1) {
+      var vh = window.innerHeight || 800;
+      var docTop = board.getBoundingClientRect().top + (window.scrollY || 0);
+      var reserved = r.ch + Math.round(gap * 1.6) + r.pad * 2 + 44;
+      var avail = vh - docTop - reserved - r.ch;
+      if (avail > 0) {
+        var fit = Math.floor(avail / (maxLen - 1));
+        if (fit < fan) fan = Math.max(minFan, fit);
+      }
+    }
+    lastFanUp = fan;
     board.style.setProperty('--gap', gap + 'px');
     board.style.setProperty('--cw', r.cw + 'px');
     board.style.setProperty('--ch', r.ch + 'px');
@@ -684,7 +782,7 @@
     if (a.z === 'f') return a.i === b.i;
     return false;
   }
-  function tapCard(cardEl, src) {
+  function tapCard(cardEl, src, ev) {
     var key = src.z + ':' + (src.z === 't' ? src.c : '') + ':' + src.i;
     var now = (window.performance && performance.now) ? performance.now() : Date.now();
     var isTop = src.z === 'f' || src.i === state.tab[src.c].length - 1;
@@ -700,10 +798,13 @@
       if (move(sel, dst)) return;
     }
     if (sel && samePlace(sel, src)) { sel = null; hint = null; render(); setDefaultMsg(); return; }
-    // 원탭 이동: 선택이 없을 때 카드를 한 번만 탭하면 알맞은 목적지로 즉시 이동
+    // 원탭 이동: 선택이 없을 때 카드를 한 번만 누르면 알맞은 목적지로 즉시 이동
     if (oneTap && !sel) {
       hint = null;
-      if (autoMove(src)) return;
+      if (autoMove(src)) {
+        if (ev) lastOneTap = { x: ev.clientX, y: ev.clientY, t: Date.now() };
+        return;
+      }
     }
     sel = src; hint = null; MD.sound('select'); render(); setDefaultMsg();
   }
@@ -793,8 +894,11 @@
         setDefaultMsg();
         return;
       }
+      // 원탭 직후 같은 자리를 다시 누른 것은 더블클릭의 뒤쪽 클릭으로 보고 무시(두 번 이동 방지)
+      if (MD.oneTapOn() && lastOneTap && Date.now() - lastOneTap.t < 380
+          && Math.abs(ev.clientX - lastOneTap.x) < 12 && Math.abs(ev.clientY - lastOneTap.y) < 12) return;
       // 클릭(탭)
-      if (cardEl && src) tapCard(cardEl, src);
+      if (cardEl && src) tapCard(cardEl, src, ev);
       else if (zoneEl) tapZone(zoneEl);
     }
     window.addEventListener('pointermove', onMove);
@@ -803,6 +907,7 @@
   });
 
   inner.addEventListener('dblclick', function (e) {
+    if (MD.oneTapOn()) return; // 원탭 ON이면 첫 클릭에서 이미 이동했으므로 두 번 이동하지 않음
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
     if (!cardEl || !cardEl.dataset.z) return;
     var z = cardEl.dataset.z;
@@ -856,6 +961,7 @@
   MD.bindSoundToggle(document.getElementById('btn-sound'));
 
   window.addEventListener('resize', function () { if (state) { suppressFlip = true; render(); suppressFlip = false; } });
+  window.MD_LAYOUT_REFRESH = function () { if (state) { suppressFlip = true; render(); suppressFlip = false; } };
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
@@ -869,6 +975,21 @@
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
-      verified: function () { return !!(state && state.dealVerified); } };
+      verified: function () { return !!(state && state.dealVerified); },
+      // 테스트용 상태 주입: { free:[{r,s}|null...], found:[4], tab:[[{r,s}...]...] }
+      setState: function (patch) {
+        stopAuto();
+        function mk(c) { return c ? { id: c.r + '-' + c.s, r: c.r, s: c.s } : null; }
+        if (patch.free) state.free = patch.free.map(mk);
+        if (patch.found) state.found = patch.found.slice();
+        if (patch.tab) state.tab = patch.tab.map(function (col) { return col.map(mk); });
+        state.won = false; history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+        render(); stats(); return true;
+      },
+      poke: function () { afterMove(); return true; },
+      move: function (src, dst) { return move(src, dst); },
+      safeCandidates: function () { return safeCandidates().map(function (c) { return MD.cardName(c.card); }); },
+      maxMovable: function (dst) { return maxMovable(dst); },
+      autoCompletePossible: function () { return isAutoCompletable(); } };
   }
 })();

@@ -32,6 +32,7 @@
   var lastTap = null;
   var lastCw = 0, lastCh = 0, lastFanUp = 0, lastFanDown = 0;
   var suppressFlip = false;
+  var lastOneTap = null;
   var suitPref = [1, 2, 4].indexOf(MD.get('spider:suits', 1)) !== -1 ? MD.get('spider:suits', 1) : 1;
   var SUIT_NAMES = { 1: '1수트 (쉬움)', 2: '2수트 (보통)', 4: '4수트 (어려움)' };
 
@@ -220,7 +221,7 @@
       seed: seed, daily: !!isDaily, dealVerified: !!(wd && wd.verified), suits: suitPref, stock: stock, tab: tab,
       completed: [], moves: 0, elapsed: 0, won: false, _t0: null, ops: wd.ops
     };
-    history = []; sel = null; hint = null; lastTap = null;
+    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
     MD.clearEnded();
     MD.hideOverlay(overlay);
     suppressFlip = true;
@@ -490,8 +491,28 @@
     var gap = mobile ? 2 : 6;
     var r = MD.calcCardWidth(board, 10, gap, 34, 88);
     lastCw = r.cw; lastCh = r.ch;
-    lastFanDown = Math.round(r.ch * 0.14);
-    lastFanUp = Math.round(r.ch * 0.26);
+    // 뒷면 카드는 뒷면 무늬가 보일 만큼만, 앞면 카드는 인덱스 탭(--hd) 높이+여유 이상 띄워 숫자·무늬가 가리지 않게.
+    var headH = MD.cardHeadH(r.cw);
+    var desiredFan = headH + Math.max(2, Math.round(r.cw * 0.05));
+    var minFan = headH + 1;
+    var fanDown = Math.round(r.ch * 0.14);
+    var fan = desiredFan;
+    var vh = window.innerHeight || 800;
+    var docTop = board.getBoundingClientRect().top + (window.scrollY || 0);
+    var availCols = vh - docTop - (r.ch + Math.round(gap * 1.6) + r.pad * 2 + 44) - r.ch;
+    if (state && availCols > 0) {
+      for (var li = 0; li < 10; li++) {
+        var lcol = state.tab[li];
+        var downs = 0, ups = 0;
+        for (var lk = 0; lk < lcol.length - 1; lk++) { if (lcol[lk].faceUp) ups++; else downs += fanDown; }
+        if (ups > 0) {
+          var fit = Math.floor((availCols - downs) / ups);
+          if (fit < fan) fan = fit;
+        }
+      }
+    }
+    lastFanUp = Math.max(minFan, Math.min(desiredFan, fan));
+    lastFanDown = fanDown;
     board.style.setProperty('--gap', gap + 'px');
     board.style.setProperty('--cw', r.cw + 'px');
     board.style.setProperty('--ch', r.ch + 'px');
@@ -625,7 +646,7 @@
     if (!a || !b || a.z !== b.z || a.z !== 't') return false;
     return a.c === b.c && (b.i == null || a.i === b.i);
   }
-  function tapSrc(el, src) {
+  function tapSrc(el, src, ev) {
     var key = src.z + ':' + src.c + ':' + src.i;
     var now = (window.performance && performance.now) ? performance.now() : Date.now();
     var oneTap = MD.oneTapOn();
@@ -641,7 +662,10 @@
     // 원탭 이동: 선택이 없을 때 카드를 한 번만 탭하면 알맞은 목적지로 즉시 이동
     if (oneTap && !sel) {
       hint = null;
-      if (autoMove(src)) return;
+      if (autoMove(src)) {
+        if (ev) lastOneTap = { x: ev.clientX, y: ev.clientY, t: Date.now() };
+        return;
+      }
     }
     sel = src; hint = null; MD.sound('select'); render(); setDefaultMsg();
   }
@@ -712,7 +736,10 @@
         MD.sound('invalid');
         setDefaultMsg(); return;
       }
-      if (cardEl && src) tapSrc(cardEl, src);
+      // 원탭 직후 같은 자리를 다시 누른 것은 더블클릭의 뒤쪽 클릭으로 보고 무시
+      if (MD.oneTapOn() && lastOneTap && Date.now() - lastOneTap.t < 380
+          && Math.abs(ev.clientX - lastOneTap.x) < 12 && Math.abs(ev.clientY - lastOneTap.y) < 12) return;
+      if (cardEl && src) tapSrc(cardEl, src, ev);
       else if (zoneEl) tapZone(zoneEl);
     }
     window.addEventListener('pointermove', onMove);
@@ -721,6 +748,7 @@
   });
 
   inner.addEventListener('dblclick', function (e) {
+    if (MD.oneTapOn()) return; // 원탭 ON이면 첫 클릭에서 이미 이동했으므로 두 번 이동하지 않음
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
     if (!cardEl || cardEl.dataset.z !== 't') return;
     var c = +cardEl.dataset.c, i = +cardEl.dataset.i;
@@ -754,6 +782,7 @@
   MD.bindSoundToggle(document.getElementById('btn-sound'));
 
   window.addEventListener('resize', function () { if (state) { suppressFlip = true; render(); suppressFlip = false; } });
+  window.MD_LAYOUT_REFRESH = function () { if (state) { suppressFlip = true; render(); suppressFlip = false; } };
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
@@ -783,6 +812,17 @@
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
       verified: function () { return !!(state && state.dealVerified); },
-      solution: function () { return runSolution(); } };
+      solution: function () { return runSolution(); },
+      // 테스트용 상태 주입: { tab:[[{r,s,faceUp}...]...], stock:[{r,s}], completed:[suit...] }
+      setState: function (patch) {
+        function mk(c) { return { id: 'ABCD'[c.s] + c.r + '-t', r: c.r, s: c.s, faceUp: c.faceUp !== false }; }
+        if (patch.tab) state.tab = patch.tab.map(function (col) { return col.map(mk); });
+        if (patch.stock) state.stock = patch.stock.map(function (c) { var x = mk(c); x.faceUp = false; return x; });
+        if (patch.completed) state.completed = patch.completed.slice();
+        state.won = false; history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+        render(); stats(); return true;
+      },
+      move: function (src, dst) { return move(src, dst); },
+      dealStock: function () { dealStock(); return true; } };
   }
 })();

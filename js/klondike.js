@@ -31,6 +31,7 @@
   var lastCw = 0, lastCh = 0, lastFanUp = 0, lastFanDown = 0;
   var suppressFlip = false;
   var drawPref = MD.get('klondike:draw', 1) === 3 ? 3 : 1;
+  var lastOneTap = null;
 
   function isRed(s) { return s === 1 || s === 2; }
 
@@ -173,6 +174,8 @@
             return { id: r + '-' + s, r: r, s: s, faceUp: idx === col.length - 1 };
           });
         });
+        // 표준 클론다이크 배치: 왼쪽부터 1장, 2장, … 7장 순으로 늘어서도록 열을 장수 순으로 정렬
+        tab.sort(function (a, b) { return a.length - b.length; });
         var st = g.stock.map(function (code) { var r = klCodeRank(code), s = klCodeSuit(code); return { id: r + '-' + s, r: r, s: s, faceUp: false }; });
         return { tab: tab, stock: st, verified: true };
       }
@@ -200,7 +203,7 @@
       seed: seed, daily: !!isDaily, dealVerified: !!(wd && wd.verified), drawMode: drawPref, stock: wd.stock, waste: [],
       found: [0, 0, 0, 0], tab: tab, moves: 0, elapsed: 0, won: false, _t0: null
     };
-    history = []; sel = null; hint = null; lastTap = null;
+    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
     MD.clearEnded();
     MD.hideOverlay(overlay);
     suppressFlip = true;
@@ -253,6 +256,8 @@
   function sourceCards(src) {
     if (src.z === 'waste') return state.waste.length ? [state.waste[state.waste.length - 1]] : [];
     if (src.z === 't') return state.tab[src.c].slice(src.i);
+    // 기초 더미(파운데이션) 맨 위 카드 — 타블로로 다시 내릴 수 있습니다(표준 클론다이크 규칙)
+    if (src.z === 'b') { var fr = state.found[src.s] || 0; return fr > 0 ? [{ id: fr + '-' + src.s, r: fr, s: src.s, faceUp: true }] : []; }
     return [];
   }
 
@@ -264,6 +269,7 @@
       if (dst.z === 't' && src.c === dst.c) return false;
       if (!isValidSeq(state.tab[src.c], src.i)) return false;
     }
+    if (src.z === 'b' && dst.z !== 't') return false; // 파운데이션 카드는 타블로로만 내립니다
     if (dst.z === 'b') {
       if (cards.length !== 1 || !canFound(cards[0])) return false;
     } else if (dst.z === 't') {
@@ -272,6 +278,7 @@
 
     history.push(snapshot());
     if (src.z === 'waste') state.waste.pop();
+    else if (src.z === 'b') state.found[src.s] = cards[0].r - 1;
     else state.tab[src.c].splice(src.i);
     if (dst.z === 'b') state.found[cards[0].s] = cards[0].r;
     else state.tab[dst.c].push.apply(state.tab[dst.c], cards);
@@ -280,7 +287,7 @@
     state.moves++; startTimer(); sel = null; hint = null; lastTap = null;
     MD.sound('place');
     if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) win();
-    else { render(); setDefaultMsg(); maybeAuto(); }
+    else { render(); setDefaultMsg(); afterMove(); }
     return true;
   }
 
@@ -317,6 +324,7 @@
     startTimer(); state.moves++; sel = null; hint = null;
     MD.sound('draw');
     render(); stats();
+    afterMove();
   }
 
   function undo() {
@@ -336,6 +344,14 @@
     if (!cards.length) return null;
     var card = cards[0];
     if (src.z === 't' && !isValidSeq(state.tab[src.c], src.i)) return null;
+    // 파운데이션 위의 카드: 타블로 열(이어 붙일 수 있는 곳, K는 빈 열)로만 내립니다
+    if (src.z === 'b') {
+      for (var bd = 0; bd < 7; bd++) {
+        if (state.tab[bd].length && canDropOnCol(card, state.tab[bd])) return { z: 't', c: bd };
+      }
+      if (card.r === 13) { for (var be = 0; be < 7; be++) if (!state.tab[be].length) return { z: 't', c: be }; }
+      return null;
+    }
     // 1) 파운데이션 (한 장만)
     if (cards.length === 1 && canFound(card)) return { z: 'b', s: card.s };
     // 2) 이어 붙일 수 있는 타블로 열 (빈 열 제외, 뒤집힌 카드를 드러내는 수 우선)
@@ -441,39 +457,139 @@
     sel = hint.src; render(); setMsg('힌트: ' + hint.text); MD.hintBubble(hint.text);
   }
 
-  // ---------- 자동 완성 ----------
+  // ---------- 자동 도우미: 안전한 카드 자동 파운데이션 · 자동 완성 ----------
   function stopAuto() { autoSeq++; if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } }
+
+  // '안전한 카드' 판정 — A·2는 무조건, 그 외에는 반대 색 두 수트의 (숫자-1) 카드가
+  // 이미 모두 파운데이션에 올라가 더 이상 타블로 받침으로 쓰일 일이 없는 카드.
+  function isSafeFoundation(card) {
+    if (!card || state.found[card.s] !== card.r - 1) return false;
+    if (card.r <= 2) return true;
+    var oppMin = isRed(card.s) ? Math.min(state.found[0], state.found[3]) : Math.min(state.found[1], state.found[2]);
+    return oppMin >= card.r - 1;
+  }
+  function safeCandidates() {
+    var out = [];
+    if (state.waste.length) {
+      var wc = state.waste[state.waste.length - 1];
+      if (isSafeFoundation(wc)) out.push({ card: wc, src: { z: 'waste' } });
+    }
+    for (var c = 0; c < 7; c++) {
+      var col = state.tab[c];
+      if (!col.length) continue;
+      var top = col[col.length - 1];
+      if (top.faceUp && isSafeFoundation(top)) out.push({ card: top, src: { z: 't', c: c, i: col.length - 1 } });
+    }
+    out.sort(function (a, b) { return a.card.r - b.card.r || a.card.s - b.card.s; });
+    return out;
+  }
+  function afterMove() {
+    if (!state || state.won) return;
+    if (maybeAutoFound()) return;
+    maybeAuto();
+  }
+  function maybeAutoFound() {
+    if (state.won || !MD.autoFoundOn()) return false;
+    if (autoTimer) return true;
+    if (!safeCandidates().length) return false;
+    startAutoFound();
+    return true;
+  }
+  function startAutoFound() {
+    var seq = ++autoSeq;
+    var moved = 0, snapPushed = false;
+    autoTimer = setInterval(function () {
+      if (seq !== autoSeq || !state || state.won) { stopAuto(); return; }
+      if (!MD.autoFoundOn()) { clearInterval(autoTimer); autoTimer = null; render(); return; }
+      var cands = safeCandidates();
+      if (!cands.length) {
+        clearInterval(autoTimer); autoTimer = null;
+        if (!state.won) { render(); maybeAuto(); }
+        return;
+      }
+      var best = cands[0];
+      if (!snapPushed) { history.push(snapshot()); snapPushed = true; }
+      if (best.src.z === 'waste') state.waste.pop();
+      else { state.tab[best.src.c].pop(); flipExposed(state.tab[best.src.c]); }
+      state.found[best.card.s] = best.card.r;
+      state.moves++; startTimer(); sel = null; hint = null; moved++;
+      MD.sound('place');
+      if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) { clearInterval(autoTimer); autoTimer = null; win(); return; }
+      render();
+      setMsg('🪄 ' + MD.cardText(best.card) + ' 카드를 파운데이션으로 자동으로 올렸습니다.');
+    }, 130);
+  }
+
+  function noFaceDown() {
+    for (var c = 0; c < 7; c++) for (var k = 0; k < state.tab[c].length; k++) if (!state.tab[c][k].faceUp) return false;
+    return true;
+  }
+  // 자동 완성 가능 여부 — 모든 타블로 카드가 앞면이고, 덱을 넘기며 가장 낮은 카드부터 올리면 52장이 모두 정리되는지 시뮬레이션
   function isAutoCompletable() {
-    if (state.stock.length || state.waste.length) return false;
+    if (!noFaceDown()) return false;
     var found = state.found.slice();
     var tab = state.tab.map(function (c) { return c.slice(); });
-    var changed = true, guard = 0;
-    while (changed && guard++ < 100) {
-      changed = false;
-      for (var c = 0; c < 7; c++) {
-        if (tab[c].length) {
-          var top = tab[c][tab[c].length - 1];
-          if (top.faceUp && found[top.s] === top.r - 1) { found[top.s] = top.r; tab[c].pop(); changed = true; }
+    var stock = state.stock.slice();
+    var waste = state.waste.slice();
+    function all13() { return found[0] === 13 && found[1] === 13 && found[2] === 13 && found[3] === 13; }
+    function playAll() {
+      var played = false, guard = 0;
+      while (guard++ < 200) {
+        if (waste.length) {
+          var wc = waste[waste.length - 1];
+          if (found[wc.s] === wc.r - 1) { waste.pop(); found[wc.s] = wc.r; played = true; continue; }
+        }
+        for (var c = 0; c < 7; c++) {
+          if (tab[c].length) {
+            var top = tab[c][tab[c].length - 1];
+            if (found[top.s] === top.r - 1) { tab[c].pop(); found[top.s] = top.r; played = true; }
+          }
         }
       }
+      return played;
     }
-    return found[0] === 13 && found[1] === 13 && found[2] === 13 && found[3] === 13;
+    var idle = 0, guard2 = 0;
+    while (guard2++ < 5000) {
+      if (playAll()) idle = 0;
+      if (all13()) return true;
+      if (!stock.length && !waste.length) return false;
+      if (stock.length) { var n = Math.min(state.drawMode, stock.length); for (var i = 0; i < n; i++) waste.push(stock.pop()); }
+      else { stock = waste.slice().reverse(); waste = []; }
+      idle++;
+      if (idle > 160) return false;
+    }
+    return false;
   }
   function maybeAuto() {
-    if (state.won || !isAutoCompletable()) return;
+    if (state.won || autoTimer) return;
+    if (!MD.autoCompleteOn()) return;
+    if (!isAutoCompletable()) return;
+    if (MD.autoFoundOn() && safeCandidates().length) return;
     setMsg('자동 완성 가능! 카드를 모두 정리합니다…');
     var seq = ++autoSeq;
     setTimeout(function () {
-      if (seq !== autoSeq || !state || state.won) return;
-      if (isAutoCompletable()) autoComplete();
+      if (seq !== autoSeq || !state || state.won || autoTimer) return;
+      if (MD.autoCompleteOn() && isAutoCompletable()) autoComplete();
     }, 500);
+  }
+  // 자동 완성용 뽑기(또는 버린 카드 되돌리기) — 기록·이동 수는 호출부에서 처리
+  function autoDrawStep() {
+    if (state.stock.length) {
+      var n = Math.min(state.drawMode, state.stock.length);
+      for (var i = 0; i < n; i++) { var c = state.stock.pop(); c.faceUp = true; state.waste.push(c); }
+    } else if (state.waste.length) {
+      state.stock = state.waste.slice().reverse();
+      state.stock.forEach(function (c) { c.faceUp = false; });
+      state.waste = [];
+    }
   }
   function autoComplete() {
     stopAuto();
     if (state.won) return;
-    var moved = 0, snapPushed = false, seq = autoSeq;
+    var moved = 0, snapPushed = false, seq = autoSeq, idle = 0;
     autoTimer = setInterval(function () {
       if (seq !== autoSeq || !state || state.won) { stopAuto(); return; }
+      // 1) 파운데이션으로 올릴 수 있는 카드(가장 낮은 랭크 우선)
       var best = null;
       if (state.waste.length) {
         var wc = state.waste[state.waste.length - 1];
@@ -486,14 +602,29 @@
           if (canFound(top) && (!best || top.r < best.card.r)) best = { card: top, src: { z: 't', c: c, i: col.length - 1 } };
         }
       }
-      if (!best) { clearInterval(autoTimer); autoTimer = null; if (!moved) MD.toast('지금 바로 올릴 수 있는 카드가 없습니다.'); return; }
-      if (!snapPushed) { history.push(snapshot()); snapPushed = true; }
-      if (best.src.z === 'waste') state.waste.pop(); else { state.tab[best.src.c].pop(); flipExposed(state.tab[best.src.c]); }
-      state.found[best.card.s] = best.card.r;
-      state.moves++; startTimer(); moved++; sel = null; hint = null;
-      if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) {
-        clearInterval(autoTimer); autoTimer = null; win();
-      } else { MD.sound('place'); render(); setMsg('자동 완성 중… (' + moved + '장 정리)'); }
+      if (best) {
+        if (!snapPushed) { history.push(snapshot()); snapPushed = true; }
+        if (best.src.z === 'waste') state.waste.pop();
+        else { state.tab[best.src.c].pop(); flipExposed(state.tab[best.src.c]); }
+        state.found[best.card.s] = best.card.r;
+        state.moves++; startTimer(); moved++; idle = 0; sel = null; hint = null;
+        if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) {
+          clearInterval(autoTimer); autoTimer = null; win();
+        } else { MD.sound('place'); render(); setMsg('자동 완성 중… (' + moved + '장 정리)'); }
+        return;
+      }
+      // 2) 올릴 카드가 없으면, 모든 타블로 카드가 앞면일 때만 덱을 넘겨 다음 카드를 찾습니다
+      if (noFaceDown() && (state.stock.length || state.waste.length)) {
+        if (!snapPushed) { history.push(snapshot()); snapPushed = true; }
+        autoDrawStep();
+        state.moves++; startTimer(); idle++; sel = null; hint = null;
+        if (idle > 160) { clearInterval(autoTimer); autoTimer = null; if (!moved) MD.toast('지금 바로 올릴 수 있는 카드가 없습니다.'); return; }
+        MD.sound('draw'); render(); stats();
+        setMsg('자동 완성 중… 덱을 넘겨 올릴 카드를 찾습니다.');
+        return;
+      }
+      clearInterval(autoTimer); autoTimer = null;
+      if (!moved) MD.toast('지금 바로 올릴 수 있는 카드가 없습니다.');
     }, 85);
   }
 
@@ -543,8 +674,29 @@
     var gap = mobile ? 2 : 8;
     var r = MD.calcCardWidth(board, 7, gap, 42, 106);
     lastCw = r.cw; lastCh = r.ch;
-    lastFanUp = Math.round(r.ch * 0.27);
-    lastFanDown = Math.round(r.ch * 0.13);
+    // 인덱스 탭 높이(--hd)가 가리지 않도록 앞면 카드 겹침 간격 = 탭 높이 + 여유. 뒷면 카드는 뒷면 무늬가 보일 만큼만.
+    var headH = MD.cardHeadH(r.cw);
+    var desiredFan = headH + Math.max(2, Math.round(r.cw * 0.05));
+    var minFan = headH + 1;
+    var fanDown = Math.round(r.ch * 0.13);
+    var fan = desiredFan;
+    // 열이 길어지면 화면 높이에 맞춰 앞면 카드 겹침 간격을 자동으로 미세 조정(탭 높이 아래로는 안 줄임)
+    var vh = window.innerHeight || 800;
+    var docTop = board.getBoundingClientRect().top + (window.scrollY || 0);
+    var availCols = vh - docTop - (r.ch + Math.round(gap * 1.6) + r.pad * 2 + 44) - r.ch;
+    if (state && availCols > 0) {
+      for (var li = 0; li < 7; li++) {
+        var lcol = state.tab[li];
+        var downs = 0, ups = 0;
+        for (var lk = 0; lk < lcol.length - 1; lk++) { if (lcol[lk].faceUp) ups++; else downs += fanDown; }
+        if (ups > 0) {
+          var fit = Math.floor((availCols - downs) / ups);
+          if (fit < fan) fan = fit;
+        }
+      }
+    }
+    lastFanUp = Math.max(minFan, Math.min(desiredFan, fan));
+    lastFanDown = fanDown;
     board.style.setProperty('--gap', gap + 'px');
     board.style.setProperty('--cw', r.cw + 'px');
     board.style.setProperty('--ch', r.ch + 'px');
@@ -609,7 +761,14 @@
       pile.setAttribute('aria-label', '파운데이션 ' + MD.SUITS[s].name);
       var fslot = document.createElement('div'); fslot.className = 'slot'; fslot.innerHTML = MD.suitSymbol(s) + '<span class="slot-hint">A</span>';
       pile.appendChild(fslot);
-      if (state.found[s] > 0) pile.appendChild(MD.createCardEl({ r: state.found[s], s: s }, true));
+      if (state.found[s] > 0) {
+        var fcl = MD.createCardEl({ r: state.found[s], s: s }, true);
+        fcl.dataset.z = 'b'; fcl.dataset.s = String(s); fcl.dataset.i = '0';
+        fcl.setAttribute('aria-label', '파운데이션 ' + MD.SUITS[s].name + ' ' + MD.RANK[state.found[s]] + ' — 탭하면 타블로로 내려옵니다');
+        if (sel && sel.z === 'b' && sel.s === s) fcl.classList.add('selected');
+        if (hint && hint.src && hint.src.z === 'b' && hint.src.s === s) fcl.classList.add('hint-from');
+        pile.appendChild(fcl);
+      }
       if (hint && hint.dst && hint.dst.z === 'b' && hint.dst.s === s) pile.classList.add('hint-to');
       topRow.appendChild(pile);
     }
@@ -681,6 +840,7 @@
   function parseSrc(el) {
     var z = el.dataset.z;
     if (z === 'waste') return { z: 'waste' };
+    if (z === 'b') { var s = +el.dataset.s; return state.found[s] > 0 ? { z: 'b', s: s } : null; }
     if (z === 't') {
       var c = +el.dataset.c, i = +el.dataset.i;
       if (!isValidSeq(state.tab[c], i)) return null;
@@ -698,14 +858,15 @@
   }
   function samePlace(a, b) {
     if (!a || !b || a.z !== b.z) return false;
-    if (a.z === 't') return a.c === b.c && (b.i == null || a.i === b.i);
     if (a.z === 'waste') return true;
+    if (a.z === 'b') return b.z === 'b' && a.s === b.s;
+    if (a.z === 't') return a.c === b.c && (b.i == null || a.i === b.i);
     return false;
   }
-  function tapSrc(el, src) {
+  function tapSrc(el, src, ev) {
     var key = src.z + ':' + (src.z === 't' ? src.c : '') + ':' + src.i;
     var now = (window.performance && performance.now) ? performance.now() : Date.now();
-    var isTop = src.z === 'waste' || src.i === state.tab[src.c].length - 1;
+    var isTop = src.z === 'waste' || src.z === 'b' || src.i === state.tab[src.c].length - 1;
     var oneTap = MD.oneTapOn();
     if (!oneTap && lastTap && lastTap.key === key && now - lastTap.t < 450 && isTop) {
       lastTap = null; hint = null; sel = null;
@@ -719,7 +880,10 @@
     // 원탭 이동: 선택이 없을 때 카드를 한 번만 탭하면 알맞은 목적지로 즉시 이동
     if (oneTap && !sel) {
       hint = null;
-      if (autoMove(src)) return;
+      if (autoMove(src)) {
+        if (ev) lastOneTap = { x: ev.clientX, y: ev.clientY, t: Date.now() };
+        return;
+      }
     }
     sel = src; hint = null; MD.sound('select'); render(); setDefaultMsg();
   }
@@ -757,6 +921,9 @@
           var el = inner.querySelector('.playing-card[data-z="t"][data-c="' + src.c + '"][data-i="' + i + '"]');
           if (el) { el.classList.add('drag-hidden'); hiddenEls.push(el); }
         }
+      } else if (src.z === 'b') {
+        var bel = inner.querySelector('.foundation-pile[data-s="' + src.s + '"] .playing-card');
+        if (bel) { bel.classList.add('drag-hidden'); hiddenEls.push(bel); }
       } else {
         var wel = inner.querySelector('.playing-card[data-z="waste"]');
         if (wel) { wel.classList.add('drag-hidden'); hiddenEls.push(wel); }
@@ -798,7 +965,10 @@
         MD.sound('invalid');
         setDefaultMsg(); return;
       }
-      if (cardEl && src) tapSrc(cardEl, src);
+      // 원탭 직후 같은 자리를 다시 누른 것은 더블클릭의 뒤쪽 클릭으로 보고 무시
+      if (MD.oneTapOn() && lastOneTap && Date.now() - lastOneTap.t < 380
+          && Math.abs(ev.clientX - lastOneTap.x) < 12 && Math.abs(ev.clientY - lastOneTap.y) < 12) return;
+      if (cardEl && src) tapSrc(cardEl, src, ev);
       else if (zoneEl) tapZone(zoneEl);
     }
     window.addEventListener('pointermove', onMove);
@@ -807,12 +977,15 @@
   });
 
   inner.addEventListener('dblclick', function (e) {
+    if (MD.oneTapOn()) return; // 원탭 ON이면 첫 클릭에서 이미 이동했으므로 두 번 이동하지 않음
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
     if (!cardEl || !cardEl.dataset.z) return;
     var z = cardEl.dataset.z;
     hint = null;
     if (z === 'waste') {
       if (state.waste.length) autoMove({ z: 'waste' });
+    } else if (z === 'b') {
+      autoMove({ z: 'b', s: +cardEl.dataset.s });
     } else if (z === 't') {
       var c = +cardEl.dataset.c, i = +cardEl.dataset.i;
       if (i !== state.tab[c].length - 1) return;
@@ -846,6 +1019,7 @@
   MD.bindSoundToggle(document.getElementById('btn-sound'));
 
   window.addEventListener('resize', function () { if (state) { suppressFlip = true; render(); suppressFlip = false; } });
+  window.MD_LAYOUT_REFRESH = function () { if (state) { suppressFlip = true; render(); suppressFlip = false; } };
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
@@ -858,6 +1032,20 @@
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
-      verified: function () { return !!(state && state.dealVerified); } };
+      verified: function () { return !!(state && state.dealVerified); },
+      setState: function (patch) {
+        stopAuto();
+        function mk(c) { return c ? { id: c.r + '-' + c.s, r: c.r, s: c.s, faceUp: c.faceUp !== false } : null; }
+        if (patch.tab) state.tab = patch.tab.map(function (col) { return col.map(mk); });
+        if (patch.stock) state.stock = patch.stock.map(function (c) { var x = mk(c); x.faceUp = false; return x; });
+        if (patch.waste) state.waste = patch.waste.map(mk);
+        if (patch.found) state.found = patch.found.slice();
+        state.won = false; history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+        render(); stats(); return true;
+      },
+      poke: function () { afterMove(); return true; },
+      move: function (src, dst) { return move(src, dst); },
+      safeCandidates: function () { return safeCandidates().map(function (c) { return MD.cardName(c.card); }); },
+      autoCompletePossible: function () { return isAutoCompletable(); } };
   }
 })();

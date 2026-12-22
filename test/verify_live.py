@@ -87,6 +87,28 @@ def more_click(page, selector, wait=150):
     collapse_more(page)
 
 
+HEAD_JS = """() => {
+  const out = { heads: 0, pairs: 0, bad: [], minSuit: 999, minRankFont: 999 };
+  document.querySelectorAll('#tabRow .col').forEach((col, ci) => {
+    const cards = Array.from(col.querySelectorAll('.playing-card'));
+    cards.forEach((c, i) => {
+      const head = c.querySelector('.c-tl'); if (!head) return;
+      out.heads++;
+      const b = head.querySelector('b'), suv = head.querySelector('i svg');
+      const hr = head.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      if (!b || !suv) { out.bad.push('no-rank-suit'); return; }
+      const br = b.getBoundingClientRect(), ir = suv.getBoundingClientRect();
+      out.minSuit = Math.min(out.minSuit, ir.width); out.minRankFont = Math.min(out.minRankFont, parseFloat(getComputedStyle(b).fontSize));
+      if (ir.right > cr.right + 0.5 || ir.bottom > hr.bottom + 0.5) out.bad.push('suit-out');
+      const nxt = cards[i + 1];
+      if (nxt) { out.pairs++; const nr = nxt.getBoundingClientRect();
+        if (nr.top - hr.bottom < -0.5 || nr.top - ir.bottom < -0.5 || nr.top - br.bottom < -0.5) out.bad.push('covered:' + ci + ':' + i + ':' + b.textContent); }
+    });
+  });
+  return out;
+}"""
+
+
 def main():
     # ---- HTTP 상태 검사 ----
     for p in PAGES:
@@ -140,6 +162,17 @@ def main():
         check("라이브 프리셀", "HTTP 200 · 카드 52장", resp.status == 200 and page.locator("#board .playing-card").count() == 52,
               str(page.locator("#board .playing-card").count()))
         page.screenshot(path=str(PROJECT / "preview-live-freecell.png"))
+        # 2026-12-23: 카드 인덱스 탭(가로 숫자+무늬) 가시성 · 자동 도우미 기본 ON
+        hd = page.evaluate(HEAD_JS)
+        check("라이브 카드 가시성", "프리셀(데스크톱): 52장 인덱스 탭 · 겹친 44쌍 모두 숫자·무늬 완전 노출", hd["heads"] == 52 and hd["pairs"] == 44 and not hd["bad"] and hd["minSuit"] >= 98 * 0.25, f"minSuit={round(hd['minSuit'],1)} bad={hd['bad'][:3]}")
+        pref0 = page.evaluate("() => ({ af: MD.autoFoundOn(), ac: MD.autoCompleteOn(), ot: MD.oneTapOn(), btn: document.getElementById('btn-onetap').getAttribute('aria-pressed') })")
+        check("라이브 자동 도우미", "기본값: 원탭 이동(데스크톱 포함)·안전 카드 자동 올리기·자동 완성 자동 시작 모두 ON", pref0 == {"af": True, "ac": True, "ot": True, "btn": "true"}, str(pref0))
+        page.locator("#btn-settings").click(); page.wait_for_timeout(120)
+        tog = page.evaluate("() => ({ af: document.getElementById('opt-autofound') ? document.getElementById('opt-autofound').getAttribute('aria-pressed') : null, ac: document.getElementById('opt-autocomplete') ? document.getElementById('opt-autocomplete').getAttribute('aria-pressed') : null })")
+        page.keyboard.press("Escape"); page.wait_for_timeout(80)
+        check("라이브 자동 도우미", "⚙️ 화면·테마에 두 토글 존재(기본 ON)", tog == {"af": "true", "ac": "true"}, str(tog))
+        # 아래 이동 수 기반 검사는 자동 도우미를 잠시 끄고 진행(같은 컨텍스트에서 유지)
+        page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
         page.locator("#btn-hint").click(); page.wait_for_timeout(200)
         hint_ok = page.locator(".hint-to").count() > 0
         if hint_ok:
@@ -165,7 +198,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261222f 배포 반영", "v=20261222f" in up["css"] and "v=20261222f" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261223a 배포 반영", "v=20261223a" in up["css"] and "v=20261223a" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
         open_more(page)
@@ -248,6 +281,10 @@ def main():
         # ---- 클론다이크 ----
         resp = page.goto(LIVE + "klondike.html", wait_until="load"); page.wait_for_timeout(500)
         check("라이브 클론다이크", "HTTP 200 · 타블로 28장 + 덱 24", resp.status == 200 and page.locator("#tabRow .playing-card").count() == 28 and page.locator(".stock-badge").text_content() == "24")
+        klen = page.evaluate("() => Array.from(document.querySelectorAll('#tabRow .col')).map(c => c.querySelectorAll('.playing-card').length)")
+        khd = page.evaluate(HEAD_JS)
+        check("라이브 카드 가시성", "클론다이크: 7열 1~7장 배치 · 앞면 7장 인덱스 탭 표시", klen == [1, 2, 3, 4, 5, 6, 7] and khd["heads"] == 7 and not khd["bad"], str(klen))
+        page.screenshot(path=str(PROJECT / "preview-live-klondike.png"))
         page.locator(".stock-pile").click(); page.wait_for_timeout(200)
         check("라이브 클론다이크", "카드 뽑기", page.locator(".stock-badge").text_content() == "23" and page.locator(".waste-pile .playing-card").count() == 1)
 
@@ -418,7 +455,10 @@ def main():
         check("라이브 모바일", "컴팩트 게임 화면(1줄 머리 + 규칙·FAQ · 툴바 1줄 · 보드 상단 시작 · 가로 스크롤 0)",
               fc["headH"] <= 48 and fc["guideBtn"] and not fc["oldHead"] and fc["barH"] <= 44 and fc["top"] <= 240 and fc["sw"] <= fc["cw"] + 1 and fc["cardW"] >= 43 and float(fc["gap"].replace("px", "")) <= 3, str(fc))
         check("라이브 모바일", "원탭 이동 기본 ON", mp.locator("#btn-onetap").get_attribute("aria-pressed") == "true")
+        mhd = mp.evaluate(HEAD_JS)
+        check("라이브 카드 가시성", "프리셀(모바일 390): 52장 인덱스 탭 · 겹친 44쌍 숫자·무늬 완전 노출 · 가로 넘침 0", mhd["heads"] == 52 and mhd["pairs"] == 44 and not mhd["bad"] and mhd["minSuit"] >= 44 * 0.25 and mp.evaluate("() => document.documentElement.scrollWidth <= 391"), f"minSuit={round(mhd['minSuit'],1)} bad={mhd['bad'][:3]}")
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-freecell.png"))
+        mp.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
         mp.locator('#tabRow .col[data-c="0"] .playing-card').last.tap(); mp.wait_for_timeout(250)
         check("라이브 모바일", "원탭 이동: 카드 한 번 탭 → 자동 이동", mp.locator("#stat-moves").text_content() == "1" and mp.locator(".playing-card.selected").count() == 0,
               f"moves={mp.locator('#stat-moves').text_content()} msg={mp.locator('#status-msg').text_content()}")

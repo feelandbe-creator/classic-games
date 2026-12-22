@@ -368,9 +368,25 @@
     else startAmbient(mode);
     ambientStarting = false;
   }
+  // ---- 자동 도우미 설정 (프리셀·클론다이크) ----
+  // 안전한 카드 자동 파운데이션 이동 / 자동 완성 자동 시작 — 둘 다 기본 ON.
+  function autoFoundOn() {
+    var v = get('autofound', null);
+    return !(v === false || v === 0 || v === '0' || v === 'off');
+  }
+  function setAutoFound(on) { set('autofound', !!on); }
+  function autoCompleteOn() {
+    var v = get('autocomplete', null);
+    return !(v === false || v === 0 || v === '0' || v === 'off');
+  }
+  function setAutoComplete(on) { set('autocomplete', !!on); }
   function syncSettingsUI() {
     var bf = document.getElementById('opt-bigfont');
     if (bf) { bf.setAttribute('aria-pressed', bigFontOn() ? 'true' : 'false'); bf.classList.toggle('on', bigFontOn()); }
+    var af = document.getElementById('opt-autofound');
+    if (af) { af.setAttribute('aria-pressed', autoFoundOn() ? 'true' : 'false'); af.classList.toggle('on', autoFoundOn()); }
+    var ac = document.getElementById('opt-autocomplete');
+    if (ac) { ac.setAttribute('aria-pressed', autoCompleteOn() ? 'true' : 'false'); ac.classList.toggle('on', autoCompleteOn()); }
     Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch'), function (b) {
       b.setAttribute('aria-checked', b.getAttribute('data-table-theme') === tableTheme() ? 'true' : 'false');
     });
@@ -420,7 +436,22 @@
       var next = !bigFontOn();
       setBigFont(next);
       syncSettingsUI();
+      if (typeof window.MD_LAYOUT_REFRESH === 'function') window.MD_LAYOUT_REFRESH();
       toast(next ? '큰 글씨 모드 켜짐 — 카드·숫자·패 글씨를 더 크고 굵게 보여 줍니다.' : '큰 글씨 모드 꺼짐.');
+    });
+    var af = document.getElementById('opt-autofound');
+    if (af) af.addEventListener('click', function () {
+      var next = !autoFoundOn();
+      setAutoFound(next);
+      syncSettingsUI();
+      toast(next ? '🪄 안전한 카드 자동 올리기 켜짐 — A·2 등 안전한 카드는 파운데이션으로 자동으로 올라갑니다.' : '안전한 카드 자동 올리기 꺼짐.');
+    });
+    var ac = document.getElementById('opt-autocomplete');
+    if (ac) ac.addEventListener('click', function () {
+      var next = !autoCompleteOn();
+      setAutoComplete(next);
+      syncSettingsUI();
+      toast(next ? '⚡ 자동 완성 자동 시작 켜짐 — 정리할 수 있게 되면 자동으로 완성합니다.' : '자동 완성 자동 시작 꺼짐.');
     });
     Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch'), function (b) {
       b.addEventListener('click', function () {
@@ -590,6 +621,9 @@
   function isEnded() { return !!endedFlag; }
 
   // ---- 카드 DOM ----
+  // 앞면 카드: 윗줄 인덱스(.c-tl.card-head — 숫자와 무늬를 가로로 나란히 K♠ · 10♦)
+  //            + 가운데 큰 무늬/코트 엠블럼 + 오른쪽 아래 뒤집힌 인덱스(.c-br)
+  // 겹쳐 쌓인 카드도 윗줄 인덱스 띠(--hd)가 다음 카드에 가리지 않도록 게임판이 겹침 간격을 잡습니다.
   function createCardEl(card, faceUp) {
     var el = document.createElement('div');
     el.className = 'playing-card' + (faceUp ? (isRed(card.s) ? ' red' : '') : ' back');
@@ -600,7 +634,7 @@
       var mid = r >= 11
         ? '<span class="c-mid court-emblem">' + COURT_EMBLEM[r] + '</span>'
         : '<span class="c-mid">' + suitSVG(card.s) + '</span>';
-      el.innerHTML = corner.replace('%CLS%', 'c-tl') + corner.replace('%CLS%', 'c-br') + mid;
+      el.innerHTML = corner.replace('%CLS%', 'c-tl card-head') + corner.replace('%CLS%', 'c-br') + mid;
     }
     el.dataset.card = card.r + '-' + card.s;
     el.dataset.uid = card.id || (card.r + '-' + card.s);
@@ -608,6 +642,12 @@
   }
 
   function suitSymbol(s) { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' + SUIT_PATHS[SUITS[s].k] + '"/></svg>'; }
+
+  // ---- 카드 윗줄 인덱스 띠 높이(px) ----
+  // CSS 의 --hd(calc(var(--cw) * 0.44 / 큰 글씨 0.48))와 같은 값입니다.
+  // 게임들이 겹침 간격을 이 높이보다 크게 잡아, 쌓인 카드의 숫자·무늬가 절대 가려지지 않게 합니다.
+  function cardHeadFactor() { return bigFontOn() ? 0.48 : 0.44; }
+  function cardHeadH(cw) { return Math.round(cw * cardHeadFactor()); }
 
   // ---- 보드 폭 계산 ----
   // 부모 .game-board 의 바깥(.board-scroll) 폭을 기준으로 카드 한 장의 폭(cw)을 구합니다.
@@ -625,8 +665,8 @@
     return { cw: cw, ch: Math.round(cw * 1.4), pad: pad, bw: bw };
   }
 
-  // ---- 모바일 · 원탭 이동 설정 ----
-  // 모바일(폭 <= 720px 또는 터치 기기)에서는 기본 ON, 데스크톱에서는 기본 OFF.
+  // ---- 원탭(1-Tap) 이동 설정 ----
+  // 2026-12-23부터 모바일·데스크톱 모두 기본 ON. 카드를 한 번 누르면 알맞은 곳으로 즉시 이동합니다.
   // 사용자가 '원탭 이동' 단추로 바꾼 값은 localStorage['md:onepoint'] 에 저장된다.
   function isMobileLike() {
     try {
@@ -641,7 +681,7 @@
     var v = get('onepoint', null);
     if (v === true || v === 1 || v === '1' || v === 'on') return true;
     if (v === false || v === 0 || v === '0' || v === 'off') return false;
-    return isMobileLike();
+    return true; // 기본값: 데스크톱·모바일 모두 원탭 이동 ON
   }
   function bindOneTapToggle(btn, onChange) {
     if (!btn) return;
@@ -1282,6 +1322,8 @@
     fmtTime: fmtTime, commaNum: commaNum, calcScore: calcScore,
     toast: toast, showOverlay: showOverlay, hideOverlay: hideOverlay,
     createCardEl: createCardEl, calcCardWidth: calcCardWidth,
+    cardHeadH: cardHeadH, cardHeadFactor: cardHeadFactor,
+    autoFoundOn: autoFoundOn, setAutoFound: setAutoFound, autoCompleteOn: autoCompleteOn, setAutoComplete: setAutoComplete,
     isMobileLike: isMobileLike, oneTapOn: oneTapOn, bindOneTapToggle: bindOneTapToggle,
     showGhost: showGhost, moveGhost: moveGhost, removeGhost: removeGhost,
     prepareDropZones: prepareDropZones, hoverDropZone: hoverDropZone,
