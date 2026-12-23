@@ -1,22 +1,11 @@
 {
   "url": "https://feelandbe-creator.github.io/classic-games/",
-  "passed": 138,
-  "failed": 2,
+  "passed": 140,
+  "failed": 0,
   "total": 140,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
-  "failures": [
-    {
-      "cat": "라이브 1단계",
-      "name": "홈 '기록 백업·복원' 모달: MD1 코드 생성·형식·자체 검증 통과 · '서버로 전송되지 않음' 안내",
-      "detail": "len=2859"
-    },
-    {
-      "cat": "라이브 1단계",
-      "name": "프리셀(라이브 모바일 390): 판 높이 고정(599px) · 13·16장에서도 높이 그대로 · 마지막 카드 판 안 · 엄지 바 위",
-      "detail": "h=599/481/481 last16=712/748 gap16=21"
-    }
-  ],
-  "timestamp": "2026-12-23 11:47:15"
+  "failures": [],
+  "timestamp": "2026-12-23 11:55:12"
 }
