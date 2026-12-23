@@ -248,8 +248,8 @@ def main():
             else if (c.classList.contains('rank-ace')) { if (!c.querySelector('.cv-frame-soft') || !c.querySelector('.ace-art svg')) badAce++; }
           });
           return { n: cards.length, badPip: badPip, badCourt: badCourt, badAce: badAce, overlapBr: overlapBr, totalPip: totalPip }; }""")
-        check("라이브 실제 카드", "프리셀 52장: 2~10 핍 개수 일치(합 220개) · J/Q/K 프레임+180° 대칭 인물화 · A 카르투슈 · 우하단 인덱스 침범 0",
-              cr["n"] == 52 and cr["badPip"] == 0 and cr["badCourt"] == 0 and cr["badAce"] == 0 and cr["overlapBr"] == 0 and cr["totalPip"] == 220, str(cr))
+        check("라이브 실제 카드", "프리셀 52장: 2~10 핍 개수 일치(합 216개) · J/Q/K 프레임+180° 대칭 인물화 · A 카르투슈 · 우하단 인덱스 침범 0",
+              cr["n"] == 52 and cr["badPip"] == 0 and cr["badCourt"] == 0 and cr["badAce"] == 0 and cr["overlapBr"] == 0 and cr["totalPip"] == 216, str(cr))
         pref0 = page.evaluate("() => ({ af: MD.autoFoundOn(), ac: MD.autoCompleteOn(), ot: MD.oneTapOn(), btn: document.getElementById('btn-onetap').getAttribute('aria-pressed') })")
         check("라이브 자동 도우미", "기본값: 원탭 이동(데스크톱 포함)·안전 카드 자동 올리기·자동 완성 자동 시작 모두 ON", pref0 == {"af": True, "ac": True, "ot": True, "btn": "true"}, str(pref0))
         page.locator("#btn-settings").click(); page.wait_for_timeout(120)
