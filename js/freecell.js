@@ -12,6 +12,8 @@
   var inner = document.getElementById('boardInner');
   var topRow = document.getElementById('topRow');
   var tabRow = document.getElementById('tabRow');
+  var sideLeft = document.getElementById('sideLeft');
+  var sideRight = document.getElementById('sideRight');
   var overlay = document.getElementById('overlay');
   var elMsg = document.getElementById('status-msg');
   var elGame = document.getElementById('stat-game');
@@ -637,11 +639,12 @@
 
   // ---------- 렌더링 ----------
   function layout() {
+    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
+    if (land) return layoutLandscape();
     var host = board.parentElement;
     var bw = (host && host.clientWidth) || board.clientWidth || 360;
     var mobile = bw <= 720;
-    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
-    var gap = land ? 4 : (mobile ? 2 : 8);
+    var gap = mobile ? 2 : 8;
     var r = MD.calcCardWidth(board, 8, gap, 26, 98);
     lastCw = r.cw;
     // 인덱스 탭 높이(--hd)가 다음 카드에 가리지 않도록 기본 겹침 간격 = 탭 높이 + 여유.
@@ -674,13 +677,52 @@
     return r;
   }
 
+  // 20261223h · 모바일 가로(landscape · 높이 ≤ 540px) 좌우 사이드 배치
+  //  왼쪽: 빈칸 4개(2×2) · 가운데: 8개 카드 열이 화면 세로 전체 · 오른쪽: 파운데이션 4개(2×2)
+  function layoutLandscape() {
+    var gap = 4, sideGap = 4, pad = 4;
+    var vw = window.innerWidth || 844, vh = window.innerHeight || 390;
+    var m = MD.calcLandscapeCardWidth(vw, vh, {
+      cols: 8, gap: gap, pad: pad, min: 26, max: 98, limitW: vw - 70,
+      extraW: function (cw) { return 2 * (2 * cw + gap) + 2 * sideGap; }
+    });
+    lastCw = m.cw;
+    var headH = MD.cardHeadH(m.cw);
+    var desiredFan = headH + Math.max(2, Math.round(m.cw * 0.05));
+    var boardH = MD.cardBoardHeight(board);
+    var availTab = Math.max(m.ch + 24, boardH - pad * 2);
+    var fanFloor = MD.cardFanFloor(m.cw);
+    for (var li = 0; li < 8; li++) {
+      var n = (state && state.tab[li]) ? state.tab[li].length : 0;
+      var fan = desiredFan;
+      if (n > 1) fan = Math.max(fanFloor, Math.min(desiredFan, Math.floor((availTab - m.ch) / (n - 1))));
+      colFans[li] = fan;
+    }
+    lastFanUp = desiredFan;
+    var sideW = 2 * m.cw + gap, mainW = m.cw * 8 + gap * 7;
+    board.style.setProperty('--gap', gap + 'px');
+    board.style.setProperty('--cw', m.cw + 'px');
+    board.style.setProperty('--ch', m.ch + 'px');
+    board.style.height = boardH + 'px';
+    inner.style.padding = pad + 'px';
+    inner.style.width = (pad * 2 + sideW + sideGap + mainW + sideGap + sideW) + 'px';
+    if (sideLeft) sideLeft.style.width = sideW + 'px';
+    if (sideRight) sideRight.style.width = sideW + 'px';
+    return m;
+  }
+
   function render() {
     if (!state) return;
     layout();
+    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
     var prevRects = suppressFlip ? null : MD.captureRects(inner);
 
-    // 상단 줄: 프리셀 4 + 간격 + 파운데이션 4
+    // 상단 줄: 프리셀 4 + 간격 + 파운데이션 4 (가로 사이드 배치에서는 왼쪽·오른쪽 사이드 패널로 나눠 놓습니다)
     topRow.innerHTML = '';
+    if (sideLeft) sideLeft.innerHTML = '';
+    if (sideRight) sideRight.innerHTML = '';
+    var freeHost = (land && sideLeft) ? sideLeft : topRow;
+    var foundHost = (land && sideRight) ? sideRight : topRow;
     for (var f = 0; f < 4; f++) {
       var slot = document.createElement('div');
       slot.className = 'slot slot-free';
@@ -699,11 +741,13 @@
         slot.appendChild(fhint);
       }
       if (hint && hint.dst.z === 'f' && hint.dst.i === f) slot.classList.add('hint-to');
-      topRow.appendChild(slot);
+      freeHost.appendChild(slot);
     }
-    var spacer = document.createElement('div');
-    spacer.className = 'top-spacer';
-    topRow.appendChild(spacer);
+    if (!land) {
+      var spacer = document.createElement('div');
+      spacer.className = 'top-spacer';
+      topRow.appendChild(spacer);
+    }
     for (var s = 0; s < 4; s++) {
       var pile = document.createElement('div');
       pile.className = 'foundation-pile';
@@ -719,7 +763,7 @@
         pile.appendChild(fcard);
       }
       if (hint && hint.dst.z === 'b' && hint.dst.s === s) pile.classList.add('hint-to');
-      topRow.appendChild(pile);
+      foundHost.appendChild(pile);
     }
 
     // 캐스케이드 8줄
@@ -831,7 +875,7 @@
     setDefaultMsg();
   }
 
-  var DROP_SEL = '#tabRow .col, #topRow .slot-free, #topRow .foundation-pile';
+  var DROP_SEL = '#tabRow .col, .slot-free, .foundation-pile';
   inner.addEventListener('pointerdown', function (e) {
     if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;

@@ -1318,6 +1318,32 @@
     return { cw: cw, ch: Math.round(cw * 1.4), pad: pad, bw: bw, land: land };
   }
 
+  // ---- 모바일 가로 사이드 배치 카드 크기 (20261223h) ----
+  // 프리셀·클론다이크·스파이더는 가로 몰입 뷰에서 상단 1줄(빈칸·덱·파운데이션·완성 슬롯)을 좌우 사이드 패널로 빼고
+  // 카드 줄(타블로)이 화면 세로 전체(vh - pad*2)를 씁니다. 그 레이아웃에 맞는 카드 폭을 계산합니다.
+  //  · 세로: 12장이 쌓인 열에서도 뒷 카드 윗 인덱스(--hd)가 다음 카드에 가리지 않는 최대 크기
+  //  · 가로: pad*2 + 사이드 패널 + 카드 열이 화면 폭(우측 미니 칩 자리 제외) 안에 들어오는 최대 크기
+  //  opts = { cols, gap, pad, min, max, limitW, extraW(cw, ch, gap) → 타블로 바깥(사이드 패널 + 사이 간격) 폭 }
+  function calcLandscapeCardWidth(vw, vh, opts) {
+    var pad = opts.pad || 4, gap = opts.gap, cw = opts.max;
+    var limitW = opts.limitW || (vw - 70);
+    function totalW(w) {
+      var ch = Math.round(w * 1.4);
+      var ex = opts.extraW ? opts.extraW(w, ch, gap) : 0;
+      return pad * 2 + ex + w * opts.cols + gap * (opts.cols - 1);
+    }
+    while (cw > opts.min && totalW(cw) > limitW) cw--;
+    var availH = vh - pad * 2;
+    var hf = cardHeadFactor();
+    while (cw > opts.min) {
+      var ch2 = Math.round(cw * 1.4);
+      // 겹침 간격 fan ≥ ceil(--hd + 0.9): 카드 테두리 1px만큼 인덱스 띠가 내려가므로 그만큼 더해 실제 가림 0을 만듭니다.
+      if (ch2 + 11 * Math.ceil(cw * hf + 0.9) <= availH) break;
+      cw--;
+    }
+    return { cw: cw, ch: Math.round(cw * 1.4), pad: pad };
+  }
+
   // ---- 원탭(1-Tap) 이동 설정 ----
   // 2026-12-23부터 모바일·데스크톱 모두 기본 ON. 카드를 한 번 누르면 알맞은 곳으로 즉시 이동합니다.
   // 사용자가 '원탭 이동' 단추로 바꾼 값은 localStorage['md:onepoint'] 에 저장된다.
@@ -1781,7 +1807,7 @@
     if (!sources) {
       sources = [];
       if (cascade) {
-        var srcEls = document.querySelectorAll('#topRow .foundation-pile, #topRow .sp-sets .set-slot.filled');
+        var srcEls = document.querySelectorAll('#board .foundation-pile, #board .sp-sets .set-slot.filled');
         for (var si = 0; si < srcEls.length; si++) {
           var rr = srcEls[si].getBoundingClientRect();
           if (rr.width > 0 && rr.height > 0) sources.push({ x: rr.left + rr.width / 2, y: rr.top + rr.height / 2 });
@@ -2799,7 +2825,7 @@
     renderGameStats: renderGameStats,
     fmtTime: fmtTime, commaNum: commaNum, calcScore: calcScore,
     toast: toast, showOverlay: showOverlay, hideOverlay: hideOverlay,
-    createCardEl: createCardEl, calcCardWidth: calcCardWidth,
+    createCardEl: createCardEl, calcCardWidth: calcCardWidth, calcLandscapeCardWidth: calcLandscapeCardWidth,
     cardHeadH: cardHeadH, cardHeadFactor: cardHeadFactor,
     autoFoundOn: autoFoundOn, setAutoFound: setAutoFound, autoCompleteOn: autoCompleteOn, setAutoComplete: setAutoComplete,
     isMobileLike: isMobileLike, oneTapOn: oneTapOn, bindOneTapToggle: bindOneTapToggle,

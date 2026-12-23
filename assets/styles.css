@@ -715,7 +715,8 @@ a { color: inherit; }
   outline: 3px solid #38bdf8; outline-offset: 2px; border-radius: calc(var(--cw) * 0.1);
 }
 .col.hint-to.found-hint, .slot.found-hint { outline-color: #facc15; }
-.top-row .stock-pile.hint-to, .top-row .waste-pile.hint-to, .top-row .foundation-pile.hint-to, .sp-stock.hint-to {
+.top-row .stock-pile.hint-to, .top-row .waste-pile.hint-to, .top-row .foundation-pile.hint-to, .sp-stock.hint-to,
+.side-panel .stock-pile.hint-to, .side-panel .waste-pile.hint-to, .side-panel .foundation-pile.hint-to {
   outline: 3px solid #38bdf8; outline-offset: 2px; border-radius: calc(var(--cw) * 0.1);
 }
 
@@ -2304,6 +2305,9 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
    · 다시 세로로 돌리면 이 블록이 풀리며 원래 화면이 그대로 돌아옵니다.
    · height ≤ 540px 조건이라 데스크톱·노트북 화면에는 전혀 영향이 없습니다.
    ========================================================================= */
+/* 20261223h · 모바일 가로 좌우 사이드 패널(프리셀 빈칸·파운데이션, 클론다이크 덱·버린 더미·파운데이션, 스파이더 덱·완성 슬롯)은
+   가로 몰입 뷰에서만 보이고 세로·데스크톱에서는 표시하지 않습니다. */
+.side-panel { display: none; }
 .land-chips { display: none; }
 @media (orientation: landscape) and (max-height: 540px) {
   html, body { height: 100%; overflow: hidden; }
@@ -2332,6 +2336,28 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
   /* 카드가 화면 폭을 다 채우지 않아도 보드 판은 가운데 정렬해 쾌적한 비율을 유지합니다. */
   .game-board { border-radius: 0; margin: 0 auto; }
   .board-wrap .game-overlay { border-radius: 0; }
+
+  /* ---- 카드 게임 좌우 사이드 배치 (20261223h) ----
+     상단 1줄(빈칸·덱·파운데이션·완성 슬롯)을 좌우 사이드 패널로 빼고,
+     카드 줄(타블로)이 화면 상단~하단 세로 전체를 씁니다. 펄트 배경은 화면 폭 전체를 채웁니다. */
+  .game-board.freecell, .game-board.klondike, .game-board.spider { width: 100vw; }
+  .game-board.freecell .board-inner,
+  .game-board.klondike .board-inner,
+  .game-board.spider .board-inner { display: flex; flex-direction: row; align-items: flex-start; justify-content: center; gap: 4px; margin: 0 auto; }
+  .game-board.freecell .top-row,
+  .game-board.klondike .top-row,
+  .game-board.spider .top-row { display: none !important; }
+  .game-board.freecell .side-panel,
+  .game-board.klondike .side-panel,
+  .game-board.spider .side-panel { display: flex; flex: none; }
+  .game-board .side-panel .top-spacer { display: none; }
+  /* 프리셀: 왼쪽 빈칸 4개 2×2 · 오른쪽 파운데이션 4개 2×2 */
+  .game-board.freecell .side-panel { display: grid; grid-template-columns: repeat(2, var(--cw)); grid-auto-rows: var(--ch); gap: var(--gap); align-content: start; }
+  /* 클론다이크: 덱 + 뽑기(3장 부채꼴 포함) 한 줄, 그 아래 파운데이션 2×2 */
+  .game-board.klondike .side-left { flex-flow: row wrap; align-content: flex-start; gap: var(--gap); }
+  /* 스파이더: 덱 아래 완성 슬롯 8칸 2×4 */
+  .game-board.spider .side-left { flex-direction: column; gap: var(--gap); }
+  .game-board.spider .side-left .sp-sets { display: grid; grid-template-columns: repeat(2, calc(var(--cw) * 0.82)); grid-auto-rows: calc(var(--ch) * 0.82); gap: var(--gap); justify-content: start; align-content: start; flex: none; }
 
   /* 스도쿠: 왼쪽 보드 + 오른쪽 컴팩트 숫자 패드 */
   .sudoku-layout {
@@ -2366,6 +2392,10 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
   /* 가로에서만 보이는 아주 작은 반투명 미니 칩(되돌리기 · 새 게임) */
   .land-chips { display: flex; gap: 5px; position: fixed; top: 5px; right: 5px; z-index: 85; }
   body[data-page="sudoku"] .land-chips { top: auto; bottom: 5px; right: 5px; }
+  /* 카드 게임은 판이 화면 폭을 꽉 채우므로 미니 칩을 우측 가장자리 세로줄로 세워 파운데이션·카드 줄을 가리지 않게 합니다. */
+  body[data-page="freecell"] .land-chips,
+  body[data-page="klondike"] .land-chips,
+  body[data-page="spider"] .land-chips { flex-direction: column; top: 4px; right: 4px; }
   .land-chip {
     width: 28px; height: 28px; padding: 0; border-radius: 9px;
     border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(15, 23, 42, 0.46); color: #fff;

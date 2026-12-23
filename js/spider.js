@@ -11,6 +11,7 @@
   var inner = document.getElementById('boardInner');
   var topRow = document.getElementById('topRow');
   var tabRow = document.getElementById('tabRow');
+  var sideLeft = document.getElementById('sideLeft');
   var overlay = document.getElementById('overlay');
   var elMsg = document.getElementById('status-msg');
   var elGame = document.getElementById('stat-game');
@@ -410,8 +411,8 @@
     for (var i = 0; i < 10; i++) {
       if (!state.tab[i].length) { MD.toast('빈 줄이 있으면 새 카드를 나눌 수 없습니다. 빈 줄을 먼저 채우세요.'); return; }
     }
-    // 덱(좌상단)의 현재 화면 위치 — 카드가 이 자리에서 각 열로 날아갑니다.
-    var stockEl = topRow.querySelector('.sp-stock');
+    // 덱(좌상단)의 현재 화면 위치 — 카드가 이 자리에서 각 열로 날아갑니다. (가로 사이드 배치에서는 왼쪽 사이드 덱)
+    var stockEl = inner.querySelector('.sp-stock');
     var stockRect = stockEl ? stockEl.getBoundingClientRect() : null;
     history.push(snapshot());
     var n = Math.min(10, state.stock.length);
@@ -576,11 +577,12 @@
 
   // ---------- 렌더링 ----------
   function layout() {
+    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
+    if (land) return layoutLandscape();
     var host = board.parentElement;
     var bw = (host && host.clientWidth) || board.clientWidth || 360;
     var mobile = bw <= 720;
-    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
-    var gap = land ? 4 : (mobile ? 2 : 6);
+    var gap = mobile ? 2 : 6;
     var r = MD.calcCardWidth(board, 10, gap, 34, 88);
     lastCw = r.cw; lastCh = r.ch;
     // 뒷면 카드는 뒷면 무늬가 보일 만큼만, 앞면 카드는 인덱스 탭(--hd) 높이+여유 이상 띄워 숫자·무늬가 가리지 않게.
@@ -614,12 +616,57 @@
     inner.style.width = (r.pad * 2 + r.cw * 10 + gap * 9) + 'px';
   }
 
+  // 20261223h · 모바일 가로(landscape · 높이 ≤ 540px) 좌우 사이드 배치
+  //  왼쪽: 덱 + 완성 슬롯 8칸(2×4) · 오른쪽: 10개 카드 열이 화면 세로 전체
+  function landscapeLeftW(cw, gap) {
+    // 덱 한 장 폭 / 완성 슬롯 2열(0.82×cw 두 장 + 간격) 중 넓은 쪽
+    return Math.max(cw, Math.round(0.82 * cw * 2 + gap));
+  }
+  function layoutLandscape() {
+    var gap = 4, sideGap = 4, pad = 4;
+    var vw = window.innerWidth || 844, vh = window.innerHeight || 390;
+    var m = MD.calcLandscapeCardWidth(vw, vh, {
+      cols: 10, gap: gap, pad: pad, min: 34, max: 88, limitW: vw - 70,
+      extraW: function (cw) { return landscapeLeftW(cw, gap) + sideGap; }
+    });
+    lastCw = m.cw; lastCh = m.ch;
+    var headH = MD.cardHeadH(m.cw);
+    var desiredFan = headH + Math.max(2, Math.round(m.cw * 0.05));
+    var fanDown = Math.round(m.ch * 0.14);
+    var boardH = MD.cardBoardHeight(board);
+    var availTab = Math.max(m.ch + 24, boardH - pad * 2);
+    var fanFloor = MD.cardFanFloor(m.cw);
+    for (var li = 0; li < 10; li++) {
+      var lcol = (state && state.tab[li]) ? state.tab[li] : [];
+      var downs = 0, ups = 0;
+      for (var lk = 0; lk < lcol.length - 1; lk++) { if (lcol[lk].faceUp) ups++; else downs += fanDown; }
+      var fan = desiredFan;
+      if (ups > 0) fan = Math.max(fanFloor, Math.min(desiredFan, Math.floor((availTab - m.ch - downs) / ups)));
+      colFans[li] = fan;
+    }
+    lastFanUp = desiredFan;
+    lastFanDown = fanDown;
+    var leftW = landscapeLeftW(m.cw, gap), mainW = m.cw * 10 + gap * 9;
+    board.style.setProperty('--gap', gap + 'px');
+    board.style.setProperty('--cw', m.cw + 'px');
+    board.style.setProperty('--ch', m.ch + 'px');
+    board.style.height = boardH + 'px';
+    inner.style.padding = pad + 'px';
+    inner.style.width = (pad * 2 + leftW + sideGap + mainW) + 'px';
+    if (sideLeft) sideLeft.style.width = leftW + 'px';
+    return m;
+  }
+
   function render() {
     if (!state) return;
     clearDealAnimation();
     layout();
+    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
     var prevRects = suppressFlip ? null : MD.captureRects(inner);
     topRow.innerHTML = '';
+    if (sideLeft) sideLeft.innerHTML = '';
+    // 가로 사이드 배치에서는 덱과 완성 슬롯을 왼쪽 사이드 패널에 세로로 쌓습니다.
+    var topHost = (land && sideLeft) ? sideLeft : topRow;
     // 덱
     var stockPile = document.createElement('div');
     stockPile.id = 'stockBtn';
@@ -639,7 +686,7 @@
       stockPile.appendChild(sb);
     }
     if (hint && hint.src && hint.src.z === 'stock') stockPile.classList.add('hint-to');
-    topRow.appendChild(stockPile);
+    topHost.appendChild(stockPile);
 
     // 완성 세트 슬롯 8개
     var sets = document.createElement('div');
@@ -657,7 +704,7 @@
       }
       sets.appendChild(slot);
     }
-    topRow.appendChild(sets);
+    topHost.appendChild(sets);
 
     // 캐스케이드 10줄
     tabRow.innerHTML = '';
@@ -702,7 +749,7 @@
     if (!flights.length || MD.prefersReducedMotion()) return;
     var dur = MD.FLIP_MS || 360;
     var ease = MD.FLIP_EASE || 'cubic-bezier(0.22, 0.85, 0.32, 1)';
-    var slots = topRow.querySelectorAll('.sp-sets .set-slot');
+    var slots = inner.querySelectorAll('.sp-sets .set-slot');
     flights.forEach(function (fl) {
       var colEl = tabRow.querySelector('.col[data-c="' + fl.col + '"]');
       if (!colEl) return;
@@ -711,7 +758,7 @@
       var sr = slots[fl.slot] ? slots[fl.slot].getBoundingClientRect() : null;
       var tx, ty;
       if (sr && sr.width > 0) { tx = sr.left + sr.width / 2 - lastCw / 2; ty = sr.top + sr.height / 2 - lastCh / 2; }
-      else { var tr = topRow.getBoundingClientRect(); tx = tr.left + tr.width / 2 - lastCw / 2; ty = tr.top + Math.max(0, (tr.height - lastCh) / 2); }
+      else { var tr = (inner.querySelector('.sp-sets') || inner).getBoundingClientRect(); tx = tr.left + tr.width / 2 - lastCw / 2; ty = tr.top + Math.max(0, (tr.height - lastCh) / 2); }
       for (var i = 0; i < fl.cards.length; i++) {
         var cd = fl.cards[i];
         var el = MD.createCardEl({ r: cd.r, s: cd.s }, true);

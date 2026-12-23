@@ -11,6 +11,7 @@
   var inner = document.getElementById('boardInner');
   var topRow = document.getElementById('topRow');
   var tabRow = document.getElementById('tabRow');
+  var sideLeft = document.getElementById('sideLeft');
   var overlay = document.getElementById('overlay');
   var elMsg = document.getElementById('status-msg');
   var elGame = document.getElementById('stat-game');
@@ -675,11 +676,12 @@
 
   // ---------- 렌더링 ----------
   function layout() {
+    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
+    if (land) return layoutLandscape();
     var host = board.parentElement;
     var bw = (host && host.clientWidth) || board.clientWidth || 360;
     var mobile = bw <= 720;
-    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
-    var gap = land ? 4 : (mobile ? 2 : 8);
+    var gap = mobile ? 2 : 8;
     var r = MD.calcCardWidth(board, 7, gap, 42, 106);
     lastCw = r.cw; lastCh = r.ch;
     // 인덱스 탭 높이(--hd)가 가리지 않도록 앞면 카드 겹침 간격 = 탭 높이 + 여유. 뒷면 카드는 뒷면 무늬가 보일 만큼만.
@@ -713,11 +715,56 @@
     inner.style.width = (r.pad * 2 + r.cw * 7 + gap * 6) + 'px';
   }
 
+  // 20261223h · 모바일 가로(landscape · 높이 ≤ 540px) 좌우 사이드 배치
+  //  왼쪽: 덱 + 뽑기(3장 부채꼴 포함) 한 줄, 그 아래 파운데이션 4개(2×2) · 오른쪽: 7개 카드 열이 화면 세로 전체
+  function landscapeLeftW(cw, gap) {
+    var wstep = Math.round(cw * 0.26);
+    // 덱 + 간격 + 버린 더미(3장 부채꼴이 오른쪽으로 퍼진 폭까지) / 파운데이션 2×2 중 넓은 쪽
+    return Math.max(2 * cw + gap, cw + gap + cw + 2 * wstep);
+  }
+  function layoutLandscape() {
+    var gap = 8, sideGap = 8, pad = 4;
+    var vw = window.innerWidth || 844, vh = window.innerHeight || 390;
+    var m = MD.calcLandscapeCardWidth(vw, vh, {
+      cols: 7, gap: gap, pad: pad, min: 42, max: 106, limitW: vw - 70,
+      extraW: function (cw) { return landscapeLeftW(cw, gap) + sideGap; }
+    });
+    lastCw = m.cw; lastCh = m.ch;
+    var headH = MD.cardHeadH(m.cw);
+    var desiredFan = headH + Math.max(2, Math.round(m.cw * 0.05));
+    var fanDown = Math.round(m.ch * 0.13);
+    var boardH = MD.cardBoardHeight(board);
+    var availTab = Math.max(m.ch + 24, boardH - pad * 2);
+    var fanFloor = MD.cardFanFloor(m.cw);
+    for (var li = 0; li < 7; li++) {
+      var lcol = (state && state.tab[li]) ? state.tab[li] : [];
+      var downs = 0, ups = 0;
+      for (var lk = 0; lk < lcol.length - 1; lk++) { if (lcol[lk].faceUp) ups++; else downs += fanDown; }
+      var fan = desiredFan;
+      if (ups > 0) fan = Math.max(fanFloor, Math.min(desiredFan, Math.floor((availTab - m.ch - downs) / ups)));
+      colFans[li] = fan;
+    }
+    lastFanUp = desiredFan;
+    lastFanDown = fanDown;
+    var leftW = landscapeLeftW(m.cw, gap), mainW = m.cw * 7 + gap * 6;
+    board.style.setProperty('--gap', gap + 'px');
+    board.style.setProperty('--cw', m.cw + 'px');
+    board.style.setProperty('--ch', m.ch + 'px');
+    board.style.height = boardH + 'px';
+    inner.style.padding = pad + 'px';
+    inner.style.width = (pad * 2 + leftW + sideGap + mainW) + 'px';
+    if (sideLeft) sideLeft.style.width = leftW + 'px';
+  }
+
   function render() {
     if (!state) return;
     layout();
+    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
     var prevRects = suppressFlip ? null : MD.captureRects(inner);
     topRow.innerHTML = '';
+    if (sideLeft) sideLeft.innerHTML = '';
+    // 가로 사이드 배치에서는 덱·버린 더미·파운데이션을 왼쪽 사이드 패널 하나에 모아 놓습니다.
+    var topHost = (land && sideLeft) ? sideLeft : topRow;
     // 덱(스톡)
     var stockPile = document.createElement('div');
     stockPile.className = 'stock-pile' + (state.stock.length ? '' : ' empty');
@@ -734,7 +781,7 @@
       stockPile.appendChild(se);
     }
     if (hint && hint.src && hint.src.z === 'stock') stockPile.classList.add('hint-to');
-    topRow.appendChild(stockPile);
+    topHost.appendChild(stockPile);
 
     // 버린 카드 더미
     var wastePile = document.createElement('div');
@@ -757,9 +804,11 @@
       wastePile.appendChild(wel);
     }
     if (hint && hint.dst && hint.dst.z === 't' && hint.src && hint.src.z === 'waste') wastePile.classList.add('hint-from');
-    topRow.appendChild(wastePile);
+    topHost.appendChild(wastePile);
 
-    var spacer = document.createElement('div'); spacer.className = 'top-spacer'; topRow.appendChild(spacer);
+    if (!land) {
+      var spacer = document.createElement('div'); spacer.className = 'top-spacer'; topRow.appendChild(spacer);
+    }
 
     // 파운데이션
     for (var s = 0; s < 4; s++) {
@@ -779,7 +828,7 @@
         pile.appendChild(fcl);
       }
       if (hint && hint.dst && hint.dst.z === 'b' && hint.dst.s === s) pile.classList.add('hint-to');
-      topRow.appendChild(pile);
+      topHost.appendChild(pile);
     }
 
     // 캐스케이드 7줄
@@ -906,7 +955,7 @@
     setDefaultMsg();
   }
 
-  var DROP_SEL = '#tabRow .col, #topRow .foundation-pile';
+  var DROP_SEL = '#tabRow .col, .foundation-pile';
   inner.addEventListener('pointerdown', function (e) {
     if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
