@@ -74,7 +74,7 @@ projects/classic-games/
 │   ├── build_pages.py    공통 레이아웃 + 게임별 규칙·FAQ로 HTML 12종 생성
 │   └── make_icons.py     PWA 아이콘 PNG 생성
 ├── test/
-│   ├── verify.py         Playwright 전수 검증 스크립트(599항목)
+│   ├── verify.py         Playwright 전수 검증 스크립트(600항목)
 │   └── verify-result.json
 └── preview-*.png         검증 스크린샷
 ```
@@ -100,7 +100,7 @@ python3 projects/classic-games/test/verify.py
 - 자동 도우미: 안전 카드 자동 파운데이션(프리셀·클론다이크), 자동 완성 자동 발동(프리셀·클론다이크 덱 순환 포함), 되돌리기, 설정 토글 저장
 - 규칙: 프리셀 슈퍼무브 한도(빈 열 목적지 제외), 클론다이크 빈 열 K만·파운데이션→타블로·3장 뽑기 부채꼴, 스파이더 6/5 배치·빈 열 덱 나눔 금지·K→A 13장 세트 제거(수트 혼합 불가)
 - 스도쿠 390×844 한 화면 맞춤, 지뢰찾기 고급 16×30 세로 회전(좌표 매핑·가로 스크롤 0), 초급/중급 화면 폭 맞춤
-- 최종 결과: **599 / 599 통과** (`test/verify-result.json`, v=20261223a)
+- 최종 결과: **600 / 600 통과** (`test/verify-result.json`, v=20261223a)
 
 ## 배포
 

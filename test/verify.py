@@ -2729,6 +2729,15 @@ def test_card_auto_rules(browser):
     e1 = page.evaluate("() => window.__mdTest.move({ z: 't', c: 0, i: 0 }, { z: 't', c: 3 })")
     check(cat, "프리셀: 빈 열에 어떤 카드든(5♠) 이동 가능", e1 is True)
 
+    # 원탭 UI로 슈퍼무브: 빈 프리셀 4·빈 열 1 → 3장 묶음(5♠4♥3♣)을 6♥ 위로 한 번 클릭에 이동
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
+      window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0],
+        tab: [[C(5,0), C(4,1), C(3,3)], [C(6,1)], [C(12,0)], [], [C(12,2)], [C(12,3)], [C(11,0)], [C(11,1)]] }); }""")
+    page.wait_for_timeout(220)
+    page.locator('#tabRow .col[data-c="0"] .playing-card[data-i="0"]').click(position={"x": 22, "y": 14}); page.wait_for_timeout(280)
+    sup = page.evaluate("""() => { const s = window.__mdTest.state(); return { col0: s.tab[0].length, col1: s.tab[1].map(c => c.r + '-' + c.s) }; }""")
+    check(cat, "프리셀 슈퍼무브(원탭 UI): 빈 프리셀 4·빈 열 1에서 3장 묶음이 한 번 클릭으로 6♥ 위로 이동", sup["col0"] == 0 and sup["col1"] == ["6-1", "5-0", "4-1", "3-3"], str(sup))
+
     # ================= 클론다이크 =================
     goto(page, "klondike.html?test=1", "ar-kl"); page.wait_for_timeout(350)
     # 초기 배치 1~7장 · 맨 위만 앞면
