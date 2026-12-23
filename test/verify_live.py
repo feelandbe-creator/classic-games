@@ -109,6 +109,39 @@ HEAD_JS = """() => {
 }"""
 
 
+
+BOARD_FIXED_JS = """() => { const b = document.getElementById('board').getBoundingClientRect();
+  const c = document.querySelectorAll('#tabRow .col')[0].querySelectorAll('.playing-card');
+  const a = c[0] ? c[0].getBoundingClientRect() : null, z = c[1] ? c[1].getBoundingClientRect() : a, last = c.length ? c[c.length - 1].getBoundingClientRect() : null;
+  const tb = document.getElementById('thumbBar');
+  return { h: Math.round(b.height), top: Math.round(b.top), bottom: Math.round(b.bottom), lastBottom: last ? Math.round(last.bottom) : null,
+           gap: (a && z) ? Math.round((z.top - a.top) * 10) / 10 : 0, cw: parseFloat(getComputedStyle(document.getElementById('board')).getPropertyValue('--cw')),
+           barTop: tb ? Math.round(tb.getBoundingClientRect().top) : null, barDisp: tb ? getComputedStyle(tb).display : null,
+           sw: document.documentElement.scrollWidth }; }"""
+
+
+def stack_col(page, gid, n):
+    if gid == "freecell":
+        page.evaluate("""(n) => { const C = (r, s) => ({ r: r, s: s });
+          const tab = [[], [], [], [], [], [], [], []];
+          for (let k = 0; k < n; k++) tab[0].push(C(13 - (k % 13), k % 4));
+          for (let c = 1; c < 8; c++) tab[c].push(C(2 + (c % 9), c % 4));
+          window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0], tab: tab }); }""", n)
+    elif gid == "klondike":
+        page.evaluate("""(n) => { const C = (r, s) => ({ r: r, s: s, faceUp: true });
+          const tab = [[], [], [], [], [], [], []];
+          for (let k = 0; k < n; k++) tab[0].push(C(13 - (k % 13), (k % 2) ? 1 : 0));
+          for (let c = 1; c < 7; c++) tab[c].push(C(2 + (c % 9), c % 4));
+          window.__mdTest.setState({ found: [0, 0, 0, 0], stock: [], waste: [], tab: tab }); }""", n)
+    else:
+        page.evaluate("""(n) => { const C = (r, s) => ({ r: r, s: s, faceUp: true });
+          const tab = []; for (let c = 0; c < 10; c++) tab.push([]);
+          for (let k = 0; k < n; k++) tab[0].push(C(13 - (k % 13), k % 4));
+          for (let c = 1; c < 10; c++) tab[c].push(C(2 + (c % 9), 0));
+          window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""", n)
+    page.wait_for_timeout(240)
+
+
 def main():
     # ---- HTTP 상태 검사 ----
     for p in PAGES:
@@ -237,7 +270,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261223b 배포 반영", "v=20261223b" in up["css"] and "v=20261223b" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261223c 배포 반영", "v=20261223c" in up["css"] and "v=20261223c" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
         open_more(page)
@@ -476,6 +509,50 @@ def main():
         page.screenshot(path=str(PROJECT / "preview-live-game-stats-dark.png"))
         page.locator(".theme-switch-btn[data-theme-value='light']").click(); page.wait_for_timeout(150)
 
+        # ---- 라이브 1단계: 4색 카드 · 기록 백업·복원 · 지난 도전 달력 · 카드 보드 고정 높이 ----
+        resp = page.goto(LIVE + "freecell.html?test=1", wait_until="load"); page.wait_for_timeout(600)
+        page.locator("#btn-settings").click(); page.wait_for_timeout(150)
+        fc4 = page.evaluate("""() => { const b = document.getElementById('opt-fourcolor'); return { exists: !!b, pressed: b && b.getAttribute('aria-pressed'), row: b ? getComputedStyle(b.closest('.sp-row')).display : null }; }""")
+        page.locator("#opt-fourcolor").click(); page.wait_for_timeout(200)
+        c4 = page.evaluate("""() => ({ four: document.documentElement.dataset.fourcolor, d: getComputedStyle(document.querySelector('.playing-card.suit-d')).color, c: getComputedStyle(document.querySelector('.playing-card.suit-c')).color, h: getComputedStyle(document.querySelector('.playing-card.suit-h')).color, store: localStorage.getItem('md:fourcolor') })""")
+        page.keyboard.press("Escape"); page.wait_for_timeout(100)
+        check("라이브 1단계", "4색 카드 토글(⚙️ 화면·테마) → ♦ 파랑(#1d4ed8)·♣ 초록(#15803d) 적용·저장",
+              fc4["exists"] and fc4["pressed"] == "false" and fc4["row"] != "none" and c4["four"] == "on" and c4["d"] == "rgb(29, 78, 216)"
+              and c4["c"] == "rgb(21, 128, 61)" and c4["h"] == "rgb(200, 30, 58)" and c4["store"] == "true", str(c4))
+        page.screenshot(path=str(PROJECT / "preview-live-fourcolor-freecell.png"))
+        page.locator("#btn-settings").click(); page.wait_for_timeout(150)
+        page.locator("#opt-fourcolor").click(); page.wait_for_timeout(150)
+        page.keyboard.press("Escape"); page.wait_for_timeout(80)
+        # 카드 보드 고정 높이 — 데스크톱 1440×900: 13장·16장에서도 판 높이 그대로 · 간격만 점진적 축소
+        for gid, ko in (("freecell", "프리셀"), ("klondike", "클론다이크"), ("spider", "스파이더")):
+            if gid != "freecell":
+                page.goto(LIVE + gid + ".html?test=1", wait_until="load"); page.wait_for_timeout(550)
+            b0 = page.evaluate(BOARD_FIXED_JS)
+            stack_col(page, gid, 13); b13 = page.evaluate(BOARD_FIXED_JS)
+            stack_col(page, gid, 16); b16 = page.evaluate(BOARD_FIXED_JS)
+            check("라이브 1단계", f"{ko}(라이브 데스크톱 1440): 판 높이 고정({b0['h']}px) · 13·16장에서도 높이 그대로 · 마지막 카드 판 안 · 간격 점진 축소",
+                  b0["h"] >= 480 and b0["bottom"] <= 900 and b13["h"] == b0["h"] == b16["h"] and b13["lastBottom"] <= b13["bottom"]
+                  and b16["lastBottom"] <= b16["bottom"] and b16["gap"] < b13["gap"] and b16["gap"] >= 6 and b16["sw"] <= 1441,
+                  f"h={b0['h']}/{b13['h']}/{b16['h']} gap13={b13['gap']} gap16={b16['gap']} last={b16['lastBottom']}/{b16['bottom']}")
+        page.screenshot(path=str(PROJECT / "preview-live-fixed-board-desktop.png"))
+        # 홈: 기록 백업·복원 모달 · 지난 도전 달력
+        page.goto(LIVE, wait_until="load"); page.wait_for_timeout(500)
+        hbtn = page.evaluate("""() => ({ backup: !!document.getElementById('btn-backup'), cal: !!document.getElementById('btn-daily-cal'), docH: document.documentElement.scrollHeight, foot: Math.round(document.querySelector('.site-footer').getBoundingClientRect().top) })""")
+        check("라이브 1단계", "홈 #stats에 '기록 백업·복원'·'지난 도전' 버튼 · 데스크톱 첫 화면(≤900) 유지", hbtn["backup"] and hbtn["cal"] and hbtn["docH"] <= 900 and hbtn["foot"] <= 900, str(hbtn))
+        page.locator("#btn-backup").click(); page.wait_for_timeout(220)
+        bk = page.evaluate("""() => { const m = document.getElementById('backupModal'); const code = document.getElementById('backupOut').value; const rt = MD.parseBackupCode(code);
+          return { shown: !m.hidden, fmt: /^MD1\.[A-Za-z0-9_-]+\.[0-9a-z]+$/.test(code), len: code.length, roundtrip: !!rt.ok, desc: m.querySelector('.md-modal-desc').textContent }; }""")
+        check("라이브 1단계", "홈 '기록 백업·복원' 모달: MD1 코드 생성·형식·자체 검증 통과 · '서버로 전송되지 않음' 안내",
+              bk["shown"] and bk["fmt"] and bk["roundtrip"] and 60 < bk["len"] < 2500 and "서버로 전송되지 않" in bk["desc"], f"len={bk['len']}")
+        page.screenshot(path=str(PROJECT / "preview-live-backup-modal.png"))
+        page.locator("#backupClose").click(); page.wait_for_timeout(120)
+        page.locator("#btn-daily-cal").click(); page.wait_for_timeout(220)
+        cl = page.evaluate("""() => { const m = document.getElementById('dailyCalModal'); const tk = MD.dateKey(); const cell = document.querySelector('.cal-cell[data-cal-date="' + tk + '"]');
+          return { shown: !m.hidden, chips: document.querySelectorAll('#calGames .cal-game-chip').length, today: !!cell, month: document.getElementById('calMonthLabel').textContent }; }""")
+        check("라이브 1단계", "홈 '지난 도전' 달력 모달: 게임 칩 7개 · 이번 달 · 오늘 날짜 칸 표시", cl["shown"] and cl["chips"] == 7 and cl["today"], str(cl))
+        page.screenshot(path=str(PROJECT / "preview-live-calendar-modal.png"))
+        page.locator("#calClose").click(); page.wait_for_timeout(100)
+
         # ---- 안내 페이지 ----
         for p, kw in [("about.html", "사이트 소개"), ("contact.html", "문의하기"), ("privacy.html", "개인정보처리방침")]:
             resp = page.goto(LIVE + p, wait_until="load"); page.wait_for_timeout(300)
@@ -652,6 +729,33 @@ def main():
         mp.locator(".go-pt[data-r='7'][data-c='7']").tap(); mp.wait_for_timeout(600)
         check("라이브 모바일", "오목: 교차점 탭 → 내 돌 + AI 응수", mp.evaluate("() => window.__mdTest.state().moves") == 2 and mp.locator(".go-pt.last").count() == 1)
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-gomoku.png"))
+        # ---- 라이브 1단계(모바일 390): 엄지 조작 바 · 4색 카드 · 보드 고정 높이(13·16장) ----
+        mp.goto(LIVE + "freecell.html?test=1", wait_until="load"); mp.wait_for_timeout(550)
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
+        tb = mp.evaluate("""() => { const t = document.getElementById('thumbBar'); if (!t) return null; const r = t.getBoundingClientRect();
+          return { disp: getComputedStyle(t).display, pos: getComputedStyle(t).position, bottom: Math.round(r.bottom), top: Math.round(r.top),
+                   btns: Array.from(t.querySelectorAll('button')).map(b => b.id), boardBottom: Math.round(document.getElementById('board').getBoundingClientRect().bottom), sw: document.documentElement.scrollWidth }; }""")
+        check("라이브 1단계", "모바일 엄지 조작 바: 화면 하단 고정(되돌리기·힌트·새 게임) · 보드 하단이 바에 가리지 않음 · 넘침 0",
+              tb and tb["disp"] == "flex" and tb["pos"] == "fixed" and abs(tb["bottom"] - 844) <= 1 and tb["btns"] == ["tb-undo", "tb-hint", "tb-new"] and tb["boardBottom"] < tb["top"] and tb["sw"] <= 391, str(tb))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-thumbbar.png"))
+        mp.locator("#btn-tb-more").tap(); mp.wait_for_timeout(120)
+        mp.locator("#btn-settings").tap(); mp.wait_for_timeout(150)
+        mp.locator("#opt-fourcolor").tap(); mp.wait_for_timeout(180)
+        mp.keyboard.press("Escape"); mp.wait_for_timeout(100)
+        mc4 = mp.evaluate("""() => ({ four: document.documentElement.dataset.fourcolor, d: getComputedStyle(document.querySelector('.playing-card.suit-d')).color, c: getComputedStyle(document.querySelector('.playing-card.suit-c')).color, sw: document.documentElement.scrollWidth })""")
+        check("라이브 1단계", "모바일 4색 카드 ON → ♦ 파랑·♣ 초록 · 가로 넘침 0", mc4["four"] == "on" and mc4["d"] == "rgb(29, 78, 216)" and mc4["c"] == "rgb(21, 128, 61)" and mc4["sw"] <= 391, str(mc4))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-fourcolor.png"))
+        for gid, ko in (("freecell", "프리셀"), ("klondike", "클론다이크"), ("spider", "스파이더")):
+            if gid != "freecell":
+                mp.goto(LIVE + gid + ".html?test=1", wait_until="load"); mp.wait_for_timeout(550)
+            mb0 = mp.evaluate(BOARD_FIXED_JS)
+            stack_col(mp, gid, 13); mb13 = mp.evaluate(BOARD_FIXED_JS)
+            stack_col(mp, gid, 16); mb16 = mp.evaluate(BOARD_FIXED_JS)
+            check("라이브 1단계", f"{ko}(라이브 모바일 390): 판 높이 고정({mb0['h']}px) · 13·16장에서도 높이 그대로 · 마지막 카드 판 안 · 엄지 바 위",
+                  mb0["h"] == mb13["h"] == mb16["h"] and mb0["bottom"] <= mb0["barTop"] and mb13["lastBottom"] <= mb13["bottom"]
+                  and mb16["lastBottom"] <= mb16["bottom"] and mb16["sw"] <= 391 and mb16["bottom"] <= 844,
+                  f"h={mb0['h']}/{mb13['h']}/{mb16['h']} last16={mb16['lastBottom']}/{mb16['bottom']} gap16={mb16['gap']}")
+        mp.screenshot(path=str(PROJECT / "preview-live-fixed-board-mobile.png"))
         mctx.close()
         browser.close()
 

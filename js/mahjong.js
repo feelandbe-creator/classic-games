@@ -396,7 +396,7 @@
   }
 
   // ---------- 새 판 ----------
-  function deal(seed, isDaily, layoutId) {
+  function deal(seed, isDaily, layoutId, dKey) {
     MD.stopCelebrate();
     var lid = LAYOUTS[layoutId] ? layoutId : layoutPref;
     layoutPref = lid;
@@ -406,7 +406,7 @@
     if (state && state.moves > 0 && !state.won) MD.resetStreak('mahjong');
     var n = lay.slots.length;
     state = {
-      seed: seed, daily: !!isDaily, layout: lid,
+      seed: seed, daily: !!isDaily, dailyKey: isDaily ? (dKey || MD.dateKey()) : null, layout: lid,
       lay: lay, slots: lay.slots,
       kinds: gen.kinds, present: new Array(n),
       solution: gen.solution.slice(),
@@ -570,7 +570,7 @@
 
   function stats() {
     if (!state) return;
-    if (elGame) elGame.textContent = state.daily ? '오늘의 도전 #' + state.seed : '게임 #' + state.seed;
+    if (elGame) elGame.textContent = state.daily ? MD.dailyTag(state.dailyKey) + ' #' + state.seed : '게임 #' + state.seed;
     if (elLayout) elLayout.textContent = LAYOUTS[state.layout].name + ' · ' + state.remaining + '패';
     if (elLeft) elLeft.textContent = String(state.remaining);
     if (elPairs) elPairs.textContent = String(state.pairs.length);
@@ -737,8 +737,8 @@
     var wonState = state;
     var t = Math.round(state.elapsed);
     MD.recordWin('mahjong', {
-      time: t, mode: state.layout, daily: state.daily,
-      label: state.daily ? '마작 솔리테어 · 오늘의 도전' : '마작 솔리테어 #' + state.seed + ' · ' + LAYOUTS[state.layout].name
+      time: t, mode: state.layout, daily: state.daily, dateKey: state.dailyKey || undefined,
+      label: state.daily ? '마작 솔리테어 · ' + MD.dailyTag(state.dailyKey) : '마작 솔리테어 #' + state.seed + ' · ' + LAYOUTS[state.layout].name
     });
     var st = MD.getStats().mahjong;
     var score = MD.calcScore(t, state.moves);
@@ -749,7 +749,7 @@
       MD.showOverlay(overlay, {
         icon: '🏆',
         title: '클리어!',
-        text: (state.daily ? '오늘의 도전 #' + state.seed : '게임 #' + state.seed) + ' · ' + LAYOUTS[state.layout].name +
+        text: (state.daily ? MD.dailyTag(state.dailyKey) + ' #' + state.seed : '게임 #' + state.seed) + ' · ' + LAYOUTS[state.layout].name +
           ' 판의 144패를 모두 제거했습니다.',
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
@@ -758,11 +758,17 @@
           { label: '연승', value: (st.streak || 0) + '승' },
           { label: '최고 기록', value: MD.fmtTime(st.bestTime) }
         ],
-        buttons: [
-          { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-          { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('mahjong'), true); } },
-          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-        ]
+        buttons: (function () {
+          var bs = [
+            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+            { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('mahjong'), true); } }
+          ];
+          if (state.daily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+            MD.shareDaily({ game: 'mahjong', gameName: '마작 솔리테어', seed: state.seed, time: t, moves: state.moves, movesLabel: '매치', dateKey: state.dailyKey, extra: LAYOUTS[state.layout].name + ' 판' });
+          } });
+          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
+          return bs;
+        })()
       });
       var wasDaily = state.daily;
       MD.markEnded({
@@ -902,8 +908,16 @@
 
   tickTimer = setInterval(function () { if (state && state._t0 && !state.won && elTime) elTime.textContent = MD.fmtTime(getElapsed()); }, 500);
 
-  // 시작: 오늘의 도전 번호 · 저장된 레이아웃으로 시작
-  deal(MD.dailyNumber('mahjong'), true, layoutPref);
+  // 오터치 방지: 짝 맞춤 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
+  MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
+  // 시작: 오늘의 도전 번호 · 저장된 레이아웃으로 시작( ?daily=YYYY-MM-DD 로 지난 날짜 판도 열림)
+  var initDaily = MD.dailyFromQuery();
+  if (initDaily && initDaily !== MD.dateKey()) {
+    deal(MD.dailyNumber('mahjong', initDaily), true, layoutPref, initDaily);
+    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
+  } else {
+    deal(MD.dailyNumber('mahjong'), true, layoutPref);
+  }
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

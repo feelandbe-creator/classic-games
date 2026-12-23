@@ -1,11 +1,10 @@
 {
-  "passed": 620,
+  "passed": 687,
   "failed": 0,
-  "total": 620,
+  "total": 687,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-23 10:37:26",
-  "note": "전수 검증을 시간 제한으로 두 구간(MD_ONLY)으로 나눠 실행해 합산 (A: 데스크톱 공용+다크 289, B: 모바일·전적 331)"
+  "timestamp": "2026-12-23 11:44:40"
 }

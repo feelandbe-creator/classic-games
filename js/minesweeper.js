@@ -367,10 +367,47 @@
   }
 
   // ---------- 이벤트 ----------
+  // 모바일 터치 길게 누르기(450ms) = 깃발 꽂기/빼기 — 깃발 모드로 전환하지 않아도 바로 깃발을 쓸 수 있습니다.
+  var holdTimer = null, holdIdx = -1, holdStart = null, holdFlagAt = 0;
+  function clearHold() {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    holdIdx = -1; holdStart = null;
+    Array.prototype.forEach.call(msBoard ? msBoard.querySelectorAll('.ms-cell.ms-holding') : [], function (el) { el.classList.remove('ms-holding'); });
+  }
   if (msBoard) {
+    msBoard.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest ? e.target.closest('.ms-cell') : null;
+      if (!b || !state || state.over || state.flagMode) return;
+      if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      holdFlagAt = 0;
+      clearHold();
+      holdIdx = +b.dataset.i;
+      holdStart = { x: e.clientX, y: e.clientY };
+      b.classList.add('ms-holding');
+      holdTimer = setTimeout(function () {
+        holdTimer = null;
+        if (!state || state.over || holdIdx < 0) return;
+        var idx = holdIdx;
+        var cell = state.cells[idx];
+        if (!cell || cell.revealed) return;
+        holdFlagAt = Date.now();
+        toggleFlag(idx);
+        if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e2) { /* noop */ } }
+        setMsg((state.cells[idx].flagged ? '🚩 깃발을 꽂았습니다.' : '깃발을 해제했습니다.') + ' 길게 누르기로 언제든 깃발을 꽂고 뺄 수 있어요.');
+        MD.toast(state.cells[idx].flagged ? '🚩 깃발 꽂음 (길게 누르기)' : '깃발 해제');
+      }, 450);
+    });
+    msBoard.addEventListener('pointermove', function (e) {
+      if (!holdStart) return;
+      if (Math.abs(e.clientX - holdStart.x) > 12 || Math.abs(e.clientY - holdStart.y) > 12) clearHold();
+    });
+    msBoard.addEventListener('pointerup', clearHold);
+    msBoard.addEventListener('pointercancel', clearHold);
+    msBoard.addEventListener('pointerleave', clearHold);
     msBoard.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.ms-cell') : null;
       if (!b) return;
+      if (holdFlagAt && Date.now() - holdFlagAt < 900) { holdFlagAt = 0; return; }
       var i = +b.dataset.i;
       if (state.flagMode) toggleFlag(i);
       else reveal(i);
@@ -392,8 +429,8 @@
     state.flagMode = !state.flagMode;
     syncButtons();
     render();
-    setMsg(state.flagMode ? '깃발 모드가 켜졌습니다. 칸을 누르면 깃발이 꽂히고, 다시 누르면 해제됩니다.' : '깃발 모드가 꺼졌습니다. 칸을 누르면 열립니다. (우클릭은 언제나 깃발)');
-    MD.toast(state.flagMode ? '깃발 모드 ON — 칸을 누르면 깃발을 꽂습니다.' : '깃발 모드 OFF — 칸을 누르면 엽니다.');
+    setMsg(state.flagMode ? '깃발 모드가 켜졌습니다. 칸을 누르면 깃발이 꽂히고, 다시 누르면 해제됩니다. (길게 누르기는 모드와 상관없이 깃발)' : '깃발 모드가 꺼졌습니다. 칸을 누르면 열립니다. (스마트폰은 길게 누르기, PC는 우클릭으로도 깃발)');
+    MD.toast(state.flagMode ? '🚩 깃발 모드 ON — 칸을 누르면 깃발을 꽂습니다.' : '깃발 모드 OFF — 칸을 누르면 엽니다. 길게 누르기로 깃발.');
   });
   if (faceBtn) faceBtn.addEventListener('click', function () { if (state) newGame(state.mode); });
   if (btnBeginner) btnBeginner.addEventListener('click', function () { newGame('beginner'); MD.set('minesweeper:mode', 'beginner'); });
@@ -404,6 +441,11 @@
   window.addEventListener('resize', function () { if (state) render(); });
   tickTimer = setInterval(function () { if (state && state.started && !state.over) stats(); }, 500);
 
+  // 오터치 방지: 3회 이상 진행 중인 판에서 새 게임(🙂/난이도)으로 넘어갈 때 1회 확인
+  MD.setRestartGuard(function () {
+    if (!state || state.over || !state.started) return 0;
+    return (state.revealedCount + state.flags >= 3) ? (state.revealedCount + state.flags) : 0;
+  });
   newGame(modePref);
 
   // 검증용 훅 (?test=1 일 때만)

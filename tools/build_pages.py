@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261223b"
+VERSION = "20261223c"
 MAIL = "j2doc@naver.com"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
@@ -168,7 +168,10 @@ def theme_script():
             "document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;"
             "var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}"
             "if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}"
-            "document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>")
+            "document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;"
+            "var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='\"1\"'||fv==='\"true\"');"
+            "var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='\"0\"'||tv==='\"false\"');}catch(e3){}"
+            "document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>")
 
 
 def head(title, desc, page, jsonld=None):
@@ -840,6 +843,16 @@ SETTINGS_POP = """<div class="settings-pop" id="settingsPop" hidden role="dialog
           <button type="button" class="toggle-btn sp-autocomplete" id="opt-autocomplete" aria-pressed="true">⚡ 자동 완성 자동 시작</button>
           <p class="sp-desc">A·2처럼 더 이상 받침으로 쓰이지 않는 안전한 카드는 파운데이션으로 자동으로 올라가고, 남은 카드를 모두 정리할 수 있게 되면 자동 완성이 시작됩니다.</p>
         </div>
+        <div class="sp-row sp-cardonly">
+          <div class="sp-label">🎨 4색 카드 (♠검 ♥빨 ♦파 ♣초)</div>
+          <button type="button" class="toggle-btn sp-fourcolor" id="opt-fourcolor" aria-pressed="false">🎨 4색 카드</button>
+          <p class="sp-desc">다이아몬드(♦)를 선명한 파랑, 클럽(♣)을 선명한 초록으로 표시해 무늬를 더 쉽게 구분합니다.</p>
+        </div>
+        <div class="sp-row sp-phoneonly">
+          <div class="sp-label">📱 모바일 엄지 조작 바</div>
+          <button type="button" class="toggle-btn sp-thumbbar" id="opt-thumbbar" aria-pressed="true">📱 엄지 조작 바</button>
+          <p class="sp-desc">모바일(720px 이하) 화면 아래에 되돌리기·힌트·새 게임 버튼을 고정해 엄지로 바로 누를 수 있게 합니다.</p>
+        </div>
         <div class="sp-row">
           <div class="sp-label">🎨 테이블 테마</div>
           <div class="theme-swatches" role="radiogroup" aria-label="테이블 테마">
@@ -871,6 +884,7 @@ PLAY["freecell"] = f"""
         </div>
         <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
@@ -905,6 +919,7 @@ PLAY["klondike"] = f"""
         </div>
         <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
@@ -945,6 +960,7 @@ PLAY["spider"] = f"""
         </div>
         <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
@@ -991,6 +1007,7 @@ PLAY["sudoku"] = f"""
         </div>
         <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 퍼즐</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
@@ -1069,6 +1086,7 @@ PLAY["mahjong"] = f"""
         </div>
         <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
@@ -1119,6 +1137,7 @@ PLAY["shisensho"] = f"""
         </div>
         <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
@@ -1161,6 +1180,7 @@ PLAY["gomoku"] = f"""
         </div>
         <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 대결</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
@@ -1329,6 +1349,10 @@ def build_home():
           <h2>게임 전적</h2>
           <span class="stats-sub">난이도별 오늘 · 누적</span>
           <span class="stats-date" id="stats-date"></span>
+          <span class="stats-actions">
+            <button type="button" class="btn small" id="btn-daily-cal" aria-haspopup="dialog">📅 지난 도전</button>
+            <button type="button" class="btn small" id="btn-backup" aria-haspopup="dialog">💾 기록 백업·복원</button>
+          </span>
         </div>
         <div class="stats-grid">
         {stat_cards_html}

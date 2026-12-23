@@ -466,6 +466,7 @@
     if (opts.level && LEVELS[opts.level]) levelPref = opts.level;
     if (opts.color) colorPref = opts.color === WHITE ? WHITE : BLACK;
     if (opts.daily != null) dailyMode = !!opts.daily;
+    var dKey = opts.dailyKey || null;
     if (opts.mode || opts.level || opts.color || opts.daily != null) {
       MD.set('gomoku:mode', modePref);
       MD.set('gomoku:level', levelPref);
@@ -474,7 +475,7 @@
     var playerColor = modePref === 'two' ? BLACK : colorPref;
     state = {
       mode: modePref, level: levelPref, playerColor: playerColor, renju: renjuPref,
-      daily: !!dailyMode, grid: new Uint8Array(SIZE * SIZE),
+      daily: !!dailyMode, dailyKey: dailyMode ? (dKey || MD.dateKey()) : null, grid: new Uint8Array(SIZE * SIZE),
       turn: BLACK, history: [], lastMove: null,
       moves: 0, elapsed: 0, _t0: null, over: false, winner: 0, winLine: [],
       thinking: false, hint: null, preview: null, aiMs: 0
@@ -490,7 +491,10 @@
   }
   var dailyMode = false;
 
-  function startDaily() { newGame({ mode: 'ai', level: 'medium', color: BLACK, daily: true }); }
+  function startDaily(dKey) {
+    var dk = (typeof dKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dKey)) ? dKey : null;
+    newGame({ mode: 'ai', level: 'medium', color: BLACK, daily: true, dailyKey: dk });
+  }
 
   // ---------- 반응형 크기 ----------
   function layout() {
@@ -568,7 +572,7 @@
     if (!state) return;
     if (elMode) {
       var label = state.mode === 'two' ? '2인 대전' : ('AI ' + LEVELS[state.level].name + (state.playerColor === WHITE ? ' · 백 후공' : ' · 흑 선공'));
-      if (state.daily) label = '오늘의 대결 · ' + label;
+      if (state.daily) label = MD.dailyTag(state.dailyKey) + ' · ' + label;
       elMode.textContent = label + ' · ' + turnLabel();
     }
     if (elMoves) elMoves.textContent = String(state.moves);
@@ -759,7 +763,7 @@
     render();
     // 기록
     if (isAi && winner !== 0) {
-      if (humanWin) MD.recordWin('gomoku', { time: t, mode: state.level, daily: wasDaily, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · 오늘의 대결' : '') });
+      if (humanWin) MD.recordWin('gomoku', { time: t, mode: state.level, daily: wasDaily, dateKey: wasDaily ? (state.dailyKey || undefined) : undefined, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · ' + MD.dailyTag(state.dailyKey) : '') });
       else MD.recordLose('gomoku', { time: t, mode: state.level, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · 오늘의 대결' : '') });
     }
     var st = MD.getStats().gomoku || {};
@@ -792,11 +796,17 @@
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
           { label: isAi ? '전적' : '모드', value: isAi ? ((st.wins || 0) + '승 ' + (st.losses || 0) + '패') : '2인 대전' }
         ],
-        buttons: [
-          { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-          { label: '오늘의 대결', cls: '', onClick: function () { startDaily(); } },
-          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-        ]
+        buttons: (function () {
+          var bs = [
+            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+            { label: '오늘의 대결', cls: '', onClick: function () { startDaily(); } }
+          ];
+          if (humanWin && wasDaily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+            MD.shareDaily({ game: 'gomoku', gameName: '오목', seed: null, time: t, moves: state.moves, movesLabel: '수', dateKey: state.dailyKey, extra: 'AI ' + LEVELS[state.level].name + ' 격파' });
+          } });
+          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
+          return bs;
+        })()
       });
       MD.markEnded({
         daily: wasDaily,
@@ -883,7 +893,15 @@
   buildCoords();
   buildLines();
   buildPoints();
-  newGame({ mode: modePref, level: levelPref, color: colorPref });
+  // 오터치 방지: 3수 이상 진행 중인 대국에서 새 게임·오늘의 대결로 넘어갈 때 1회 확인
+  MD.setRestartGuard(function () { return (state && !state.over && state.moves >= 3) ? state.moves : 0; });
+  var initDaily = MD.dailyFromQuery();
+  if (initDaily && initDaily !== MD.dateKey()) {
+    startDaily(initDaily);
+    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 대결 — 그날의 공용 대결을 불러왔습니다.');
+  } else {
+    newGame({ mode: modePref, level: levelPref, color: colorPref });
+  }
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

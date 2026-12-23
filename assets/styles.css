@@ -1983,3 +1983,149 @@ details[open] > summary .gf-hint::after { content: " ▴"; }
   .gs-row { grid-template-columns: 68px 76px minmax(0, 1fr); column-gap: 5px; min-height: 20px; font-size: 10.5px; }
   .gs-mode { font-size: 9.5px; padding: 0 5px; }
 }
+
+/* =========================================================================
+   MindDeck 1단계 (20261223c)
+   · 4색 카드(♠검 ♥빨 ♦파 ♣초) · 모바일 엄지 조작 바 · 오터치 방지 확인 창
+   · 기록 백업·복원 모달 · 오늘의 도전 공유 · 지난 도전 달력
+   ========================================================================= */
+
+/* ---- 4색 카드: ♦ 선명한 파랑 · ♣ 선명한 초록 (기본 red보다 우선) ---- */
+:root[data-fourcolor="on"] .playing-card.suit-d { color: #1d4ed8; }
+:root[data-fourcolor="on"] .playing-card.suit-c { color: #15803d; }
+:root[data-fourcolor="on"] .playing-card.suit-d .c-tl { box-shadow: inset 0 -1px 0 rgba(29, 78, 216, 0.24); }
+:root[data-fourcolor="on"] .playing-card.suit-c .c-tl { box-shadow: inset 0 -1px 0 rgba(21, 128, 61, 0.24); }
+
+/* ---- 설정 팝오버: 4색 카드(카드 게임 전용) · 엄지 조작 바(모바일 전용) ---- */
+.sp-cardonly { display: none !important; }
+body[data-page="freecell"] .sp-cardonly,
+body[data-page="klondike"] .sp-cardonly,
+body[data-page="spider"] .sp-cardonly { display: flex !important; }
+.sp-phoneonly { display: none !important; }
+
+/* ---- 모바일 엄지 조작 바 (<=720px · html[data-thumbbar="on"] 일 때만 표시) ---- */
+.thumb-bar { display: none; }
+@media (max-width: 720px) {
+  .sp-phoneonly { display: flex !important; }
+  html[data-thumbbar="on"] .thumb-bar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 160;
+    align-items: stretch; gap: 6px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--surface); border-top: 1px solid var(--line);
+    box-shadow: 0 -8px 22px rgba(15, 23, 42, 0.16);
+  }
+  html[data-thumbbar="on"] body[data-tab="play"] { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  html[data-thumbbar="on"] body[data-tab="play"] #toast { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .tb-thumb-btn {
+    flex: 1 1 0; min-width: 0; min-height: 48px; padding: 4px 6px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    border-radius: 13px; border: 1px solid var(--line-strong); background: var(--surface-2);
+    color: var(--ink-strong); font-size: 13px; font-weight: 800; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  .tb-thumb-btn .tt-ico { font-size: 16px; line-height: 1; }
+  .tb-thumb-btn .tt-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-thumb-btn:active { transform: scale(0.97); }
+  .tb-thumb-btn:disabled { opacity: 0.4; }
+  .tb-thumb-btn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .tb-thumb-btn.tb-thumb-new {
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 100%); border-color: #15803d; color: #fff;
+    box-shadow: 0 4px 12px rgba(21, 128, 61, 0.32);
+  }
+}
+:root[data-theme="dark"] .thumb-bar { background: var(--surface); }
+
+/* ---- 오터치 방지 확인 창 · 공통 모달 ---- */
+.confirm-dialog, .md-modal {
+  position: fixed; inset: 0; z-index: 290; display: grid; place-items: center; padding: 14px;
+  background: rgba(4, 22, 14, 0.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.confirm-dialog[hidden], .md-modal[hidden] { display: none; }
+.confirm-card, .md-modal-card {
+  position: relative; width: 100%; max-width: 440px; max-height: calc(100vh - 28px); overflow-y: auto;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 20px;
+  padding: 18px 16px 15px; box-shadow: var(--shadow-lg), 0 18px 44px rgba(2, 20, 12, 0.35);
+  text-align: left; animation: ovIn 0.24s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+.confirm-card { max-width: 330px; text-align: center; }
+.confirm-ico { font-size: 30px; line-height: 1; }
+.confirm-card h3 { margin-top: 4px; font-size: 17px; font-weight: 800; color: var(--ink-strong); letter-spacing: -0.02em; }
+.confirm-card p { margin-top: 6px; font-size: 12.5px; line-height: 1.55; color: var(--muted); font-weight: 600; }
+.confirm-actions { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+.confirm-actions .btn { flex: 1 1 0; min-height: 44px; }
+.md-modal-card h3 { font-size: 18px; font-weight: 800; color: var(--ink-strong); letter-spacing: -0.02em; padding-right: 30px; }
+.md-modal-close {
+  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+  font-size: 13px; font-weight: 800; cursor: pointer; line-height: 1;
+}
+.md-modal-close:hover { color: var(--ink-strong); border-color: var(--line-strong); }
+.md-modal-desc { margin-top: 6px; font-size: 12px; line-height: 1.55; color: var(--muted); font-weight: 600; }
+
+/* ---- 기록 백업·복원 ---- */
+.backup-sec { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.backup-label { font-size: 12.5px; font-weight: 800; color: var(--ink-strong); }
+.backup-text {
+  width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 1.5;
+  color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 10px;
+  padding: 8px; resize: vertical; word-break: break-all;
+}
+.backup-text:focus-visible { outline: 3px solid rgba(21, 128, 61, 0.4); outline-offset: 1px; }
+.backup-preview {
+  width: 100%; white-space: pre-line; font-size: 12px; line-height: 1.55; font-weight: 600;
+  padding: 8px 10px; border-radius: 10px; background: var(--surface-2); color: var(--ink-2);
+}
+.backup-preview.error { background: var(--danger-soft); color: var(--danger); }
+.backup-preview.ok { background: var(--brand-soft); color: var(--brand-text); }
+.backup-restore-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.backup-restore-actions[hidden] { display: none; }
+
+/* ---- 지난 도전 달력 ---- */
+.cal-card { max-width: 396px; }
+.cal-games { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.cal-games .cal-game-chip { min-height: 30px; padding: 4px 9px; font-size: 11.5px; border-radius: 9px; }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.cal-nav b { font-size: 14px; font-weight: 800; color: var(--ink-strong); font-variant-numeric: tabular-nums; }
+.cal-nav .btn:disabled { opacity: 0.3; }
+.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-week { margin-top: 8px; font-size: 10.5px; font-weight: 800; color: var(--muted); text-align: center; }
+.cal-week span { padding: 2px 0; }
+.cal-week span:first-child { color: #dc2626; }
+.cal-week span:last-child { color: #2563eb; }
+:root[data-theme="dark"] .cal-week span:first-child { color: #fca5a5; }
+:root[data-theme="dark"] .cal-week span:last-child { color: #93c5fd; }
+.cal-grid { margin-top: 4px; }
+.cal-cell {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 44px; padding: 2px 0; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink-strong); font-size: 13px; font-weight: 800;
+  line-height: 1.1; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.cal-cell.cal-pad { border: 0; background: transparent; cursor: default; }
+.cal-cell:hover:not(:disabled):not(.cal-pad) { border-color: var(--brand); background: var(--brand-hover-bg); color: var(--brand-text); }
+.cal-cell.today { border-color: var(--brand); box-shadow: 0 0 0 1.5px rgba(21, 128, 61, 0.32); }
+.cal-cell.done { background: var(--brand-soft); border-color: transparent; color: var(--brand-text); }
+.cal-cell.done.today { border-color: var(--brand); }
+.cal-cell.future { opacity: 0.36; cursor: not-allowed; }
+.cal-day { font-variant-numeric: tabular-nums; }
+.cal-check { font-size: 10px; font-weight: 900; line-height: 1; color: var(--brand); }
+.cal-today { font-size: 8px; font-weight: 800; line-height: 1; color: var(--brand-text); }
+.cal-sum { margin-top: 10px; font-size: 11.5px; font-weight: 700; line-height: 1.5; color: var(--muted); }
+
+/* ---- 홈 전적 머리의 지난 도전 · 기록 백업 버튼 (데스크톱 첫 화면 높이 유지용 초컴팩트) ---- */
+.stats-actions { display: inline-flex; align-items: center; gap: 4px; margin-left: 2px; }
+.stats-actions .btn { min-height: 22px; padding: 1px 7px; font-size: 10.5px; font-weight: 800; border-radius: 8px; line-height: 1.2; white-space: nowrap; }
+.stats-actions .btn:hover { color: var(--brand-text); }
+@media (max-width: 640px) {
+  .stats-head { flex-wrap: wrap; row-gap: 4px; }
+  .stats-actions { width: 100%; justify-content: flex-end; margin-left: 0; }
+  .stats-actions .btn { min-height: 28px; padding: 3px 9px; font-size: 11px; border-radius: 9px; }
+}
+
+/* ---- 지뢰찾기: 모바일 길게 누르기 깃발(누르는 동안 표시) ---- */
+.ms-cell.ms-holding { box-shadow: inset 0 0 0 2.5px #f59e0b; background: var(--gold-soft); transform: scale(0.94); transition: transform 0.12s; }
+
+/* ---- 카드 보드 고정 높이 (20261223c 추가 지시) ----
+   프리셀·클론다이크·스파이더 판은 화면에 맞춘 고정 높이로 유지하고,
+   카드가 경계에 닿으면 각 열의 간격만 좁혀 판 안에 들어가게 합니다. */
+.game-board.freecell, .game-board.klondike, .game-board.spider { overflow: hidden; }

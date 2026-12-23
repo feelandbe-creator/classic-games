@@ -155,13 +155,13 @@
   var diffPref = ['easy', 'medium', 'hard'].indexOf(MD.get('sudoku:diff', 'easy')) !== -1 ? MD.get('sudoku:diff', 'easy') : 'easy';
   var tickTimer = null;
 
-  function startGame(mode, seed) {
+  function startGame(mode, seed, dKey) {
     var diff = DIFFS[mode] ? mode : 'easy';
     var isDaily = diff === 'daily';
     var target = DIFFS[diff].clues;
     var gen = generatePuzzle(seed >>> 0, target);
     state = {
-      mode: diff, daily: isDaily, seed: seed >>> 0,
+      mode: diff, daily: isDaily, dailyKey: isDaily ? (dKey || MD.dateKey()) : null, seed: seed >>> 0,
       puzzle: gen.puzzle, solution: gen.solution, grid: gen.puzzle.slice(),
       notes: new Array(81).fill(0), wrong: new Array(81).fill(false),
       selected: -1, memo: false, mistakeCheck: true, mistakes: 0,
@@ -268,7 +268,7 @@
     var wonState = state;
     var t = Math.round(state.elapsed);
     var levelName = DIFFS[state.mode].name;
-    MD.recordWin('sudoku', { time: t, mode: state.daily ? 'daily' : state.mode, daily: state.daily, label: '스도쿠 · ' + levelName + (state.daily ? '' : ' (' + state.mode + ')') });
+    MD.recordWin('sudoku', { time: t, mode: state.daily ? 'daily' : state.mode, daily: state.daily, dateKey: state.dailyKey || undefined, label: '스도쿠 · ' + levelName + (state.daily ? '' : ' (' + state.mode + ')') });
     var st = MD.getStats().sudoku;
     var bestKey = state.daily ? 'daily' : state.mode;
     setMsg('축하합니다! 스도쿠를 완성했습니다 — ' + MD.fmtTime(t) + ' · 실수 ' + state.mistakes + '회');
@@ -276,18 +276,24 @@
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
         icon: '🎉', title: '스도쿠 완성!',
-        text: levelName + ' 퍼즐을 모두 채웠습니다.',
+        text: (state.daily ? MD.dailyTag(state.dailyKey) + ' 퍼즐' : levelName + ' 퍼즐') + '을 모두 채웠습니다.',
         stats: [
           { label: '시간', value: MD.fmtTime(t) },
           { label: '난이도', value: levelName },
           { label: '실수', value: state.mistakes + '회' },
           { label: '이 난이도 최고', value: MD.fmtTime(st.bestTime ? st.bestTime[bestKey] : null) }
         ],
-        buttons: [
-          { label: '새 퍼즐', cls: 'primary', onClick: function () { startGame(diffPref, newSeed()); } },
-          { label: '오늘의 퍼즐', cls: '', onClick: startDaily },
-          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-        ]
+        buttons: (function () {
+          var bs = [
+            { label: '새 퍼즐', cls: 'primary', onClick: function () { startGame(diffPref, newSeed()); } },
+            { label: '오늘의 퍼즐', cls: '', onClick: startDaily }
+          ];
+          if (state.daily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+            MD.shareDaily({ game: 'sudoku', gameName: '스도쿠', seed: state.seed, time: t, moves: state.moves, movesLabel: '입력', dateKey: state.dailyKey, extra: state.mistakes ? '실수 ' + state.mistakes + '회' : '실수 0회' });
+          } });
+          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
+          return bs;
+        })()
       });
       var wasDaily = state.daily;
       MD.markEnded({
@@ -301,7 +307,10 @@
   }
 
   function newSeed() { return (Math.floor(Math.random() * 0xFFFFFFFF) >>> 0); }
-  function startDaily() { startGame('daily', MD.dailySeedInt('sudoku')); }
+  function startDaily(dKey) {
+    var dk = (typeof dKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dKey)) ? dKey : MD.dateKey();
+    startGame('daily', MD.dailySeedInt('sudoku', dk), dk);
+  }
 
   // ---------- 렌더링 ----------
   function conflicts() {
@@ -383,7 +392,7 @@
   var TICK = null;
   function stats() {
     if (!state) return;
-    if (elLevel) elLevel.textContent = DIFFS[state.mode].name;
+    if (elLevel) elLevel.textContent = (state.daily && state.dailyKey && state.dailyKey !== MD.dateKey()) ? MD.dateLabel(state.dailyKey) + ' 퍼즐' : DIFFS[state.mode].name;
     if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
     if (elMistakes) elMistakes.textContent = state.mistakes + '회';
     if (elFilled) {
@@ -556,7 +565,15 @@
   window.addEventListener('resize', function () { /* CSS가 셀 크기를 조절합니다 */ });
   tickTimer = setInterval(function () { if (state && !state.won) stats(); }, 500);
 
-  startDaily();
+  // 오터치 방지: 입력 3회 이상 진행 중인 판에서 새 퍼즐·오늘의 퍼즐로 넘어갈 때 1회 확인
+  MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
+  var initDaily = MD.dailyFromQuery();
+  if (initDaily && initDaily !== MD.dateKey()) {
+    startDaily(initDaily);
+    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 퍼즐 — 그날의 공용 퍼즐을 불러왔습니다.');
+  } else {
+    startDaily();
+  }
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

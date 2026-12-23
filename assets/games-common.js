@@ -604,6 +604,10 @@
     if (af) { af.setAttribute('aria-pressed', autoFoundOn() ? 'true' : 'false'); af.classList.toggle('on', autoFoundOn()); }
     var ac = document.getElementById('opt-autocomplete');
     if (ac) { ac.setAttribute('aria-pressed', autoCompleteOn() ? 'true' : 'false'); ac.classList.toggle('on', autoCompleteOn()); }
+    var fc = document.getElementById('opt-fourcolor');
+    if (fc) { fc.setAttribute('aria-pressed', fourColorOn() ? 'true' : 'false'); fc.classList.toggle('on', fourColorOn()); }
+    var th = document.getElementById('opt-thumbbar');
+    if (th) { th.setAttribute('aria-pressed', thumbbarOn() ? 'true' : 'false'); th.classList.toggle('on', thumbbarOn()); }
     Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch'), function (b) {
       b.setAttribute('aria-checked', b.getAttribute('data-table-theme') === tableTheme() ? 'true' : 'false');
     });
@@ -629,8 +633,8 @@
       pop.style.right = 'auto';
       var top = r.bottom + 6;
       pop.style.top = Math.round(top) + 'px';
-      var ph = pop.offsetHeight || 0;
-      if (ph && top + ph > vh - 8) pop.style.top = Math.max(8, Math.round(vh - 8 - ph)) + 'px';
+      // 설정 버튼을 덮지 않도록 버튼 아래에서 여는 면만 쓰고, 남는 공간이 부족하면 안에서 스크롤합니다.
+      pop.style.maxHeight = Math.max(140, Math.round(vh - 8 - top)) + 'px';
     }
     if (btn && pop) {
       btn.addEventListener('click', function (e) {
@@ -669,6 +673,21 @@
       setAutoComplete(next);
       syncSettingsUI();
       toast(next ? '⚡ 자동 완성 자동 시작 켜짐 — 정리할 수 있게 되면 자동으로 완성합니다.' : '자동 완성 자동 시작 꺼짐.');
+    });
+    var fc = document.getElementById('opt-fourcolor');
+    if (fc) fc.addEventListener('click', function () {
+      var next = !fourColorOn();
+      setFourColor(next);
+      syncSettingsUI();
+      toast(next ? '🎨 4색 카드 켜짐 — ♦ 다이아는 파랑, ♣ 클럽은 초록으로 표시합니다.' : '🎨 4색 카드 꺼짐 — 기본 빨강·검정 두 색으로 표시합니다.');
+    });
+    var th = document.getElementById('opt-thumbbar');
+    if (th) th.addEventListener('click', function () {
+      var next = !thumbbarOn();
+      set('thumbbar', next ? '1' : '0');
+      applyThumbBar();
+      syncSettingsUI();
+      toast(next ? '📱 엄지 조작 바 켜짐 — 화면 아래 버튼을 손가락으로 바로 누를 수 있습니다.' : '📱 엄지 조작 바 꺼짐.');
     });
     Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch'), function (b) {
       b.addEventListener('click', function () {
@@ -841,9 +860,10 @@
   // 앞면 카드: 윗줄 인덱스(.c-tl.card-head — 숫자와 무늬를 가로로 나란히 K♠ · 10♦)
   //            + 가운데 큰 무늬/코트 엠블럼 + 오른쪽 아래 뒤집힌 인덱스(.c-br)
   // 겹쳐 쌓인 카드도 윗줄 인덱스 띠(--hd)가 다음 카드에 가리지 않도록 게임판이 겹침 간격을 잡습니다.
+  var SUIT_CLASS = ['suit-s', 'suit-h', 'suit-d', 'suit-c'];
   function createCardEl(card, faceUp) {
     var el = document.createElement('div');
-    el.className = 'playing-card' + (faceUp ? (isRed(card.s) ? ' red' : '') : ' back');
+    el.className = 'playing-card' + (faceUp ? ' ' + SUIT_CLASS[card.s] + (isRed(card.s) ? ' red' : '') : ' back');
     if (faceUp) {
       var r = card.r;
       el.classList.add(r === 1 ? 'rank-ace' : (r >= 11 ? 'rank-court' : 'rank-pip'));
@@ -1396,7 +1416,10 @@
       rrPath(ctx, -cardW / 2, -cardH / 2, cardW, cardH, cardW * 0.1);
       ctx.stroke();
       var red = cd.card.s === 1 || cd.card.s === 2;
-      ctx.fillStyle = red ? '#c81e3a' : '#172033';
+      // 4색 카드 옵션이 켜져 있으면 카드 폭포의 ♦·♣도 파랑·초록으로 그립니다.
+      ctx.fillStyle = fourColorOn()
+        ? (cd.card.s === 2 ? '#1d4ed8' : cd.card.s === 3 ? '#15803d' : red ? '#c81e3a' : '#172033')
+        : (red ? '#c81e3a' : '#172033');
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '800 ' + Math.round(cardW * 0.42) + 'px system-ui, -apple-system, sans-serif';
@@ -1518,8 +1541,758 @@
     return startFx(o);
   }
 
-  // 초기 적용: 큰 글씨 모드 · 테이블 테마
+  // =========================================================================
+  // MindDeck 1단계 — 4색 카드 · 모바일 엄지 조작 바 · 오터치 방지(RESTART 확인)
+  //   · 로그인 없는 기록 백업 코드 · 오늘의 도전 결과 공유 · 지난 도전 달력
+  //   모두 브라우저 안에서만 동작합니다(서버 전송 0건).
+  // =========================================================================
+
+  // ---- 4색 카드 (♠검 ♥빨 ♦파 ♣초) ----
+  function fourColorOn() {
+    var v = get('fourcolor', null);
+    return v === true || v === 1 || v === '1' || v === 'on' || v === 'true';
+  }
+  function applyFourColor() {
+    document.documentElement.dataset.fourcolor = fourColorOn() ? 'on' : 'off';
+  }
+  function setFourColor(on) {
+    set('fourcolor', !!on);
+    applyFourColor();
+  }
+
+  // ---- 모바일 엄지 조작 바 (모바일 <=720px 하단 고정 · 되돌리기 · 힌트 · 새 게임) ----
+  //  · 기존 상단 툴바 버튼(#btn-undo · #btn-hint · #btn-new · #ms-face · #btn-flag)을 그대로 눌러 줍니다.
+  //  · ⚙️ 화면·테마의 '📱 엄지 조작 바' 토글로 끄고 켤 수 있습니다(기본 ON · 저장 md:thumbbar).
+  function thumbbarOn() {
+    var v = get('thumbbar', null);
+    return !(v === false || v === 0 || v === '0' || v === 'off' || v === 'false');
+  }
+  function applyThumbBar() {
+    document.documentElement.dataset.thumbbar = thumbbarOn() ? 'on' : 'off';
+    var b = document.getElementById('opt-thumbbar');
+    if (b) { b.setAttribute('aria-pressed', thumbbarOn() ? 'true' : 'false'); b.classList.toggle('on', thumbbarOn()); }
+  }
+  var THUMB_UNDO_LABEL = { gomoku: '무르기' };
+  function buildThumbBar() {
+    if (!document.body || document.body.dataset.tab !== 'play') return;
+    if (document.getElementById('thumbBar')) return;
+    var page = document.body.dataset.page;
+    var defs = [];
+    function add(id, ico, label, targetId) {
+      var t = document.getElementById(targetId);
+      if (!t) return;
+      defs.push({ id: id, ico: ico, label: label, target: t });
+    }
+    add('tb-undo', '↶', THUMB_UNDO_LABEL[page] || '되돌리기', 'btn-undo');
+    add('tb-hint', '💡', '힌트', 'btn-hint');
+    add('tb-flag', '🚩', '깃발', 'btn-flag');
+    add('tb-new', page === 'minesweeper' ? '🙂' : '🔄', page === 'sudoku' ? '새 퍼즐' : '새 게임', page === 'minesweeper' ? 'ms-face' : 'btn-new');
+    if (!defs.length) return;
+    var bar = document.createElement('nav');
+    bar.id = 'thumbBar';
+    bar.className = 'thumb-bar';
+    bar.setAttribute('aria-label', '엄지 조작 바');
+    defs.forEach(function (d) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = d.id;
+      b.className = 'tb-thumb-btn' + (d.id === 'tb-new' ? ' tb-thumb-new' : '');
+      b.dataset.target = d.target.id;
+      b.innerHTML = '<span class="tt-ico" aria-hidden="true">' + d.ico + '</span><span class="tt-label">' + d.label + '</span>';
+      b.addEventListener('click', function () { d.target.click(); });
+      bar.appendChild(b);
+    });
+    document.body.appendChild(bar);
+    function syncOne(d) {
+      var b = document.getElementById(d.id);
+      if (!b) return;
+      b.disabled = !!d.target.disabled;
+      var pressed = d.target.getAttribute('aria-pressed');
+      if (pressed != null) { b.setAttribute('aria-pressed', pressed); b.classList.toggle('on', pressed === 'true'); }
+    }
+    defs.forEach(function (d) {
+      syncOne(d);
+      try {
+        new MutationObserver(function () { syncOne(d); }).observe(d.target, { attributes: true, attributeFilter: ['disabled', 'aria-pressed'] });
+      } catch (e) { /* noop */ }
+    });
+  }
+
+  // ---- 오터치 방지: 진행 중인 판(3회 이상)에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인 ----
+  //  · 각 게임은 init에서 MD.setRestartGuard(function () { return 진행 횟수; }) 를 등록한다.
+  var restartGuardFn = null;
+  var guardBypass = false;
+  var restartDlg = null;
+  function setRestartGuard(fn) { restartGuardFn = fn; }
+  function ensureRestartDlg() {
+    if (restartDlg) return restartDlg;
+    var el = document.createElement('div');
+    el.id = 'restartConfirm';
+    el.className = 'confirm-dialog';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'restartConfirmTitle');
+    el.innerHTML =
+      '<div class="confirm-card">' +
+        '<div class="confirm-ico" aria-hidden="true">⚠️</div>' +
+        '<h3 id="restartConfirmTitle"></h3>' +
+        '<p id="restartConfirmText"></p>' +
+        '<div class="confirm-actions">' +
+          '<button type="button" class="btn primary" id="restartConfirmNo">계속하기</button>' +
+          '<button type="button" class="btn danger" id="restartConfirmYes">새로 시작</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) { if (e.target === el) closeRestartDlg(); });
+    el.querySelector('#restartConfirmNo').addEventListener('click', function () { closeRestartDlg(); });
+    el.querySelector('#restartConfirmYes').addEventListener('click', function () {
+      var t = restartDlg && restartDlg._target;
+      closeRestartDlg();
+      if (t) { guardBypass = true; try { t.click(); } finally { guardBypass = false; } }
+    });
+    restartDlg = el;
+    return el;
+  }
+  function closeRestartDlg() { if (restartDlg) { restartDlg.hidden = true; restartDlg._target = null; } }
+  function showRestartDlg(target, moves) {
+    var el = ensureRestartDlg();
+    var isDaily = target.id === 'btn-daily';
+    var title = el.querySelector('#restartConfirmTitle');
+    var text = el.querySelector('#restartConfirmText');
+    if (title) title.textContent = isDaily ? '오늘의 도전을 새로 시작할까요?' : '새 게임을 시작할까요?';
+    if (text) text.textContent = '지금 진행 중인 판(' + moves + '회 진행)이 사라져요. 계속하려면 ‘계속하기’를 눌러 주세요.';
+    el._target = target;
+    el.hidden = false;
+    var no = el.querySelector('#restartConfirmNo');
+    if (no) { try { no.focus(); } catch (e2) { /* noop */ } }
+  }
+  try {
+    document.addEventListener('click', function (e) {
+      if (guardBypass || !restartGuardFn) return;
+      var t = e.target && e.target.closest ? e.target.closest('#btn-new, #btn-daily, #ms-face') : null;
+      if (!t) return;
+      var moves = 0;
+      try { moves = restartGuardFn(t) || 0; } catch (err) { moves = 0; }
+      if (moves < 3) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      showRestartDlg(t, moves);
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && restartDlg && !restartDlg.hidden) { e.preventDefault(); closeRestartDlg(); }
+    }, true);
+  } catch (eGuard) { /* noop */ }
+
+  // ---- 카드 보드 고정 높이 · 열 간격 자동 축소 ----
+  //  · 전체 판(#board) 높이를 화면에 맞춘 고정값으로 잡아, 카드가 쌓여도 판이 아래로 커지지 않습니다.
+  //  · 각 열은 고정된 판의 타블로 경계에 닿으면 그 열의 카드 겹침 간격만 좁혀 마지막 카드까지 판 안에 넣습니다.
+  function cardFanFloor(cw) { return Math.max(3, Math.round(cw * 0.08)); }
+  function cardBoardHeight(board) {
+    var vh = window.innerHeight || 800;
+    var rect = board.getBoundingClientRect();
+    var docTop = rect.top + (window.scrollY || window.pageYOffset || 0);
+    var mobile = (window.innerWidth || 1024) <= 720;
+    // 모바일은 하단 엄지 조작 바(켜져 있을 때)에 가리지 않도록 그 높이만큼 덜어 냅니다.
+    var reserve = mobile ? (thumbbarOn() ? 96 : 20) : 36;
+    var h = Math.round(vh - docTop - reserve);
+    return Math.max(240, Math.min(1400, h));
+  }
+
+  // ---- 텍스트 복사 도우미 ----
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok = document.execCommand('copy'); document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function copyText(text) {
+    return new Promise(function (resolve) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { resolve(true); }).catch(function () { resolve(fallbackCopy(text)); });
+      } else resolve(fallbackCopy(text));
+    });
+  }
+
+  // ---- 공통 모달 ----
+  function closeModal(el) {
+    if (!el) return;
+    el.hidden = true;
+    document.body.classList.remove('md-modal-open');
+  }
+  function openModal(el) {
+    if (!el) return;
+    el.hidden = false;
+    document.body.classList.add('md-modal-open');
+  }
+  function wireModal(el, closeIds) {
+    el.addEventListener('click', function (e) { if (e.target === el) closeModal(el); });
+    (closeIds || []).forEach(function (id) {
+      var b = el.querySelector('#' + id);
+      if (b) b.addEventListener('click', function () { closeModal(el); });
+    });
+  }
+  try {
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      ['backupModal', 'dailyCalModal'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && !el.hidden) closeModal(el);
+      });
+    });
+  } catch (eEsc) { /* noop */ }
+
+  // ---- 로그인 없는 기록 백업 코드 ----
+  //  · md:stats(승수·연승·최고 기록·오늘의 도전 완료)와 게임 설정을 짧은 코드로 내보내고,
+  //    다른 기기에서 붙여넣어 '합치기' 또는 '덮어쓰기'로 복원합니다. 서버 전송·로그인 없음.
+  //  · 형식: MD1.<base64url(JSON)>.<FNV-1a 체크섬(base36)>
+  var BACKUP_SETTING_KEYS = ['bigfont', 'table-theme', 'fourcolor', 'thumbbar', 'sound', 'autofound', 'autocomplete', 'onepoint', 'ambient'];
+  var backupPending = null;
+  function readRawSetting(k) { try { return window.localStorage.getItem('md:' + k); } catch (e) { return null; } }
+  function writeRawSetting(k, v) { try { if (v == null) window.localStorage.removeItem('md:' + k); else window.localStorage.setItem('md:' + k, v); } catch (e) { /* noop */ } }
+  function fnv1a(str) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function b64urlEncode(str) {
+    return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64urlDecode(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    return decodeURIComponent(escape(atob(s)));
+  }
+  function backupChecksum(payload) { return fnv1a(payload).toString(36); }
+  function numOr0(v) { return (typeof v === 'number' && isFinite(v) && v >= 0) ? v : 0; }
+  function timeOrNull(v) { return (typeof v === 'number' && isFinite(v) && v >= 0) ? v : null; }
+  // 백업으로 받은(또는 현재) 기록을 안전한 형태로 정리한다. 알 수 없는 키는 버린다.
+  function sanitizeStats(src) {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return null;
+    var s = blankStats();
+    GAME_IDS.forEach(function (g) {
+      var sg = (src[g] && typeof src[g] === 'object') ? src[g] : {};
+      var dg = s[g];
+      dg.wins = numOr0(sg.wins);
+      if ('losses' in dg) dg.losses = numOr0(sg.losses);
+      if ('streak' in dg) dg.streak = numOr0(sg.streak);
+      if ('bestStreak' in dg) dg.bestStreak = numOr0(sg.bestStreak);
+      if ('lastWinDate' in dg) dg.lastWinDate = (typeof sg.lastWinDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sg.lastWinDate)) ? sg.lastWinDate : '';
+      if (dg.bestTime && typeof dg.bestTime === 'object') {
+        if (sg.bestTime && typeof sg.bestTime === 'object') {
+          for (var bk in sg.bestTime) {
+            var bv = timeOrNull(sg.bestTime[bk]);
+            if (bv != null && /^[a-z0-9_-]{1,16}$/i.test(bk)) dg.bestTime[bk] = bv;
+          }
+        }
+      } else {
+        dg.bestTime = timeOrNull(sg.bestTime);
+      }
+    });
+    function readModeMap(mm) {
+      var out = {};
+      if (!mm || typeof mm !== 'object') return out;
+      for (var g2 in mm) {
+        if (GAME_IDS.indexOf(g2) === -1) continue;
+        if (!mm[g2] || typeof mm[g2] !== 'object') continue;
+        out[g2] = {};
+        for (var mk in mm[g2]) {
+          var e = mm[g2][mk];
+          if (!e || typeof e !== 'object' || !/^[a-z0-9_-]{1,16}$/i.test(mk)) continue;
+          out[g2][mk] = { wins: numOr0(e.wins), losses: numOr0(e.losses), bestTime: timeOrNull(e.bestTime) };
+        }
+        if (!Object.keys(out[g2]).length) delete out[g2];
+      }
+      return out;
+    }
+    // byDay는 byDay[날짜][게임][모드] 로 한 겹 더 깊습니다.
+    function readByDayMap(mm) {
+      var out = {};
+      if (!mm || typeof mm !== 'object') return out;
+      for (var dk in mm) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) continue;
+        var dg = mm[dk];
+        if (!dg || typeof dg !== 'object') continue;
+        out[dk] = {};
+        for (var g2 in dg) {
+          if (GAME_IDS.indexOf(g2) === -1 || !dg[g2] || typeof dg[g2] !== 'object') continue;
+          out[dk][g2] = {};
+          for (var mk in dg[g2]) {
+            var e = dg[g2][mk];
+            if (!e || typeof e !== 'object' || !/^[a-z0-9_-]{1,16}$/i.test(mk)) continue;
+            out[dk][g2][mk] = { wins: numOr0(e.wins), losses: numOr0(e.losses), bestTime: timeOrNull(e.bestTime) };
+          }
+          if (!Object.keys(out[dk][g2]).length) delete out[dk][g2];
+        }
+        if (!Object.keys(out[dk]).length) delete out[dk];
+      }
+      return out;
+    }
+    s.byMode = readModeMap(src.byMode);
+    var byDay = readByDayMap(src.byDay);
+    var dkeys = Object.keys(byDay).sort();
+    while (dkeys.length > DAY_KEEP) delete byDay[dkeys.shift()];
+    s.byDay = byDay;
+    var daily = {};
+    if (src.daily && typeof src.daily === 'object') {
+      for (var dk in src.daily) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) continue;
+        var dd = src.daily[dk];
+        if (!dd || typeof dd !== 'object') continue;
+        daily[dk] = {};
+        for (var gk in dd) if (GAME_IDS.indexOf(gk) !== -1 && dd[gk] === 'win') daily[dk][gk] = 'win';
+        if (!Object.keys(daily[dk]).length) delete daily[dk];
+      }
+    }
+    s.daily = daily;
+    try { migrateModes(s); } catch (eMig) { /* noop */ }
+    return s;
+  }
+  function collectBackup() {
+    var cfg = {};
+    BACKUP_SETTING_KEYS.forEach(function (k) {
+      var v = readRawSetting(k);
+      if (v != null) cfg[k] = v;
+    });
+    return { v: 1, t: dateKey(), s: sanitizeStats(getStats()), c: cfg };
+  }
+  function buildBackupCode() {
+    var payload = b64urlEncode(JSON.stringify(collectBackup()));
+    return 'MD1.' + payload + '.' + backupChecksum(payload);
+  }
+  function parseBackupCode(code) {
+    var raw = String(code == null ? '' : code).replace(/\s+/g, '');
+    if (!raw) return { ok: false, error: '복원할 백업 코드를 붙여넣어 주세요.' };
+    var m = /^MD1\.([A-Za-z0-9_-]+)\.([0-9a-z]{4,8})$/.exec(raw);
+    if (!m) return { ok: false, error: '백업 코드 형식이 올바르지 않아요. ‘MD1.’로 시작하는 코드를 그대로 붙여넣어 주세요.' };
+    if (backupChecksum(m[1]) !== m[2]) return { ok: false, error: '코드가 손상되었거나 일부가 빠졌어요. 체크섬이 맞지 않습니다. 코드를 다시 복사해 주세요.' };
+    var snap = null;
+    try { snap = JSON.parse(b64urlDecode(m[1])); } catch (e) { return { ok: false, error: '코드를 해독할 수 없어요. 코드를 다시 복사해 주세요.' }; }
+    if (!snap || snap.v !== 1 || !snap.s || typeof snap.s !== 'object') return { ok: false, error: '이 버전에서는 읽을 수 없는 백업 코드예요.' };
+    var stats = sanitizeStats(snap.s);
+    if (!stats) return { ok: false, error: '백업 안에 기록이 없어요.' };
+    var cfg = {};
+    if (snap.c && typeof snap.c === 'object') {
+      BACKUP_SETTING_KEYS.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(snap.c, k) && typeof snap.c[k] === 'string') cfg[k] = snap.c[k];
+      });
+    }
+    return { ok: true, snap: { v: 1, t: snap.t, s: stats, c: cfg } };
+  }
+  function mergeStats(a, b) {
+    var out = sanitizeStats(a) || blankStats();
+    var inc = sanitizeStats(b) || blankStats();
+    GAME_IDS.forEach(function (g) {
+      var o = out[g], i = inc[g];
+      o.wins = Math.max(o.wins || 0, i.wins || 0);
+      if ('losses' in o) o.losses = Math.max(o.losses || 0, i.losses || 0);
+      if ('streak' in o) o.streak = Math.max(o.streak || 0, i.streak || 0);
+      if ('bestStreak' in o) o.bestStreak = Math.max(o.bestStreak || 0, i.bestStreak || 0);
+      if ('lastWinDate' in o) o.lastWinDate = (o.lastWinDate || '') >= (i.lastWinDate || '') ? (o.lastWinDate || '') : (i.lastWinDate || '');
+      if (o.bestTime && typeof o.bestTime === 'object') {
+        for (var bk in i.bestTime) {
+          var v = i.bestTime[bk];
+          if (v != null && (o.bestTime[bk] == null || v < o.bestTime[bk])) o.bestTime[bk] = v;
+        }
+      } else if (i.bestTime != null && (o.bestTime == null || i.bestTime < o.bestTime)) {
+        o.bestTime = i.bestTime;
+      }
+    });
+    function mergeMap(am, bm) {
+      for (var g in bm) {
+        if (!am[g]) am[g] = {};
+        for (var mk in bm[g]) {
+          var e = am[g][mk] || (am[g][mk] = blankModeEntry());
+          var f = bm[g][mk];
+          e.wins = Math.max(e.wins || 0, f.wins || 0);
+          e.losses = Math.max(e.losses || 0, f.losses || 0);
+          if (f.bestTime != null && (e.bestTime == null || f.bestTime < e.bestTime)) e.bestTime = f.bestTime;
+        }
+      }
+      return am;
+    }
+    out.byMode = mergeMap(out.byMode, inc.byMode);
+    for (var dk in inc.byDay) {
+      if (!out.byDay[dk]) out.byDay[dk] = {};
+      for (var g3 in inc.byDay[dk]) {
+        if (!out.byDay[dk][g3]) out.byDay[dk][g3] = {};
+        for (var mk2 in inc.byDay[dk][g3]) {
+          var e2 = out.byDay[dk][g3][mk2] || (out.byDay[dk][g3][mk2] = blankModeEntry());
+          var f2 = inc.byDay[dk][g3][mk2];
+          e2.wins = Math.max(e2.wins || 0, f2.wins || 0);
+          e2.losses = Math.max(e2.losses || 0, f2.losses || 0);
+          if (f2.bestTime != null && (e2.bestTime == null || f2.bestTime < e2.bestTime)) e2.bestTime = f2.bestTime;
+        }
+      }
+    }
+    pruneByDay(out);
+    for (var dk in inc.daily) {
+      if (!out.daily[dk]) out.daily[dk] = {};
+      for (var g2 in inc.daily[dk]) out.daily[dk][g2] = 'win';
+    }
+    return out;
+  }
+  function summarizeStats(s) {
+    var totalWins = 0, games = [];
+    GAME_IDS.forEach(function (g) {
+      var w = s[g] ? (s[g].wins || 0) : 0;
+      totalWins += w;
+      if (w > 0) games.push(GAME_NAMES[g] + ' ' + w + '승');
+    });
+    var dailyDays = 0;
+    if (s.daily) {
+      for (var dk in s.daily) if (s.daily[dk] && Object.keys(s.daily[dk]).length) dailyDays++;
+    }
+    return { totalWins: totalWins, dailyDays: dailyDays, games: games };
+  }
+  function ensureBackupModal() {
+    var el = document.getElementById('backupModal');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'backupModal';
+    el.className = 'md-modal';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'backupTitle');
+    el.innerHTML =
+      '<div class="md-modal-card backup-card">' +
+        '<button type="button" class="md-modal-close" id="backupClose" aria-label="닫기">✕</button>' +
+        '<h3 id="backupTitle">💾 기록 백업·복원</h3>' +
+        '<p class="md-modal-desc">기록은 지금처럼 이 브라우저에만 저장됩니다. 아래 백업 코드는 서버로 전송되지 않으며, 다른 기기·브라우저에 붙여넣어 옮길 수 있어요.</p>' +
+        '<div class="backup-sec">' +
+          '<label class="backup-label" for="backupOut">① 내 기록을 백업 코드로 내보내기</label>' +
+          '<textarea id="backupOut" class="backup-text" readonly rows="3" aria-label="내 백업 코드"></textarea>' +
+          '<button type="button" class="btn primary small" id="backupCopy">📋 백업 코드 복사</button>' +
+        '</div>' +
+        '<div class="backup-sec">' +
+          '<label class="backup-label" for="backupIn">② 다른 기기의 백업 코드로 복원하기</label>' +
+          '<textarea id="backupIn" class="backup-text" rows="3" placeholder="다른 기기에서 복사한 MD1.… 코드를 붙여넣으세요" aria-label="복원할 백업 코드"></textarea>' +
+          '<button type="button" class="btn small" id="backupCheck">🔎 코드 확인</button>' +
+          '<div id="backupPreview" class="backup-preview" role="status" hidden></div>' +
+          '<div class="backup-restore-actions" id="backupRestoreActions" hidden>' +
+            '<button type="button" class="btn primary small" id="backupMerge">현재 기록과 합치기</button>' +
+            '<button type="button" class="btn danger small" id="backupOverwrite">덮어쓰기</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(el);
+    wireModal(el, ['backupClose']);
+    var out = el.querySelector('#backupOut');
+    out.value = buildBackupCode();
+    el.querySelector('#backupCopy').addEventListener('click', function () {
+      copyText(out.value).then(function (ok) {
+        toast(ok ? '📋 백업 코드를 복사했습니다 — 다른 기기의 ‘백업 코드로 복원하기’에 붙여넣어 주세요.' : '복사하지 못했어요. 코드를 길게 눌러 직접 복사해 주세요.');
+      });
+    });
+    var inp = el.querySelector('#backupIn');
+    var prev = el.querySelector('#backupPreview');
+    var acts = el.querySelector('#backupRestoreActions');
+    function resetPreview() { backupPending = null; prev.hidden = true; prev.textContent = ''; prev.classList.remove('error', 'ok'); acts.hidden = true; }
+    inp.addEventListener('input', resetPreview);
+    el.querySelector('#backupCheck').addEventListener('click', function () {
+      var r = parseBackupCode(inp.value);
+      if (!r.ok) {
+        backupPending = null; prev.hidden = false; prev.classList.remove('ok'); prev.classList.add('error');
+        prev.textContent = '⚠️ ' + r.error; acts.hidden = true;
+        return;
+      }
+      backupPending = r.snap;
+      var sum = summarizeStats(r.snap.s);
+      var cur = summarizeStats(getStats());
+      var lines = [];
+      lines.push('백업 코드 확인 완료 — 총 ' + sum.totalWins + '승' + (sum.games.length ? ' (' + sum.games.join(' · ') + ')' : '') + ' · 오늘의 도전 완료 ' + sum.dailyDays + '일 · 설정 ' + Object.keys(r.snap.c).length + '개');
+      lines.push('이 기기 현재 기록: 총 ' + cur.totalWins + '승 · 오늘의 도전 완료 ' + cur.dailyDays + '일. ‘합치기’는 겹치는 기록에서 더 많은 승수·더 빠른 최고 기록·더 많은 도전 완료 날짜를 남깁니다.');
+      prev.hidden = false; prev.classList.remove('error'); prev.classList.add('ok');
+      prev.textContent = lines.join('\n');
+      acts.hidden = false;
+    });
+    function applyRestore(mode) {
+      if (!backupPending) return;
+      var snap = backupPending;
+      var next = mode === 'merge' ? mergeStats(getStats(), snap.s) : sanitizeStats(snap.s);
+      if (!next) return;
+      saveStats(next);
+      BACKUP_SETTING_KEYS.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(snap.c, k)) writeRawSetting(k, snap.c[k]);
+      });
+      try {
+        applyBigFont();
+        document.documentElement.dataset.tableTheme = tableTheme();
+        applyFourColor();
+        applyThumbBar();
+        ambientMode = ambientModeNameFromStore();
+        if (ambientMode === 'off') stopAmbient();
+        syncSettingsUI();
+        var sb = document.getElementById('btn-sound');
+        if (sb) { var on = soundEnabled(); sb.setAttribute('aria-pressed', on ? 'true' : 'false'); sb.textContent = on ? '🔊' : '🔇'; sb.classList.toggle('muted', !on); }
+      } catch (eApply) { /* noop */ }
+      notifyStatsChanged();
+      resetPreview();
+      out.value = buildBackupCode();
+      toast(mode === 'merge' ? '✅ 기록을 합쳐 복원했습니다.' : '✅ 기록을 덮어쓰기로 복원했습니다.');
+      try { window.dispatchEvent(new CustomEvent('md:stats-restored')); } catch (eEv) { /* noop */ }
+    }
+    el.querySelector('#backupMerge').addEventListener('click', function () { applyRestore('merge'); });
+    el.querySelector('#backupOverwrite').addEventListener('click', function () { applyRestore('overwrite'); });
+    return el;
+  }
+  function ambientModeNameFromStore() {
+    var v = get('ambient', 'off');
+    return AMBIENT_MODES.indexOf(v) !== -1 ? v : 'off';
+  }
+  function openBackupModal() {
+    var el = ensureBackupModal();
+    var out = el.querySelector('#backupOut');
+    if (out) out.value = buildBackupCode();
+    var inp = el.querySelector('#backupIn');
+    var prev = el.querySelector('#backupPreview');
+    var acts = el.querySelector('#backupRestoreActions');
+    if (inp) inp.value = '';
+    if (prev) { prev.hidden = true; prev.textContent = ''; prev.classList.remove('error', 'ok'); }
+    if (acts) acts.hidden = true;
+    backupPending = null;
+    openModal(el);
+    var copyBtn = el.querySelector('#backupCopy');
+    if (copyBtn) { try { copyBtn.focus(); } catch (e) { /* noop */ } }
+  }
+
+  // ---- 오늘의 도전 결과 공유 · 지난 도전 달력 ----
+  var DAILY_GAMES = [
+    { id: 'freecell', name: '프리셀', file: 'freecell.html' },
+    { id: 'klondike', name: '클론다이크', file: 'klondike.html' },
+    { id: 'spider', name: '스파이더', file: 'spider.html' },
+    { id: 'sudoku', name: '스도쿠', file: 'sudoku.html' },
+    { id: 'mahjong', name: '마작 솔리테어', file: 'mahjong.html' },
+    { id: 'shisensho', name: '사천성', file: 'shisensho.html' },
+    { id: 'gomoku', name: '오목', file: 'gomoku.html' }
+  ];
+  function dailyGameInfo(id) {
+    for (var i = 0; i < DAILY_GAMES.length; i++) if (DAILY_GAMES[i].id === id) return DAILY_GAMES[i];
+    return null;
+  }
+  // ?daily=YYYY-MM-DD 로 과거(또는 오늘)의 도전 판을 열 수 있게 합니다.
+  function dailyFromQuery() {
+    var m = /[?&]daily=(\d{4}-\d{2}-\d{2})\b/.exec(window.location.search || '');
+    if (!m) return null;
+    var dk = m[1];
+    var d = new Date(dk + 'T12:00:00');
+    if (isNaN(d.getTime()) || dateKey(d) !== dk) return null;
+    if (dk > dateKey()) return null;
+    return dk;
+  }
+  function dailyTag(dk) {
+    return (dk && dk !== dateKey()) ? (dateLabel(dk) + ' 도전') : '오늘의 도전';
+  }
+  function dailyUrl(game, dk) {
+    var info = dailyGameInfo(game);
+    var page = (document.body && document.body.dataset && document.body.dataset.page) || 'index';
+    var file = info ? info.file : (page === 'home' ? 'index.html' : page + '.html');
+    var base = String(window.location.href || '').split('#')[0].split('?')[0];
+    base = base.replace(/[^/]*$/, '');
+    return base + file + '?daily=' + encodeURIComponent(dk || dateKey());
+  }
+  // 예: MindDeck 오늘의 도전 #341885 · 프리셀 클리어!\n⏱ 02:14 · 이동 84\nhttps://…/freecell.html?daily=2026-12-23
+  function dailyShareText(o) {
+    o = o || {};
+    var dk = o.dateKey || dateKey();
+    var name = o.gameName || (GAME_NAMES[o.game] || '');
+    var head = 'MindDeck ' + dailyTag(dk) + (o.seed ? ' #' + o.seed : '') + ' · ' + name + ' 클리어!';
+    var parts = [];
+    if (o.time != null) parts.push('⏱ ' + fmtTime(o.time));
+    if (o.moves != null) parts.push((o.movesLabel || '이동') + ' ' + o.moves);
+    if (o.extra) parts.push(o.extra);
+    return head + (parts.length ? '\n' + parts.join(' · ') : '') + '\n' + dailyUrl(o.game, dk);
+  }
+  function shareDaily(o) {
+    var text = dailyShareText(o);
+    function done(ok) {
+      toast(ok ? '📋 결과를 복사했습니다 — 카톡·메시지에 붙여넣어 보내 보세요.' : '결과를 복사하지 못했어요. 아래 결과를 길게 눌러 복사해 주세요.\n' + text);
+    }
+    if (isMobileLike() && typeof navigator.share === 'function') {
+      try {
+        navigator.share({ title: 'MindDeck 오늘의 도전 결과', text: text }).catch(function (err) {
+          if (err && err.name === 'AbortError') return;
+          copyText(text).then(done);
+        });
+        return text;
+      } catch (e) { /* 아래 복사로 이어짐 */ }
+    }
+    copyText(text).then(done);
+    return text;
+  }
+
+  var calGame = 'freecell';
+  var calYear = 0, calMonth = 0;
+  function calCleared(dk, gid) {
+    var s = getStats();
+    return !!(s.daily && s.daily[dk] && s.daily[dk][gid] === 'win');
+  }
+  function calStreak(gid) {
+    var s = getStats();
+    var d = new Date();
+    var key = dateKey(d);
+    if (!(s.daily && s.daily[key] && s.daily[key][gid] === 'win')) d.setDate(d.getDate() - 1);
+    var n = 0;
+    for (var i = 0; i < 400; i++) {
+      var k = dateKey(d);
+      if (s.daily && s.daily[k] && s.daily[k][gid] === 'win') { n++; d.setDate(d.getDate() - 1); } else break;
+    }
+    return n;
+  }
+  function ensureCalModal() {
+    var el = document.getElementById('dailyCalModal');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'dailyCalModal';
+    el.className = 'md-modal';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'calTitle');
+    el.innerHTML =
+      '<div class="md-modal-card cal-card">' +
+        '<button type="button" class="md-modal-close" id="calClose" aria-label="닫기">✕</button>' +
+        '<h3 id="calTitle">📅 지난 도전</h3>' +
+        '<p class="md-modal-desc">날짜를 누르면 그날의 오늘의 도전 판이 바로 열립니다. 이미 클리어한 날짜에는 ✓가 표시돼요. 로그인 없이 이 기기 기록만으로 동작합니다.</p>' +
+        '<div class="cal-games" id="calGames" role="group" aria-label="게임 선택"></div>' +
+        '<div class="cal-nav">' +
+          '<button type="button" class="btn small ghost" id="calPrev" aria-label="이전 달">◀</button>' +
+          '<b id="calMonthLabel"></b>' +
+          '<button type="button" class="btn small ghost" id="calNext" aria-label="다음 달">▶</button>' +
+        '</div>' +
+        '<div class="cal-week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>' +
+        '<div class="cal-grid" id="calGrid"></div>' +
+        '<p class="cal-sum" id="calSum"></p>' +
+      '</div>';
+    document.body.appendChild(el);
+    wireModal(el, ['calClose']);
+    el.querySelector('#calPrev').addEventListener('click', function () {
+      calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
+      renderCal();
+    });
+    el.querySelector('#calNext').addEventListener('click', function () {
+      calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCal();
+    });
+    return el;
+  }
+  function renderCal() {
+    var el = ensureCalModal();
+    var gamesEl = el.querySelector('#calGames');
+    if (gamesEl) {
+      gamesEl.innerHTML = '';
+      DAILY_GAMES.forEach(function (g) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'toggle-btn cal-game-chip';
+        b.setAttribute('data-cal-game', g.id);
+        b.setAttribute('aria-pressed', g.id === calGame ? 'true' : 'false');
+        b.textContent = g.name;
+        b.addEventListener('click', function () { selectCalGame(g.id); });
+        gamesEl.appendChild(b);
+      });
+    }
+    var now = new Date();
+    var todayK = dateKey(now);
+    var first = new Date(calYear, calMonth, 1);
+    var days = new Date(calYear, calMonth + 1, 0).getDate();
+    var startDow = first.getDay();
+    var monthDkPrefix = calYear + '-' + pad2(calMonth + 1);
+    var isThisMonth = (calYear === now.getFullYear() && calMonth === now.getMonth());
+    var labelEl = el.querySelector('#calMonthLabel');
+    if (labelEl) labelEl.textContent = calYear + '년 ' + (calMonth + 1) + '월';
+    var nextBtn = el.querySelector('#calNext');
+    if (nextBtn) nextBtn.disabled = isThisMonth;
+    var grid = el.querySelector('#calGrid');
+    grid.innerHTML = '';
+    for (var i = 0; i < startDow; i++) {
+      var pad = document.createElement('span');
+      pad.className = 'cal-cell cal-pad';
+      pad.setAttribute('aria-hidden', 'true');
+      grid.appendChild(pad);
+    }
+    var clearedCount = 0;
+    for (var d = 1; d <= days; d++) {
+      var dk = monthDkPrefix + '-' + pad2(d);
+      var done = calCleared(dk, calGame);
+      if (done) clearedCount++;
+      var future = dk > todayK;
+      var b2 = document.createElement('button');
+      b2.type = 'button';
+      b2.className = 'cal-cell' + (done ? ' done' : '') + (dk === todayK ? ' today' : '') + (future ? ' future' : '');
+      b2.setAttribute('data-cal-date', dk);
+      b2.disabled = future;
+      b2.setAttribute('aria-label', (calMonth + 1) + '월 ' + d + '일 ' + (done ? '클리어' : (dk === todayK ? '오늘' : (future ? '아직 열리지 않음' : '도전 가능'))));
+      b2.innerHTML = '<span class="cal-day">' + d + '</span>' + (done ? '<span class="cal-check" aria-hidden="true">✓</span>' : (dk === todayK ? '<span class="cal-today" aria-hidden="true">오늘</span>' : ''));
+      if (!future) {
+        (function (dateKeyVal) {
+          b2.addEventListener('click', function () { goCalDate(dateKeyVal); });
+        })(dk);
+      }
+      grid.appendChild(b2);
+    }
+    var sumEl = el.querySelector('#calSum');
+    if (sumEl) {
+      var streak = calStreak(calGame);
+      var info = dailyGameInfo(calGame);
+      sumEl.textContent = '이번 달 ' + (info ? info.name : '') + ' 클리어 ' + clearedCount + '일' + (streak > 0 ? ' · 연속 ' + streak + '일 🔥' : '') + ' — 클리어한 날짜도 다시 눌러 도전할 수 있어요.';
+    }
+  }
+  function selectCalGame(gid) {
+    if (!dailyGameInfo(gid)) return;
+    calGame = gid;
+    try { window.localStorage.setItem('md:calgame', gid); } catch (e) { /* noop */ }
+    renderCal();
+  }
+  function goCalDate(dk) {
+    // 오늘 날짜이고 지금 보고 있는 게임이면 페이지 이동 없이 오늘의 도전을 새로 엽니다.
+    var page = document.body && document.body.dataset ? document.body.dataset.page : '';
+    if (dk === dateKey() && page === calGame) {
+      closeModal(document.getElementById('dailyCalModal'));
+      var url = String(window.location.href || '').split('#')[0].split('?')[0];
+      window.location.href = url;
+      return;
+    }
+    var info = dailyGameInfo(calGame);
+    if (!info) return;
+    var base = String(window.location.href || '').split('#')[0].split('?')[0].replace(/[^/]*$/, '');
+    window.location.href = base + info.file + '?daily=' + encodeURIComponent(dk);
+  }
+  function openDailyCal(gameId) {
+    var el = ensureCalModal();
+    var page = (document.body && document.body.dataset && document.body.dataset.page) || 'home';
+    var want = gameId || (dailyGameInfo(page) ? page : null);
+    if (!want) {
+      var saved = null;
+      try { saved = window.localStorage.getItem('md:calgame'); } catch (e) { /* noop */ }
+      want = dailyGameInfo(saved) ? saved : 'freecell';
+    }
+    calGame = want;
+    var now = new Date();
+    calYear = now.getFullYear(); calMonth = now.getMonth();
+    renderCal();
+    openModal(el);
+  }
+
+  // ---- 초기 연결: 홈(#btn-backup · #btn-daily-cal) · 게임 툴바(#btn-cal) 버튼 ----
+  try {
+    var btnBackup = document.getElementById('btn-backup');
+    if (btnBackup) btnBackup.addEventListener('click', openBackupModal);
+    var btnCalHome = document.getElementById('btn-daily-cal');
+    if (btnCalHome) btnCalHome.addEventListener('click', function () { openDailyCal(null); });
+    var btnCalGame = document.getElementById('btn-cal');
+    if (btnCalGame) btnCalGame.addEventListener('click', function () { openDailyCal(null); });
+  } catch (eBind) { /* noop */ }
+
+  // 초기 적용: 큰 글씨 모드 · 테이블 테마 · 4색 카드 · 엄지 조작 바
   try { applyBigFont(); document.documentElement.dataset.tableTheme = tableTheme(); } catch (e) { /* noop */ }
+  try { applyFourColor(); applyThumbBar(); buildThumbBar(); } catch (eFc) { /* noop */ }
   // 게임 페이지 전적 블록 첫 렌더 + 뒤로 가기 복귀 시 갱신
   try { renderGameStats(); } catch (eGs) { /* noop */ }
   window.addEventListener('pageshow', function () { try { renderGameStats(); } catch (eGs2) { /* noop */ } });
@@ -1554,6 +2327,17 @@
     captureRects: captureRects, playFlip: playFlip, prefersReducedMotion: prefersReducedMotion,
     sound: playSound, soundEnabled: soundEnabled, bindSoundToggle: bindSoundToggle,
     celebrate: celebrate, confetti: confetti, stopCelebrate: stopCelebrate, fxActive: fxActive,
-    markEnded: markEnded, clearEnded: clearEnded, isEnded: isEnded, hideEndBanner: hideEndBanner
+    markEnded: markEnded, clearEnded: clearEnded, isEnded: isEnded, hideEndBanner: hideEndBanner,
+    cardBoardHeight: cardBoardHeight, cardFanFloor: cardFanFloor,
+    // 1단계 기능
+    fourColorOn: fourColorOn, setFourColor: setFourColor,
+    thumbbarOn: thumbbarOn, applyThumbBar: applyThumbBar,
+    setRestartGuard: setRestartGuard,
+    copyText: copyText,
+    buildBackupCode: buildBackupCode, parseBackupCode: parseBackupCode, mergeStats: mergeStats,
+    openBackupModal: openBackupModal, summarizeStats: summarizeStats,
+    dailyFromQuery: dailyFromQuery, dailyTag: dailyTag, dailyUrl: dailyUrl,
+    dailyShareText: dailyShareText, shareDaily: shareDaily,
+    openDailyCal: openDailyCal, DAILY_GAMES: DAILY_GAMES
   };
 })();

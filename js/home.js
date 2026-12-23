@@ -186,6 +186,8 @@
 
   // 다른 탭에서 게임을 끝냈거나 뒤로 가기(bfcache)로 돌아왔을 때 최신 기록으로 다시 그린다
   window.addEventListener('pageshow', renderAll);
+  window.addEventListener('md:stats-changed', renderAll);
+  window.addEventListener('md:stats-restored', renderAll);
   window.addEventListener('storage', function (e) {
     if (e.key === 'md:stats' || e.key === null) renderAll();
   });

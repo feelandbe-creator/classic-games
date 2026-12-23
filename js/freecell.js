@@ -30,6 +30,7 @@
   var autoSeq = 0;
   var tickTimer = null;
   var lastCw = 0, lastFanUp = 0;
+  var colFans = [0, 0, 0, 0, 0, 0, 0, 0];
   var suppressFlip = false;
   var lastOneTap = null;
 
@@ -167,7 +168,7 @@
   }
 
   // ---------- 게임 준비 ----------
-  function deal(seed, isDaily) {
+  function deal(seed, isDaily, dKey) {
     stopAuto();
     MD.stopCelebrate();
     if (state && state.moves > 0 && !state.won) MD.resetStreak('freecell');
@@ -175,7 +176,7 @@
     var vd = verifiedFreecellDeal(seed);
     var tab = vd.tab;
     state = {
-      seed: seed, daily: !!isDaily, dealVerified: vd.verified, free: [null, null, null, null], found: [0, 0, 0, 0],
+      seed: seed, daily: !!isDaily, dailyKey: isDaily ? (dKey || MD.dateKey()) : null, dealVerified: vd.verified, free: [null, null, null, null], found: [0, 0, 0, 0],
       tab: tab, moves: 0, elapsed: 0, won: false, _t0: null
     };
     history = [];
@@ -593,7 +594,7 @@
     render();
     var wonState = state;
     var t = Math.round(state.elapsed);
-    MD.recordWin('freecell', { time: t, mode: state.daily ? 'daily' : 'standard', daily: state.daily, label: state.daily ? '프리셀 · 오늘의 도전' : '프리셀 #' + state.seed });
+    MD.recordWin('freecell', { time: t, mode: state.daily ? 'daily' : 'standard', daily: state.daily, dateKey: state.dailyKey || undefined, label: state.daily ? '프리셀 · ' + MD.dailyTag(state.dailyKey) : '프리셀 #' + state.seed });
     var st = MD.getStats().freecell;
     var score = MD.calcScore(t, state.moves);
     setMsg('축하합니다! 게임 #' + state.seed + ' 클리어 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
@@ -603,7 +604,7 @@
       MD.showOverlay(overlay, {
         icon: '🏆',
         title: '클리어!',
-        text: (state.daily ? '오늘의 도전' : '게임 #' + state.seed) + '을 해결했습니다.',
+        text: (state.daily ? MD.dailyTag(state.dailyKey) : '게임 #' + state.seed) + '을 해결했습니다.',
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
           { label: '시간', value: MD.fmtTime(t) },
@@ -611,11 +612,17 @@
           { label: '연승', value: st.streak + '승' },
           { label: '최고 기록', value: MD.fmtTime(st.bestTime) }
         ],
-        buttons: [
-          { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-          { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('freecell'), true); } },
-          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-        ]
+        buttons: (function () {
+          var bs = [
+            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+            { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('freecell'), true); } }
+          ];
+          if (state.daily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+            MD.shareDaily({ game: 'freecell', gameName: '프리셀', seed: state.seed, time: t, moves: state.moves, movesLabel: '이동', dateKey: state.dailyKey });
+          } });
+          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
+          return bs;
+        })()
       });
       var wasDaily = state.daily;
       MD.markEnded({
@@ -636,28 +643,31 @@
     var gap = mobile ? 2 : 8;
     var r = MD.calcCardWidth(board, 8, gap, 26, 98);
     lastCw = r.cw;
-    // 인덱스 탭 높이(--hd)가 다음 카드에 가리지 않도록 겹침 간격 = 탭 높이 + 여유.
-    // 열이 길어지면 화면 높이에 맞춰 간격을 자동으로 미세 조정합니다(탭 높이 아래로는 줄이지 않음).
+    // 인덱스 탭 높이(--hd)가 다음 카드에 가리지 않도록 기본 겹침 간격 = 탭 높이 + 여유.
+    // 전체 판 높이는 화면에 맞춘 고정값 — 카드가 쌓여도 판이 아래로 커지지 않습니다.
     var headH = MD.cardHeadH(r.cw);
     var desiredFan = headH + Math.max(2, Math.round(r.cw * 0.05));
-    var minFan = headH + 1;
+    var boardH = MD.cardBoardHeight(board);
+    var topBlock = r.ch + Math.round(gap * 1.6);
+    var availTab = Math.max(r.ch + 24, boardH - r.pad * 2 - topBlock);
+    var fanFloor = MD.cardFanFloor(r.cw);
     var maxLen = 0;
-    if (state) for (var li = 0; li < 8; li++) maxLen = Math.max(maxLen, state.tab[li].length);
-    var fan = desiredFan;
-    if (maxLen > 1) {
-      var vh = window.innerHeight || 800;
-      var docTop = board.getBoundingClientRect().top + (window.scrollY || 0);
-      var reserved = r.ch + Math.round(gap * 1.6) + r.pad * 2 + 44;
-      var avail = vh - docTop - reserved - r.ch;
-      if (avail > 0) {
-        var fit = Math.floor(avail / (maxLen - 1));
-        if (fit < fan) fan = Math.max(minFan, fit);
+    for (var li = 0; li < 8; li++) {
+      var n = (state && state.tab[li]) ? state.tab[li].length : 0;
+      if (n > maxLen) maxLen = n;
+      var fan = desiredFan;
+      if (n > 1) {
+        // 그 열의 카드가 고정된 판의 하단 경계에 닿으면 그 열만 간격을 점진적으로 좁힙니다.
+        var fit = Math.floor((availTab - r.ch) / (n - 1));
+        fan = Math.max(fanFloor, Math.min(desiredFan, fit));
       }
+      colFans[li] = fan;
     }
-    lastFanUp = fan;
+    lastFanUp = desiredFan;
     board.style.setProperty('--gap', gap + 'px');
     board.style.setProperty('--cw', r.cw + 'px');
     board.style.setProperty('--ch', r.ch + 'px');
+    board.style.height = boardH + 'px';
     inner.style.padding = r.pad + 'px';
     inner.style.width = (r.pad * 2 + r.cw * 8 + gap * 7) + 'px';
     return r;
@@ -720,7 +730,7 @@
       var col = state.tab[c];
       var topPx = 0;
       for (var i = 0; i < col.length; i++) {
-        var off = i * lastFanUp;
+        var off = i * colFans[c];
         topPx = off;
         var el = MD.createCardEl(col[i], true);
         el.style.top = off + 'px';
@@ -742,7 +752,7 @@
 
   function stats() {
     if (!state) return;
-    if (elGame) elGame.textContent = state.daily ? '오늘의 도전 #' + state.seed : '게임 #' + state.seed;
+    if (elGame) elGame.textContent = state.daily ? MD.dailyTag(state.dailyKey) + ' #' + state.seed : '게임 #' + state.seed;
     if (elMoves) elMoves.textContent = String(state.moves);
     if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
     if (elStreak) {
@@ -838,7 +848,8 @@
 
     function startDrag(ev) {
       var cards = sourceCards(src);
-      var offs = cards.map(function (_, i) { return i * lastFanUp; });
+      var fanSrc = (src.z === 't') ? colFans[src.c] : lastFanUp;
+      var offs = cards.map(function (_, i) { return i * fanSrc; });
       var rect = cardEl.getBoundingClientRect();
       var grabX = Math.max(0, Math.min(rect.width, sx - rect.left));
       var grabY = Math.max(0, Math.min(rect.height, sy - rect.top));
@@ -969,8 +980,17 @@
 
   tickTimer = setInterval(function () { if (state && !state.won) stats(); }, 500);
 
-  // 시작: 오늘의 도전 번호로 시작
-  deal(MD.dailyNumber('freecell'), true);
+  // 오터치 방지: 이동 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
+  MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
+
+  // 시작: 오늘의 도전(또는 ?daily=YYYY-MM-DD 로 지정한 날짜의 도전) 번호로 시작
+  var initDaily = MD.dailyFromQuery();
+  if (initDaily && initDaily !== MD.dateKey()) {
+    deal(MD.dailyNumber('freecell', initDaily), true, initDaily);
+    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
+  } else {
+    deal(MD.dailyNumber('freecell'), true);
+  }
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

@@ -29,6 +29,7 @@
   var autoTimer = null;
   var autoSeq = 0;
   var lastCw = 0, lastCh = 0, lastFanUp = 0, lastFanDown = 0;
+  var colFans = [0, 0, 0, 0, 0, 0, 0];
   var suppressFlip = false;
   var drawPref = MD.get('klondike:draw', 1) === 3 ? 3 : 1;
   var lastOneTap = null;
@@ -192,7 +193,7 @@
     return { tab: tab2, stock: deck, verified: false };
   }
 
-  function deal(seed, isDaily) {
+  function deal(seed, isDaily, dKey) {
     stopAuto();
     MD.stopCelebrate();
     if (state && state.moves > 0 && !state.won) MD.resetStreak('klondike');
@@ -200,7 +201,7 @@
     var wd = klWinningDeal(seed, drawPref);
     var tab = wd.tab;
     state = {
-      seed: seed, daily: !!isDaily, dealVerified: !!(wd && wd.verified), drawMode: drawPref, stock: wd.stock, waste: [],
+      seed: seed, daily: !!isDaily, dailyKey: isDaily ? (dKey || MD.dateKey()) : null, dealVerified: !!(wd && wd.verified), drawMode: drawPref, stock: wd.stock, waste: [],
       found: [0, 0, 0, 0], tab: tab, moves: 0, elapsed: 0, won: false, _t0: null
     };
     history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
@@ -633,7 +634,7 @@
     state.won = true; sel = null; hint = null; render();
     var wonState = state;
     var t = Math.round(state.elapsed);
-    MD.recordWin('klondike', { time: t, mode: String(state.drawMode), daily: state.daily, label: state.daily ? '클론다이크 · 오늘의 도전' : '클론다이크 #' + state.seed });
+    MD.recordWin('klondike', { time: t, mode: String(state.drawMode), daily: state.daily, dateKey: state.dailyKey || undefined, label: state.daily ? '클론다이크 · ' + MD.dailyTag(state.dailyKey) : '클론다이크 #' + state.seed });
     var st = MD.getStats().klondike;
     var score = MD.calcScore(t, state.moves);
     setMsg('축하합니다! 게임 #' + state.seed + ' 클리어 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
@@ -642,7 +643,7 @@
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
         icon: '🏆', title: '클리어!',
-        text: (state.daily ? '오늘의 도전' : '게임 #' + state.seed) + '을 해결했습니다.',
+        text: (state.daily ? MD.dailyTag(state.dailyKey) : '게임 #' + state.seed) + '을 해결했습니다.',
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
           { label: '시간', value: MD.fmtTime(t) },
@@ -650,11 +651,17 @@
           { label: '연승', value: st.streak + '승' },
           { label: '최고 기록', value: MD.fmtTime(st.bestTime) }
         ],
-        buttons: [
-          { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-          { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('klondike'), true); } },
-          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-        ]
+        buttons: (function () {
+          var bs = [
+            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+            { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('klondike'), true); } }
+          ];
+          if (state.daily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+            MD.shareDaily({ game: 'klondike', gameName: '클론다이크', seed: state.seed, time: t, moves: state.moves, movesLabel: '이동', dateKey: state.dailyKey });
+          } });
+          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
+          return bs;
+        })()
       });
       var wasDaily = state.daily;
       MD.markEnded({
@@ -677,29 +684,30 @@
     // 인덱스 탭 높이(--hd)가 가리지 않도록 앞면 카드 겹침 간격 = 탭 높이 + 여유. 뒷면 카드는 뒷면 무늬가 보일 만큼만.
     var headH = MD.cardHeadH(r.cw);
     var desiredFan = headH + Math.max(2, Math.round(r.cw * 0.05));
-    var minFan = headH + 1;
     var fanDown = Math.round(r.ch * 0.13);
-    var fan = desiredFan;
-    // 열이 길어지면 화면 높이에 맞춰 앞면 카드 겹침 간격을 자동으로 미세 조정(탭 높이 아래로는 안 줄임)
-    var vh = window.innerHeight || 800;
-    var docTop = board.getBoundingClientRect().top + (window.scrollY || 0);
-    var availCols = vh - docTop - (r.ch + Math.round(gap * 1.6) + r.pad * 2 + 44) - r.ch;
-    if (state && availCols > 0) {
-      for (var li = 0; li < 7; li++) {
-        var lcol = state.tab[li];
-        var downs = 0, ups = 0;
-        for (var lk = 0; lk < lcol.length - 1; lk++) { if (lcol[lk].faceUp) ups++; else downs += fanDown; }
-        if (ups > 0) {
-          var fit = Math.floor((availCols - downs) / ups);
-          if (fit < fan) fan = fit;
-        }
+    // 전체 판 높이는 화면에 맞춘 고정값 — 카드가 쌓여도 판이 아래로 커지지 않습니다.
+    var boardH = MD.cardBoardHeight(board);
+    var topBlock = r.ch + Math.round(gap * 1.6);
+    var availTab = Math.max(r.ch + 24, boardH - r.pad * 2 - topBlock);
+    var fanFloor = MD.cardFanFloor(r.cw);
+    for (var li = 0; li < 7; li++) {
+      var lcol = (state && state.tab[li]) ? state.tab[li] : [];
+      var downs = 0, ups = 0;
+      for (var lk = 0; lk < lcol.length - 1; lk++) { if (lcol[lk].faceUp) ups++; else downs += fanDown; }
+      var fan = desiredFan;
+      if (ups > 0) {
+        // 그 열의 카드가 고정된 판의 하단 경계에 닿으면 그 열만 앞면 간격을 점진적으로 좁힙니다.
+        var fit = Math.floor((availTab - r.ch - downs) / ups);
+        fan = Math.max(fanFloor, Math.min(desiredFan, fit));
       }
+      colFans[li] = fan;
     }
-    lastFanUp = Math.max(minFan, Math.min(desiredFan, fan));
+    lastFanUp = desiredFan;
     lastFanDown = fanDown;
     board.style.setProperty('--gap', gap + 'px');
     board.style.setProperty('--cw', r.cw + 'px');
     board.style.setProperty('--ch', r.ch + 'px');
+    board.style.height = boardH + 'px';
     inner.style.padding = r.pad + 'px';
     inner.style.width = (r.pad * 2 + r.cw * 7 + gap * 6) + 'px';
   }
@@ -780,7 +788,7 @@
       colEl.className = 'col' + (state.tab[c].length ? '' : ' empty-col');
       colEl.dataset.z = 't'; colEl.dataset.c = String(c);
       var col = state.tab[c];
-      var y = 0;
+      var y = 0, lastStep = 0;
       if (!col.length) {
         var khint = document.createElement('span');
         khint.className = 'col-hint'; khint.setAttribute('aria-hidden', 'true'); khint.textContent = 'K';
@@ -791,6 +799,7 @@
         var el = MD.createCardEl(card, card.faceUp);
         el.style.top = y + 'px';
         el.style.zIndex = String(i + 1);
+        var step = card.faceUp ? colFans[c] : lastFanDown;
         if (card.faceUp) {
           el.dataset.z = 't'; el.dataset.c = String(c); el.dataset.i = String(i);
           el.setAttribute('aria-label', MD.cardName(card));
@@ -799,9 +808,10 @@
           if (hint && hint.dst && hint.dst.z === 't' && hint.dst.c === c && i === col.length - 1) el.classList.add('hint-to');
         }
         colEl.appendChild(el);
-        y += card.faceUp ? lastFanUp : lastFanDown;
+        lastStep = step;
+        y += step;
       }
-      colEl.style.height = (Math.max(0, y - (col.length ? (col[col.length - 1].faceUp ? lastFanUp : lastFanDown) : 0)) + lastCh + 2) + 'px';
+      colEl.style.height = (Math.max(0, y - lastStep) + lastCh + 2) + 'px';
       if (hint && hint.dst && hint.dst.z === 't' && hint.dst.c === c && col.length === 0) colEl.classList.add('hint-to');
       tabRow.appendChild(colEl);
     }
@@ -811,7 +821,7 @@
 
   function stats() {
     if (!state) return;
-    if (elGame) elGame.textContent = (state.daily ? '오늘의 도전 #' : '게임 #') + state.seed;
+    if (elGame) elGame.textContent = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed;
     if (elMoves) elMoves.textContent = String(state.moves);
     if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
     if (elWins) {
@@ -911,7 +921,8 @@
 
     function startDrag(ev) {
       var cards = sourceCards(src);
-      var offs = cards.map(function (_, i) { return i * lastFanUp; });
+      var fanSrc = (src.z === 't') ? colFans[src.c] : lastFanUp;
+      var offs = cards.map(function (_, i) { return i * fanSrc; });
       var rect = cardEl.getBoundingClientRect();
       var grabX = Math.max(0, Math.min(rect.width, sx - rect.left));
       var grabY = Math.max(0, Math.min(rect.height, sy - rect.top));
@@ -1027,7 +1038,15 @@
   });
   setInterval(function () { if (state && !state.won) stats(); }, 500);
 
-  deal(MD.dailyNumber('klondike'), true);
+  // 오터치 방지: 이동 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
+  MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
+  var initDaily = MD.dailyFromQuery();
+  if (initDaily && initDaily !== MD.dateKey()) {
+    deal(MD.dailyNumber('klondike', initDaily), true, initDaily);
+    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
+  } else {
+    deal(MD.dailyNumber('klondike'), true);
+  }
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

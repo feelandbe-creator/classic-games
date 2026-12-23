@@ -376,7 +376,7 @@
   }
 
   // ---------- 새 판 ----------
-  function deal(seed, isDaily, shapeId) {
+  function deal(seed, isDaily, shapeId, dKey) {
     MD.stopCelebrate();
     MD.clearEnded();
     var sid = SHAPES[shapeId] ? shapeId : (state && SHAPES[state.shape] ? state.shape : autoShape());
@@ -386,7 +386,7 @@
     if (state && state.moves > 0 && !state.won) MD.resetStreak('shisensho');
     var n = sh.cols * sh.rows;
     state = {
-      seed: seed, daily: !!isDaily, shape: sid, cols: sh.cols, rows: sh.rows,
+      seed: seed, daily: !!isDaily, dailyKey: isDaily ? (dKey || MD.dateKey()) : null, shape: sid, cols: sh.cols, rows: sh.rows,
       kinds: gen.kinds, present: new Array(n),
       solution: gen.solution.slice(),
       remaining: n, moves: 0, elapsed: 0, _t0: null, won: false,
@@ -539,7 +539,7 @@
 
   function stats() {
     if (!state) return;
-    if (elGame) elGame.textContent = state.daily ? '오늘의 도전 #' + state.seed : '게임 #' + state.seed;
+    if (elGame) elGame.textContent = state.daily ? MD.dailyTag(state.dailyKey) + ' #' + state.seed : '게임 #' + state.seed;
     if (elShape) elShape.textContent = SHAPES[state.shape].name + ' · ' + state.remaining + '패';
     if (elLeft) elLeft.textContent = String(state.remaining);
     if (elPairs) elPairs.textContent = String(state.pairs.length);
@@ -775,8 +775,8 @@
     var t = Math.round(state.elapsed);
     var wasDaily = state.daily;
     MD.recordWin('shisensho', {
-      time: t, mode: state.daily ? 'daily' : 'standard', daily: state.daily,
-      label: state.daily ? '사천성 · 오늘의 도전' : '사천성 #' + state.seed + ' · ' + SHAPES[state.shape].name
+      time: t, mode: state.daily ? 'daily' : 'standard', daily: state.daily, dateKey: state.dailyKey || undefined,
+      label: state.daily ? '사천성 · ' + MD.dailyTag(state.dailyKey) : '사천성 #' + state.seed + ' · ' + SHAPES[state.shape].name
     });
     var st = MD.getStats().shisensho;
     var score = MD.calcScore(t, state.moves);
@@ -787,7 +787,7 @@
       MD.showOverlay(overlay, {
         icon: '🏆',
         title: '클리어!',
-        text: (wasDaily ? '오늘의 도전 #' + state.seed : '게임 #' + state.seed) + ' · ' + SHAPES[state.shape].name +
+        text: (wasDaily ? MD.dailyTag(state.dailyKey) + ' #' + state.seed : '게임 #' + state.seed) + ' · ' + SHAPES[state.shape].name +
           ' 판의 144패를 모두 이어 없앴습니다.',
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
@@ -796,11 +796,17 @@
           { label: '연승', value: (st.streak || 0) + '승' },
           { label: '최고 기록', value: MD.fmtTime(st.bestTime) }
         ],
-        buttons: [
-          { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-          { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('shisensho'), true); } },
-          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-        ]
+        buttons: (function () {
+          var bs = [
+            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+            { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('shisensho'), true); } }
+          ];
+          if (wasDaily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+            MD.shareDaily({ game: 'shisensho', gameName: '사천성', seed: state.seed, time: t, moves: state.moves, movesLabel: '제거', dateKey: state.dailyKey, extra: state.moves + '쌍' });
+          } });
+          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
+          return bs;
+        })()
       });
       MD.markEnded({
         daily: wasDaily,
@@ -922,8 +928,16 @@
 
   tickTimer = setInterval(function () { if (state && state._t0 && !state.won && elTime) elTime.textContent = MD.fmtTime(getElapsed()); }, 500);
 
-  // 시작: 오늘의 도전 번호 · 화면 폭에 맞는 판 모양으로 시작
-  deal(MD.dailyNumber('shisensho'), true, autoShape());
+  // 오터치 방지: 패 제거 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
+  MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
+  // 시작: 오늘의 도전 번호 · 화면 폭에 맞는 판 모양( ?daily=YYYY-MM-DD 로 지난 날짜 판도 열림)
+  var initDaily = MD.dailyFromQuery();
+  if (initDaily && initDaily !== MD.dateKey()) {
+    deal(MD.dailyNumber('shisensho', initDaily), true, autoShape(), initDaily);
+    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
+  } else {
+    deal(MD.dailyNumber('shisensho'), true, autoShape());
+  }
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

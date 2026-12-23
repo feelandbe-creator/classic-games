@@ -6,12 +6,12 @@
   <title>클론다이크 솔리테어 | MindDeck</title>
   <meta name="description" content="클론다이크 솔리테어를 무료로 즐기세요. 1장 뽑기와 3장 뽑기 전환, 클릭·더블클릭·드래그 이동, 무제한 되돌리기, 힌트, 자동 완성, 오늘의 도전을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261223b">
+  <link rel="manifest" href="manifest.json?v=20261223c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223b">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223c">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="클론다이크 솔리테어 | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/klondike.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223b">
-  <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261223b">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223c">
+  <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='"1"'||fv==='"true"');var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='"0"'||tv==='"false"');}catch(e3){}document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>
+  <link rel="stylesheet" href="assets/styles.css?v=20261223c">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -186,6 +186,7 @@
         </div>
         <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
         </div>
         <div class="toolbar-group tb-desk tb-settings-group">
           <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><span aria-hidden="true">⚙️</span><span class="tb-hide"> 화면·테마</span></button>
@@ -228,6 +229,16 @@
           <button type="button" class="toggle-btn sp-autofound" id="opt-autofound" aria-pressed="true">🃏 안전한 카드 자동 올리기</button>
           <button type="button" class="toggle-btn sp-autocomplete" id="opt-autocomplete" aria-pressed="true">⚡ 자동 완성 자동 시작</button>
           <p class="sp-desc">A·2처럼 더 이상 받침으로 쓰이지 않는 안전한 카드는 파운데이션으로 자동으로 올라가고, 남은 카드를 모두 정리할 수 있게 되면 자동 완성이 시작됩니다.</p>
+        </div>
+        <div class="sp-row sp-cardonly">
+          <div class="sp-label">🎨 4색 카드 (♠검 ♥빨 ♦파 ♣초)</div>
+          <button type="button" class="toggle-btn sp-fourcolor" id="opt-fourcolor" aria-pressed="false">🎨 4색 카드</button>
+          <p class="sp-desc">다이아몬드(♦)를 선명한 파랑, 클럽(♣)을 선명한 초록으로 표시해 무늬를 더 쉽게 구분합니다.</p>
+        </div>
+        <div class="sp-row sp-phoneonly">
+          <div class="sp-label">📱 모바일 엄지 조작 바</div>
+          <button type="button" class="toggle-btn sp-thumbbar" id="opt-thumbbar" aria-pressed="true">📱 엄지 조작 바</button>
+          <p class="sp-desc">모바일(720px 이하) 화면 아래에 되돌리기·힌트·새 게임 버튼을 고정해 엄지로 바로 누를 수 있게 합니다.</p>
         </div>
         <div class="sp-row">
           <div class="sp-label">🎨 테이블 테마</div>
@@ -362,8 +373,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261223b" defer></script>
-  <script src="assets/games-common.js?v=20261223b" defer></script>
-  <script src="js/klondike.js?v=20261223b" defer></script>
+  <script src="assets/site.js?v=20261223c" defer></script>
+  <script src="assets/games-common.js?v=20261223c" defer></script>
+  <script src="js/klondike.js?v=20261223c" defer></script>
 </body>
 </html>

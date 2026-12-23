@@ -31,6 +31,7 @@
   var hint = null;
   var lastTap = null;
   var lastCw = 0, lastCh = 0, lastFanUp = 0, lastFanDown = 0;
+  var colFans = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   var suppressFlip = false;
   var lastOneTap = null;
   var suitPref = [1, 2, 4].indexOf(MD.get('spider:suits', 1)) !== -1 ? MD.get('spider:suits', 1) : 1;
@@ -210,7 +211,7 @@
     return { tab: tab2, stock: deck, ops: null, verified: false };
   }
 
-  function deal(seed, isDaily) {
+  function deal(seed, isDaily, dKey) {
     MD.stopCelebrate();
     if (state && state.moves > 0 && !state.won) MD.resetStreak('spider');
     // 100% 풀리는 판 보장: 역산 분배 + 해법 검증을 통과한 판을 기본으로 출제합니다.
@@ -218,7 +219,7 @@
     var tab = wd.tab;
     var stock = wd.stock;
     state = {
-      seed: seed, daily: !!isDaily, dealVerified: !!(wd && wd.verified), suits: suitPref, stock: stock, tab: tab,
+      seed: seed, daily: !!isDaily, dailyKey: isDaily ? (dKey || MD.dateKey()) : null, dealVerified: !!(wd && wd.verified), suits: suitPref, stock: stock, tab: tab,
       completed: [], moves: 0, elapsed: 0, won: false, _t0: null, ops: wd.ops
     };
     history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
@@ -451,7 +452,7 @@
     render();
     var wonState = state;
     var t = Math.round(state.elapsed);
-    MD.recordWin('spider', { time: t, daily: state.daily, mode: String(state.suits), label: '스파이더 ' + state.suits + '수트' + (state.daily ? ' · 오늘의 도전' : ' #' + state.seed) });
+    MD.recordWin('spider', { time: t, daily: state.daily, dateKey: state.dailyKey || undefined, mode: String(state.suits), label: '스파이더 ' + state.suits + '수트' + (state.daily ? ' · ' + MD.dailyTag(state.dailyKey) : ' #' + state.seed) });
     var st = MD.getStats().spider;
     var score = MD.calcScore(t, state.moves);
     setMsg('축하합니다! 8세트를 모두 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
@@ -460,18 +461,24 @@
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
         icon: '🕷️', title: '8세트 완성!',
-        text: SUIT_NAMES[state.suits] + ' 게임을 클리어했습니다.',
+        text: (state.daily ? MD.dailyTag(state.dailyKey) + ' ' : '') + SUIT_NAMES[state.suits] + ' 게임을 클리어했습니다.',
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
           { label: '시간', value: MD.fmtTime(t) },
           { label: '이동', value: state.moves + '수' },
           { label: '연승', value: st.streak + '승' }
         ],
-        buttons: [
-          { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-          { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('spider'), true); } },
-          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-        ]
+        buttons: (function () {
+          var bs = [
+            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
+            { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('spider'), true); } }
+          ];
+          if (state.daily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+            MD.shareDaily({ game: 'spider', gameName: '스파이더', seed: state.seed, time: t, moves: state.moves, movesLabel: '이동', dateKey: state.dailyKey, extra: SUIT_NAMES[state.suits] + ' ' + state.suits + '수트' });
+          } });
+          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
+          return bs;
+        })()
       });
       var wasDaily = state.daily;
       MD.markEnded({
@@ -494,28 +501,30 @@
     // 뒷면 카드는 뒷면 무늬가 보일 만큼만, 앞면 카드는 인덱스 탭(--hd) 높이+여유 이상 띄워 숫자·무늬가 가리지 않게.
     var headH = MD.cardHeadH(r.cw);
     var desiredFan = headH + Math.max(2, Math.round(r.cw * 0.05));
-    var minFan = headH + 1;
     var fanDown = Math.round(r.ch * 0.14);
-    var fan = desiredFan;
-    var vh = window.innerHeight || 800;
-    var docTop = board.getBoundingClientRect().top + (window.scrollY || 0);
-    var availCols = vh - docTop - (r.ch + Math.round(gap * 1.6) + r.pad * 2 + 44) - r.ch;
-    if (state && availCols > 0) {
-      for (var li = 0; li < 10; li++) {
-        var lcol = state.tab[li];
-        var downs = 0, ups = 0;
-        for (var lk = 0; lk < lcol.length - 1; lk++) { if (lcol[lk].faceUp) ups++; else downs += fanDown; }
-        if (ups > 0) {
-          var fit = Math.floor((availCols - downs) / ups);
-          if (fit < fan) fan = fit;
-        }
+    // 전체 판 높이는 화면에 맞춘 고정값 — 카드가 쌓여도 판이 아래로 커지지 않습니다.
+    var boardH = MD.cardBoardHeight(board);
+    var topBlock = r.ch + Math.round(gap * 1.6);
+    var availTab = Math.max(r.ch + 24, boardH - r.pad * 2 - topBlock);
+    var fanFloor = MD.cardFanFloor(r.cw);
+    for (var li = 0; li < 10; li++) {
+      var lcol = (state && state.tab[li]) ? state.tab[li] : [];
+      var downs = 0, ups = 0;
+      for (var lk = 0; lk < lcol.length - 1; lk++) { if (lcol[lk].faceUp) ups++; else downs += fanDown; }
+      var fan = desiredFan;
+      if (ups > 0) {
+        // 그 열의 카드가 고정된 판의 하단 경계에 닿으면 그 열만 앞면 간격을 점진적으로 좁힙니다.
+        var fit = Math.floor((availTab - r.ch - downs) / ups);
+        fan = Math.max(fanFloor, Math.min(desiredFan, fit));
       }
+      colFans[li] = fan;
     }
-    lastFanUp = Math.max(minFan, Math.min(desiredFan, fan));
+    lastFanUp = desiredFan;
     lastFanDown = fanDown;
     board.style.setProperty('--gap', gap + 'px');
     board.style.setProperty('--cw', r.cw + 'px');
     board.style.setProperty('--ch', r.ch + 'px');
+    board.style.height = boardH + 'px';
     inner.style.padding = r.pad + 'px';
     inner.style.width = (r.pad * 2 + r.cw * 10 + gap * 9) + 'px';
   }
@@ -576,6 +585,7 @@
         var el = MD.createCardEl(card, card.faceUp);
         el.style.top = y + 'px';
         el.style.zIndex = String(i + 1);
+        var step = card.faceUp ? colFans[c] : lastFanDown;
         if (card.faceUp) {
           el.dataset.z = 't'; el.dataset.c = String(c); el.dataset.i = String(i);
           el.setAttribute('aria-label', MD.cardName(card));
@@ -584,8 +594,8 @@
           if (hint && hint.dst && hint.dst.z === 't' && hint.dst.c === c && i === col.length - 1) el.classList.add('hint-to');
         }
         colEl.appendChild(el);
-        lastOff = card.faceUp ? lastFanUp : lastFanDown;
-        y += lastOff;
+        lastOff = step;
+        y += step;
       }
       colEl.style.height = (col.length ? (y - lastOff + lastCh + 2) : lastCh) + 'px';
       if (hint && hint.dst && hint.dst.z === 't' && hint.dst.c === c && col.length === 0) colEl.classList.add('hint-to');
@@ -597,7 +607,7 @@
 
   function stats() {
     if (!state) return;
-    if (elGame) elGame.textContent = (state.daily ? '오늘의 도전 #' : '게임 #') + state.seed;
+    if (elGame) elGame.textContent = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed;
     if (elMode) elMode.textContent = SUIT_NAMES[state.suits];
     if (elMoves) elMoves.textContent = String(state.moves);
     if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
@@ -692,7 +702,7 @@
 
     function startDrag(ev) {
       var cards = state.tab[src.c].slice(src.i);
-      var offs = cards.map(function (_, i) { return i * lastFanUp; });
+      var offs = cards.map(function (_, i) { return i * colFans[src.c]; });
       var rect = cardEl.getBoundingClientRect();
       var grabX = Math.max(0, Math.min(rect.width, sx - rect.left));
       var grabY = Math.max(0, Math.min(rect.height, sy - rect.top));
@@ -789,7 +799,15 @@
   });
   setInterval(function () { if (state && !state.won) stats(); }, 500);
 
-  deal(MD.dailyNumber('spider'), true);
+  // 오터치 방지: 이동 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
+  MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
+  var initDaily = MD.dailyFromQuery();
+  if (initDaily && initDaily !== MD.dateKey()) {
+    deal(MD.dailyNumber('spider', initDaily), true, initDaily);
+    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
+  } else {
+    deal(MD.dailyNumber('spider'), true);
+  }
 
   // 검증용 훅 (?test=1 일 때만)
   function runSolution() {
