@@ -1915,3 +1915,71 @@ details[open] > summary .gf-hint::after { content: " ▴"; }
   .gf-body { padding: 2px 6px 10px; }
   .article-section .guide-faq { margin-top: 0; }
 }
+
+/* ---- 홈: 게임 전적 (난이도별 오늘 · 누적) ---- */
+.home-stats { padding: 8px 0 0; }
+.stats-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.stats-head h2 { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink-strong); }
+.stats-head .stats-sub { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.stats-head .stats-date { margin-left: auto; font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; }
+.stat-card { min-width: 0; padding: 5px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.stat-game-head { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; min-width: 0; }
+.home-stats .gc-ico { width: 20px; height: 20px; border-radius: 6px; }
+.home-stats .gc-ico svg { width: 13px; height: 13px; }
+.stat-game-head h3 { font-size: 12px; line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; color: var(--ink-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.stat-total { margin-left: auto; flex: none; font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stat-table { display: flex; flex-direction: column; }
+.stat-row { display: grid; grid-template-columns: 86px 96px minmax(0, 1fr); align-items: center; column-gap: 6px; min-height: 18px; padding: 1px 0; border-top: 1px solid var(--line); font-size: 10.5px; line-height: 1.3; }
+.stat-row-head { border-top: 0; padding: 0 0 1px; min-height: 12px; font-size: 9px; font-weight: 800; letter-spacing: 0.03em; color: var(--muted); line-height: 1.2; }
+.sm-mode { justify-self: start; display: inline-flex; align-items: center; max-width: 100%; padding: 0 6px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 9.5px; font-weight: 800; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.45; }
+.sm-today, .sm-all { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.sm-today { font-weight: 700; color: var(--ink-2); }
+.sm-all { font-weight: 600; color: var(--muted); }
+.stat-row.has-record .sm-today, .stat-row.has-record .sm-all { color: var(--ink-strong); }
+.stat-row.has-record .sm-mode { background: var(--brand-soft); border-color: transparent; color: var(--brand-text); }
+.stat-row.is-empty .sm-today, .stat-row.is-empty .sm-all { color: var(--muted); opacity: 0.55; font-weight: 600; }
+.stat-row[data-stat-row$=":legacy"] .sm-mode { background: var(--gold-soft); border-color: transparent; color: var(--gold); }
+.stats-note { margin-top: 3px; font-size: 10px; line-height: 1.4; font-weight: 600; color: var(--muted); text-align: right; }
+
+@media (max-width: 640px) {
+  .home-stats { padding: 10px 0 0; }
+  .stats-head { gap: 6px; }
+  .stats-head h2 { font-size: 14px; }
+  .stats-head .stats-sub { font-size: 10.5px; }
+  .stats-head .stats-date { font-size: 10.5px; }
+  .stats-grid { grid-template-columns: 1fr; gap: 6px; }
+  .stat-card { padding: 6px 10px; border-radius: 12px; }
+  .stat-row { grid-template-columns: 68px 76px minmax(0, 1fr); column-gap: 5px; min-height: 20px; font-size: 10.5px; }
+  .sm-mode { font-size: 9.5px; padding: 0 5px; }
+  .stat-total { font-size: 10px; }
+  .stats-note { text-align: center; }
+}
+
+/* ---- 게임 페이지: 게임판 아래 컴팩트 전적 (오늘 · 누적 · 난이도별) ---- */
+.game-stats { margin: 8px 0 2px; padding: 7px 12px 6px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow); }
+.gs-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+.gs-head h2 { font-size: 12.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink-strong); }
+.gs-date { font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.gs-total { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gs-table { display: flex; flex-direction: column; }
+.gs-row { display: grid; grid-template-columns: 96px 120px minmax(0, 1fr); align-items: center; column-gap: 8px; min-height: 20px; padding: 1px 0; border-top: 1px solid var(--line); font-size: 11.5px; line-height: 1.3; }
+.gs-row-head { border-top: 0; padding: 0 0 1px; min-height: 13px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.03em; color: var(--muted); line-height: 1.2; }
+.gs-mode { justify-self: start; display: inline-flex; align-items: center; max-width: 100%; padding: 0 6px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 10px; font-weight: 800; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+.gs-today, .gs-all { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.gs-today { font-weight: 700; color: var(--ink-2); }
+.gs-all { font-weight: 600; color: var(--muted); }
+.gs-row.has-record .gs-today, .gs-row.has-record .gs-all { color: var(--ink-strong); }
+.gs-row.has-record .gs-mode { background: var(--brand-soft); border-color: transparent; color: var(--brand-text); }
+.gs-row.is-empty .gs-today, .gs-row.is-empty .gs-all { color: var(--muted); opacity: 0.55; font-weight: 600; }
+.gs-row[data-gs-row="legacy"] .gs-mode { background: var(--gold-soft); border-color: transparent; color: var(--gold); }
+
+@media (max-width: 640px) {
+  .game-stats { margin-top: 6px; padding: 6px 10px; border-radius: 12px; }
+  .gs-head { gap: 6px; }
+  .gs-head h2 { font-size: 12px; }
+  .gs-date { font-size: 10px; }
+  .gs-total { font-size: 10px; }
+  .gs-row { grid-template-columns: 68px 76px minmax(0, 1fr); column-gap: 5px; min-height: 20px; font-size: 10.5px; }
+  .gs-mode { font-size: 9.5px; padding: 0 5px; }
+}

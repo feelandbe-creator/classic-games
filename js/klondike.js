@@ -633,7 +633,7 @@
     state.won = true; sel = null; hint = null; render();
     var wonState = state;
     var t = Math.round(state.elapsed);
-    MD.recordWin('klondike', { time: t, daily: state.daily, label: state.daily ? '클론다이크 · 오늘의 도전' : '클론다이크 #' + state.seed });
+    MD.recordWin('klondike', { time: t, mode: String(state.drawMode), daily: state.daily, label: state.daily ? '클론다이크 · 오늘의 도전' : '클론다이크 #' + state.seed });
     var st = MD.getStats().klondike;
     var score = MD.calcScore(t, state.moves);
     setMsg('축하합니다! 게임 #' + state.seed + ' 클리어 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');

@@ -140,6 +140,106 @@
   // ---- 통계·기록 ----
   var STATS_KEY = 'stats';
   var RECENT_KEY = 'recent';
+  var DAY_KEEP = 21; // 일자별 전적 보관 일수(오늘 화면용 · 누적은 byMode에 계속 보관)
+  var GAME_IDS = ['freecell', 'klondike', 'spider', 'sudoku', 'minesweeper', 'mahjong', 'shisensho', 'gomoku'];
+  // 게임별 난이도·모드 구분 (홈 '게임 전적'과 게임 내 기록이 같은 기준을 쓴다)
+  var GAME_MODES = {
+    freecell: [ { id: 'standard', name: '기본' }, { id: 'daily', name: '오늘의 도전' } ],
+    klondike: [ { id: '1', name: '1장' }, { id: '3', name: '3장' } ],
+    spider: [ { id: '1', name: '1무늬' }, { id: '2', name: '2무늬' }, { id: '4', name: '4무늬' } ],
+    sudoku: [ { id: 'easy', name: '쉬움' }, { id: 'medium', name: '보통' }, { id: 'hard', name: '어려움' } ],
+    minesweeper: [ { id: 'beginner', name: '초급' }, { id: 'intermediate', name: '중급' }, { id: 'expert', name: '고급' } ],
+    mahjong: [ { id: 'turtle', name: '거북이' }, { id: 'fortress', name: '성' }, { id: 'pyramid', name: '피라미드' } ],
+    shisensho: [ { id: 'standard', name: '기본' }, { id: 'daily', name: '오늘의 도전' } ],
+    gomoku: [ { id: 'easy', name: 'AI 초급' }, { id: 'medium', name: 'AI 중급' }, { id: 'expert', name: 'AI 고급' } ]
+  };
+  var LEGACY_MODE = 'legacy';
+  function blankModeEntry() { return { wins: 0, losses: 0, bestTime: null }; }
+  // opts.mode/daily를 게임별 난이도(모드) 키 하나로 정규화한다.
+  function normalizeMode(game, opts) {
+    opts = opts || {};
+    var mode = opts.mode == null ? null : String(opts.mode);
+    if (game === 'freecell' || game === 'shisensho') {
+      if (mode === 'daily' || mode === 'standard') return mode;
+      return opts.daily ? 'daily' : 'standard';
+    }
+    if (game === 'klondike') return mode === '3' ? '3' : '1';
+    if (game === 'spider') return (mode === '2' || mode === '4') ? mode : '1';
+    if (game === 'sudoku') {
+      if (mode === 'daily') return 'medium'; // 오늘의 퍼즐(힌트 32개)은 보통 난이도와 같다
+      return (mode === 'easy' || mode === 'hard') ? mode : 'medium';
+    }
+    if (game === 'minesweeper') return (mode === 'intermediate' || mode === 'expert') ? mode : 'beginner';
+    if (game === 'mahjong') return (mode === 'fortress' || mode === 'pyramid') ? mode : 'turtle';
+    if (game === 'gomoku') return (mode === 'easy' || mode === 'expert') ? mode : 'medium';
+    return mode || 'default';
+  }
+  function touchMode(container, game, mode) {
+    if (!container[game]) container[game] = {};
+    if (!container[game][mode]) container[game][mode] = blankModeEntry();
+    return container[game][mode];
+  }
+  function bumpMode(entry, result, time) {
+    if (result === 'lose') { entry.losses = (entry.losses || 0) + 1; return; }
+    entry.wins = (entry.wins || 0) + 1;
+    if (typeof time === 'number' && time >= 0 && (entry.bestTime == null || time < entry.bestTime)) entry.bestTime = time;
+  }
+  function pruneByDay(s) {
+    if (!s.byDay) return;
+    var keys = Object.keys(s.byDay).sort();
+    while (keys.length > DAY_KEEP) delete s.byDay[keys.shift()];
+  }
+  // 예전 형식(md:stats의 게임별 합계만 있던 기록)을 모드별 전적과 호환한다.
+  // 모드를 알 수 없는 예전 승리·패배는 LEGACY_MODE('이전 기록')로 보존해 합계에서 유실되지 않게 한다.
+  function migrateModes(s) {
+    var changed = false;
+    if (!s.byMode || typeof s.byMode !== 'object') { s.byMode = {}; changed = true; }
+    if (!s.byDay || typeof s.byDay !== 'object') { s.byDay = {}; changed = true; }
+    GAME_IDS.forEach(function (game) {
+      var g = s[game] || {};
+      var mm = s.byMode[game] || (s.byMode[game] = {});
+      var modeWins = 0, modeLosses = 0;
+      for (var mk in mm) {
+        if (mk === LEGACY_MODE) continue;
+        modeWins += mm[mk].wins || 0;
+        modeLosses += mm[mk].losses || 0;
+      }
+      var legacyWins = Math.max(0, (g.wins || 0) - modeWins);
+      var legacyLosses = Math.max(0, (g.losses || 0) - modeLosses);
+      // 예전 sudoku·minesweeper 최고 기록(난이도별 객체)을 모드별 최고 기록으로 옮겨 둔다.
+      // 예전 기록에는 모드별 승수가 없으므로, 승수가 남아 있는 모드에만 모드 최고 기록으로 붙이고
+      // 나머지는 아래 '이전 기록'(legacy) 행의 최고 기록으로만 보존한다.
+      if (g.bestTime && typeof g.bestTime === 'object') {
+        for (var bk in g.bestTime) {
+          var tm = (game === 'sudoku' && bk === 'daily') ? 'medium' : bk;
+          var bt = g.bestTime[bk];
+          if (typeof bt !== 'number') continue;
+          var tEntry = mm[tm];
+          if (tEntry && (tEntry.wins || 0) > 0) {
+            if (tEntry.bestTime == null || bt < tEntry.bestTime) { tEntry.bestTime = bt; changed = true; }
+          } else if (!legacyWins && !legacyLosses) {
+            tEntry = mm[tm] || (mm[tm] = blankModeEntry());
+            if (tEntry.bestTime == null || bt < tEntry.bestTime) { tEntry.bestTime = bt; changed = true; }
+          }
+        }
+      }
+      if (legacyWins || legacyLosses) {
+        var lg = mm[LEGACY_MODE] || (mm[LEGACY_MODE] = blankModeEntry());
+        var lBest = (typeof g.bestTime === 'number') ? g.bestTime : null;
+        if (g.bestTime && typeof g.bestTime === 'object') {
+          for (var bk2 in g.bestTime) {
+            if (typeof g.bestTime[bk2] === 'number' && (lBest == null || g.bestTime[bk2] < lBest)) lBest = g.bestTime[bk2];
+          }
+        }
+        if (lg.wins !== legacyWins || lg.losses !== legacyLosses || lBest !== lg.bestTime) {
+          lg.wins = legacyWins; lg.losses = legacyLosses; lg.bestTime = lBest; changed = true;
+        }
+      } else if (mm[LEGACY_MODE]) {
+        delete mm[LEGACY_MODE]; changed = true;
+      }
+    });
+    return changed;
+  }
   function blankStats() {
     return {
       freecell: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
@@ -150,6 +250,8 @@
       mahjong: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       shisensho: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       gomoku: { wins: 0, losses: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
+      byMode: {},
+      byDay: {},
       daily: {}
     };
   }
@@ -158,16 +260,18 @@
     if (!s || typeof s !== 'object') s = blankStats();
     var b = blankStats();
     for (var k in b) if (s[k] == null) s[k] = b[k];
+    if (migrateModes(s)) saveStats(s);
     return s;
   }
   function saveStats(s) { writeJSON(STATS_KEY, s); }
 
-  // 승리 기록. opts: { time(초), mode(문자열), daily(불리언), dateKey }
+  // 승리 기록. opts: { time(초), mode(문자열), daily(불리언), dateKey, label }
   function recordWin(game, opts) {
     opts = opts || {};
     var s = getStats();
     var g = s[game] || (s[game] = { wins: 0 });
     var dk = opts.dateKey || dateKey();
+    var mode = normalizeMode(game, opts);
     g.wins = (g.wins || 0) + 1;
     if (game === 'freecell' || game === 'klondike' || game === 'spider' || game === 'mahjong' || game === 'shisensho' || game === 'gomoku') {
       if (g.lastWinDate === dk || g.lastWinDate === prevDateKey(new Date(dk + 'T12:00:00'))) {
@@ -185,23 +289,35 @@
         if (g.bestTime == null || opts.time < g.bestTime) g.bestTime = opts.time;
       }
     }
+    // 난이도(모드)별 누적 · 오늘 전적
+    bumpMode(touchMode(s.byMode, game, mode), 'win', opts.time);
+    if (!s.byDay[dk]) s.byDay[dk] = {};
+    bumpMode(touchMode(s.byDay[dk], game, mode), 'win', opts.time);
+    pruneByDay(s);
     if (opts.daily) {
       if (!s.daily) s.daily = {};
       if (!s.daily[dk]) s.daily[dk] = {};
       s.daily[dk][game] = 'win';
     }
     saveStats(s);
-    addRecent({ game: game, label: opts.label || GAME_NAMES[game] || game, result: 'win', time: opts.time, date: dk, daily: !!opts.daily });
+    addRecent({ game: game, mode: mode, label: opts.label || GAME_NAMES[game] || game, result: 'win', time: opts.time, date: dk, daily: !!opts.daily });
+    notifyStatsChanged();
   }
   function recordLose(game, opts) {
     opts = opts || {};
     var dk = opts.dateKey || dateKey();
     var s = getStats();
     var g = s[game] || (s[game] = { wins: 0 });
+    var mode = normalizeMode(game, opts);
     g.losses = (g.losses || 0) + 1;
     if (g.streak) g.streak = 0; // 패배 시 연승 초기화
+    bumpMode(touchMode(s.byMode, game, mode), 'lose', opts.time);
+    if (!s.byDay[dk]) s.byDay[dk] = {};
+    bumpMode(touchMode(s.byDay[dk], game, mode), 'lose', opts.time);
+    pruneByDay(s);
     saveStats(s);
-    addRecent({ game: game, label: opts.label || GAME_NAMES[game] || game, result: 'lose', time: opts.time, date: dk, daily: !!opts.daily });
+    addRecent({ game: game, mode: mode, label: opts.label || GAME_NAMES[game] || game, result: 'lose', time: opts.time, date: dk, daily: !!opts.daily });
+    notifyStatsChanged();
   }
   // 진행 중인 판을 버리고 새 게임을 시작할 때 연승 초기화
   function resetStreak(game) {
@@ -223,6 +339,107 @@
   function isDailyDone(game, dk) {
     var s = getStats();
     return !!(s.daily && s.daily[dk || dateKey()] && s.daily[dk || dateKey()][game] === 'win');
+  }
+
+  // ---- 게임 페이지 전적 블록 (게임판 아래 · 규칙/FAQ 위) ----
+  //  · 게임 한 판이 끝나 기록이 바뀌면 notifyStatsChanged()가 즉시 다시 그린다(새로고침 불필요).
+  function gsReadRec(container, game, mode) {
+    var e = container && container[game] && container[game][mode];
+    if (!e) return blankModeEntry();
+    return { wins: e.wins || 0, losses: e.losses || 0, bestTime: (typeof e.bestTime === 'number') ? e.bestTime : null };
+  }
+  function gsPlayText(rec) {
+    var w = rec.wins || 0, l = rec.losses || 0;
+    if (w + l === 0) return '';
+    return w + '승' + (l > 0 ? ' ' + l + '패' : '');
+  }
+  function gsAllText(rec) {
+    var parts = [];
+    var p = gsPlayText(rec);
+    if (p) parts.push(p);
+    var w = rec.wins || 0, l = rec.losses || 0;
+    if (l > 0 && w + l > 0) parts.push('승률 ' + Math.round(w / (w + l) * 100) + '%');
+    if (rec.bestTime != null) parts.push('최고 ' + fmtTime(rec.bestTime));
+    return parts.length ? parts.join(' · ') : '—';
+  }
+  function gsTotalText(rec) {
+    var w = rec.wins || 0, l = rec.losses || 0;
+    return w + '승' + (l > 0 ? ' ' + l + '패' : '');
+  }
+  function gsSum(container, game) {
+    var t = blankModeEntry();
+    var modes = container && container[game];
+    if (!modes) return t;
+    for (var mk in modes) {
+      var e = modes[mk] || {};
+      t.wins += e.wins || 0; t.losses += e.losses || 0;
+      if (typeof e.bestTime === 'number' && (t.bestTime == null || e.bestTime < t.bestTime)) t.bestTime = e.bestTime;
+    }
+    return t;
+  }
+  function gsPaintRow(row, mode, today, all) {
+    var tEl = row.querySelector('[data-gs-cell="' + mode + ':today"]');
+    var aEl = row.querySelector('[data-gs-cell="' + mode + ':all"]');
+    if (tEl) {
+      tEl.textContent = gsPlayText(today) || '—';
+      tEl.title = (today.wins + today.losses > 0) ? ('오늘 ' + gsTotalText(today)) : '오늘 기록 없음';
+    }
+    if (aEl) {
+      aEl.textContent = gsAllText(all);
+      var tip = ['누적 ' + gsTotalText(all)];
+      if (all.losses > 0) tip.push('승률 ' + Math.round(all.wins / (all.wins + all.losses) * 100) + '%');
+      if (all.bestTime != null) tip.push('최고 기록 ' + fmtTime(all.bestTime));
+      aEl.title = (all.wins + all.losses > 0 || all.bestTime != null) ? tip.join(' · ') : '누적 기록 없음';
+    }
+    var active = (today.wins + today.losses + all.wins + all.losses) > 0 || all.bestTime != null;
+    row.classList.toggle('has-record', active);
+    row.classList.toggle('is-empty', !active);
+  }
+  function renderGameStats() {
+    var box = document.querySelector('[data-game-stats]');
+    if (!box) return;
+    var game = box.getAttribute('data-game-stats');
+    if (!GAME_MODES[game]) return;
+    var s = getStats();
+    var dk = dateKey();
+    var now = new Date();
+    var byMode = s.byMode || {};
+    var byDay = (s.byDay && s.byDay[dk]) || {};
+    var dateEl = box.querySelector('[data-gs-date]');
+    if (dateEl) dateEl.textContent = dateLabel(dk) + ' (' + ['일', '월', '화', '수', '목', '금', '토'][now.getDay()] + ') 기준';
+    GAME_MODES[game].forEach(function (m) {
+      var row = box.querySelector('[data-gs-row="' + m.id + '"]');
+      if (!row) return;
+      gsPaintRow(row, m.id, gsReadRec(byDay, game, m.id), gsReadRec(byMode, game, m.id));
+    });
+    var legacyAll = gsReadRec(byMode, game, LEGACY_MODE);
+    var hasLegacy = (legacyAll.wins + legacyAll.losses) > 0 || legacyAll.bestTime != null;
+    var legacyRow = box.querySelector('[data-gs-row="' + LEGACY_MODE + '"]');
+    if (hasLegacy) {
+      if (!legacyRow) {
+        var table = box.querySelector('.gs-table');
+        if (table) {
+          legacyRow = document.createElement('div');
+          legacyRow.className = 'gs-row';
+          legacyRow.setAttribute('data-gs-row', LEGACY_MODE);
+          legacyRow.innerHTML = '<span class="gs-mode">이전 기록</span>' +
+            '<span class="gs-today" data-gs-cell="' + LEGACY_MODE + ':today">—</span>' +
+            '<span class="gs-all" data-gs-cell="' + LEGACY_MODE + ':all">—</span>';
+          table.appendChild(legacyRow);
+        }
+      }
+      if (legacyRow) gsPaintRow(legacyRow, LEGACY_MODE, blankModeEntry(), legacyAll);
+    } else if (legacyRow) {
+      legacyRow.parentNode.removeChild(legacyRow);
+    }
+    var totalEl = box.querySelector('[data-gs-total]');
+    if (totalEl) {
+      totalEl.textContent = '오늘 ' + gsTotalText(gsSum(byDay, game)) + ' · 누적 ' + gsTotalText(gsSum(byMode, game));
+    }
+  }
+  function notifyStatsChanged() {
+    try { renderGameStats(); } catch (e) { /* noop */ }
+    try { window.dispatchEvent(new CustomEvent('md:stats-changed')); } catch (e2) { /* noop */ }
   }
 
   // ---- 표시 도우미 ----
@@ -1303,6 +1520,9 @@
 
   // 초기 적용: 큰 글씨 모드 · 테이블 테마
   try { applyBigFont(); document.documentElement.dataset.tableTheme = tableTheme(); } catch (e) { /* noop */ }
+  // 게임 페이지 전적 블록 첫 렌더 + 뒤로 가기 복귀 시 갱신
+  try { renderGameStats(); } catch (eGs) { /* noop */ }
+  window.addEventListener('pageshow', function () { try { renderGameStats(); } catch (eGs2) { /* noop */ } });
   // 설정 팝오버가 있는 페이지에서 자동 연결 (defer 스크립트: DOM 준비 완료)
   try { if (document.getElementById('btn-settings')) initGameSettings(); } catch (e2) { /* noop */ }
 
@@ -1319,6 +1539,8 @@
     dailyNumber: dailyNumber, dailySeedInt: dailySeedInt,
     get: get, set: set, getStats: getStats, recordWin: recordWin, recordLose: recordLose,
     resetStreak: resetStreak, getRecent: getRecent, isDailyDone: isDailyDone,
+    GAME_IDS: GAME_IDS, GAME_MODES: GAME_MODES, LEGACY_MODE: LEGACY_MODE, normalizeMode: normalizeMode,
+    renderGameStats: renderGameStats,
     fmtTime: fmtTime, commaNum: commaNum, calcScore: calcScore,
     toast: toast, showOverlay: showOverlay, hideOverlay: hideOverlay,
     createCardEl: createCardEl, calcCardWidth: calcCardWidth,

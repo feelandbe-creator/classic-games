@@ -775,7 +775,7 @@
     var t = Math.round(state.elapsed);
     var wasDaily = state.daily;
     MD.recordWin('shisensho', {
-      time: t, daily: state.daily,
+      time: t, mode: state.daily ? 'daily' : 'standard', daily: state.daily,
       label: state.daily ? '사천성 · 오늘의 도전' : '사천성 #' + state.seed + ' · ' + SHAPES[state.shape].name
     });
     var st = MD.getStats().shisensho;

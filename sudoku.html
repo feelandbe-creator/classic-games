@@ -6,12 +6,12 @@
   <title>스도쿠 (Sudoku) | MindDeck</title>
   <meta name="description" content="스도쿠를 무료로 즐기세요. 쉬움·보통·어려움 난이도와 유일해가 보장되는 오늘의 퍼즐, 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261223a">
+  <link rel="manifest" href="manifest.json?v=20261223b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223a">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223b">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="스도쿠 (Sudoku) | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/sudoku.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223a">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223b">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261223a">
+  <link rel="stylesheet" href="assets/styles.css?v=20261223b">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -242,6 +242,31 @@
         </aside>
       </div>
       <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>
+        <div class="game-stats" id="gameStats" data-game-stats="sudoku" aria-label="스도쿠 오늘·누적 전적">
+        <div class="gs-head">
+          <h2>게임 전적</h2>
+          <span class="gs-date" data-gs-date></span>
+          <span class="gs-total" data-gs-total>오늘 0승 · 누적 0승</span>
+        </div>
+        <div class="gs-table">
+          <div class="gs-row gs-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+          <div class="gs-row" data-gs-row="easy">
+            <span class="gs-mode">쉬움</span>
+            <span class="gs-today" data-gs-cell="easy:today">—</span>
+            <span class="gs-all" data-gs-cell="easy:all">—</span>
+          </div>
+          <div class="gs-row" data-gs-row="medium">
+            <span class="gs-mode">보통</span>
+            <span class="gs-today" data-gs-cell="medium:today">—</span>
+            <span class="gs-all" data-gs-cell="medium:all">—</span>
+          </div>
+          <div class="gs-row" data-gs-row="hard">
+            <span class="gs-mode">어려움</span>
+            <span class="gs-today" data-gs-cell="hard:today">—</span>
+            <span class="gs-all" data-gs-cell="hard:all">—</span>
+          </div>
+        </div>
+      </div>
       </div>
     </section>
     <div class="wrap">
@@ -317,8 +342,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261223a" defer></script>
-  <script src="assets/games-common.js?v=20261223a" defer></script>
-  <script src="js/sudoku.js?v=20261223a" defer></script>
+  <script src="assets/site.js?v=20261223b" defer></script>
+  <script src="assets/games-common.js?v=20261223b" defer></script>
+  <script src="js/sudoku.js?v=20261223b" defer></script>
 </body>
 </html>

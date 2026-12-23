@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261223a"
+VERSION = "20261223b"
 MAIL = "j2doc@naver.com"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
@@ -38,6 +38,20 @@ ICONS = {
     "shisensho": svg('<rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/>', 28),
     "gomoku": svg('<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>', 28),
     "note": svg('<path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8 12h8M8 16h6"/>', 28),
+}
+
+# ---------------------------------------------------------------------------
+# 홈 '게임 전적' — 게임별 난이도·모드 구분 (assets/games-common.js GAME_MODES와 동일)
+# ---------------------------------------------------------------------------
+STAT_MODES = {
+    "freecell": [("standard", "기본"), ("daily", "오늘의 도전")],
+    "klondike": [("1", "1장"), ("3", "3장")],
+    "spider": [("1", "1무늬"), ("2", "2무늬"), ("4", "4무늬")],
+    "sudoku": [("easy", "쉬움"), ("medium", "보통"), ("hard", "어려움")],
+    "minesweeper": [("beginner", "초급"), ("intermediate", "중급"), ("expert", "고급")],
+    "mahjong": [("turtle", "거북이"), ("fortress", "성"), ("pyramid", "피라미드")],
+    "shisensho": [("standard", "기본"), ("daily", "오늘의 도전")],
+    "gomoku": [("easy", "AI 초급"), ("medium", "AI 중급"), ("expert", "AI 고급")],
 }
 
 # ---------------------------------------------------------------------------
@@ -1202,12 +1216,38 @@ for _k in list(PLAY.keys()):
                 .replace("{MORE_BTN}", MORE_BTN))
 
 
+def game_stats_block(gid):
+    """게임 페이지 — 게임판(#status-msg) 아래 · 접힌 규칙/FAQ 위의 컴팩트 전적 블록."""
+    g = GAME_BY_ID[gid]
+    title_html = g["title"].split(" (", 1)[0]
+    rows = []
+    for mid, mname in STAT_MODES[gid]:
+        rows.append(f"""<div class="gs-row" data-gs-row="{mid}">
+            <span class="gs-mode">{mname}</span>
+            <span class="gs-today" data-gs-cell="{mid}:today">—</span>
+            <span class="gs-all" data-gs-cell="{mid}:all">—</span>
+          </div>""")
+    rows_html = "\n          ".join(rows)
+    return f"""<div class="game-stats" id="gameStats" data-game-stats="{gid}" aria-label="{title_html} 오늘·누적 전적">
+        <div class="gs-head">
+          <h2>게임 전적</h2>
+          <span class="gs-date" data-gs-date></span>
+          <span class="gs-total" data-gs-total>오늘 0승 · 누적 0승</span>
+        </div>
+        <div class="gs-table">
+          <div class="gs-row gs-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+          {rows_html}
+        </div>
+      </div>"""
+
+
 def build_game_page(gid):
     g = GAME_BY_ID[gid]
     main = f"""<main id="main">
     {game_bar(g)}
     <section class="play-section" id="panel-play" aria-label="{g['title']} 게임 플레이">
       <div class="wrap">{PLAY[gid]}
+        {game_stats_block(gid)}
       </div>
     </section>
     <div class="wrap">
@@ -1235,6 +1275,31 @@ def build_home():
         </a>""")
     cards_html = "\n        ".join(cards)
 
+    # 게임 전적 — 게임별 난이도(모드) 행: 난이도 | 오늘 | 누적 (home.js가 기록을 채운다)
+    stat_cards = []
+    for g in GAMES:
+        title_html = g["title"].split(" (", 1)[0]
+        rows = []
+        for mid, mname in STAT_MODES[g["id"]]:
+            rows.append(f"""<div class="stat-row" data-stat-row="{g['id']}:{mid}">
+              <span class="sm-mode">{mname}</span>
+              <span class="sm-today" data-stat-cell="{g['id']}:{mid}:today">—</span>
+              <span class="sm-all" data-stat-cell="{g['id']}:{mid}:all">—</span>
+            </div>""")
+        rows_html = "\n            ".join(rows)
+        stat_cards.append(f"""<article class="stat-card" data-stat-game="{g['id']}" aria-label="{title_html} 난이도별 전적">
+          <div class="stat-game-head">
+            <span class="gc-ico stat-ico {g['cardIcoClass']}" aria-hidden="true">{ICONS[g['ico']]}</span>
+            <h3>{title_html}</h3>
+            <span class="stat-total" data-stat-total="{g['id']}">오늘 0승 · 누적 0승</span>
+          </div>
+          <div class="stat-table">
+            <div class="stat-row stat-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+            {rows_html}
+          </div>
+        </article>""")
+    stat_cards_html = "\n        ".join(stat_cards)
+
     ld = {
         "@context": "https://schema.org",
         "@type": "WebSite",
@@ -1255,6 +1320,20 @@ def build_home():
         <div class="games-grid">
         {cards_html}
         </div>
+      </div>
+    </section>
+
+    <section class="home-stats" id="stats" aria-label="게임 전적">
+      <div class="wrap">
+        <div class="stats-head">
+          <h2>게임 전적</h2>
+          <span class="stats-sub">난이도별 오늘 · 누적</span>
+          <span class="stats-date" id="stats-date"></span>
+        </div>
+        <div class="stats-grid">
+        {stat_cards_html}
+        </div>
+        <p class="stats-note">기록은 이 기기의 브라우저에만 저장됩니다.</p>
       </div>
     </section>
   </main>"""

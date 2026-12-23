@@ -6,12 +6,12 @@
   <title>MindDeck — 무료 고전 카드·두뇌 게임 8종 (프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목)</title>
   <meta name="description" content="프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261223a">
+  <link rel="manifest" href="manifest.json?v=20261223b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223a">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223b">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="MindDeck — 무료 고전 카드·두뇌 게임 8종 (프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목)">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223a">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223b">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261223a">
+  <link rel="stylesheet" href="assets/styles.css?v=20261223b">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -143,6 +143,204 @@
         </div>
       </div>
     </section>
+
+    <section class="home-stats" id="stats" aria-label="게임 전적">
+      <div class="wrap">
+        <div class="stats-head">
+          <h2>게임 전적</h2>
+          <span class="stats-sub">난이도별 오늘 · 누적</span>
+          <span class="stats-date" id="stats-date"></span>
+        </div>
+        <div class="stats-grid">
+        <article class="stat-card" data-stat-game="freecell" aria-label="프리셀 난이도별 전적">
+          <div class="stat-game-head">
+            <span class="gc-ico stat-ico " aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="3" y="13.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="13.5" width="5.5" height="7" rx="1.2"/><path d="M10 7h4M10 17h4"/></svg></span>
+            <h3>프리셀</h3>
+            <span class="stat-total" data-stat-total="freecell">오늘 0승 · 누적 0승</span>
+          </div>
+          <div class="stat-table">
+            <div class="stat-row stat-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+            <div class="stat-row" data-stat-row="freecell:standard">
+              <span class="sm-mode">기본</span>
+              <span class="sm-today" data-stat-cell="freecell:standard:today">—</span>
+              <span class="sm-all" data-stat-cell="freecell:standard:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="freecell:daily">
+              <span class="sm-mode">오늘의 도전</span>
+              <span class="sm-today" data-stat-cell="freecell:daily:today">—</span>
+              <span class="sm-all" data-stat-cell="freecell:daily:all">—</span>
+            </div>
+          </div>
+        </article>
+        <article class="stat-card" data-stat-game="klondike" aria-label="클론다이크 솔리테어 난이도별 전적">
+          <div class="stat-game-head">
+            <span class="gc-ico stat-ico gold" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="11" height="15" rx="2"/><path d="M8 4.5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2h-1"/><path d="M9.5 11.2S7.8 9.9 8.6 8.7c.5-.7 1.2-.5 1.6 0 .4-.5 1.1-.7 1.6 0 .8 1.2-.9 2.5-2.3 2.5Z" fill="currentColor" stroke="none"/></svg></span>
+            <h3>클론다이크 솔리테어</h3>
+            <span class="stat-total" data-stat-total="klondike">오늘 0승 · 누적 0승</span>
+          </div>
+          <div class="stat-table">
+            <div class="stat-row stat-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+            <div class="stat-row" data-stat-row="klondike:1">
+              <span class="sm-mode">1장</span>
+              <span class="sm-today" data-stat-cell="klondike:1:today">—</span>
+              <span class="sm-all" data-stat-cell="klondike:1:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="klondike:3">
+              <span class="sm-mode">3장</span>
+              <span class="sm-today" data-stat-cell="klondike:3:today">—</span>
+              <span class="sm-all" data-stat-cell="klondike:3:all">—</span>
+            </div>
+          </div>
+        </article>
+        <article class="stat-card" data-stat-game="spider" aria-label="스파이더 솔리테어 난이도별 전적">
+          <div class="stat-game-head">
+            <span class="gc-ico stat-ico red" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 8.6V4.2M8.8 10 5 6.8M15.2 10 19 6.8M8.8 14 5 17.2M15.2 14 19 17.2M9 12H4.2M15 12h4.8M12 15.4v4.4"/></svg></span>
+            <h3>스파이더 솔리테어</h3>
+            <span class="stat-total" data-stat-total="spider">오늘 0승 · 누적 0승</span>
+          </div>
+          <div class="stat-table">
+            <div class="stat-row stat-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+            <div class="stat-row" data-stat-row="spider:1">
+              <span class="sm-mode">1무늬</span>
+              <span class="sm-today" data-stat-cell="spider:1:today">—</span>
+              <span class="sm-all" data-stat-cell="spider:1:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="spider:2">
+              <span class="sm-mode">2무늬</span>
+              <span class="sm-today" data-stat-cell="spider:2:today">—</span>
+              <span class="sm-all" data-stat-cell="spider:2:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="spider:4">
+              <span class="sm-mode">4무늬</span>
+              <span class="sm-today" data-stat-cell="spider:4:today">—</span>
+              <span class="sm-all" data-stat-cell="spider:4:all">—</span>
+            </div>
+          </div>
+        </article>
+        <article class="stat-card" data-stat-game="sudoku" aria-label="스도쿠 난이도별 전적">
+          <div class="stat-game-head">
+            <span class="gc-ico stat-ico teal" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><circle cx="6" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="currentColor" stroke="none"/></svg></span>
+            <h3>스도쿠</h3>
+            <span class="stat-total" data-stat-total="sudoku">오늘 0승 · 누적 0승</span>
+          </div>
+          <div class="stat-table">
+            <div class="stat-row stat-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+            <div class="stat-row" data-stat-row="sudoku:easy">
+              <span class="sm-mode">쉬움</span>
+              <span class="sm-today" data-stat-cell="sudoku:easy:today">—</span>
+              <span class="sm-all" data-stat-cell="sudoku:easy:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="sudoku:medium">
+              <span class="sm-mode">보통</span>
+              <span class="sm-today" data-stat-cell="sudoku:medium:today">—</span>
+              <span class="sm-all" data-stat-cell="sudoku:medium:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="sudoku:hard">
+              <span class="sm-mode">어려움</span>
+              <span class="sm-today" data-stat-cell="sudoku:hard:today">—</span>
+              <span class="sm-all" data-stat-cell="sudoku:hard:all">—</span>
+            </div>
+          </div>
+        </article>
+        <article class="stat-card" data-stat-game="minesweeper" aria-label="지뢰찾기 난이도별 전적">
+          <div class="stat-game-head">
+            <span class="gc-ico stat-ico violet" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="5.2"/><path d="M12 4.2V6M5 7l1.5 1.3M19 7l-1.5 1.3M3.5 13H5M19 13h1.5M12 5.5l5.5 5.5M12 5.5 6.5 11"/><circle cx="10.3" cy="11.3" r="1" fill="currentColor" stroke="none"/></svg></span>
+            <h3>지뢰찾기</h3>
+            <span class="stat-total" data-stat-total="minesweeper">오늘 0승 · 누적 0승</span>
+          </div>
+          <div class="stat-table">
+            <div class="stat-row stat-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+            <div class="stat-row" data-stat-row="minesweeper:beginner">
+              <span class="sm-mode">초급</span>
+              <span class="sm-today" data-stat-cell="minesweeper:beginner:today">—</span>
+              <span class="sm-all" data-stat-cell="minesweeper:beginner:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="minesweeper:intermediate">
+              <span class="sm-mode">중급</span>
+              <span class="sm-today" data-stat-cell="minesweeper:intermediate:today">—</span>
+              <span class="sm-all" data-stat-cell="minesweeper:intermediate:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="minesweeper:expert">
+              <span class="sm-mode">고급</span>
+              <span class="sm-today" data-stat-cell="minesweeper:expert:today">—</span>
+              <span class="sm-all" data-stat-cell="minesweeper:expert:all">—</span>
+            </div>
+          </div>
+        </article>
+        <article class="stat-card" data-stat-game="mahjong" aria-label="마작 솔리테어 난이도별 전적">
+          <div class="stat-game-head">
+            <span class="gc-ico stat-ico gold" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/></svg></span>
+            <h3>마작 솔리테어</h3>
+            <span class="stat-total" data-stat-total="mahjong">오늘 0승 · 누적 0승</span>
+          </div>
+          <div class="stat-table">
+            <div class="stat-row stat-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+            <div class="stat-row" data-stat-row="mahjong:turtle">
+              <span class="sm-mode">거북이</span>
+              <span class="sm-today" data-stat-cell="mahjong:turtle:today">—</span>
+              <span class="sm-all" data-stat-cell="mahjong:turtle:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="mahjong:fortress">
+              <span class="sm-mode">성</span>
+              <span class="sm-today" data-stat-cell="mahjong:fortress:today">—</span>
+              <span class="sm-all" data-stat-cell="mahjong:fortress:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="mahjong:pyramid">
+              <span class="sm-mode">피라미드</span>
+              <span class="sm-today" data-stat-cell="mahjong:pyramid:today">—</span>
+              <span class="sm-all" data-stat-cell="mahjong:pyramid:all">—</span>
+            </div>
+          </div>
+        </article>
+        <article class="stat-card" data-stat-game="shisensho" aria-label="사천성 난이도별 전적">
+          <div class="stat-game-head">
+            <span class="gc-ico stat-ico red" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/></svg></span>
+            <h3>사천성</h3>
+            <span class="stat-total" data-stat-total="shisensho">오늘 0승 · 누적 0승</span>
+          </div>
+          <div class="stat-table">
+            <div class="stat-row stat-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+            <div class="stat-row" data-stat-row="shisensho:standard">
+              <span class="sm-mode">기본</span>
+              <span class="sm-today" data-stat-cell="shisensho:standard:today">—</span>
+              <span class="sm-all" data-stat-cell="shisensho:standard:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="shisensho:daily">
+              <span class="sm-mode">오늘의 도전</span>
+              <span class="sm-today" data-stat-cell="shisensho:daily:today">—</span>
+              <span class="sm-all" data-stat-cell="shisensho:daily:all">—</span>
+            </div>
+          </div>
+        </article>
+        <article class="stat-card" data-stat-game="gomoku" aria-label="오목 난이도별 전적">
+          <div class="stat-game-head">
+            <span class="gc-ico stat-ico teal" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/></svg></span>
+            <h3>오목</h3>
+            <span class="stat-total" data-stat-total="gomoku">오늘 0승 · 누적 0승</span>
+          </div>
+          <div class="stat-table">
+            <div class="stat-row stat-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+            <div class="stat-row" data-stat-row="gomoku:easy">
+              <span class="sm-mode">AI 초급</span>
+              <span class="sm-today" data-stat-cell="gomoku:easy:today">—</span>
+              <span class="sm-all" data-stat-cell="gomoku:easy:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="gomoku:medium">
+              <span class="sm-mode">AI 중급</span>
+              <span class="sm-today" data-stat-cell="gomoku:medium:today">—</span>
+              <span class="sm-all" data-stat-cell="gomoku:medium:all">—</span>
+            </div>
+            <div class="stat-row" data-stat-row="gomoku:expert">
+              <span class="sm-mode">AI 고급</span>
+              <span class="sm-today" data-stat-cell="gomoku:expert:today">—</span>
+              <span class="sm-all" data-stat-cell="gomoku:expert:all">—</span>
+            </div>
+          </div>
+        </article>
+        </div>
+        <p class="stats-note">기록은 이 기기의 브라우저에만 저장됩니다.</p>
+      </div>
+    </section>
   </main>
 <footer class="site-footer">
     <div class="site-footer-inner">
@@ -155,8 +353,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261223a" defer></script>
-  <script src="assets/games-common.js?v=20261223a" defer></script>
-  <script src="js/home.js?v=20261223a" defer></script>
+  <script src="assets/site.js?v=20261223b" defer></script>
+  <script src="assets/games-common.js?v=20261223b" defer></script>
+  <script src="js/home.js?v=20261223b" defer></script>
 </body>
 </html>

@@ -593,7 +593,7 @@
     render();
     var wonState = state;
     var t = Math.round(state.elapsed);
-    MD.recordWin('freecell', { time: t, daily: state.daily, label: state.daily ? '프리셀 · 오늘의 도전' : '프리셀 #' + state.seed });
+    MD.recordWin('freecell', { time: t, mode: state.daily ? 'daily' : 'standard', daily: state.daily, label: state.daily ? '프리셀 · 오늘의 도전' : '프리셀 #' + state.seed });
     var st = MD.getStats().freecell;
     var score = MD.calcScore(t, state.moves);
     setMsg('축하합니다! 게임 #' + state.seed + ' 클리어 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');

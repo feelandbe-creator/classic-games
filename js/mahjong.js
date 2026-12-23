@@ -737,7 +737,7 @@
     var wonState = state;
     var t = Math.round(state.elapsed);
     MD.recordWin('mahjong', {
-      time: t, daily: state.daily,
+      time: t, mode: state.layout, daily: state.daily,
       label: state.daily ? '마작 솔리테어 · 오늘의 도전' : '마작 솔리테어 #' + state.seed + ' · ' + LAYOUTS[state.layout].name
     });
     var st = MD.getStats().mahjong;

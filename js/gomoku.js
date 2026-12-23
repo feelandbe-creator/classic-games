@@ -760,7 +760,7 @@
     // 기록
     if (isAi && winner !== 0) {
       if (humanWin) MD.recordWin('gomoku', { time: t, mode: state.level, daily: wasDaily, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · 오늘의 대결' : '') });
-      else MD.recordLose('gomoku', { time: t, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · 오늘의 대결' : '') });
+      else MD.recordLose('gomoku', { time: t, mode: state.level, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · 오늘의 대결' : '') });
     }
     var st = MD.getStats().gomoku || {};
     var score = winner === 0 ? 0 : MD.calcScore(t, state.moves);

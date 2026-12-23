@@ -157,6 +157,45 @@ def main():
         })""")
         check("PWA", "서비스 워커 활성화", bool(sw_ok), str(sw_ok))
 
+        # ---- 라이브 홈 게임 전적 (오늘·누적·난이도별) ----
+        page.evaluate("""() => { try { localStorage.removeItem('md:stats'); localStorage.removeItem('md:recent'); } catch (e) {}
+          const y = new Date(); y.setDate(y.getDate() - 1); const yk = MD.dateKey(y);
+          MD.recordWin('freecell', {time: 215, mode: 'daily', daily: true});
+          MD.recordWin('freecell', {time: 300, mode: 'standard', daily: false});
+          MD.recordWin('freecell', {time: 100, mode: 'daily', daily: true, dateKey: yk});
+          MD.recordWin('klondike', {time: 142, mode: '3', daily: true});
+          MD.recordWin('spider', {time: 380, mode: '2'});
+          MD.recordWin('sudoku', {time: 312, mode: 'easy'});
+          MD.recordWin('minesweeper', {time: 41, mode: 'beginner'});
+          MD.recordLose('minesweeper', {time: 20, mode: 'beginner'});
+          MD.recordWin('mahjong', {time: 205, mode: 'turtle', daily: true});
+          MD.recordWin('shisensho', {time: 188, mode: 'daily', daily: true});
+          MD.recordWin('gomoku', {time: 95, mode: 'medium'});
+          MD.recordLose('gomoku', {time: 61, mode: 'medium'});
+        }""")
+        page.reload(wait_until="load"); page.wait_for_timeout(500)
+        hs = page.evaluate("""() => {
+          const cells = {}; document.querySelectorAll('[data-stat-row]').forEach(r => { cells[r.dataset.statRow] = [r.querySelector('.sm-today').textContent.trim(), r.querySelector('.sm-all').textContent.trim()]; });
+          const totals = {}; document.querySelectorAll('[data-stat-total]').forEach(e => { totals[e.dataset.statTotal] = e.textContent.trim(); });
+          const sec = document.getElementById('stats').getBoundingClientRect(); const f = document.querySelector('.site-footer').getBoundingClientRect();
+          return {cells, totals, cards: document.querySelectorAll('[data-stat-game]').length, rows: document.querySelectorAll('[data-stat-row]').length,
+                  sw: document.documentElement.scrollWidth, docH: document.documentElement.scrollHeight, statsBottom: Math.round(sec.bottom), footerTop: Math.round(f.top),
+                  clipped: Array.from(document.querySelectorAll('.stat-row span')).filter(e => e.scrollWidth > e.clientWidth + 1).length};
+        }""")
+        check("라이브 홈 전적", "전적 섹션: 8게임 · 난이도 21행 · 오늘/누적 값(어제 기록 제외) · 게임별 합계",
+              hs["cards"] == 8 and hs["rows"] == 21 and hs["sw"] <= 1441 and hs["clipped"] == 0
+              and hs["cells"].get("freecell:daily") == ["1승", "2승 · 최고 01:40"] and hs["cells"].get("freecell:standard") == ["1승", "1승 · 최고 05:00"]
+              and hs["cells"].get("klondike:3") == ["1승", "1승 · 최고 02:22"] and hs["cells"].get("spider:2") == ["1승", "1승 · 최고 06:20"]
+              and hs["cells"].get("sudoku:easy") == ["1승", "1승 · 최고 05:12"]
+              and hs["cells"].get("minesweeper:beginner") == ["1승 1패", "1승 1패 · 승률 50% · 최고 00:41"]
+              and hs["cells"].get("mahjong:turtle") == ["1승", "1승 · 최고 03:25"] and hs["cells"].get("shisensho:daily") == ["1승", "1승 · 최고 03:08"]
+              and hs["cells"].get("gomoku:medium") == ["1승 1패", "1승 1패 · 승률 50% · 최고 01:35"]
+              and hs["totals"].get("freecell") == "오늘 2승 · 누적 3승",
+              str({k: hs["cells"].get(k) for k in ("freecell:daily", "minesweeper:beginner", "gomoku:medium")}) + str(hs["totals"].get("freecell")))
+        check("라이브 홈 전적", "데스크톱 1440: 첫 화면(900) 안에 카드+전적+푸터 · 가로 넘침 0", hs["statsBottom"] <= hs["footerTop"] <= 900 and hs["docH"] <= 900, str({k: hs[k] for k in ("statsBottom", "footerTop", "docH", "sw")}))
+        page.screenshot(path=str(PROJECT / "preview-live-home.png"))
+        page.screenshot(path=str(PROJECT / "preview-live-home-full.png"), full_page=True)
+
         # ---- 프리셀 ----
         resp = page.goto(LIVE + "freecell.html", wait_until="load"); page.wait_for_timeout(600)
         check("라이브 프리셀", "HTTP 200 · 카드 52장", resp.status == 200 and page.locator("#board .playing-card").count() == 52,
@@ -198,7 +237,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261223a 배포 반영", "v=20261223a" in up["css"] and "v=20261223a" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261223b 배포 반영", "v=20261223b" in up["css"] and "v=20261223b" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
         open_more(page)
@@ -404,6 +443,39 @@ def main():
         page.locator("#overlay button", has_text="새 게임").click(); page.wait_for_timeout(300)
         check("라이브 오목", "모달 '새 게임' → 새 대국(수 0)", page.evaluate("() => window.__mdTest.state().moves") == 0 and page.locator("#stat-moves").text_content() == "0")
 
+        # ---- 라이브 게임 페이지 전적 블록 (8종) ----
+        gs_bad = []
+        for gid in ["freecell", "klondike", "spider", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku"]:
+            page.goto(LIVE + gid + ".html?test=1", wait_until="load"); page.wait_for_timeout(450)
+            info = page.evaluate("""() => { const box = document.getElementById('gameStats'); if (!box) return {exists: false};
+              const br = box.getBoundingClientRect(); const sm = document.getElementById('status-msg').getBoundingClientRect(); const gf = document.getElementById('guideFaq').getBoundingClientRect();
+              return {exists: br.height > 40, inPlay: document.getElementById('panel-play').contains(box), afterStatus: br.top >= sm.bottom - 1, beforeGuide: br.bottom <= gf.top + 1,
+                      sw: document.documentElement.scrollWidth, clipped: Array.from(box.querySelectorAll('span')).filter(e => e.scrollWidth > e.clientWidth + 1).length,
+                      rows: Array.from(box.querySelectorAll('[data-gs-row]:not(.gs-row-head)')).length}; }""")
+            if not (info.get("exists") and info["inPlay"] and info["afterStatus"] and info["beforeGuide"] and info["sw"] <= 1441 and info["clipped"] == 0 and info["rows"] >= 2):
+                gs_bad.append((gid, info))
+        check("라이브 게임 전적", "8종 게임 페이지: 게임판(#status-msg) 아래·규칙/FAQ 위 전적 블록 · 가로 넘침 0 · 잘림 0", not gs_bad, str(gs_bad[:2]))
+        page.goto(LIVE + "freecell.html?test=1", wait_until="load"); page.wait_for_timeout(450)
+        before_cell = page.evaluate("() => document.querySelector('#gameStats [data-gs-cell=\"daily:today\"]').textContent.trim()")
+        before_today_total = page.evaluate("() => document.querySelector('#gameStats [data-gs-total]').textContent.trim()")
+        page.evaluate("() => window.__mdTest.win()"); page.wait_for_timeout(320)
+        gs_after = page.evaluate("""() => ({cell: document.querySelector('#gameStats [data-gs-cell="daily:today"]').textContent.trim(),
+          total: document.querySelector('#gameStats [data-gs-total]').textContent.trim(), sw: document.documentElement.scrollWidth}) """)
+        n_before = int(before_cell.replace("승", "").split()[0])
+        n_tot_before = int(before_today_total.replace("오늘 ", "").split("승")[0])
+        check("라이브 게임 전적", "승리 직후 새로고침 없이 즉시 갱신(프리셀 오늘의 도전 +1승 · 합계 +1승)",
+              gs_after["cell"] == f"{n_before + 1}승" and gs_after["total"].startswith(f"오늘 {n_tot_before + 1}승") and gs_after["sw"] <= 1441,
+              f"{before_cell} -> {gs_after}")
+        page.locator(".theme-switch-btn[data-theme-value='dark']").click(); page.wait_for_timeout(220)
+        gdk = page.evaluate("""() => ({theme: document.documentElement.dataset.theme, body: getComputedStyle(document.body).backgroundColor,
+          card: getComputedStyle(document.getElementById('gameStats')).backgroundColor, sw: document.documentElement.scrollWidth,
+          clipped: Array.from(document.querySelectorAll('#gameStats span')).filter(e => e.scrollWidth > e.clientWidth + 1).length}) """)
+        check("라이브 게임 전적", "다크 모드: 전적 카드 반전 · 가로 넘침 0 · 잘림 0",
+              gdk["theme"] == "dark" and gdk["body"] == "rgb(11, 18, 32)" and gdk["card"] == "rgb(19, 28, 46)" and gdk["sw"] <= 1441 and gdk["clipped"] == 0, str(gdk))
+        page.locator("#gameStats").scroll_into_view_if_needed(); page.wait_for_timeout(180)
+        page.screenshot(path=str(PROJECT / "preview-live-game-stats-dark.png"))
+        page.locator(".theme-switch-btn[data-theme-value='light']").click(); page.wait_for_timeout(150)
+
         # ---- 안내 페이지 ----
         for p, kw in [("about.html", "사이트 소개"), ("contact.html", "문의하기"), ("privacy.html", "개인정보처리방침")]:
             resp = page.goto(LIVE + p, wait_until="load"); page.wait_for_timeout(300)
@@ -440,6 +512,35 @@ def main():
               and mh["footLinks"] == ["사이트 소개", "문의", "개인정보처리방침"], str({k: mh[k] for k in ("cards", "clipped", "removed", "footH", "footSameRow")}))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-home.png"))
         mp.locator(".site-footer").screenshot(path=str(PROJECT / "preview-live-mobile-footer.png"))
+
+        # ---- 라이브 모바일 홈 전적 (390px) ----
+        mp.evaluate("""() => { try { localStorage.removeItem('md:stats'); localStorage.removeItem('md:recent'); } catch (e) {}
+          MD.recordWin('freecell', {time: 215, mode: 'daily', daily: true});
+          MD.recordWin('klondike', {time: 142, mode: '3', daily: true});
+          MD.recordWin('spider', {time: 380, mode: '2'});
+          MD.recordWin('sudoku', {time: 312, mode: 'easy'});
+          MD.recordWin('minesweeper', {time: 41, mode: 'beginner'});
+          MD.recordLose('minesweeper', {time: 20, mode: 'beginner'});
+          MD.recordWin('mahjong', {time: 205, mode: 'turtle', daily: true});
+          MD.recordWin('shisensho', {time: 188, mode: 'daily', daily: true});
+          MD.recordWin('gomoku', {time: 95, mode: 'medium'});
+          MD.recordLose('gomoku', {time: 61, mode: 'medium'});
+        }""")
+        mp.reload(wait_until="load"); mp.wait_for_timeout(500)
+        mhs = mp.evaluate("""() => { const sec = document.getElementById('stats'); const r = sec.getBoundingClientRect();
+          const cards = Array.from(document.querySelectorAll('.stat-card')).map(c => c.getBoundingClientRect());
+          return {sw: document.documentElement.scrollWidth, cols: new Set(cards.map(b => Math.round(b.left))).size, cards: cards.length,
+                  clipped: Array.from(document.querySelectorAll('.stat-row span')).filter(e => e.scrollWidth > e.clientWidth + 1).length,
+                  inside: cards.every(b => b.left >= 0 && b.right <= 390), top: Math.round(r.top), bottom: Math.round(r.bottom),
+                  ms: document.querySelector('[data-stat-cell="minesweeper:beginner:all"]').textContent.trim()};
+        }""")
+        check("라이브 모바일 홈 전적", "390px: 전적 1열 8카드 · 가로 넘침 0 · 잘림 0 · 값 표시",
+              mhs["sw"] <= 391 and mhs["cols"] == 1 and mhs["cards"] == 8 and mhs["clipped"] == 0 and mhs["inside"]
+              and mhs["ms"] == "1승 1패 · 승률 50% · 최고 00:41", str(mhs))
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-home-full.png"), full_page=True)
+        mp.locator("#stats").scroll_into_view_if_needed(); mp.wait_for_timeout(220)
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-home-stats.png"))
         mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
         mp.locator("#nav-toggle").click(); mp.wait_for_timeout(350)
         check("라이브 모바일", "☰ 드로어 열림", mp.evaluate("() => document.body.classList.contains('sidebar-open')"))
@@ -454,6 +555,14 @@ def main():
                   top: r.top, bottom: r.bottom, sw: s.scrollWidth, cw: s.clientWidth, cardW: parseFloat(getComputedStyle(b).getPropertyValue('--cw')), gap: getComputedStyle(b).getPropertyValue('--gap')}; }""")
         check("라이브 모바일", "컴팩트 게임 화면(1줄 머리 + 규칙·FAQ · 툴바 1줄 · 보드 상단 시작 · 가로 스크롤 0)",
               fc["headH"] <= 48 and fc["guideBtn"] and not fc["oldHead"] and fc["barH"] <= 44 and fc["top"] <= 240 and fc["sw"] <= fc["cw"] + 1 and fc["cardW"] >= 43 and float(fc["gap"].replace("px", "")) <= 3, str(fc))
+        fgs = mp.evaluate("""() => { const box = document.getElementById('gameStats'); const br = box.getBoundingClientRect(); const sm = document.getElementById('status-msg').getBoundingClientRect(); const gf = document.getElementById('guideFaq').getBoundingClientRect();
+          return {exists: !!box && br.height > 40, afterStatus: br.top >= sm.bottom - 1, beforeGuide: br.bottom <= gf.top + 1, sw: document.documentElement.scrollWidth,
+                  clipped: Array.from(box.querySelectorAll('span')).filter(e => e.scrollWidth > e.clientWidth + 1).length, cell: box.querySelector('[data-gs-cell="daily:today"]').textContent.trim()}; }""")
+        check("라이브 모바일 게임 전적", "프리셀(390): 게임판 아래·규칙/FAQ 위 전적 블록 · 가로 넘침 0 · 잘림 0 · 오늘/누적 표시",
+              fgs["exists"] and fgs["afterStatus"] and fgs["beforeGuide"] and fgs["sw"] <= 391 and fgs["clipped"] == 0 and fgs["cell"] == "1승", str(fgs))
+        mp.locator("#gameStats").scroll_into_view_if_needed(); mp.wait_for_timeout(200)
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-game-stats.png"))
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
         check("라이브 모바일", "원탭 이동 기본 ON", mp.locator("#btn-onetap").get_attribute("aria-pressed") == "true")
         mhd = mp.evaluate(HEAD_JS)
         check("라이브 카드 가시성", "프리셀(모바일 390): 52장 인덱스 탭 · 겹친 44쌍 숫자·무늬 완전 노출 · 가로 넘침 0", mhd["heads"] == 52 and mhd["pairs"] == 44 and not mhd["bad"] and mhd["minSuit"] >= 44 * 0.25 and mp.evaluate("() => document.documentElement.scrollWidth <= 391"), f"minSuit={round(mhd['minSuit'],1)} bad={mhd['bad'][:3]}")

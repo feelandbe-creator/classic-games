@@ -210,7 +210,7 @@
     render(); stats();
     var t = Math.round(state.elapsed);
     var cfg = MODES[state.mode];
-    MD.recordLose('minesweeper', { time: t, label: '지뢰찾기 · ' + cfg.name });
+    MD.recordLose('minesweeper', { time: t, mode: state.mode, label: '지뢰찾기 · ' + cfg.name });
     setMsg('펑! 지뢰를 밟았습니다. 다시 도전해 보세요.');
     MD.showOverlay(overlay, {
       icon: '💥', title: '지뢰를 밟았습니다',
