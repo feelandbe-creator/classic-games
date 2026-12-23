@@ -616,17 +616,18 @@
     inner.style.width = (r.pad * 2 + r.cw * 10 + gap * 9) + 'px';
   }
 
-  // 20261223h · 모바일 가로(landscape · 높이 ≤ 540px) 좌우 사이드 배치
-  //  왼쪽: 덱 + 완성 슬롯 8칸(2×4) · 오른쪽: 10개 카드 열이 화면 세로 전체
+  // 20261223i · 모바일 가로(landscape · 높이 ≤ 540px) 꽉 채우기 + 좌우 사이드 배치
+  //  왼쪽: 덱 + 완성 슬롯 8칸(2×4) + 그 아래 되돌리기·새 게임 칩 · 오른쪽: 10개 카드 열
+  //  양쪽 여백은 pad 6px 뿐 — 우측 미니 칩 자리 예약(70px) 없이 카드가 화면 폭 전체를 채웁니다.
   function landscapeLeftW(cw, gap) {
-    // 덱 한 장 폭 / 완성 슬롯 2열(0.82×cw 두 장 + 간격) 중 넓은 쪽
-    return Math.max(cw, Math.round(0.82 * cw * 2 + gap));
+    // 덱 한 장 폭 / 완성 슬롯 2열(0.82×cw 두 장 + 간격) 중 넓은 쪽 + 칩 버튼 행이 들어갈 8px
+    return Math.max(cw, Math.round(0.82 * cw * 2 + gap)) + 8;
   }
   function layoutLandscape() {
-    var gap = 4, sideGap = 4, pad = 4;
+    var gap = 4, sideGap = 4, pad = 6;
     var vw = window.innerWidth || 844, vh = window.innerHeight || 390;
     var m = MD.calcLandscapeCardWidth(vw, vh, {
-      cols: 10, gap: gap, pad: pad, min: 34, max: 88, limitW: vw - 70,
+      cols: 10, gap: gap, pad: pad, min: 34, max: 88,
       extraW: function (cw) { return landscapeLeftW(cw, gap) + sideGap; }
     });
     lastCw = m.cw; lastCh = m.ch;
@@ -705,6 +706,8 @@
       sets.appendChild(slot);
     }
     topHost.appendChild(sets);
+    // 20261223i · 가로에서는 되돌리기·새 게임 미니 칩을 왼쪽 사이드 패널(완성 슬롯 아래) 구석으로 옮겨 붙입니다.
+    if (MD.mountLandscapeChips) MD.mountLandscapeChips(land ? topHost : null);
 
     // 캐스케이드 10줄
     tabRow.innerHTML = '';

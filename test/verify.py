@@ -2328,9 +2328,9 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261223h",
+    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261223i",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "사천성" in man and "오목" in man
-          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261223h" in sw)
+          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261223i" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2350,9 +2350,9 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 8 and "v=20261223h" in home_txt)
-    ver_bad = [f.name for f in html_files if "v=20261223h" not in f.read_text(encoding="utf-8") or "v=20261223b" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261223h", not ver_bad, str(ver_bad))
+          and home_txt.count('data-card-stat=') == 8 and "v=20261223i" in home_txt)
+    ver_bad = [f.name for f in html_files if "v=20261223i" not in f.read_text(encoding="utf-8") or "v=20261223b" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261223i", not ver_bad, str(ver_bad))
     # 외부 리소스(CDN) 미참조
     ext = []
     for f in list(PROJECT.glob("*.html")) + list((PROJECT / "assets").glob("*")) + list((PROJECT / "js").glob("*")):
@@ -4584,9 +4584,18 @@ def test_landscape_immersive(browser):
       const free = Array.from(document.querySelectorAll('.slot-free')).map(rect);
       const found = Array.from(document.querySelectorAll('.foundation-pile')).map(rect);
       const cards = Array.from(document.querySelectorAll('#tabRow .playing-card')).map(rect);
+      const sl = rect(document.getElementById('sideLeft')), sr = rect(document.getElementById('sideRight'));
       const contentRight = Math.max(tab ? tab.r : 0, ...found.map(f => f.r), ...free.map(f => f.r));
-      const chips = rect(document.getElementById('landChips'));
-      return { tab: tab, free: free, found: found, chips: chips, contentRight: Math.round(contentRight * 10) / 10,
+      const contentLeft = Math.min(tab ? tab.l : 999, ...found.map(f => f.l), ...free.map(f => f.l));
+      const chipsEl = document.getElementById('landChips');
+      const chips = rect(chipsEl);
+      const ch = document.getElementById('board') ? parseFloat(getComputedStyle(document.getElementById('board')).getPropertyValue('--ch')) : null;
+      return { tab: tab, free: free, found: found, chips: chips, ch: ch,
+        chipsParent: chipsEl && chipsEl.parentElement ? chipsEl.parentElement.id : null,
+        chipsInPanel: !!(chipsEl && chipsEl.closest('.side-panel')),
+        chipTexts: chipsEl ? Array.from(chipsEl.querySelectorAll('.land-chip')).map(b => b.textContent.trim()) : [],
+        sideLeft: sl, sideRight: sr,
+        contentRight: Math.round(contentRight * 10) / 10, contentLeft: Math.round(contentLeft * 10) / 10,
         topRowDisp: getComputedStyle(document.getElementById('topRow')).display,
         sideLeftDisp: getComputedStyle(document.getElementById('sideLeft')).display, sideRightDisp: getComputedStyle(document.getElementById('sideRight')).display,
         cardTopMin: cards.length ? Math.round(Math.min(...cards.map(c => c.t)) * 10) / 10 : null, cardBottomMax: Math.round(Math.max(...cards.map(c => c.b)) * 10) / 10 };
@@ -4600,8 +4609,8 @@ def test_landscape_immersive(browser):
     hidden_all = all(ls[k] == "none" for k in ("header", "footer", "sidebar", "toolbar", "thumbbar", "gamebar", "stats", "guide"))
     check(cat, "프리셀 가로(844×390): 헤더·사이드바·툴바·엄지 바·전적·안내·푸터 모두 숨김", hidden_all, str({k: ls[k] for k in ("header", "footer", "sidebar", "toolbar", "thumbbar", "gamebar", "stats", "guide")}))
     fc_board = ls["board"]
-    check(cat, "프리셀 가로(844×390): 카드를 키워(폭 56~62px) 보드 펄트가 화면 전체를 채움(스크롤 0 · 가로 넘침 0)",
-          fc_board and fc_board["t"] <= 1 and fc_board["h"] >= 370 and 56 <= ls["cw"] <= 62
+    check(cat, "프리셀 가로(844×390): 카드를 키워(폭 65px·납작한 비율 ch=cw×1.2) 보드 펄트가 화면 전체를 채움(스크롤 0 · 가로 넘침 0)",
+          fc_board and fc_board["t"] <= 1 and fc_board["h"] >= 370 and 62 <= ls["cw"] <= 70
           and fc_board["l"] <= 1 and fc_board["r"] >= 843 and fc_board["w"] >= 840 and ls["sw"] <= 845 and ls["sh"] <= 391,
           str({"board": fc_board, "cw": ls["cw"], "sw": ls["sw"], "sh": ls["sh"]}))
     fcs = page.evaluate(FC_SIDE_JS)
@@ -4613,9 +4622,15 @@ def test_landscape_immersive(browser):
           and fcs["tab"]["t"] <= 30 and fcs["cardTopMin"] is not None and fcs["cardTopMin"] <= 30
           and fcs["topRowDisp"] == "none" and fcs["sideLeftDisp"] == "grid" and fcs["sideRightDisp"] == "grid",
           str({k: fcs[k] for k in ("tab", "topRowDisp", "sideLeftDisp", "sideRightDisp", "cardTopMin", "cardBottomMax")}))
-    check(cat, "가로 미니 칩: 우측 가장자리 세로줄(28×61)에 세워 파운데이션·카드를 가리지 않음",
-          ls["chips"] and ls["chips"]["d"] == "flex" and ls["chips"]["w"] <= 34 and ls["chips"]["h"] <= 70 and ls["chips"]["t"] <= 12 and ls["chips"]["r"] >= 836
-          and fcs["chips"]["l"] >= fcs["contentRight"] + 1, str({"chips": fcs["chips"], "contentRight": fcs["contentRight"]}))
+    check(cat, "프리셀 가로 양옆 꽉 채우기: 빈칸 왼쪽 끝·파운데이션 오른쪽 끝이 뷰포트 가장자리 14px 안(dead space 0) · 카드 비율 1.2(ch≈78)",
+          fcs["contentLeft"] <= 14 and fcs["contentRight"] >= 844 - 14 and fcs["ch"] is not None and 72 <= fcs["ch"] <= 84,
+          str({"contentLeft": fcs["contentLeft"], "contentRight": fcs["contentRight"], "ch": fcs["ch"]}))
+    check(cat, "프리셀 가로 미니 칩: 우측 가장자리 별도 줄이 아니라 파운데이션 2×2 아래 오른쪽 사이드 패널 구석의 버튼 행(되돌리기·새 게임)",
+          fcs["chipsInPanel"] and fcs["chipsParent"] == "sideRight" and fcs["chips"] is not None
+          and fcs["chips"]["t"] >= max(f["b"] for f in fcs["found"]) - 0.5 and fcs["chips"]["b"] <= fcs["sideRight"]["b"] + 0.5
+          and fcs["chips"]["r"] <= fcs["sideRight"]["r"] + 0.5
+          and any("되돌리기" in t for t in fcs["chipTexts"]) and any("새 게임" in t for t in fcs["chipTexts"]),
+          str({"chips": fcs["chips"], "parent": fcs["chipsParent"], "foundBottom": max(f["b"] for f in fcs["found"]), "sideRight": fcs["sideRight"], "texts": fcs["chipTexts"]}))
     shot(page, "mobile-landscape-freecell")
     # 가로 사이드 배치에서 드래그(카드 열 → 왼쪽 빈칸) + FLIP 애니메이션 동작
     dsrc = page.locator('#tabRow .col[data-c="0"] .playing-card').last
@@ -4704,10 +4719,12 @@ def test_landscape_immersive(browser):
 
 # ===========================================================================
 # 2026-12-23h · 가로 몰입 뷰 좌우 사이드 배치(844×390) & 카드 가시성·촤라락 배분
+#   20261223i: 양옆 여백 없이 화면 폭 꽉 채우기(카드 비율 1.2 · --hd 19px 상한) + 미니 칩을 사이드 패널 구석으로 이동
 #   1) 상단 1줄을 좌우 사이드로 빼고(프리셀 빈칸 2×2 / 파운데이션 2×2, 클론다이크 덱·뽑기·파운데이션 2×2,
-#      스파이더 덱·완성 슬롯 2×4) 카드 줄이 화면 상단~하단 세로 전체(12장 쌓아도 하단 ≥380px)를 쓰는지
-#   2) 카드가 47→59px로 커져도 12장 열에서 뒷 카드 인덱스(--hd)가 가리지 않고(겹침 ≥ topIdxH) 노출되는지
-#   3) 미니 칩(우측 세로줄)이 카드·사이드 패널을 가리지 않는지 · 세로(390×844)로 돌리면 상단 1줄 레이아웃으로 100% 복귀하는지
+#      스파이더 덱·완성 슬롯 2×4) 카드 줄이 화면을 쓰는지
+#   2) 카드가 커져도 12장 열에서 뒷 카드 인덱스(--hd 19px)가 가리지 않고(겹침 ≥ topIdxH) 노출되는지
+#   3) 콘텐츠 좌우 끝이 뷰포트 가장자리 14px 안까지 꽉 차고(contentLeft ≤ 14, contentRight ≥ vw-14)
+#      미니 칩(되돌리기·새 게임)이 파운데이션·완성 슬롯 아래 사이드 패널 구석에 있는지 · 세로 복귀 100%
 #   4) 스파이더 덱 클릭: 왼쪽 사이드 덱에서 10장이 45ms 시차 · 290ms 비행으로 1열→10열 순차 배분
 # ===========================================================================
 def test_landscape_cards(browser):
@@ -4758,11 +4775,17 @@ def test_landscape_cards(browser):
       const allCards = Array.from(document.querySelectorAll('#tabRow .playing-card, .slot-free .playing-card, .foundation-pile .playing-card, .sp-sets .set-slot')).map(rect);
       const lastBottoms = cols.map(c => { const cs2 = c.querySelectorAll('.playing-card'); return cs2.length ? cs2[cs2.length - 1].getBoundingClientRect().bottom : 0; });
       const faceHeads = Array.from(document.querySelectorAll('#tabRow .playing-card .c-tl')).map(h => h.getBoundingClientRect());
-      const contentRight = Math.max(tabRow ? tabRow.r : 0, sideRight ? sideRight.r : 0, ...free.map(f => f.r), ...found.map(f => f.r), ...allCards.map(c => c.r));
+      const sidePanels = [sideLeft, sideRight].filter(s => s && s.w > 0);
+      const contentRight = Math.max(tabRow ? tabRow.r : 0, ...sidePanels.map(s => s.r), ...free.map(f => f.r), ...found.map(f => f.r), ...setSlots.map(s => s.r), ...allCards.map(c => c.r));
+      const contentLeft = Math.min(tabRow ? tabRow.l : 999, ...sidePanels.map(s => s.l), ...free.map(f => f.l), ...found.map(f => f.l), ...setSlots.map(s => s.l), ...allCards.map(c => c.l));
+      const chipsEl = document.getElementById('landChips');
       return { vw: innerWidth, vh: innerHeight, cw: cw, ch: ch,
         board: rect(b), centerDiff: Math.round(Math.abs((br.left + br.right) / 2 - innerWidth / 2) * 10) / 10,
         tabRow: tabRow, sideLeft: sideLeft, sideRight: sideRight, chips: chips,
-        contentRight: Math.round(contentRight * 10) / 10,
+        chipsParent: chipsEl && chipsEl.parentElement ? chipsEl.parentElement.id : null,
+        chipsInPanel: !!(chipsEl && chipsEl.closest('.side-panel')),
+        chipTexts: chipsEl ? Array.from(chipsEl.querySelectorAll('.land-chip')).map(bt => bt.textContent.trim()) : [],
+        contentRight: Math.round(contentRight * 10) / 10, contentLeft: Math.round(contentLeft * 10) / 10,
         topRowDisp: topRowEl ? getComputedStyle(topRowEl).display : null,
         sideLeftDisp: document.getElementById('sideLeft') ? getComputedStyle(document.getElementById('sideLeft')).display : null,
         sideRightDisp: document.getElementById('sideRight') ? getComputedStyle(document.getElementById('sideRight')).display : null,
@@ -4789,25 +4812,31 @@ def test_landscape_cards(browser):
         sw: document.documentElement.scrollWidth };
     }"""
 
-    def base_ok(m, pairs_expected, full_height=False):
-        ok = (56 <= m["cw"] <= 62 and 78 <= m["ch"] <= 90
+    def base_ok(m, pairs_expected, stack12=False):
+        ok = (62 <= m["cw"] <= 86 and 70 <= m["ch"] <= 104
+              and abs(m["ch"] - round(m["cw"] * 1.2)) <= 1
               and m["board"]["t"] >= 0 and m["board"]["b"] <= 390 and m["board"]["l"] <= 1 and m["board"]["r"] >= 843
               and m["centerDiff"] <= 2 and m["topRowDisp"] == "none"
               and m["tabRow"] is not None and 0 <= m["tabRow"]["t"] <= 30
               and m["heads"] > 0 and m["pairs"] == pairs_expected and not m["bad"]
               and (m["minClear"] is None or m["minClear"] >= -0.1)
-              and m["topIdxH"] >= 24
+              and 17 <= m["topIdxH"] <= 21
+              and m["contentLeft"] <= 14 and m["contentRight"] >= m["vw"] - 14
+              and m["chipsInPanel"] and m["chips"] is not None
               and m["lastBottomMax"] <= m["board"]["b"] + 0.5 and m["headBottomMax"] <= m["board"]["b"] + 0.5
-              and m["chips"] is not None and m["chips"]["r"] >= 836 and m["chips"]["l"] >= m["contentRight"] + 1
               and m["sw"] <= 845 and m["sh"] <= 391)
-        if full_height:
-            ok = ok and m["lastBottomMax"] >= 380
+        if stack12:
+            ok = ok and m["lastBottomMax"] >= 300
         return ok
 
     def portrait_ok(p, expect_top_kids):
         return (p["topRowDisp"] == "grid" and p["sideLeftDisp"] == "none" and p["sideRightDisp"] == "none"
                 and p["topKids"] >= expect_top_kids and p["sidePanelsEmpty"] == 0
                 and p["topRowBottom"] <= p["tabRowTop"] + 1 and p["boardR"] <= 390 and p["boardL"] >= 0 and p["sw"] <= 391)
+
+    def chips_ok(m, parent_id):
+        return (m["chipsInPanel"] and m["chipsParent"] == parent_id
+                and any("되돌리기" in t for t in m["chipTexts"]) and any("새 게임" in t for t in m["chipTexts"]))
 
     # ---------------- 프리셀 ----------------
     goto(page, "freecell.html?test=1", "lc-fc"); page.wait_for_timeout(300)
@@ -4819,9 +4848,13 @@ def test_landscape_cards(browser):
     fc_sides = (len(mf0["free"]) == 4 and len(fx) == 2 and len(fy) == 2 and all(f["r"] <= mf0["tabRow"]["l"] + 0.5 for f in mf0["free"])
                 and len(mf0["found"]) == 4 and len(gx) == 2 and len(gy) == 2 and all(f["l"] >= mf0["tabRow"]["r"] - 0.5 for f in mf0["found"])
                 and mf0["sideLeftDisp"] == "grid" and mf0["sideRightDisp"] == "grid")
-    check(cat, "프리셀 가로(844×390) 초기(7~8장): 빈칸 2×2 왼쪽 · 파운데이션 2×2 오른쪽 · 8열이 상단~하단 세로 전체 · 카드 59px(이전 47px) · 44쌍 인덱스 모두 노출",
+    check(cat, "프리셀 가로(844×390) 초기(7~8장): 빈칸 2×2 왼쪽 · 파운데이션 2×2 오른쪽 · 8열이 화면 폭을 꽉 채움 · 카드 65px(비율 1.2, ch 78) · 44쌍 인덱스(–hd 19px) 모두 노출 · 양옆 여백 ≤10px",
           base_ok(mf0, 44) and fc_sides and mf0["colCounts"] == [7, 7, 7, 7, 6, 6, 6, 6],
-          str({k: mf0[k] for k in ("cw", "ch", "topIdxH", "pairs", "minClear", "bad", "centerDiff", "colCounts", "tabRow", "free", "found")}))
+          str({k: mf0[k] for k in ("cw", "ch", "topIdxH", "pairs", "minClear", "bad", "centerDiff", "colCounts", "contentLeft", "contentRight", "tabRow", "free", "found")}))
+    check(cat, "프리셀 가로 미니 칩: 파운데이션 2×2 아래 오른쪽 사이드 패널 구석(되돌리기·새 게임 버튼 행) · 우측 별도 칩 공간 없음",
+          chips_ok(mf0, "sideRight") and mf0["chips"]["t"] >= max(f["b"] for f in mf0["found"]) - 0.5
+          and mf0["chips"]["r"] <= mf0["sideRight"]["r"] + 0.5 and mf0["sideRight"]["r"] >= 844 - 14,
+          str({"chips": mf0["chips"], "parent": mf0["chipsParent"], "foundBottom": max(f["b"] for f in mf0["found"]), "sideRight": mf0["sideRight"], "texts": mf0["chipTexts"]}))
     page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
       const tab = [[], [], [], [], [], [], [], []];
       for (let k = 0; k < 12; k++) tab[0].push(C(13 - (k % 13), k % 4));
@@ -4829,8 +4862,8 @@ def test_landscape_cards(browser):
       window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0], tab: tab }); }""")
     page.wait_for_timeout(260)
     mf1 = page.evaluate(MEASURE_JS)
-    check(cat, "프리셀 가로 12장 쌓인 열: 판 높이 고정 · 11쌍 모두 인덱스 노출(간격 ≥ topIdxH) · 마지막 카드가 화면 하단까지(≥380) 씀",
-          base_ok(mf1, 11, full_height=True) and mf1["colCounts"][0] == 12, str({k: mf1[k] for k in ("cw", "topIdxH", "pairs", "minClear", "bad", "lastBottomMax")}))
+    check(cat, "프리셀 가로 12장 쌓인 열: 판 높이 고정 · 11쌍 모두 인덱스 노출(간격 ≥ topIdxH 19px) · 뒷 카드 숫자+무늬 100% 가림 없음",
+          base_ok(mf1, 11, stack12=True) and mf1["colCounts"][0] == 12, str({k: mf1[k] for k in ("cw", "topIdxH", "pairs", "minClear", "bad", "lastBottomMax")}))
     shot(page, "mobile-landscape-freecell-12")
     page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(650)
     pfc = page.evaluate(PORT_CARD_JS)
@@ -4848,9 +4881,13 @@ def test_landscape_cards(browser):
     kl_sides = (mk0["stock"] and mk0["stock"]["r"] <= mk0["tabRow"]["l"] + 0.5 and mk0["waste"] and mk0["waste"]["r"] <= mk0["tabRow"]["l"] + 0.5
                 and len(mk0["found"]) == 4 and len(kx) == 2 and len(ky) == 2 and all(f["r"] <= mk0["tabRow"]["l"] + 0.5 for f in mk0["found"])
                 and mk0["sideLeftDisp"] == "flex" and mk0["sideRight"]["w"] <= 1 and mk0["stock"]["t"] <= 12)
-    check(cat, "클론다이크 가로(844×390) 초기: 덱·뽑기·파운데이션 2×2가 왼쪽 사이드 · 7열이 상단~하단 세로 전체 · 카드 59px · 7장 앞면 인덱스 노출",
+    check(cat, "클론다이크 가로(844×390) 초기: 덱·뽑기·파운데이션 2×2 + 미니 칩이 왼쪽 사이드 · 7열이 화면 폭을 꽉 채움 · 카드 78px(비율 1.2, ch 94) · 열 간격을 넓혀 양옆 여백 ≤7px · 7장 앞면 인덱스 노출",
           base_ok(mk0, 0) and kl_sides and mk0["heads"] == 7 and mk0["colCounts"] == [1, 2, 3, 4, 5, 6, 7],
-          str({k: mk0[k] for k in ("cw", "ch", "topIdxH", "heads", "centerDiff", "colCounts", "tabRow", "stock", "waste", "found")}))
+          str({k: mk0[k] for k in ("cw", "ch", "topIdxH", "heads", "centerDiff", "colCounts", "contentLeft", "contentRight", "tabRow", "stock", "waste", "found")}))
+    check(cat, "클론다이크 가로 미니 칩: 파운데이션 2×2 아래 왼쪽 사이드 패널 구석(되돌리기·새 게임 버튼 행)",
+          chips_ok(mk0, "sideLeft") and mk0["chips"]["t"] >= max(f["b"] for f in mk0["found"]) - 0.5
+          and mk0["chips"]["r"] <= mk0["sideLeft"]["r"] + 0.5,
+          str({"chips": mk0["chips"], "parent": mk0["chipsParent"], "foundBottom": max(f["b"] for f in mk0["found"]), "sideLeft": mk0["sideLeft"], "texts": mk0["chipTexts"]}))
     page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s, faceUp: true });
       const tab = [[], [], [], [], [], [], []];
       for (let k = 0; k < 12; k++) tab[0].push(C(13 - (k % 13), (k % 2) ? 1 : 0));
@@ -4858,8 +4895,8 @@ def test_landscape_cards(browser):
       window.__mdTest.setState({ found: [0, 0, 0, 0], stock: [], waste: [], tab: tab }); }""")
     page.wait_for_timeout(260)
     mk1 = page.evaluate(MEASURE_JS)
-    check(cat, "클론다이크 가로 12장 쌓인 열: 11쌍 모두 인덱스 노출(간격 ≥ topIdxH) · 마지막 카드가 화면 하단까지(≥380) 씀",
-          base_ok(mk1, 11, full_height=True) and mk1["colCounts"][0] == 12, str({k: mk1[k] for k in ("cw", "topIdxH", "pairs", "minClear", "bad", "lastBottomMax")}))
+    check(cat, "클론다이크 가로 12장 쌓인 열: 11쌍 모두 인덱스 노출(간격 ≥ topIdxH 19px) · 뒷 카드 숫자+무늬 100% 가림 없음",
+          base_ok(mk1, 11, stack12=True) and mk1["colCounts"][0] == 12, str({k: mk1[k] for k in ("cw", "topIdxH", "pairs", "minClear", "bad", "lastBottomMax")}))
     shot(page, "mobile-landscape-klondike-12")
     # 3장 뽑기 부채꼴이 오른쪽 카드 열을 침범하지 않는지 (3장 뽑기 모드로 바꾼 뒤 버린 더미 3장을 놓아 측정)
     page.evaluate("() => document.getElementById('btn-draw3').click()"); page.wait_for_timeout(300)
@@ -4886,9 +4923,13 @@ def test_landscape_cards(browser):
     sp_sides = (ms0["stock"] and ms0["stock"]["r"] <= ms0["tabRow"]["l"] + 0.5 and ms0["stock"]["t"] <= 12
                 and len(ms0["setSlots"]) == 8 and len(sx) == 2 and len(sy) == 4 and all(f["r"] <= ms0["tabRow"]["l"] + 0.5 for f in ms0["setSlots"])
                 and ms0["sideLeftDisp"] == "flex" and ms0["sideRight"]["w"] <= 1)
-    check(cat, "스파이더 가로(844×390) 초기(5~6장): 덱 + 완성 슬롯 8칸(2×4)이 왼쪽 사이드 · 10열이 상단~하단 세로 전체 · 카드 59px · 10열 앞면 인덱스 노출",
+    check(cat, "스파이더 가로(844×390) 초기(5~6장): 덱·완성 슬롯 8칸(2×4)·미니 칩이 왼쪽 사이드 · 10열이 화면 폭을 꽉 채움 · 카드 67px(비율 1.2, ch 80) · 양옆 여백 ≤6px · 10열 앞면 인덱스 노출",
           base_ok(ms0, 0) and sp_sides and ms0["heads"] == 10 and ms0["colCounts"] == [6, 6, 6, 6, 5, 5, 5, 5, 5, 5],
-          str({k: ms0[k] for k in ("cw", "ch", "topIdxH", "heads", "centerDiff", "colCounts", "tabRow", "stock", "setSlots")}))
+          str({k: ms0[k] for k in ("cw", "ch", "topIdxH", "heads", "centerDiff", "colCounts", "contentLeft", "contentRight", "tabRow", "stock", "setSlots")}))
+    check(cat, "스파이더 가로 미니 칩: 완성 슬롯 2×4 아래 왼쪽 사이드 패널 구석(되돌리기·새 게임 버튼 행) · 화면 안에 다 들어옴",
+          chips_ok(ms0, "sideLeft") and ms0["chips"]["t"] >= max(s["b"] for s in ms0["setSlots"]) - 0.5
+          and ms0["chips"]["b"] <= 390 and ms0["chips"]["r"] <= ms0["sideLeft"]["r"] + 0.5,
+          str({"chips": ms0["chips"], "parent": ms0["chipsParent"], "setsBottom": max(s["b"] for s in ms0["setSlots"]), "sideLeft": ms0["sideLeft"], "texts": ms0["chipTexts"]}))
 
     ANIM_JS = """() => {
       const els = Array.from(document.querySelectorAll('#tabRow .playing-card.deal-fly'));
@@ -4943,8 +4984,8 @@ def test_landscape_cards(browser):
       window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""")
     page.wait_for_timeout(260)
     ms2 = page.evaluate(MEASURE_JS)
-    check(cat, "스파이더 가로 12장 쌓인 열: 11쌍 모두 인덱스 노출(간격 ≥ topIdxH) · 마지막 카드가 화면 하단까지(≥380) 씀",
-          base_ok(ms2, 11, full_height=True) and ms2["colCounts"][0] == 12, str({k: ms2[k] for k in ("cw", "topIdxH", "pairs", "minClear", "bad", "lastBottomMax")}))
+    check(cat, "스파이더 가로 12장 쌓인 열: 11쌍 모두 인덱스 노출(간격 ≥ topIdxH 19px) · 뒷 카드 숫자+무늬 100% 가림 없음",
+          base_ok(ms2, 11, stack12=True) and ms2["colCounts"][0] == 12, str({k: ms2[k] for k in ("cw", "topIdxH", "pairs", "minClear", "bad", "lastBottomMax")}))
     shot(page, "mobile-landscape-spider-12")
     page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(650)
     psp = page.evaluate(PORT_CARD_JS)

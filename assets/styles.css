@@ -2337,9 +2337,9 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
   .game-board { border-radius: 0; margin: 0 auto; }
   .board-wrap .game-overlay { border-radius: 0; }
 
-  /* ---- 카드 게임 좌우 사이드 배치 (20261223h) ----
+  /* ---- 카드 게임 좌우 사이드 배치 (20261223h → 20261223i 양옆 꽉 채우기) ----
      상단 1줄(빈칸·덱·파운데이션·완성 슬롯)을 좌우 사이드 패널로 빼고,
-     카드 줄(타블로)이 화면 상단~하단 세로 전체를 씁니다. 펄트 배경은 화면 폭 전체를 채웁니다. */
+     카드 줄(타블로)이 화면 세로 전체를 씁니다. 양옆 여백은 내부 패딩 6px뿐입니다. */
   .game-board.freecell, .game-board.klondike, .game-board.spider { width: 100vw; }
   .game-board.freecell .board-inner,
   .game-board.klondike .board-inner,
@@ -2350,14 +2350,32 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
   .game-board.freecell .side-panel,
   .game-board.klondike .side-panel,
   .game-board.spider .side-panel { display: flex; flex: none; }
+  /* 클론다이크·스파이더는 왼쪽 사이드 패널만 사용 — 빈 오른쪽 패널이 flex gap 4px을 먹지 않도록 숨깁니다. */
+  .game-board.klondike .side-right,
+  .game-board.spider .side-right { display: none; }
   .game-board .side-panel .top-spacer { display: none; }
-  /* 프리셀: 왼쪽 빈칸 4개 2×2 · 오른쪽 파운데이션 4개 2×2 */
+  /* 프리셀: 왼쪽 빈칸 4개 2×2 · 오른쪽 파운데이션 4개 2×2 + 그 아래 미니 칩 행 */
   .game-board.freecell .side-panel { display: grid; grid-template-columns: repeat(2, var(--cw)); grid-auto-rows: var(--ch); gap: var(--gap); align-content: start; }
-  /* 클론다이크: 덱 + 뽑기(3장 부채꼴 포함) 한 줄, 그 아래 파운데이션 2×2 */
+  .game-board.freecell .side-right { grid-template-rows: var(--ch) var(--ch) auto; grid-auto-rows: auto; }
+  .game-board.freecell .side-right .land-chips { grid-column: 1 / -1; }
+  /* 클론다이크: 덱 + 뽑기(3장 부채꼴 포함) 한 줄, 그 아래 파운데이션 2×2, 그 아래 미니 칩 행 */
   .game-board.klondike .side-left { flex-flow: row wrap; align-content: flex-start; gap: var(--gap); }
-  /* 스파이더: 덱 아래 완성 슬롯 8칸 2×4 */
+  .game-board.klondike .side-left .land-chips { flex: 0 0 100%; }
+  /* 스파이더: 덱 아래 완성 슬롯 8칸 2×4, 그 아래 미니 칩 행 */
   .game-board.spider .side-left { flex-direction: column; gap: var(--gap); }
-  .game-board.spider .side-left .sp-sets { display: grid; grid-template-columns: repeat(2, calc(var(--cw) * 0.82)); grid-auto-rows: calc(var(--ch) * 0.82); gap: var(--gap); justify-content: start; align-content: start; flex: none; }
+  .game-board.spider .side-left .sp-sets { display: grid; grid-template-columns: repeat(2, calc(var(--cw) * 0.82)); grid-auto-rows: min(calc(var(--ch) * 0.72), calc((100dvh - var(--ch) - 5 * var(--gap) - 42px) / 4)); gap: var(--gap); justify-content: start; align-content: start; flex: none; }
+  .game-board.spider .side-left .set-slot { width: 100%; height: 100%; }
+  .game-board.spider .side-left .land-chips { flex: none; }
+
+  /* ---- 가로 몰입 뷰 카드 (20261223i) ----
+     카드가 커져도(cw 65~84px) 12장이 쌓였을 때 뒷 카드 숫자·무늬가 100% 보이도록
+     윗 인덱스 띠(--hd)를 19px(큰 글씨 20px) 상한으로 고정하고, 그 안에 맞게 인덱스 글자 크기를 조정합니다.
+     카드 세로 비율은 ch = cw × 1.2 (JS) 로 기존 1.4보다 납작합니다. */
+  .playing-card { --hd: 19px; }
+  :root[data-bigfont="on"] .playing-card { --hd: 20px; }
+  .playing-card .c-corner b { font-size: calc(var(--hd) * 0.9); letter-spacing: -0.03em; }
+  .playing-card .c-corner i { width: calc(var(--hd) * 0.76); height: calc(var(--hd) * 0.76); }
+  .playing-card .c-tl { padding-left: calc(var(--cw) * 0.07); }
 
   /* 스도쿠: 왼쪽 보드 + 오른쪽 컴팩트 숫자 패드 */
   .sudoku-layout {
@@ -2389,13 +2407,9 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
   .go-wrap { display: flex; align-items: center; justify-content: center; }
   .go-frame { margin: 0; }
 
-  /* 가로에서만 보이는 아주 작은 반투명 미니 칩(되돌리기 · 새 게임) */
+  /* 가로에서만 보이는 아주 작은 반투명 미니 칩(되돌리기 · 새 게임) — 스도쿠·지뢰찾기 등은 화면 구석에 고정 */
   .land-chips { display: flex; gap: 5px; position: fixed; top: 5px; right: 5px; z-index: 85; }
   body[data-page="sudoku"] .land-chips { top: auto; bottom: 5px; right: 5px; }
-  /* 카드 게임은 판이 화면 폭을 꽉 채우므로 미니 칩을 우측 가장자리 세로줄로 세워 파운데이션·카드 줄을 가리지 않게 합니다. */
-  body[data-page="freecell"] .land-chips,
-  body[data-page="klondike"] .land-chips,
-  body[data-page="spider"] .land-chips { flex-direction: column; top: 4px; right: 4px; }
   .land-chip {
     width: 28px; height: 28px; padding: 0; border-radius: 9px;
     border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(15, 23, 42, 0.46); color: #fff;
@@ -2403,6 +2417,25 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
     opacity: 0.72; cursor: pointer; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
     touch-action: manipulation;
   }
+  .land-chips:not(.in-panel) .lc-txt { display: none; }
+  /* 20261223i · 카드 게임은 미니 칩을 우측 가장자리에서 빼내 사이드 패널의 남는 구석(파운데이션·완성 슬롯 아래)에
+     아이콘+글자 컴팩트 버튼 행으로 붙입니다. (우측 칩 자리 70px 예약이 사라져 카드가 화면 폭 전체를 씁니다) */
+  .side-panel .land-chips {
+    position: static; top: auto; right: auto; left: auto; bottom: auto; z-index: auto;
+    display: flex; gap: 4px; width: 100%; align-items: center; align-self: start;
+  }
+  .side-panel .land-chip {
+    flex: 1 1 0; min-width: 0; width: auto; height: 30px; padding: 0 2px; gap: 2px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10.5px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; border-radius: 8px;
+    opacity: 0.9; white-space: nowrap;
+  }
+  .side-panel .land-chip .lc-ico { font-size: 12px; line-height: 1; flex: none; }
   .land-chip:active { opacity: 1; }
   .land-chip:disabled { opacity: 0.3; }
+}
+/* 20261223i · 아주 작은 가로 화면(폭 ≤ 620px, 568×320 등)에서는 칩 버튼을 세로로 쌓아 패널 폭 전체를 씁니다. */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 620px) {
+  .side-panel .land-chips { flex-direction: column; gap: 3px; }
+  .side-panel .land-chip { flex: 0 0 auto; width: 100%; height: 28px; }
 }

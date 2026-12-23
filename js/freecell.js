@@ -677,14 +677,16 @@
     return r;
   }
 
-  // 20261223h · 모바일 가로(landscape · 높이 ≤ 540px) 좌우 사이드 배치
-  //  왼쪽: 빈칸 4개(2×2) · 가운데: 8개 카드 열이 화면 세로 전체 · 오른쪽: 파운데이션 4개(2×2)
+  // 20261223i · 모바일 가로(landscape · 높이 ≤ 540px) 꽉 채우기 + 좌우 사이드 배치
+  //  왼쪽: 빈칸 4개(2×2) · 가운데: 8개 카드 열 · 오른쪽: 파운데이션 4개(2×2) + 그 아래 되돌리기·새 게임 칩
+  //  양쪽 여백은 pad 6px 뿐 — 우측 미니 칩 자리 예약(70px)을 없애고 화면 폭 전체를 카드가 채웁니다.
   function layoutLandscape() {
-    var gap = 4, sideGap = 4, pad = 4;
+    var gap = 4, sideGap = 4, pad = 6;
     var vw = window.innerWidth || 844, vh = window.innerHeight || 390;
     var m = MD.calcLandscapeCardWidth(vw, vh, {
-      cols: 8, gap: gap, pad: pad, min: 26, max: 98, limitW: vw - 70,
-      extraW: function (cw) { return 2 * (2 * cw + gap) + 2 * sideGap; }
+      cols: 8, gap: gap, pad: pad, min: 26, max: 98,
+      extraW: function (cw) { return 2 * (2 * cw + gap) + 2 * sideGap; },
+      panelH: function (cw, ch, g) { return 2 * ch + 2 * g + 34; }
     });
     lastCw = m.cw;
     var headH = MD.cardHeadH(m.cw);
@@ -765,6 +767,8 @@
       if (hint && hint.dst.z === 'b' && hint.dst.s === s) pile.classList.add('hint-to');
       foundHost.appendChild(pile);
     }
+    // 20261223i · 가로에서는 되돌리기·새 게임 미니 칩을 파운데이션 아래 오른쪽 사이드 패널 구석으로 옮겨 붙입니다.
+    if (MD.mountLandscapeChips) MD.mountLandscapeChips(land ? foundHost : null);
 
     // 캐스케이드 8줄
     tabRow.innerHTML = '';

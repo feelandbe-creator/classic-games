@@ -1284,8 +1284,13 @@
   // ---- 카드 윗줄 인덱스 띠 높이(px) ----
   // CSS 의 --hd(calc(var(--cw) * 0.44 / 큰 글씨 0.48))와 같은 값입니다.
   // 게임들이 겹침 간격을 이 높이보다 크게 잡아, 쌓인 카드의 숫자·무늬가 절대 가려지지 않게 합니다.
+  // 20261223i · 모바일 가로 몰입 뷰에서는 CSS 와 같이 --hd 를 19px(큰 글씨 20px) 상한으로 고정합니다.
   function cardHeadFactor() { return bigFontOn() ? 0.48 : 0.44; }
-  function cardHeadH(cw) { return Math.round(cw * cardHeadFactor()); }
+  function landscapeHeadH() { return bigFontOn() ? 20 : 19; }
+  function cardHeadH(cw) {
+    if (landscapeCompactOn()) return landscapeHeadH();
+    return Math.round(cw * cardHeadFactor());
+  }
 
   // ---- 보드 폭 계산 ----
   // 부모 .game-board 의 바깥(.board-scroll) 폭을 기준으로 카드 한 장의 폭(cw)을 구합니다.
@@ -1318,30 +1323,40 @@
     return { cw: cw, ch: Math.round(cw * 1.4), pad: pad, bw: bw, land: land };
   }
 
-  // ---- 모바일 가로 사이드 배치 카드 크기 (20261223h) ----
+  // ---- 모바일 가로 사이드 배치 카드 크기 (20261223i: 양옆 여백 없이 화면 폭 꽉 채우기) ----
   // 프리셀·클론다이크·스파이더는 가로 몰입 뷰에서 상단 1줄(빈칸·덱·파운데이션·완성 슬롯)을 좌우 사이드 패널로 빼고
   // 카드 줄(타블로)이 화면 세로 전체(vh - pad*2)를 씁니다. 그 레이아웃에 맞는 카드 폭을 계산합니다.
-  //  · 세로: 12장이 쌓인 열에서도 뒷 카드 윗 인덱스(--hd)가 다음 카드에 가리지 않는 최대 크기
-  //  · 가로: pad*2 + 사이드 패널 + 카드 열이 화면 폭(우측 미니 칩 자리 제외) 안에 들어오는 최대 크기
-  //  opts = { cols, gap, pad, min, max, limitW, extraW(cw, ch, gap) → 타블로 바깥(사이드 패널 + 사이 간격) 폭 }
+  //  · 가로: pad*2 + 사이드 패널 + 카드 열이 화면 폭(vw) 전체 안에 들어오는 최대 크기 (우측 미니 칩 자리 예약 없음)
+  //  · 세로: 12장이 쌓인 열에서도 상한 --hd(19px) 띠가 다음 카드에 가리지 않는 최대 크기 + 사이드 패널 높이
+  //  · 비율: ch = round(cw × 1.2) — 가로 몰입 뷰 전용 컴팩트 카드 (세로·데스크톱은 기존 1.4 유지)
+  //  · 카드가 max 상한에 닿아 가로 여유가 남으면 gap 을 maxGap 까지 늘려 양쪽 끝을 꽉 채웁니다.
+  //  opts = { cols, gap, pad, min, max, maxGap, absoluteMax, extraW(cw, ch, gap) → 타블로 바깥(사이드 패널 + 사이 간격) 폭, panelH(cw, ch, gap) → 사이드 패널 높이 }
+  var LAND_CH_RATIO = 1.2;
+  function landscapeCardH(cw) { return Math.round(cw * LAND_CH_RATIO); }
   function calcLandscapeCardWidth(vw, vh, opts) {
-    var pad = opts.pad || 4, gap = opts.gap, cw = opts.max;
-    var limitW = opts.limitW || (vw - 70);
-    function totalW(w) {
-      var ch = Math.round(w * 1.4);
-      var ex = opts.extraW ? opts.extraW(w, ch, gap) : 0;
-      return pad * 2 + ex + w * opts.cols + gap * (opts.cols - 1);
-    }
-    while (cw > opts.min && totalW(cw) > limitW) cw--;
+    var pad = opts.pad || 6, gap = opts.gap || 4, cw = opts.max;
+    var limitW = opts.limitW || vw;
     var availH = vh - pad * 2;
-    var hf = cardHeadFactor();
-    while (cw > opts.min) {
-      var ch2 = Math.round(cw * 1.4);
-      // 겹침 간격 fan ≥ ceil(--hd + 0.9): 카드 테두리 1px만큼 인덱스 띠가 내려가므로 그만큼 더해 실제 가림 0을 만듭니다.
-      if (ch2 + 11 * Math.ceil(cw * hf + 0.9) <= availH) break;
-      cw--;
+    function fanFor(w) { return cardHeadH(w) + Math.max(2, Math.round(w * 0.05)); }
+    function totalW(w, g) {
+      var ch = landscapeCardH(w);
+      var ex = opts.extraW ? opts.extraW(w, ch, g) : 0;
+      return pad * 2 + ex + w * opts.cols + g * (opts.cols - 1);
     }
-    return { cw: cw, ch: Math.round(cw * 1.4), pad: pad };
+    function tooTall(w, g) {
+      var ch = landscapeCardH(w);
+      if (ch + 11 * fanFor(w) > availH) return true;
+      if (opts.panelH && opts.panelH(w, ch, g) > availH) return true;
+      return false;
+    }
+    while (cw > opts.min && (totalW(cw, gap) > limitW || tooTall(cw, gap))) cw--;
+    if (opts.maxGap) {
+      while (gap < opts.maxGap && totalW(cw, gap + 1) <= limitW && !tooTall(cw, gap + 1)) gap++;
+      // 간격 상한에서도 가로 여유가 남으면(넓은 가로 화면) 카드 폭을 키워 화면 폭을 꽉 채웁니다.
+      var absMax = opts.absoluteMax || opts.max;
+      while (cw < absMax && totalW(cw + 1, gap) <= limitW && !tooTall(cw + 1, gap)) cw++;
+    }
+    return { cw: cw, ch: landscapeCardH(cw), pad: pad, gap: gap };
   }
 
   // ---- 원탭(1-Tap) 이동 설정 ----
@@ -2071,15 +2086,18 @@
 
   // ---- 모바일 가로 몰입 뷰: 우상단(스도쿠는 우하단) 아주 작은 반투명 미니 칩 ----
   //  · 가로(landscape · height ≤ 540px)에서만 CSS로 보입니다. 세로로 돌리면 자동으로 숨습니다.
-  function buildLandscapeChips() {
-    if (!document.body || document.body.dataset.tab !== 'play') return;
-    if (document.getElementById('landChips')) return;
+  var landChipsBox = null;
+  function ensureLandscapeChips() {
+    if (!document.body || document.body.dataset.tab !== 'play') return null;
+    var old = document.getElementById('landChips');
+    if (old) { landChipsBox = old; return old; }
+    if (landChipsBox) return landChipsBox;
     var defs = [];
     var u = document.getElementById('btn-undo');
-    if (u) defs.push({ id: 'lc-undo', label: '↶', title: '되돌리기', target: u });
+    if (u) defs.push({ id: 'lc-undo', ico: '↶', label: '되돌리기', target: u });
     var n = document.getElementById('btn-new') || document.getElementById('ms-face');
-    if (n) defs.push({ id: 'lc-new', label: '🔄', title: '새 게임', target: n });
-    if (!defs.length) return;
+    if (n) defs.push({ id: 'lc-new', ico: '🔄', label: '새 게임', target: n });
+    if (!defs.length) return null;
     var box = document.createElement('div');
     box.id = 'landChips';
     box.className = 'land-chips';
@@ -2087,8 +2105,8 @@
     defs.forEach(function (d) {
       var b = document.createElement('button');
       b.type = 'button'; b.id = d.id; b.className = 'land-chip';
-      b.setAttribute('aria-label', d.title); b.title = d.title;
-      b.textContent = d.label;
+      b.setAttribute('aria-label', d.label); b.title = d.label;
+      b.innerHTML = '<span class="lc-ico" aria-hidden="true">' + d.ico + '</span><span class="lc-txt">' + d.label + '</span>';
       b.addEventListener('click', function () { d.target.click(); });
       box.appendChild(b);
       try {
@@ -2096,7 +2114,20 @@
       } catch (e) { /* noop */ }
       b.disabled = !!d.target.disabled;
     });
+    landChipsBox = box;
     document.body.appendChild(box);
+    return box;
+  }
+  function buildLandscapeChips() { ensureLandscapeChips(); }
+  // 20261223i · 카드 게임(프리셀·클론다이크·스파이더)은 가로 몰입 뷰에서 미니 칩을 사이드 패널의 남는 구석으로 옮겨 붙입니다.
+  //  host 를 주지 않으면 body(숨김 상태)로 돌려놓습니다. 같은 요소를 옮겨 붙이므로 클릭 핸들러·disabled 동기화는 그대로 살아 있습니다.
+  function mountLandscapeChips(host) {
+    var box = ensureLandscapeChips();
+    if (!box) return null;
+    var target = host || document.body;
+    if (box.parentNode !== target) target.appendChild(box);
+    box.classList.toggle('in-panel', target !== document.body);
+    return box;
   }
 
   // ---- 오터치 방지: 진행 중인 판(3회 이상)에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인 ----
@@ -2826,7 +2857,8 @@
     fmtTime: fmtTime, commaNum: commaNum, calcScore: calcScore,
     toast: toast, showOverlay: showOverlay, hideOverlay: hideOverlay,
     createCardEl: createCardEl, calcCardWidth: calcCardWidth, calcLandscapeCardWidth: calcLandscapeCardWidth,
-    cardHeadH: cardHeadH, cardHeadFactor: cardHeadFactor,
+    cardHeadH: cardHeadH, cardHeadFactor: cardHeadFactor, landscapeHeadH: landscapeHeadH,
+    mountLandscapeChips: mountLandscapeChips,
     autoFoundOn: autoFoundOn, setAutoFound: setAutoFound, autoCompleteOn: autoCompleteOn, setAutoComplete: setAutoComplete,
     isMobileLike: isMobileLike, oneTapOn: oneTapOn, bindOneTapToggle: bindOneTapToggle,
     showGhost: showGhost, moveGhost: moveGhost, removeGhost: removeGhost,

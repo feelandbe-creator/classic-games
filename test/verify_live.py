@@ -283,7 +283,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261223h 배포 반영", "v=20261223h" in up["css"] and "v=20261223h" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261223i 배포 반영", "v=20261223i" in up["css"] and "v=20261223i" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
         open_more(page)
@@ -778,7 +778,7 @@ def main():
         check("라이브 모바일", "원탭 이동: 카드 한 번 탭 → 자동 이동", mp.locator("#stat-moves").text_content() == "1" and mp.locator(".playing-card.selected").count() == 0,
               f"moves={mp.locator('#stat-moves').text_content()} msg={mp.locator('#status-msg').text_content()}")
         mp.locator("#btn-undo").tap(); mp.wait_for_timeout(120)
-        # 2026-12-23h: 모바일 가로 몰입 뷰(844×390) — 좌우 사이드 배치(빈칸 2×2 왼쪽 · 8열 세로 전체 · 파운데이션 2×2 오른쪽) → 세로 복귀
+        # 2026-12-23i: 모바일 가로 몰입 뷰(844×390) — 양옆 여백 없이 꽉 채우기 + 미니 칩을 사이드 패널 구석으로 → 세로 복귀
         mp.set_viewport_size({"width": 844, "height": 390}); mp.wait_for_timeout(700)
         lsf = mp.evaluate("""() => { const disp = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
           const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; };
@@ -789,20 +789,22 @@ def main():
           return { vh: innerHeight, vw: innerWidth, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight,
             header: disp('.site-header'), footer: disp('.site-footer'), sidebar: disp('.sidebar'), toolbar: disp('.game-toolbar'), thumbbar: disp('.thumb-bar'), stats: disp('.game-stats'),
             topRowDisp: disp('#topRow'), sideLeftDisp: disp('#sideLeft'), sideRightDisp: disp('#sideRight'),
-            top: Math.round(r.top), h: Math.round(r.height), w: Math.round(r.width), l: Math.round(r.left), r: Math.round(r.right), cw: parseFloat(getComputedStyle(b).getPropertyValue('--cw')),
-            tab: tab, free: free, found: found, contentRight: Math.round(Math.max(tab ? tab.r : 0, ...found.map(f => f.r))),
-            chips: cr ? { d: getComputedStyle(c).display, w: Math.round(cr.width), h: Math.round(cr.height), t: Math.round(cr.top), l: Math.round(cr.left), r: Math.round(cr.right) } : null }; }""")
+            top: Math.round(r.top), h: Math.round(r.height), w: Math.round(r.width), l: Math.round(r.left), r: Math.round(r.right), cw: parseFloat(getComputedStyle(b).getPropertyValue('--cw')), ch: parseFloat(getComputedStyle(b).getPropertyValue('--ch')),
+            tab: tab, free: free, found: found, contentRight: Math.round(Math.max(tab ? tab.r : 0, ...found.map(f => f.r))), contentLeft: Math.round(Math.min(tab ? tab.l : 999, ...found.map(f => f.l), ...free.map(f => f.l))),
+            chips: cr ? { d: getComputedStyle(c).display, w: Math.round(cr.width), h: Math.round(cr.height), t: Math.round(cr.top), l: Math.round(cr.left), r: Math.round(cr.right), b: Math.round(cr.bottom), parent: c.parentElement ? c.parentElement.id : null, inPanel: !!c.closest('.side-panel'), texts: Array.from(c.querySelectorAll('.land-chip')).map(x => x.textContent.trim()) } : null }; }""")
         lfx = sorted(set(f["l"] for f in lsf["free"])); lfy = sorted(set(f["t"] for f in lsf["free"]))
         lgx = sorted(set(f["l"] for f in lsf["found"])); lgy = sorted(set(f["t"] for f in lsf["found"]))
-        check("라이브 모바일 가로", "프리셀 가로(844×390): 빈칸 2×2 왼쪽·파운데이션 2×2 오른쪽 사이드 · 8열 세로 전체 · 카드 59px · 펄트 화면 전체 · 우측 세로줄 미니 칩",
+        check("라이브 모바일 가로", "프리셀 가로(844×390): 빈칸 2×2 왼쪽·파운데이션 2×2 오른쪽 사이드 · 8열이 화면 폭 꽉 채움(양옆 여백 ≤10px) · 카드 65px(비율 1.2) · 칩은 파운데이션 아래 패널 구석",
               all(lsf[k] == "none" for k in ("header", "footer", "sidebar", "toolbar", "thumbbar", "stats")) and lsf["top"] <= 1 and lsf["h"] >= 370
-              and 56 <= lsf["cw"] <= 62 and lsf["l"] <= 1 and lsf["r"] >= 843 and lsf["w"] >= 840
+              and 62 <= lsf["cw"] <= 70 and abs(lsf["ch"] - round(lsf["cw"] * 1.2)) <= 1 and lsf["l"] <= 1 and lsf["r"] >= 843 and lsf["w"] >= 840
               and lsf["topRowDisp"] == "none" and lsf["sideLeftDisp"] == "grid" and lsf["sideRightDisp"] == "grid"
               and len(lsf["free"]) == 4 and len(lfx) == 2 and len(lfy) == 2 and all(f["r"] <= lsf["tab"]["l"] + 0.5 for f in lsf["free"])
               and len(lsf["found"]) == 4 and len(lgx) == 2 and len(lgy) == 2 and all(f["l"] >= lsf["tab"]["r"] - 0.5 for f in lsf["found"])
-              and lsf["tab"]["t"] <= 30
-              and lsf["sw"] <= 845 and lsf["sh"] <= 391 and lsf["chips"] and lsf["chips"]["d"] == "flex" and lsf["chips"]["w"] <= 34
-              and lsf["chips"]["l"] >= lsf["contentRight"] + 1, str(lsf))
+              and lsf["tab"]["t"] <= 30 and lsf["contentLeft"] <= 14 and lsf["contentRight"] >= 844 - 14
+              and lsf["sw"] <= 845 and lsf["sh"] <= 391 and lsf["chips"] and lsf["chips"]["d"] == "flex"
+              and lsf["chips"]["inPanel"] and lsf["chips"]["parent"] == "sideRight"
+              and lsf["chips"]["t"] >= max(f["b"] for f in lsf["found"]) - 0.5 and lsf["chips"]["b"] <= 390 and lsf["chips"]["r"] <= max(f["r"] for f in lsf["found"]) + 0.5
+              and any("되돌리기" in t for t in lsf["chips"]["texts"]) and any("새 게임" in t for t in lsf["chips"]["texts"]), str(lsf))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-landscape-freecell.png"))
         mp.set_viewport_size({"width": 390, "height": 844}); mp.wait_for_timeout(700)
         lsp = mp.evaluate("""() => { const disp = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
@@ -833,28 +835,35 @@ def main():
           const tab = rect(document.getElementById('tabRow'));
           const found = Array.from(document.querySelectorAll('.foundation-pile')).map(rect);
           const chips = rect(document.getElementById('landChips'));
+          const cEl = document.getElementById('landChips');
           const lastB = Math.max(...cols.map(c => { const a = c.querySelectorAll('.playing-card'); return a.length ? a[a.length - 1].getBoundingClientRect().bottom : 0; }));
           return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, cw: cw, ch: ch,
             board: { l: Math.round(br.left), r: Math.round(br.right), t: Math.round(br.top), b: Math.round(br.bottom), w: Math.round(br.width), h: Math.round(br.height) },
             tab: tab, stock: rect(document.querySelector('.stock-pile')), waste: rect(document.querySelector('.waste-pile')), found: found, chips: chips,
-            contentRight: Math.max(tab ? tab.r : 0, ...found.map(f => f.r)),
+            chipsParent: cEl && cEl.parentElement ? cEl.parentElement.id : null, chipsInPanel: !!(cEl && cEl.closest('.side-panel')),
+            chipTexts: cEl ? Array.from(cEl.querySelectorAll('.land-chip')).map(x => x.textContent.trim()) : [],
+            contentRight: Math.max(tab ? tab.r : 0, ...found.map(f => f.r)), contentLeft: Math.min(tab ? tab.l : 999, ...found.map(f => f.l)),
             topRowDisp: getComputedStyle(document.getElementById('topRow')).display, sideLeftDisp: getComputedStyle(document.getElementById('sideLeft')).display,
             colCounts: cols.map(c => c.querySelectorAll('.playing-card').length), topIdxH: Math.round(topIdxH * 100) / 100,
             heads: heads, pairs: pairs, bad: bad, minClear: pairs ? Math.round(minClear * 100) / 100 : null, lastBottom: Math.round(lastB * 10) / 10,
             header: getComputedStyle(document.querySelector('.site-header')).display, toolbar: getComputedStyle(document.querySelector('.game-toolbar')).display }; }"""
         kl0 = mp.evaluate(LS_KL_JS)
         klx = sorted(set(f["l"] for f in kl0["found"])); kly = sorted(set(f["t"] for f in kl0["found"]))
-        check("라이브 모바일 가로", "클론다이크 가로(844×390): 덱·뽑기·파운데이션 2×2 왼쪽 사이드 · 7열 세로 전체 · 카드 59px · 7장 인덱스 노출 · 미니 칩 안 가림",
-              kl0["header"] == "none" and kl0["toolbar"] == "none" and 56 <= kl0["cw"] <= 62 and kl0["board"]["l"] <= 1 and kl0["board"]["r"] >= 843
+        check("라이브 모바일 가로", "클론다이크 가로(844×390): 덱·뽑기·파운데이션 2×2·미니 칩이 왼쪽 사이드 · 7열이 화면 폭 꽉 채움(열 간격 12px, 양옆 ≤7px) · 카드 78px(비율 1.2) · 7장 인덱스 노출",
+              kl0["header"] == "none" and kl0["toolbar"] == "none" and 74 <= kl0["cw"] <= 80 and abs(kl0["ch"] - round(kl0["cw"] * 1.2)) <= 1 and kl0["board"]["l"] <= 1 and kl0["board"]["r"] >= 843
               and kl0["topRowDisp"] == "none" and kl0["sideLeftDisp"] == "flex" and kl0["tab"]["t"] <= 30
               and kl0["stock"]["r"] <= kl0["tab"]["l"] + 0.5 and kl0["waste"]["r"] <= kl0["tab"]["l"] + 0.5
               and len(kl0["found"]) == 4 and len(klx) == 2 and len(kly) == 2 and all(f["r"] <= kl0["tab"]["l"] + 0.5 for f in kl0["found"])
-              and kl0["colCounts"] == [1, 2, 3, 4, 5, 6, 7] and kl0["heads"] == 7 and kl0["topIdxH"] >= 24 and kl0["lastBottom"] <= 390.5
-              and kl0["chips"]["l"] >= kl0["contentRight"] + 1 and kl0["sw"] <= 845 and kl0["sh"] <= 391, str(kl0))
+              and kl0["colCounts"] == [1, 2, 3, 4, 5, 6, 7] and kl0["heads"] == 7 and 17 <= kl0["topIdxH"] <= 21 and kl0["lastBottom"] <= 390.5
+              and kl0["contentLeft"] <= 14 and kl0["contentRight"] >= 844 - 14
+              and kl0["chips"]["t"] >= max(f["b"] for f in kl0["found"]) - 0.5 and kl0["chipsInPanel"] and kl0["chipsParent"] == "sideLeft"
+              and kl0["chips"]["r"] <= kl0["tab"]["l"] - 1 and kl0["chips"]["b"] <= 390
+              and any("되돌리기" in t for t in kl0["chipTexts"]) and any("새 게임" in t for t in kl0["chipTexts"])
+              and kl0["sw"] <= 845 and kl0["sh"] <= 391, str(kl0))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-landscape-klondike.png"))
         mp.set_viewport_size({"width": 390, "height": 844}); mp.wait_for_timeout(600)
 
-        # 2026-12-23g: 라이브 모바일 가로 스파이더 — 카드 크기 조정 + 덱 '촤라락' 순차 배분 (20261223h: 왼쪽 사이드 덱·완성 슬롯 2×4)
+        # 2026-12-23g: 라이브 모바일 가로 스파이더 — 카드 크기 조정 + 덱 '촤라락' 순차 배분 (20261223h: 왼쪽 사이드 덱·완성 슬롯 2×4 → 20261223i: 꽉 채우기·미니 칩 구석)
         mp.goto(LIVE + "spider.html", wait_until="load"); mp.wait_for_timeout(500)
         mp.set_viewport_size({"width": 844, "height": 390}); mp.wait_for_timeout(700)
         LS_SP_JS = """() => {
@@ -873,11 +882,14 @@ def main():
           const tab = R(document.getElementById('tabRow'));
           const setSlots = Array.from(document.querySelectorAll('.sp-sets .set-slot')).map(R);
           const chips = R(document.getElementById('landChips'));
+          const cEl = document.getElementById('landChips');
           return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight,
             cw: cw, ch: ch, board: { l: Math.round(br.left), r: Math.round(br.right), t: Math.round(br.top), b: Math.round(br.bottom), w: Math.round(br.width), h: Math.round(br.height) },
             centerDiff: Math.round(Math.abs((br.left + br.right) / 2 - innerWidth / 2) * 10) / 10, topIdxH: Math.round(topIdxH * 100) / 100,
             tab: tab, stock: R(document.querySelector('.sp-stock')), setSlots: setSlots, chips: chips,
-            contentRight: Math.max(tab ? tab.r : 0, ...setSlots.map(s => s.r)),
+            chipsParent: cEl && cEl.parentElement ? cEl.parentElement.id : null, chipsInPanel: !!(cEl && cEl.closest('.side-panel')),
+            chipTexts: cEl ? Array.from(cEl.querySelectorAll('.land-chip')).map(x => x.textContent.trim()) : [],
+            contentRight: Math.max(tab ? tab.r : 0, ...setSlots.map(s => s.r)), contentLeft: Math.min(tab ? tab.l : 999, ...setSlots.map(s => s.l)),
             topRowDisp: getComputedStyle(document.getElementById('topRow')).display, sideLeftDisp: getComputedStyle(document.getElementById('sideLeft')).display,
             heads, pairs, bad, minClear: pairs ? Math.round(minClear * 100) / 100 : null, cards: document.querySelectorAll('#tabRow .playing-card').length,
             badge: document.querySelector('.sp-stock .stock-badge') ? document.querySelector('.sp-stock .stock-badge').textContent : null,
@@ -885,13 +897,17 @@ def main():
             header: getComputedStyle(document.querySelector('.site-header')).display, toolbar: getComputedStyle(document.querySelector('.game-toolbar')).display }; }"""
         sp0 = mp.evaluate(LS_SP_JS)
         sp_l = sorted(set(s["l"] for s in sp0["setSlots"])); sp_t = sorted(set(s["t"] for s in sp0["setSlots"]))
-        check("라이브 모바일 가로", "스파이더 가로(844×390) 초기: 덱+완성 슬롯 2×4 왼쪽 사이드 · 10열 세로 전체 · 카드 59px · 10열 앞면 인덱스 노출 · 미니 칩 안 가림",
-              sp0["header"] == "none" and sp0["toolbar"] == "none" and 56 <= sp0["cw"] <= 62 and sp0["centerDiff"] <= 2 and sp0["board"]["w"] >= 840
+        check("라이브 모바일 가로", "스파이더 가로(844×390) 초기: 덱+완성 슬롯 2×4+미니 칩이 왼쪽 사이드 · 10열이 화면 폭 꽉 채움(양옆 ≤6px) · 카드 67px(비율 1.2) · 10열 앞면 인덱스 노출",
+              sp0["header"] == "none" and sp0["toolbar"] == "none" and 62 <= sp0["cw"] <= 72 and abs(sp0["ch"] - round(sp0["cw"] * 1.2)) <= 1 and sp0["centerDiff"] <= 2 and sp0["board"]["w"] >= 840
               and sp0["topRowDisp"] == "none" and sp0["sideLeftDisp"] == "flex" and sp0["tab"]["t"] <= 30
               and sp0["stock"]["r"] <= sp0["tab"]["l"] + 0.5 and sp0["stock"]["t"] <= 12
               and len(sp0["setSlots"]) == 8 and len(sp_l) == 2 and len(sp_t) == 4 and all(s["r"] <= sp0["tab"]["l"] + 0.5 for s in sp0["setSlots"])
-              and sp0["heads"] == 10 and sp0["cards"] == 54 and sp0["topIdxH"] >= 24 and sp0["lastBottom"] <= sp0["board"]["b"] + 0.5
-              and sp0["chips"]["l"] >= sp0["contentRight"] + 1 and sp0["sw"] <= 845 and sp0["sh"] <= 391, str(sp0))
+              and sp0["heads"] == 10 and sp0["cards"] == 54 and 17 <= sp0["topIdxH"] <= 21 and sp0["lastBottom"] <= sp0["board"]["b"] + 0.5
+              and sp0["contentLeft"] <= 14 and sp0["contentRight"] >= 844 - 14
+              and sp0["chipsInPanel"] and sp0["chipsParent"] == "sideLeft" and sp0["chips"]["t"] >= max(s["b"] for s in sp0["setSlots"]) - 0.5
+              and sp0["chips"]["b"] <= 390 and sp0["chips"]["r"] <= sp0["tab"]["l"] - 1
+              and any("되돌리기" in t for t in sp0["chipTexts"]) and any("새 게임" in t for t in sp0["chipTexts"])
+              and sp0["sw"] <= 845 and sp0["sh"] <= 391, str(sp0))
         mp.locator(".sp-stock").tap()
         spf = mp.evaluate("""() => Array.from(document.querySelectorAll('#tabRow .playing-card.deal-fly')).map(e => ({
           d: Math.round(parseFloat(getComputedStyle(e).transitionDelay) * 1000), dur: Math.round(parseFloat(getComputedStyle(e).transitionDuration) * 1000) }))""")
