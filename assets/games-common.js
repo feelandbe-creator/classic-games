@@ -1571,6 +1571,8 @@
     document.documentElement.dataset.thumbbar = thumbbarOn() ? 'on' : 'off';
     var b = document.getElementById('opt-thumbbar');
     if (b) { b.setAttribute('aria-pressed', thumbbarOn() ? 'true' : 'false'); b.classList.toggle('on', thumbbarOn()); }
+    // 엄지 바 높이만큼 판 높이를 다시 계산합니다(게임 스크립트가 리사이즈 훅을 정의한 뒤부터).
+    if (typeof window.MD_LAYOUT_REFRESH === 'function') { try { window.MD_LAYOUT_REFRESH(); } catch (eTb) { /* noop */ } }
   }
   var THUMB_UNDO_LABEL = { gomoku: '무르기' };
   function buildThumbBar() {
@@ -1688,16 +1690,28 @@
   // ---- 카드 보드 고정 높이 · 열 간격 자동 축소 ----
   //  · 전체 판(#board) 높이를 화면에 맞춘 고정값으로 잡아, 카드가 쌓여도 판이 아래로 커지지 않습니다.
   //  · 각 열은 고정된 판의 타블로 경계에 닿으면 그 열의 카드 겹침 간격만 좁혀 마지막 카드까지 판 안에 넣습니다.
-  function cardFanFloor(cw) { return Math.max(3, Math.round(cw * 0.08)); }
+  function cardFanFloor(cw) { return Math.max(3, Math.round(cw * 8 / 100)); }
+  var cardBoardCache = { h: 0, w: 0, vh: 0, thumb: null };
   function cardBoardHeight(board) {
     var vh = window.innerHeight || 800;
+    var w = window.innerWidth || 1024;
+    var mobile = w <= 720;
+    var thumb = thumbbarOn();
+    var expanded = false;
+    try { expanded = !!document.querySelector('.game-toolbar.expanded'); } catch (e) { /* noop */ }
+    if (cardBoardCache.w !== w || cardBoardCache.vh !== vh || cardBoardCache.thumb !== thumb) {
+      cardBoardCache.w = w; cardBoardCache.vh = vh; cardBoardCache.thumb = thumb; cardBoardCache.h = 0;
+    }
+    // 툴바를 펼쳐 게임판이 잠시 내려가더라도 판 높이는 변하지 않습니다.
+    if (expanded && cardBoardCache.h) return cardBoardCache.h;
     var rect = board.getBoundingClientRect();
     var docTop = rect.top + (window.scrollY || window.pageYOffset || 0);
-    var mobile = (window.innerWidth || 1024) <= 720;
     // 모바일은 하단 엄지 조작 바(켜져 있을 때)에 가리지 않도록 그 높이만큼 덜어 냅니다.
-    var reserve = mobile ? (thumbbarOn() ? 96 : 20) : 36;
+    var reserve = mobile ? (thumb ? 96 : 20) : 36;
     var h = Math.round(vh - docTop - reserve);
-    return Math.max(240, Math.min(1400, h));
+    h = Math.max(240, Math.min(1400, h));
+    if (!expanded) cardBoardCache.h = h;
+    return h;
   }
 
   // ---- 텍스트 복사 도우미 ----

@@ -3541,6 +3541,17 @@ def test_stage1_ui(browser):
               mb0["h"] == mb13["h"] == mb16["h"] and mb0["bottom"] <= mb0["barTop"] and mb13["lastBottom"] <= mb13["bottom"] and mb16["lastBottom"] <= mb16["bottom"]
               and mb16["sw"] <= 391 and mb16["bottom"] <= 844, f"h={mb0['h']}/{mb13['h']}/{mb16['h']} last16={mb16['lastBottom']}/{mb16['bottom']} gap={mb16['gap']}")
         shot(mp, "stage1-fixed-board-mobile-" + gid)
+    # 툴바 ⋯ 를 펼친 동안에도 판 높이는 고정
+    goto(mp, "freecell.html?test=1", "s1-board-m-fold"); mp.wait_for_timeout(420)
+    mf0 = mp.evaluate(BOARD_FIXED_JS)
+    mp.locator("#btn-tb-more").tap(); mp.wait_for_timeout(120)
+    _stack_col(mp, "freecell", 16)
+    mf1 = mp.evaluate(BOARD_FIXED_JS)
+    mp.locator("#btn-tb-more").tap(); mp.wait_for_timeout(100)
+    _stack_col(mp, "freecell", 16)
+    mf2 = mp.evaluate(BOARD_FIXED_JS)
+    check(cat, "툴바 ⋯ 펼침/접힘 중에도 판 높이 고정 · 16장이 판 안에 유지",
+          mf0["h"] == mf1["h"] == mf2["h"] and mf1["lastBottom"] <= mf1["bottom"] and mf2["lastBottom"] <= mf2["bottom"], f"{mf0['h']}/{mf1['h']}/{mf2['h']}")
     # 모바일에서도 더 쌓이면 간격이 점진적으로 좁아짐(프리셀 24장)
     goto(mp, "freecell.html?test=1", "s1-board-m-fc24"); mp.wait_for_timeout(420)
     mb0 = mp.evaluate(BOARD_FIXED_JS)

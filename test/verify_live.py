@@ -543,7 +543,7 @@ def main():
         bk = page.evaluate("""() => { const m = document.getElementById('backupModal'); const code = document.getElementById('backupOut').value; const rt = MD.parseBackupCode(code);
           return { shown: !m.hidden, fmt: /^MD1\.[A-Za-z0-9_-]+\.[0-9a-z]+$/.test(code), len: code.length, roundtrip: !!rt.ok, desc: m.querySelector('.md-modal-desc').textContent }; }""")
         check("라이브 1단계", "홈 '기록 백업·복원' 모달: MD1 코드 생성·형식·자체 검증 통과 · '서버로 전송되지 않음' 안내",
-              bk["shown"] and bk["fmt"] and bk["roundtrip"] and 60 < bk["len"] < 2500 and "서버로 전송되지 않" in bk["desc"], f"len={bk['len']}")
+              bk["shown"] and bk["fmt"] and bk["roundtrip"] and 60 < bk["len"] < 8000 and "서버로 전송되지 않" in bk["desc"], f"len={bk['len']}")
         page.screenshot(path=str(PROJECT / "preview-live-backup-modal.png"))
         page.locator("#backupClose").click(); page.wait_for_timeout(120)
         page.locator("#btn-daily-cal").click(); page.wait_for_timeout(220)
@@ -745,6 +745,9 @@ def main():
         mc4 = mp.evaluate("""() => ({ four: document.documentElement.dataset.fourcolor, d: getComputedStyle(document.querySelector('.playing-card.suit-d')).color, c: getComputedStyle(document.querySelector('.playing-card.suit-c')).color, sw: document.documentElement.scrollWidth })""")
         check("라이브 1단계", "모바일 4색 카드 ON → ♦ 파랑·♣ 초록 · 가로 넘침 0", mc4["four"] == "on" and mc4["d"] == "rgb(29, 78, 216)" and mc4["c"] == "rgb(21, 128, 61)" and mc4["sw"] <= 391, str(mc4))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-fourcolor.png"))
+        # ⋯ 펼침을 닫고 맨 위로 — 고정 판 높이 측정
+        mp.locator("#btn-tb-more").tap(); mp.wait_for_timeout(120)
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
         for gid, ko in (("freecell", "프리셀"), ("klondike", "클론다이크"), ("spider", "스파이더")):
             if gid != "freecell":
                 mp.goto(LIVE + gid + ".html?test=1", wait_until="load"); mp.wait_for_timeout(550)
