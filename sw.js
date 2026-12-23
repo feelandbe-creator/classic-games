@@ -7,7 +7,7 @@
 // =========================================================================
 'use strict';
 
-const VERSION = '20261223c';
+const VERSION = '20261223d';
 const CACHE_PREFIX = 'minddeck-static-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 

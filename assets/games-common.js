@@ -779,12 +779,14 @@
         '<div class="eb-actions">' +
           '<button type="button" class="btn primary eb-again" id="btn-again">🔄 한 게임 더</button>' +
           '<button type="button" class="btn eb-normal" id="btn-again-normal" hidden>일반 새 게임</button>' +
+          '<button type="button" class="btn eb-review" id="btn-again-review" hidden>🔍 한 판 되짚기</button>' +
           '<button type="button" class="btn ghost eb-dismiss" id="btn-again-close" aria-label="배너 닫기">✕</button>' +
         '</div>' +
       '</div>';
     endBannerHost().appendChild(el);
     var again = el.querySelector('#btn-again');
     var normal = el.querySelector('#btn-again-normal');
+    var rev = el.querySelector('#btn-again-review');
     var close = el.querySelector('#btn-again-close');
     if (again) again.addEventListener('click', function () {
       var cb = endedOpts && endedOpts.onAgain;
@@ -793,6 +795,11 @@
     });
     if (normal) normal.addEventListener('click', function () {
       var cb = endedOpts && endedOpts.onNormal;
+      hideEndBanner();
+      if (cb) cb();
+    });
+    if (rev) rev.addEventListener('click', function () {
+      var cb = endedOpts && endedOpts.onReview;
       hideEndBanner();
       if (cb) cb();
     });
@@ -806,6 +813,8 @@
     var opts = endedOpts || {};
     var normal = el.querySelector('#btn-again-normal');
     if (normal) normal.hidden = !(opts.daily && opts.onNormal);
+    var rev = el.querySelector('#btn-again-review');
+    if (rev) rev.hidden = !opts.onReview;
     el.hidden = false;
     el.classList.remove('show');
     void el.offsetWidth;
@@ -855,6 +864,98 @@
     syncEndedUi();
   }
   function isEnded() { return !!endedFlag; }
+  // 복기 패널을 닫은 뒤 게임이 끝난 상태라면 '한 게임 더' 배너를 다시 보여 준다
+  function showEndBanner() { if (endedFlag) { endPending = false; renderEndBanner(); } }
+
+  // =========================================================================
+  // 🔍 한 판 되짚기 (복기) 패널 — 오목 · 마작 솔리테어 · 사천성 공통
+  //  · opts: { total, start, unit, summary, points:[{step,label}], onStep(step)->note, onClose() }
+  //  · 보드 아래에 붙는 인라인 패널: 이전/다음 · 처음/끝 · 슬라이더 · 주요 분기점 칩 · 한 줄 설명
+  // =========================================================================
+  var reviewPanelEl = null, reviewOpts = null, reviewStepNow = 0;
+  function setReviewStep(step) {
+    if (!reviewPanelEl || !reviewOpts) return;
+    var total = reviewOpts.total || 0;
+    step = Math.max(0, Math.min(total, step | 0));
+    reviewStepNow = step;
+    var pos = reviewPanelEl.querySelector('#reviewPos');
+    if (pos) pos.textContent = step + ' / ' + total + (reviewOpts.unit || '수');
+    var range = reviewPanelEl.querySelector('#reviewRange');
+    if (range) range.value = String(step);
+    var note = '';
+    try { note = reviewOpts.onStep(step) || ''; } catch (e) { note = ''; }
+    var noteEl = reviewPanelEl.querySelector('#reviewNote');
+    if (noteEl) noteEl.textContent = note;
+    Array.prototype.forEach.call(reviewPanelEl.querySelectorAll('.rp-chip'), function (b) {
+      b.classList.toggle('on', +b.dataset.step === step);
+    });
+    reviewPanelEl.dataset.step = String(step);
+  }
+  function closeReview() {
+    if (!reviewPanelEl) return;
+    var o = reviewOpts;
+    reviewPanelEl.hidden = true;
+    reviewPanelEl.dataset.step = '';
+    reviewPanelEl = null; reviewOpts = null;
+    if (o && o.onClose) { try { o.onClose(); } catch (e) { /* noop */ } }
+  }
+  function isReviewOpen() { return !!reviewPanelEl; }
+  function openReview(opts) {
+    closeReview();
+    opts = opts || {};
+    var host = document.querySelector('.board-wrap') || document.querySelector('.sudoku-board-card') || document.body;
+    var el = document.getElementById('reviewPanel');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'reviewPanel';
+      el.className = 'review-panel';
+      el.setAttribute('role', 'region');
+      el.setAttribute('aria-label', '한 판 되짚기');
+      el.innerHTML =
+        '<div class="rp-head"><span class="rp-title">🔍 한 판 되짚기</span><button type="button" class="btn small ghost rp-close" id="reviewClose" aria-label="복기 닫기">✕ 닫기</button></div>' +
+        '<p class="rp-summary" id="reviewSummary"></p>' +
+        '<div class="rp-controls">' +
+          '<button type="button" class="btn small rp-btn" id="reviewFirst" aria-label="처음으로">⏮</button>' +
+          '<button type="button" class="btn small rp-btn" id="reviewPrev">◀ 이전</button>' +
+          '<span class="rp-pos" id="reviewPos">0 / 0</span>' +
+          '<button type="button" class="btn small rp-btn" id="reviewNext">다음 ▶</button>' +
+          '<button type="button" class="btn small rp-btn" id="reviewLast" aria-label="끝으로">⏭</button>' +
+        '</div>' +
+        '<input type="range" class="rp-range" id="reviewRange" min="0" max="1" step="1" value="0" aria-label="수순 이동">' +
+        '<div class="rp-points" id="reviewPoints"></div>' +
+        '<p class="rp-note" id="reviewNote"></p>';
+      if (host && host.parentNode) host.parentNode.insertBefore(el, host.nextSibling);
+      else document.body.appendChild(el);
+      el.querySelector('#reviewClose').addEventListener('click', closeReview);
+      el.querySelector('#reviewFirst').addEventListener('click', function () { setReviewStep(0); });
+      el.querySelector('#reviewPrev').addEventListener('click', function () { setReviewStep(reviewStepNow - 1); });
+      el.querySelector('#reviewNext').addEventListener('click', function () { setReviewStep(reviewStepNow + 1); });
+      el.querySelector('#reviewLast').addEventListener('click', function () { setReviewStep(reviewOpts ? (reviewOpts.total || 0) : 0); });
+      el.querySelector('#reviewRange').addEventListener('input', function () { setReviewStep(+this.value); });
+    }
+    reviewOpts = opts;
+    reviewPanelEl = el;
+    el.hidden = false;
+    var sum = el.querySelector('#reviewSummary');
+    if (sum) sum.textContent = opts.summary || '';
+    var range = el.querySelector('#reviewRange');
+    if (range) { range.min = '0'; range.max = String(opts.total || 0); }
+    var pts = el.querySelector('#reviewPoints');
+    if (pts) {
+      pts.innerHTML = '';
+      (opts.points || []).forEach(function (pt) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn small rp-chip';
+        b.dataset.step = String(pt.step);
+        b.textContent = pt.label + ' · ' + pt.step + (opts.unit || '수') + '째';
+        b.addEventListener('click', function () { setReviewStep(pt.step); });
+        pts.appendChild(b);
+      });
+    }
+    setReviewStep(opts.start == null ? (opts.total || 0) : opts.start);
+    try { el.scrollIntoView({ block: 'nearest' }); } catch (e2) { /* noop */ }
+  }
 
   // ---- 카드 DOM ----
   // 앞면 카드: 윗줄 인덱스(.c-tl.card-head — 숫자와 무늬를 가로로 나란히 K♠ · 10♦)
@@ -2341,7 +2442,8 @@
     captureRects: captureRects, playFlip: playFlip, prefersReducedMotion: prefersReducedMotion,
     sound: playSound, soundEnabled: soundEnabled, bindSoundToggle: bindSoundToggle,
     celebrate: celebrate, confetti: confetti, stopCelebrate: stopCelebrate, fxActive: fxActive,
-    markEnded: markEnded, clearEnded: clearEnded, isEnded: isEnded, hideEndBanner: hideEndBanner,
+    markEnded: markEnded, clearEnded: clearEnded, isEnded: isEnded, hideEndBanner: hideEndBanner, showEndBanner: showEndBanner,
+    openReview: openReview, closeReview: closeReview, isReviewOpen: isReviewOpen, setReviewStep: setReviewStep,
     cardBoardHeight: cardBoardHeight, cardFanFloor: cardFanFloor,
     // 1단계 기능
     fourColorOn: fourColorOn, setFourColor: setFourColor,

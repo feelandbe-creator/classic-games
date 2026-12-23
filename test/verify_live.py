@@ -270,7 +270,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261223c 배포 반영", "v=20261223c" in up["css"] and "v=20261223c" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261223d 배포 반영", "v=20261223d" in up["css"] and "v=20261223d" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
         open_more(page)
@@ -565,6 +565,84 @@ def main():
             page.goto(LIVE + p, wait_until="load")
             body_all += page.content()
         check("라이브 안내", "한의원 명칭 미표기", "한의원" not in body_all)
+
+        # ---- 라이브 2단계: 지뢰찾기 무추측·확정힌트 / 한 판 되짚기 복기 ----
+        resp = page.goto(LIVE + "minesweeper.html?test=1", wait_until="load"); page.wait_for_timeout(650)
+        page.locator("#btn-settings").click(); page.wait_for_timeout(160)
+        ng0 = page.evaluate("""() => { const b = document.getElementById('opt-noguess'); const row = b ? b.closest('.sp-row') : null;
+          return { exists: !!b, pressed: b && b.getAttribute('aria-pressed'), row: row ? getComputedStyle(row).display : null, label: row ? row.querySelector('.sp-label').textContent : '' }; }""")
+        page.keyboard.press("Escape"); page.wait_for_timeout(120)
+        lms = page.evaluate("""() => { document.querySelector('#msBoard .ms-cell[data-i="40"]').click(); const st = window.__mdTest.state(); const v = window.__mdTest.verifyNoGuess(); window.__mdTest.showHint(); const h = window.__mdTest.hint();
+          const hl = document.querySelector('#msBoard .ms-cell.hint, #msBoard .ms-cell.hint-mine'); const hb = document.getElementById('hintBubble');
+          return { ng: st.noguess, genMs: st.genMs, attempts: st.genAttempts, solved: v && v.solved, revealed: st.revealedCount,
+                   hintIdx: h && h.idx, hintText: h && h.text, hl: hl ? +hl.dataset.i : -1, bubble: hb ? hb.classList.contains('show') : false, bubbleText: hb ? hb.textContent : '', sw: document.documentElement.scrollWidth }; }""")
+        check("라이브 2단계", "지뢰찾기 '🧭 추측 없는 판' 설정 기본 ON · 첫 클릭에 제약 풀이 검증된 No-Guess 보드 생성 · 논리 풀이 완주 가능",
+              ng0["exists"] and ng0["pressed"] == "true" and ng0["row"] != "none" and "추측 없는 판" in ng0["label"]
+              and lms["ng"] and lms["solved"] and lms["revealed"] >= 9 and lms["genMs"] <= 2600 and lms["sw"] <= 1441, str({k: lms[k] for k in ("ng", "genMs", "attempts", "solved")}))
+        check("라이브 2단계", "💡 확정 추론 힌트: 확정 칸 강조 + '왜 확정인지' 이유 말풍선",
+              lms["hintIdx"] >= 0 and lms["hl"] == lms["hintIdx"] and lms["bubble"] and len(lms["bubbleText"]) > 12
+              and any(k in lms["bubbleText"] for k in ("확정", "안전", "지뢰", "주변")), (lms["bubbleText"] or "")[:60])
+        page.wait_for_timeout(200)
+        page.screenshot(path=str(PROJECT / "preview-live-minesweeper-noguess-hint.png"))
+        # 고급 무추측 생성 시간 (라이브)
+        lex = page.evaluate("""() => { window.__mdTest.setNoGuess(true); document.getElementById('btn-expert').click(); return document.querySelectorAll('#msBoard .ms-cell').length; }""")
+        page.wait_for_timeout(200)
+        lex2 = page.evaluate("""() => { const t0 = performance.now(); document.querySelector('#msBoard .ms-cell[data-i="240"]').click(); const st = window.__mdTest.state(); const v = window.__mdTest.verifyNoGuess();
+          return { cells: document.querySelectorAll('#msBoard .ms-cell').length, ms: Math.round(performance.now() - t0), genMs: st.genMs, attempts: st.genAttempts, ng: st.noguess, solved: v && v.solved }; }""")
+        check("라이브 2단계", "지뢰찾기 고급 30×16 No-Guess: 빠른 생성(상한 안) · 논리만으로 완주 가능",
+              lex2["cells"] == 480 and lex2["ng"] and lex2["solved"] and lex2["genMs"] <= 2600, str(lex2))
+
+        # 오목 복기 (2인 대전 · 패착/대안 마커)
+        resp = page.goto(LIVE + "gomoku.html?test=1", wait_until="load"); page.wait_for_timeout(600)
+        page.evaluate("""() => window.__mdTest.setBoard([[7,7,1],[8,7,2],[7,8,1],[8,8,2],[7,9,1],[8,9,2],[2,2,1]], 2, {mode: 'two'})"""); page.wait_for_timeout(140)
+        page.evaluate("() => window.__mdTest.play(8, 6)"); page.wait_for_timeout(90)
+        page.evaluate("() => window.__mdTest.play(0, 1)"); page.wait_for_timeout(90)
+        page.evaluate("() => window.__mdTest.play(8, 10)"); page.wait_for_timeout(1500)
+        gov = page.evaluate("() => ({ over: window.__mdTest.state().over, btns: Array.from(document.querySelectorAll('#overlay button')).map(b => b.textContent.trim()) })")
+        page.locator("#overlay button", has_text="한 판 되짚기").click(); page.wait_for_timeout(320)
+        grv = page.evaluate("""() => ({ hidden: document.getElementById('reviewPanel').hidden, summary: document.getElementById('reviewSummary').textContent, note: document.getElementById('reviewNote').textContent,
+          chips: Array.from(document.querySelectorAll('.rp-chip')).map(b => b.textContent), bl: document.querySelectorAll('.go-pt.rev-blunder').length, alt: document.querySelectorAll('.go-pt.rev-alt').length,
+          pos: document.getElementById('reviewPos').textContent, sw: document.documentElement.scrollWidth })""")
+        check("라이브 2단계", "오목: 종료 모달 '🔍 한 판 되짚기' → 패착 수 빨간 테두리 + 대안 자리 초록 표시 + 분기점 칩·이유 한 줄",
+              gov["over"] and "🔍 한 판 되짚기" in gov["btns"] and (not grv["hidden"]) and ("패착" in grv["summary"] or "놓친 승리" in grv["summary"])
+              and grv["bl"] == 1 and grv["alt"] == 1 and "대안" in grv["note"] and len(grv["chips"]) >= 1 and grv["sw"] <= 1441, f"{grv['summary']} | {grv['note'][:60]}")
+        page.locator(".rp-chip").first.click(); page.wait_for_timeout(160)
+        page.evaluate("() => { document.getElementById('toast').classList.remove('show'); window.scrollTo(0, 215); }"); page.wait_for_timeout(400)
+        page.screenshot(path=str(PROJECT / "preview-live-gomoku-review.png"))
+        page.locator("#reviewClose").click(); page.wait_for_timeout(220)
+
+        # 마작 막힘 복기
+        resp = page.goto(LIVE + "mahjong.html?test=1", wait_until="load"); page.wait_for_timeout(650)
+        page.evaluate("""() => { window.__mdTest.deal(1, 'turtle', false); let steps = 0;
+          while (steps < 100) { const st = window.__mdTest.state(); if (st.won || st.remaining === 0) break;
+            const pairs = window.__mdTest.pairs(); if (!pairs.length) break; const pr = pairs[pairs.length - 1]; window.__mdTest.removePair(pr[0], pr[1]); steps++; } }""")
+        page.wait_for_timeout(140)
+        mjc = page.evaluate("() => ({ cta: window.__mdTest.ctaVisible(), left: document.getElementById('stat-left').textContent, pairs: document.getElementById('stat-pairs').textContent, btn: document.getElementById('btn-review').textContent.trim() })")
+        page.locator("#btn-review").click(); page.wait_for_timeout(320)
+        mjv = page.evaluate("""() => ({ hidden: document.getElementById('reviewPanel').hidden, summary: document.getElementById('reviewSummary').textContent, note: document.getElementById('reviewNote').textContent,
+          chips: Array.from(document.querySelectorAll('.rp-chip')).map(b => b.textContent), blVis: Array.from(document.querySelectorAll('.mj-tile.rev-blunder')).filter(e => getComputedStyle(e).display !== 'none').length, sw: document.documentElement.scrollWidth })""")
+        check("라이브 2단계", "마작: 막힘 → '🔍 한 판 되짚기' 버튼 → 고립 시작 수 요약·타임라인·고립 시작/막힘 칩·빨간 강조",
+              mjc["cta"] and mjc["pairs"] == "0" and "한 판 되짚기" in mjc["btn"] and (not mjv["hidden"]) and "고립" in mjv["summary"] and "번째 수에서" in mjv["summary"]
+              and len(mjv["chips"]) == 2 and mjv["blVis"] == 2 and "⚠" in mjv["note"] and mjv["sw"] <= 1441, f"{mjv['summary']} | {mjv['chips']}")
+        page.evaluate("() => { document.getElementById('toast').classList.remove('show'); window.scrollTo(0, 215); }"); page.wait_for_timeout(420)
+        page.screenshot(path=str(PROJECT / "preview-live-mahjong-review.png"))
+        page.locator("#reviewClose").click(); page.wait_for_timeout(220)
+
+        # 사천성 막힘 복기
+        resp = page.goto(LIVE + "shisensho.html?test=1", wait_until="load"); page.wait_for_timeout(650)
+        page.evaluate("() => window.__mdTest.forceStuck()"); page.wait_for_timeout(160)
+        ssc = page.evaluate("() => ({ cta: window.__mdTest.ctaVisible(), pairs: document.getElementById('stat-pairs').textContent, left: document.getElementById('stat-left').textContent })")
+        page.locator("#btn-review").click(); page.wait_for_timeout(320)
+        ssv = page.evaluate("""() => ({ hidden: document.getElementById('reviewPanel').hidden, summary: document.getElementById('reviewSummary').textContent, note: document.getElementById('reviewNote').textContent,
+          chips: Array.from(document.querySelectorAll('.rp-chip')).map(b => b.textContent), blVis: Array.from(document.querySelectorAll('.ss-tile.rev-blunder')).filter(e => getComputedStyle(e).display !== 'none').length, sw: document.documentElement.scrollWidth })""")
+        check("라이브 2단계", "사천성: 막힘 → '🔍 한 판 되짚기' → 고립 시작 수·막고 있는 패 이유 요약·타임라인·빨간 강조",
+              ssc["cta"] and ssc["pairs"] == "0" and (not ssv["hidden"]) and "고립" in ssv["summary"] and "번째 수에서" in ssv["summary"]
+              and ("비웠어야" in ssv["summary"] or "열었어야" in ssv["summary"]) and len(ssv["chips"]) == 2 and ssv["blVis"] == 2 and "⚠" in ssv["note"] and ssv["sw"] <= 1441,
+              f"{ssv['summary']} | {ssv['chips']}")
+        page.evaluate("() => { document.getElementById('toast').classList.remove('show'); window.scrollTo(0, 215); }"); page.wait_for_timeout(420)
+        page.screenshot(path=str(PROJECT / "preview-live-shisensho-review.png"))
+        page.locator("#reviewClose").click(); page.wait_for_timeout(220)
+
         ctx.close()
 
         # ---- 모바일 ----
@@ -759,6 +837,34 @@ def main():
                   and mb16["lastBottom"] <= mb16["bottom"] and mb16["sw"] <= 391 and mb16["bottom"] <= 844,
                   f"h={mb0['h']}/{mb13['h']}/{mb16['h']} last16={mb16['lastBottom']}/{mb16['bottom']} gap16={mb16['gap']}")
         mp.screenshot(path=str(PROJECT / "preview-live-fixed-board-mobile.png"))
+
+        # ---- 라이브 2단계(모바일 390): 지뢰찾기 확정 힌트 · 마작 복기 패널 한 화면 폭 ---- 
+        mp.goto(LIVE + "minesweeper.html?test=1", wait_until="load"); mp.wait_for_timeout(650)
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
+        mp.locator('#msBoard .ms-cell[data-i="40"]').tap(); mp.wait_for_timeout(200)
+        mms = mp.evaluate("""() => { window.__mdTest.showHint(); const h = window.__mdTest.hint(); const st = window.__mdTest.state(); const v = window.__mdTest.verifyNoGuess();
+          const hl = document.querySelector('#msBoard .ms-cell.hint, #msBoard .ms-cell.hint-mine'); const hb = document.getElementById('hintBubble');
+          return { ng: st.noguess, solved: v && v.solved, idx: h && h.idx, hl: hl ? +hl.dataset.i : -1, bubble: hb ? hb.classList.contains('show') : false, text: hb ? hb.textContent : '', sw: document.documentElement.scrollWidth }; }""")
+        check("라이브 2단계 모바일", "지뢰찾기 모바일: 추측 없는 판 생성·첫 탭 안전·확정 힌트 말풍선·가로 넘침 0",
+              mms["ng"] and mms["solved"] and mms["idx"] >= 0 and mms["hl"] == mms["idx"] and mms["bubble"] and mms["sw"] <= 391, str({k: mms[k] for k in ("ng", "solved", "idx", "hl", "bubble")}))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-noguess-hint.png"))
+        mp.goto(LIVE + "mahjong.html?test=1", wait_until="load"); mp.wait_for_timeout(650)
+        mp.evaluate("""() => { window.__mdTest.deal(1, 'turtle', false); let steps = 0;
+          while (steps < 100) { const st = window.__mdTest.state(); if (st.won || st.remaining === 0) break;
+            const pairs = window.__mdTest.pairs(); if (!pairs.length) break; const pr = pairs[pairs.length - 1]; window.__mdTest.removePair(pr[0], pr[1]); steps++; } }""")
+        mp.wait_for_timeout(160)
+        mp.locator("#btn-review").tap(); mp.wait_for_timeout(360)
+        mmj = mp.evaluate("""() => { const rp = document.getElementById('reviewPanel'); const r = rp.getBoundingClientRect();
+          return { hidden: rp.hidden, left: Math.round(r.left), right: Math.round(r.right), sw: document.documentElement.scrollWidth, summary: document.getElementById('reviewSummary').textContent,
+                   chips: Array.from(document.querySelectorAll('.rp-chip')).map(b => b.textContent), btns: ['reviewPrev', 'reviewNext', 'reviewClose', 'reviewRange'].map(id => !!document.getElementById(id)),
+                   blVis: Array.from(document.querySelectorAll('.mj-tile.rev-blunder')).filter(e => getComputedStyle(e).display !== 'none').length }; }""")
+        check("라이브 2단계 모바일", "마작 복기 패널(모바일 390): 화면 폭 안(넘침 0) · 이전/다음·슬라이더·칩 표시 · 고립 수 빨간 강조",
+              (not mmj["hidden"]) and mmj["left"] >= 0 and mmj["right"] <= 390 and mmj["sw"] <= 391 and all(mmj["btns"]) and len(mmj["chips"]) == 2
+              and "고립" in mmj["summary"] and mmj["blVis"] == 2, str(mmj))
+        mp.evaluate("() => { document.getElementById('toast').classList.remove('show'); window.scrollTo(0, 240); }"); mp.wait_for_timeout(420)
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-mahjong-review.png"))
+        mp.locator("#reviewClose").tap(); mp.wait_for_timeout(200)
+
         mctx.close()
         browser.close()
 

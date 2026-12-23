@@ -371,6 +371,8 @@
   var elTime = document.getElementById('stat-time');
   var elWins = document.getElementById('stat-wins');
   var seedInput = document.getElementById('seed-input');
+  var reviewCta = document.getElementById('reviewCta');
+  var btnReview = document.getElementById('btn-review');
 
   var state = null;
   var history = [];
@@ -397,6 +399,7 @@
 
   // ---------- 새 판 ----------
   function deal(seed, isDaily, layoutId, dKey) {
+    if (MD.isReviewOpen && MD.isReviewOpen()) MD.closeReview();
     MD.stopCelebrate();
     var lid = LAYOUTS[layoutId] ? layoutId : layoutPref;
     layoutPref = lid;
@@ -408,7 +411,7 @@
     state = {
       seed: seed, daily: !!isDaily, dailyKey: isDaily ? (dKey || MD.dateKey()) : null, layout: lid,
       lay: lay, slots: lay.slots,
-      kinds: gen.kinds, present: new Array(n),
+      kinds: gen.kinds, initialKinds: gen.kinds.slice(), present: new Array(n),
       solution: gen.solution.slice(),
       remaining: n, moves: 0, elapsed: 0, _t0: null, won: false,
       selected: null, hint: null, freeFlags: new Array(n), pairs: [],
@@ -416,6 +419,7 @@
     };
     for (var i = 0; i < n; i++) state.present[i] = true;
     history = [];
+    if (reviewCta) reviewCta.hidden = true;
     clearPopTimers();
     MD.clearEnded();
     MD.hideOverlay(overlay);
@@ -630,7 +634,9 @@
     if (state.pairs.length === 0) {
       setMsg('막혔습니다! 💡 힌트로 확인하거나 🔀 섞기로 남은 패를 다시 풀 수 있는 배치로 바꿔 보세요.');
       MD.toast('가능한 쌍이 없습니다 — 🔀 섞기 또는 ↶ 되돌리기를 사용해 보세요.');
+      if (reviewCta) reviewCta.hidden = false;
     } else {
+      if (reviewCta) reviewCta.hidden = true;
       setMsg('짝을 맞췄습니다 — 남은 패 ' + state.remaining + '장 · 가능한 쌍 ' + state.pairs.length + '쌍.');
     }
   }
@@ -642,6 +648,7 @@
     var rec = history.pop();
     state.selected = null;
     state.hint = null;
+    if (reviewCta) reviewCta.hidden = true;
     if (rec.type === 'pair') {
       state.present[rec.a] = true;
       state.present[rec.b] = true;
@@ -715,7 +722,7 @@
       kinds[order[t][0]] = pairs[t][0];
       kinds[order[t][1]] = pairs[t][1];
     }
-    history.push({ type: 'shuffle', kinds: prevKinds, solution: prevSolution });
+    history.push({ type: 'shuffle', kinds: prevKinds, solution: prevSolution, nextKinds: kinds.slice(), nextSolution: order.slice() });
     state.kinds = kinds;
     state.solution = order.slice();
     state.selected = null;
@@ -723,12 +730,211 @@
     for (var i = 0; i < kinds.length; i++) if (present[i]) setFace(i);
     MD.sound('deal');
     refresh();
+    if (reviewCta) reviewCta.hidden = true;
     setMsg('남은 패 ' + state.remaining + '장을 다시 섞었습니다 — 풀 수 있는 배치로 재구성했습니다.');
+  }
+
+  // ---------- 🔍 한 판 되짚기 (복기) — 수순 타임라인 · 고립된 죽은 짝 ----------
+  var reviewView = null;
+  function groupKeyOf(kindId) {
+    var k = KIND_BY_ID[kindId];
+    return (k.group === 'flower' || k.group === 'season') ? k.group : kindId;
+  }
+  function groupLabelOf(g) {
+    if (g === 'flower') return '화패';
+    if (g === 'season') return '계절패';
+    return KIND_BY_ID[g] ? KIND_BY_ID[g].name : g;
+  }
+  function pairsForSnap(present, kinds, lay) {
+    var n = present.length, freeList = [], i;
+    for (i = 0; i < n; i++) if (present[i] && isFreeIn(i, present, lay)) freeList.push(i);
+    var out = [];
+    for (var a = 0; a < freeList.length; a++) {
+      var ka = KIND_BY_ID[kinds[freeList[a]]];
+      for (var b = a + 1; b < freeList.length; b++) {
+        if (matches(ka, KIND_BY_ID[kinds[freeList[b]]])) out.push([freeList[a], freeList[b]]);
+      }
+    }
+    return out;
+  }
+  function buildReviewSnaps() {
+    var n = state.slots.length, i, h;
+    var present = new Array(n), kinds = (state.initialKinds || state.kinds).slice();
+    for (i = 0; i < n; i++) present[i] = true;
+    var snaps = [{ present: present.slice(), kinds: kinds.slice(), move: null, pairsN: 0 }];
+    for (h = 0; h < history.length; h++) {
+      var rec = history[h];
+      if (rec.type === 'pair') {
+        present[rec.a] = false; present[rec.b] = false;
+        snaps.push({ present: present.slice(), kinds: kinds.slice(), move: { type: 'pair', a: rec.a, b: rec.b }, pairsN: 0 });
+      } else if (rec.type === 'shuffle') {
+        if (rec.nextKinds) kinds = rec.nextKinds.slice();
+        snaps.push({ present: present.slice(), kinds: kinds.slice(), move: { type: 'shuffle' }, pairsN: 0 });
+      }
+    }
+    return snaps;
+  }
+  // 지금 막힌 상태의 ‘죽은 짝’과 그 패를 막고 있는 패를 찾는다
+  function analyzeDeadGroup() {
+    var n = state.slots.length, present = state.present, lay = state.lay, i;
+    var groups = {};
+    for (i = 0; i < n; i++) if (present[i]) {
+      var g = groupKeyOf(state.kinds[i]);
+      (groups[g] || (groups[g] = [])).push(i);
+    }
+    var keys = Object.keys(groups);
+    if (!keys.length) return null;
+    keys.sort(function (a, b) {
+      var ca = groups[a].length, cb = groups[b].length;
+      if ((ca === 2) !== (cb === 2)) return ca === 2 ? -1 : 1;
+      var za = Math.max.apply(null, groups[a].map(function (x) { return lay.slots[x].z; }));
+      var zb = Math.max.apply(null, groups[b].map(function (x) { return lay.slots[x].z; }));
+      return zb - za;
+    });
+    var g = keys[0], tiles = groups[g];
+    var blockers = [], coveredPair = false;
+    for (var a = 0; a < tiles.length && a < 2; a++) {
+      var t = tiles[a], k;
+      for (k = 0; k < lay.above[t].length; k++) if (present[lay.above[t][k]]) blockers.push(lay.above[t][k]);
+      if (tiles.length === 2) {
+        var other = tiles[1 - a];
+        if (lay.above[t].indexOf(other) !== -1 || lay.above[other].indexOf(t) !== -1) coveredPair = true;
+      }
+      if (!isFreeIn(t, present, lay)) {
+        var L = [], R = [];
+        for (k = 0; k < lay.left[t].length; k++) if (present[lay.left[t][k]]) L.push(lay.left[t][k]);
+        for (k = 0; k < lay.right[t].length; k++) if (present[lay.right[t][k]]) R.push(lay.right[t][k]);
+        if (L.length && R.length) { blockers.push(L[0]); blockers.push(R[0]); }
+      }
+    }
+    var seen = {}, uniq = [];
+    for (i = 0; i < blockers.length; i++) {
+      var b = blockers[i];
+      if (!seen[b] && tiles.indexOf(b) === -1) { seen[b] = 1; uniq.push(b); }
+    }
+    var blockerNames = [];
+    for (i = 0; i < uniq.length && blockerNames.length < 3; i++) { var bn0 = KIND_BY_ID[state.kinds[uniq[i]]].name; if (blockerNames.indexOf(bn0) === -1) blockerNames.push(bn0); }
+    return { group: g, name: groupLabelOf(g), tiles: tiles, coveredPair: coveredPair, blockerNames: blockerNames };
+  }
+  function paintFaceKind(i, kindId) {
+    var el = tileEls[i];
+    if (!el || el.dataset.kind === kindId) return;
+    var face = el.querySelector('.mj-face');
+    if (face) face.innerHTML = KIND_BY_ID[kindId].face;
+    el.dataset.kind = kindId;
+  }
+  function renderReviewMahjong(step) {
+    var rv = reviewView;
+    if (!rv) return '';
+    var snap = rv.snaps[step], n = state.slots.length, i;
+    for (i = 0; i < n; i++) {
+      var el = tileEls[i];
+      if (!el) continue;
+      el.classList.remove('rev-step', 'rev-blunder', 'rev-dead', 'sel', 'same', 'hint', 'free', 'locked', 'mj-pop');
+      if (!snap.present[i]) { el.classList.add('mj-gone'); continue; }
+      el.classList.remove('mj-gone');
+      paintFaceKind(i, snap.kinds[i]);
+      var free = isFreeIn(i, snap.present, state.lay);
+      el.classList.add(free ? 'free' : 'locked');
+      el.dataset.free = free ? '1' : '0';
+      el.setAttribute('aria-label', KIND_BY_ID[snap.kinds[i]].name + ' 패 · 복기');
+    }
+    var mv = snap.move;
+    if (mv && mv.type === 'pair') {
+      // 이 수에서 지운 두 패는 방금 제거된 상태로 보이게 남겨 둔다(복기용 표시)
+      if (tileEls[mv.a]) { tileEls[mv.a].classList.remove('mj-gone', 'free', 'locked'); tileEls[mv.a].classList.add('rev-step'); }
+      if (tileEls[mv.b]) { tileEls[mv.b].classList.remove('mj-gone', 'free', 'locked'); tileEls[mv.b].classList.add('rev-step'); }
+      if (step === rv.culprit && rv.dead) {
+        if (tileEls[mv.a]) tileEls[mv.a].classList.add('rev-blunder');
+        if (tileEls[mv.b]) tileEls[mv.b].classList.add('rev-blunder');
+      }
+    }
+    if (rv.dead && step === rv.total) {
+      for (i = 0; i < rv.dead.tiles.length; i++) {
+        var di = rv.dead.tiles[i];
+        if (tileEls[di] && snap.present[di]) tileEls[di].classList.add('rev-dead');
+      }
+    }
+    if (step === 0) return '처음 배치 — 다음 ▶ 버튼으로 첫 수부터 한 수씩 되짚어 볼 수 있어요.';
+    var left = 0;
+    for (i = 0; i < snap.present.length; i++) if (snap.present[i]) left++;
+    if (!mv) return '';
+    if (mv.type === 'shuffle') return step + '번째 수: 남은 패 ' + left + '장을 다시 섞었어요 — 이 배치에서 가능한 쌍 ' + snap.pairsN + '쌍.';
+    var nameA = KIND_BY_ID[snap.kinds[mv.a]].name, nameB = KIND_BY_ID[snap.kinds[mv.b]].name;
+    var what = nameA === nameB ? nameA + ' 두 장' : nameA + ' · ' + nameB;
+    var note = step + '번째 수: ' + what + ' 제거 — 남은 패 ' + left + '장, 가능한 쌍 ' + snap.pairsN + '쌍.';
+    if (step === rv.culprit && rv.dead) {
+      note += ' ⚠ 이 수에서 ' + rv.dead.name + ' 두 장을 먼저 없애 남은 ' + rv.dead.name + ' 두 장이 고립됐어요.';
+      if (rv.dead.coveredPair) note += ' 남은 두 장은 위아래로 겹쳐 서로를 꺼낼 수 없는 죽은 짝이에요.';
+      else if (rv.dead.blockerNames.length) note += ' 남은 두 장은 ' + rv.dead.blockerNames.join('·') + ' 패에 막혀 있어요. 그때 다른 패를 먼저 비웠어야 해요.';
+    } else if (step === rv.total && rv.dead) {
+      note += ' ⚠ 막힘 — 남은 ' + rv.dead.name + ' 두 장은 이제 맞출 수 없는 죽은 짝이에요.';
+    } else if (step === rv.total && state.won) {
+      note += ' 🏆 144패를 모두 정리했습니다!';
+    } else if (snap.pairsN === 0 && left > 0) {
+      note += ' 이 시점에 가능한 쌍이 0쌍이에요.';
+    }
+    return note;
+  }
+  function closeReviewMahjong() {
+    reviewView = null;
+    if (!state) return;
+    var n = state.slots.length, i;
+    for (i = 0; i < n; i++) {
+      var el = tileEls[i];
+      if (!el) continue;
+      el.classList.remove('rev-step', 'rev-blunder', 'rev-dead', 'free', 'locked', 'sel', 'same', 'hint', 'mj-pop');
+      if (!state.present[i]) { el.classList.add('mj-gone'); continue; }
+      el.classList.remove('mj-gone');
+      paintFaceKind(i, state.kinds[i]);
+    }
+    refresh();
+    if (state.won) MD.showEndBanner();
+  }
+  function openReviewMahjong() {
+    if (!state || !history.length) { MD.toast('되짚어 볼 수 있는 수가 아직 없어요.'); return; }
+    clearPopTimers();
+    MD.hideOverlay(overlay);
+    MD.hideEndBanner();
+    var snaps = buildReviewSnaps();
+    var total = snaps.length - 1, q;
+    var isStuck = !state.won && state.remaining > 0 && state.pairs.length === 0;
+    var dead = isStuck ? analyzeDeadGroup() : null;
+    var culprit = -1, s;
+    if (dead) {
+      for (s = total; s >= 1; s--) {
+        var mv = snaps[s].move;
+        if (mv && mv.type === 'pair' && groupKeyOf(snaps[s - 1].kinds[mv.a]) === dead.group) { culprit = s; break; }
+      }
+      if (culprit < 0) culprit = total;
+    }
+    for (q = 0; q <= total; q++) snaps[q].pairsN = pairsForSnap(snaps[q].present, snaps[q].kinds, state.lay).length;
+    reviewView = { snaps: snaps, total: total, culprit: culprit, dead: dead, isStuck: isStuck };
+    var summary;
+    if (dead) {
+      summary = culprit + '번째 수에서 ' + dead.name + ' 두 장을 먼저 맞춰 없애 남은 ' + dead.name + ' 두 장이 고립됐어요';
+      if (dead.coveredPair) summary += ' — 남은 두 장이 위아래로 겹쳐 서로를 꺼낼 수 없는 죽은 짝이 됐어요.';
+      else if (dead.blockerNames.length) summary += ' — ' + dead.blockerNames.join('·') + ' 패에 막혀 지금은 꺼낼 수 없어요. 그때 다른 패를 먼저 비웠어야 해요.';
+      else summary += '.';
+    } else if (state.won) {
+      summary = '144패를 모두 정리했습니다 — 총 ' + total + '번째 수까지 막힘 없이 끝낸 한 판이에요.';
+    } else {
+      summary = '수순을 되짚어 보며 어디서 짝이 막혔는지 확인해 보세요.';
+    }
+    var points = [];
+    if (dead) { points.push({ step: culprit, label: '고립 시작' }); points.push({ step: total, label: '막힘' }); }
+    else if (state.won) points.push({ step: total, label: '클리어' });
+    MD.openReview({
+      total: total, start: dead ? culprit : total, unit: '수', summary: summary, points: points,
+      onStep: function (step) { return renderReviewMahjong(step); },
+      onClose: function () { closeReviewMahjong(); }
+    });
   }
 
   // ---------- 승리 ----------
   function win() {
     if (!state || state.won) return;
+    if (reviewCta) reviewCta.hidden = true;
     stopTimer();
     state.won = true;
     state.selected = null;
@@ -763,6 +969,7 @@
             { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
             { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('mahjong'), true); } }
           ];
+          if (history.length) bs.push({ label: '🔍 한 판 되짚기', cls: '', onClick: function () { openReviewMahjong(); } });
           if (state.daily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
             MD.shareDaily({ game: 'mahjong', gameName: '마작 솔리테어', seed: state.seed, time: t, moves: state.moves, movesLabel: '매치', dateKey: state.dailyKey, extra: LAYOUTS[state.layout].name + ' 판' });
           } });
@@ -774,7 +981,8 @@
       MD.markEnded({
         daily: wasDaily,
         onAgain: function () { if (wasDaily) newDaily(); else newRandom(); },
-        onNormal: function () { newRandom(); }
+        onNormal: function () { newRandom(); },
+        onReview: function () { openReviewMahjong(); }
       });
     };
     MD.celebrate({ cascade: false, onDone: showModal });
@@ -897,6 +1105,7 @@
     refresh();
     MD.toast(sameOn ? '같은 패 표시 켜짐 — 패를 고르면 짝이 되는 열린 패를 표시합니다.' : '같은 패 표시 꺼짐.');
   });
+  if (btnReview) btnReview.addEventListener('click', openReviewMahjong);
   MD.bindSoundToggle(document.getElementById('btn-sound'));
 
   window.addEventListener('resize', function () { if (state) layout(); });
@@ -957,7 +1166,22 @@
         return count;
       },
       undo: function () { undo(); },
-      shuffle: function () { shuffleRemaining(); }
+      shuffle: function () { shuffleRemaining(); },
+      removePair: function (a, b) {
+        if (!state || state.won) return false;
+        if (!state.present[a] || !state.present[b]) return false;
+        if (!isFreeIn(a, state.present, state.lay) || !isFreeIn(b, state.present, state.lay)) return false;
+        if (!matches(KIND_BY_ID[state.kinds[a]], KIND_BY_ID[state.kinds[b]])) return false;
+        removePair(a, b);
+        return true;
+      },
+      openReview: function () { openReviewMahjong(); },
+      closeReview: function () { if (MD.isReviewOpen()) MD.closeReview(); },
+      reviewInfo: function () {
+        return reviewView ? { total: reviewView.total, culprit: reviewView.culprit, dead: reviewView.dead, isStuck: reviewView.isStuck,
+          pairsN: reviewView.snaps.map(function (s) { return s.pairsN; }) } : null;
+      },
+      ctaVisible: function () { return !!(reviewCta && !reviewCta.hidden); }
     };
   }
 })();

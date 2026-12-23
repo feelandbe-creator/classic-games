@@ -355,6 +355,8 @@
   var elTime = document.getElementById('stat-time');
   var elWins = document.getElementById('stat-wins');
   var seedInput = document.getElementById('seed-input');
+  var reviewCta = document.getElementById('reviewCta');
+  var btnReview = document.getElementById('btn-review');
 
   var state = null;
   var history = [];
@@ -377,6 +379,7 @@
 
   // ---------- 새 판 ----------
   function deal(seed, isDaily, shapeId, dKey) {
+    if (MD.isReviewOpen && MD.isReviewOpen()) MD.closeReview();
     MD.stopCelebrate();
     MD.clearEnded();
     var sid = SHAPES[shapeId] ? shapeId : (state && SHAPES[state.shape] ? state.shape : autoShape());
@@ -387,13 +390,14 @@
     var n = sh.cols * sh.rows;
     state = {
       seed: seed, daily: !!isDaily, dailyKey: isDaily ? (dKey || MD.dateKey()) : null, shape: sid, cols: sh.cols, rows: sh.rows,
-      kinds: gen.kinds, present: new Array(n),
+      kinds: gen.kinds, initialKinds: gen.kinds.slice(), present: new Array(n),
       solution: gen.solution.slice(),
       remaining: n, moves: 0, elapsed: 0, _t0: null, won: false,
       selected: null, hint: null, pairs: [], started: false
     };
     for (var i = 0; i < n; i++) state.present[i] = true;
     history = [];
+    if (reviewCta) reviewCta.hidden = true;
     clearPopTimers();
     clearBeam(); clearPreview();
     MD.hideOverlay(overlay);
@@ -638,7 +642,9 @@
     if (state.pairs.length === 0) {
       setMsg('막혔습니다! 💡 힌트로 확인하거나 🔀 섞기로 남은 패를 다시 풀 수 있는 배치로 바꿔 보세요.');
       MD.toast('지금 이을 수 있는 쌍이 없습니다 — 🔀 섞기 또는 ↶ 되돌리기를 사용해 보세요.');
+      if (reviewCta) reviewCta.hidden = false;
     } else {
+      if (reviewCta) reviewCta.hidden = true;
       setMsg('같은 패를 ' + (turns === 0 ? '직선' : turns + '번 꺾임') + '으로 이어 지웠습니다 — 남은 패 ' + state.remaining + '장 · 이을 수 있는 쌍 ' + state.pairs.length + '쌍.');
     }
   }
@@ -650,6 +656,7 @@
     var rec = history.pop();
     state.selected = null;
     state.hint = null;
+    if (reviewCta) reviewCta.hidden = true;
     clearPreview();
     if (rec.type === 'pair') {
       state.present[rec.a] = true;
@@ -750,7 +757,7 @@
       kinds[order[t][0]] = pairs[t][0];
       kinds[order[t][1]] = pairs[t][1];
     }
-    history.push({ type: 'shuffle', kinds: prevKinds, solution: prevSolution });
+    history.push({ type: 'shuffle', kinds: prevKinds, solution: prevSolution, nextKinds: kinds.slice(), nextSolution: order.slice() });
     state.kinds = kinds;
     state.solution = order.slice();
     state.selected = null;
@@ -759,12 +766,208 @@
     for (var i = 0; i < kinds.length; i++) if (present[i]) setFace(i);
     MD.sound('deal');
     refresh();
+    if (reviewCta) reviewCta.hidden = true;
     setMsg('남은 패 ' + state.remaining + '장을 다시 섞었습니다 — 풀 수 있는 배치로 재구성했습니다.');
+  }
+
+  // ---------- 🔍 한 판 되짚기 (복기) — 수순 타임라인 · 고립된 죽은 짝 ----------
+  var reviewView = null;
+  function pairsForSnapSS(present, kinds, cols, rows) {
+    var n = cols * rows, i;
+    var g = makePadded(cols, rows, present);
+    var groups = {};
+    for (i = 0; i < n; i++) {
+      if (!present[i]) continue;
+      var key = matchKey(kinds[i]);
+      (groups[key] || (groups[key] = [])).push(i);
+    }
+    var cnt = 0;
+    for (var gk in groups) {
+      if (!Object.prototype.hasOwnProperty.call(groups, gk)) continue;
+      var arr = groups[gk];
+      for (var a = 0; a < arr.length; a++) for (var b = a + 1; b < arr.length; b++) {
+        if (connectTiles(g, cols, rows, arr[a], arr[b])) cnt++;
+      }
+    }
+    return cnt;
+  }
+  function buildReviewSnapsSS() {
+    var n = state.cols * state.rows, i, h;
+    var present = new Array(n), kinds = (state.initialKinds || state.kinds).slice();
+    for (i = 0; i < n; i++) present[i] = true;
+    var snaps = [{ present: present.slice(), kinds: kinds.slice(), move: null, pairsN: 0 }];
+    for (h = 0; h < history.length; h++) {
+      var rec = history[h];
+      if (rec.type === 'pair') {
+        present[rec.a] = false; present[rec.b] = false;
+        snaps.push({ present: present.slice(), kinds: kinds.slice(), move: { type: 'pair', a: rec.a, b: rec.b }, pairsN: 0 });
+      } else if (rec.type === 'shuffle') {
+        if (rec.nextKinds) kinds = rec.nextKinds.slice();
+        snaps.push({ present: present.slice(), kinds: kinds.slice(), move: { type: 'shuffle' }, pairsN: 0 });
+      }
+    }
+    return snaps;
+  }
+  function analyzeDeadGroupSS() {
+    var n = state.cols * state.rows, present = state.present, i, k;
+    var groups = {};
+    for (i = 0; i < n; i++) if (present[i]) {
+      var key = matchKey(state.kinds[i]);
+      (groups[key] || (groups[key] = [])).push(i);
+    }
+    var keys = Object.keys(groups);
+    if (!keys.length) return null;
+    keys.sort(function (a, b) {
+      var ca = groups[a].length, cb = groups[b].length;
+      if ((ca === 2) !== (cb === 2)) return ca === 2 ? -1 : 1;
+      return 0;
+    });
+    var gk = keys[0], tiles = groups[gk];
+    var label = (gk === 'flower') ? '화패' : (gk === 'season' ? '계절패' : KIND_BY_ID[gk].name);
+    // 한 장만 더 비우면 이어지는 막고 있는 패 찾기 (공개 정보만으로 계산)
+    var blockerNames = [];
+    if (tiles.length >= 2) {
+      var a = tiles[0], b = tiles[1];
+      for (k = 0; k < n && blockerNames.length < 3; k++) {
+        if (!present[k] || k === a || k === b) continue;
+        present[k] = false;
+        var g2 = makePadded(state.cols, state.rows, present);
+        var can = !!connectTiles(g2, state.cols, state.rows, a, b);
+        present[k] = true;
+        if (can) { var bn = KIND_BY_ID[state.kinds[k]].name; if (blockerNames.indexOf(bn) === -1) blockerNames.push(bn); }
+      }
+    }
+    return { group: gk, name: label, tiles: tiles, blockerNames: blockerNames };
+  }
+  function paintFaceKindSS(i, kindId) {
+    var el = tileEls[i];
+    if (!el || el.dataset.kind === kindId) return;
+    var face = el.querySelector('.ss-face');
+    if (face) face.innerHTML = KIND_BY_ID[kindId].face;
+    el.dataset.kind = kindId;
+  }
+  function pathTurnsLabel(path) {
+    var t = pathTurns(path);
+    return t === 0 ? '직선' : (t === 1 ? '1번 꺾임' : '2번 꺾임');
+  }
+  function renderReviewShisensho(step) {
+    var rv = reviewView;
+    if (!rv) return '';
+    var snap = rv.snaps[step], n = state.cols * state.rows, i;
+    for (i = 0; i < n; i++) {
+      var el = tileEls[i];
+      if (!el) continue;
+      el.classList.remove('rev-step', 'rev-blunder', 'rev-dead', 'sel', 'hint', 'ss-pop');
+      if (!snap.present[i]) { el.classList.add('ss-gone'); continue; }
+      el.classList.remove('ss-gone');
+      paintFaceKindSS(i, snap.kinds[i]);
+      el.setAttribute('aria-label', KIND_BY_ID[snap.kinds[i]].name + ' 패 · 복기');
+    }
+    clearPreview();
+    var mv = snap.move, turnsTxt = '';
+    if (mv && mv.type === 'pair') {
+      // 이 수에서 지운 두 패는 방금 제거된 상태로 보이게 남겨 둔다(복기용 표시)
+      if (tileEls[mv.a]) tileEls[mv.a].classList.remove('ss-gone');
+      if (tileEls[mv.b]) tileEls[mv.b].classList.remove('ss-gone');
+      if (tileEls[mv.a]) tileEls[mv.a].classList.add('rev-step');
+      if (tileEls[mv.b]) tileEls[mv.b].classList.add('rev-step');
+      if (step === rv.culprit && rv.dead) {
+        if (tileEls[mv.a]) tileEls[mv.a].classList.add('rev-blunder');
+        if (tileEls[mv.b]) tileEls[mv.b].classList.add('rev-blunder');
+      }
+      if (step >= 1) {
+        var g = makePadded(state.cols, state.rows, rv.snaps[step - 1].present);
+        var path = connectTiles(g, state.cols, state.rows, mv.a, mv.b);
+        if (path) { drawPreview(path); turnsTxt = pathTurnsLabel(path) + '으로 '; }
+      }
+    }
+    if (rv.dead && step === rv.total) {
+      for (i = 0; i < rv.dead.tiles.length; i++) {
+        var di = rv.dead.tiles[i];
+        if (tileEls[di] && snap.present[di]) tileEls[di].classList.add('rev-dead');
+      }
+    }
+    if (step === 0) return '처음 배치 — 다음 ▶ 버튼으로 첫 수부터 한 수씩 되짚어 볼 수 있어요.';
+    var left = 0;
+    for (i = 0; i < snap.present.length; i++) if (snap.present[i]) left++;
+    if (!mv) return '';
+    if (mv.type === 'shuffle') return step + '번째 수: 남은 패 ' + left + '장을 다시 섞었어요 — 이 배치에서 이을 수 있는 쌍 ' + snap.pairsN + '쌍.';
+    var nameA = KIND_BY_ID[snap.kinds[mv.a]].name, nameB = KIND_BY_ID[snap.kinds[mv.b]].name;
+    var what = nameA === nameB ? nameA + ' 두 장' : nameA + ' · ' + nameB;
+    var note = step + '번째 수: ' + what + '을 ' + turnsTxt + '제거 — 남은 패 ' + left + '장, 이을 수 있는 쌍 ' + snap.pairsN + '쌍.';
+    if (step === rv.culprit && rv.dead) {
+      note += ' ⚠ 이 수에서 같은 ' + rv.dead.name + ' 두 장을 먼저 지워 남은 ' + rv.dead.name + ' 두 장이 고립됐어요.';
+      if (rv.dead.blockerNames.length) note += ' ' + rv.dead.blockerNames.join('·') + ' 패 쪽 길을 먼저 비웠어야 해요.';
+      else note += ' 남은 패들 사이 길을 먼저 열었어야 해요.';
+    } else if (step === rv.total && rv.dead) {
+      note += ' ⚠ 막힘 — 남은 ' + rv.dead.name + ' 두 장은 이제 이을 수 없는 죽은 짝이에요.';
+    } else if (step === rv.total && state.won) {
+      note += ' 🏆 144패를 모두 이어 없앴습니다!';
+    } else if (snap.pairsN === 0 && left > 0) {
+      note += ' 이 시점에 이을 수 있는 쌍이 0쌍이에요.';
+    }
+    return note;
+  }
+  function closeReviewShisensho() {
+    reviewView = null;
+    if (!state) return;
+    var n = state.cols * state.rows, i;
+    for (i = 0; i < n; i++) {
+      var el = tileEls[i];
+      if (!el) continue;
+      el.classList.remove('rev-step', 'rev-blunder', 'rev-dead', 'sel', 'hint', 'ss-pop');
+      if (!state.present[i]) { el.classList.add('ss-gone'); continue; }
+      el.classList.remove('ss-gone');
+      paintFaceKindSS(i, state.kinds[i]);
+    }
+    clearPreview();
+    refresh();
+    if (state.won) MD.showEndBanner();
+  }
+  function openReviewShisensho() {
+    if (!state || !history.length) { MD.toast('되짚어 볼 수 있는 수가 아직 없어요.'); return; }
+    clearPopTimers();
+    clearBeam();
+    MD.hideOverlay(overlay);
+    MD.hideEndBanner();
+    var snaps = buildReviewSnapsSS();
+    var total = snaps.length - 1, q;
+    var isStuck = !state.won && state.remaining > 0 && state.pairs.length === 0;
+    var dead = isStuck ? analyzeDeadGroupSS() : null;
+    var culprit = -1, s;
+    if (dead) {
+      for (s = total; s >= 1; s--) {
+        var mv = snaps[s].move;
+        if (mv && mv.type === 'pair' && matchKey(snaps[s - 1].kinds[mv.a]) === dead.group) { culprit = s; break; }
+      }
+      if (culprit < 0) culprit = total;
+    }
+    for (q = 0; q <= total; q++) snaps[q].pairsN = pairsForSnapSS(snaps[q].present, snaps[q].kinds, state.cols, state.rows);
+    reviewView = { snaps: snaps, total: total, culprit: culprit, dead: dead, isStuck: isStuck };
+    var summary;
+    if (dead) {
+      summary = culprit + '번째 수에서 같은 ' + dead.name + ' 두 장을 먼저 지워 남은 ' + dead.name + ' 두 장이 고립됐어요';
+      if (dead.blockerNames.length) summary += ' — 그때 ' + dead.blockerNames.join('·') + ' 패 쪽 길을 먼저 비웠어야 해요.';
+      else summary += ' — 남은 패들 사이 길을 먼저 열었어야 해요.';
+    } else if (state.won) {
+      summary = '144패를 모두 이어 없앴습니다 — 총 ' + total + '번째 수까지 막힘 없이 끝낸 한 판이에요.';
+    } else {
+      summary = '수순을 되짚어 보며 어디서 짝이 막혔는지 확인해 보세요.';
+    }
+    var points = [];
+    if (dead) { points.push({ step: culprit, label: '고립 시작' }); points.push({ step: total, label: '막힘' }); }
+    else if (state.won) points.push({ step: total, label: '클리어' });
+    MD.openReview({
+      total: total, start: dead ? culprit : total, unit: '수', summary: summary, points: points,
+      onStep: function (step) { return renderReviewShisensho(step); },
+      onClose: function () { closeReviewShisensho(); }
+    });
   }
 
   // ---------- 승리 ----------
   function win() {
     if (!state || state.won) return;
+    if (reviewCta) reviewCta.hidden = true;
     stopTimer();
     state.won = true;
     state.selected = null;
@@ -801,6 +1004,7 @@
             { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
             { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('shisensho'), true); } }
           ];
+          if (history.length) bs.push({ label: '🔍 한 판 되짚기', cls: '', onClick: function () { openReviewShisensho(); } });
           if (wasDaily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
             MD.shareDaily({ game: 'shisensho', gameName: '사천성', seed: state.seed, time: t, moves: state.moves, movesLabel: '제거', dateKey: state.dailyKey, extra: state.moves + '쌍' });
           } });
@@ -811,7 +1015,8 @@
       MD.markEnded({
         daily: wasDaily,
         onAgain: function () { if (wasDaily) newDaily(); else newRandom(); },
-        onNormal: function () { newRandom(); }
+        onNormal: function () { newRandom(); },
+        onReview: function () { openReviewShisensho(); }
       });
     };
     MD.celebrate({ cascade: false, onDone: showModal });
@@ -906,6 +1111,7 @@
   if (btnHint) btnHint.addEventListener('click', showHint);
   if (btnShuffle) btnShuffle.addEventListener('click', shuffleRemaining);
   if (btnSeed) btnSeed.addEventListener('click', goSeed);
+  if (btnReview) btnReview.addEventListener('click', openReviewShisensho);
   if (seedInput) seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); goSeed(); } });
   MD.bindSoundToggle(document.getElementById('btn-sound'));
 
@@ -991,7 +1197,82 @@
       },
       undo: function () { undo(); },
       shuffle: function () { shuffleRemaining(); },
-      hint: function () { showHint(); }
+      hint: function () { showHint(); },
+      removePair: function (a, b) {
+        if (!state || state.won) return false;
+        if (!state.present[a] || !state.present[b]) return false;
+        if (!matchesId(state.kinds[a], state.kinds[b])) return false;
+        var g = makePadded(state.cols, state.rows, state.present);
+        var path = connectTiles(g, state.cols, state.rows, a, b);
+        if (!path) return false;
+        removePair(a, b, path);
+        return true;
+      },
+      openReview: function () { openReviewShisensho(); },
+      closeReview: function () { if (MD.isReviewOpen()) MD.closeReview(); },
+      reviewInfo: function () {
+        return reviewView ? { total: reviewView.total, culprit: reviewView.culprit, dead: reviewView.dead, isStuck: reviewView.isStuck,
+          pairsN: reviewView.snaps.map(function (s) { return s.pairsN; }) } : null;
+      },
+      ctaVisible: function () { return !!(reviewCta && !reviewCta.hidden); },
+      // 테스트용: 자연 상태에서는 드문 '막힘' 상태를 4장 2×2 대각 배치로 재현한다.
+      // (타일 종류는 실제 배치의 다중집합을 그대로 유지해 복기 화면이 실제 판처럼 보이게 한다)
+      forceStuck: function () {
+        if (!state) return null;
+        var cols = state.cols, n = cols * state.rows;
+        var kinds = state.kinds.slice();
+        var r0 = 2, c0 = 4, tries = 0;
+        var idx;
+        while (tries < cols - 4) {
+          idx = [r0 * cols + c0, r0 * cols + c0 + 1, (r0 + 1) * cols + c0, (r0 + 1) * cols + c0 + 1];
+          if (matchKey(kinds[idx[0]]) !== matchKey(kinds[idx[1]])) break;
+          c0++; tries++;
+        }
+        var keep = {}, k;
+        for (k = 0; k < idx.length; k++) keep[idx[k]] = true;
+        var removed = [];
+        for (k = 0; k < n; k++) if (!keep[k]) removed.push(k);
+        var k0 = kinds[idx[0]], k1 = kinds[idx[1]];
+        function poolOf(kindId, exclude) {
+          var out = [];
+          for (var i = 0; i < n; i++) if (!exclude[i] && kinds[i] === kindId) out.push(i);
+          return out;
+        }
+        var excl = {}; excl[idx[0]] = 1; excl[idx[1]] = 1; excl[idx[2]] = 1; excl[idx[3]] = 1;
+        var p0 = poolOf(k0, excl), p1 = poolOf(k1, excl);
+        if (p0.length < 3 || p1.length < 3) return null;
+        // idx[3] 에 k0 을, idx[2] 에 k1 을 넣고 남는 종류는 밖의 같은 종류 타일과 맞바꾼다
+        var old3 = kinds[idx[3]]; kinds[p0[0]] = old3; kinds[idx[3]] = k0;
+        var old2 = kinds[idx[2]]; kinds[p1[0]] = old2; kinds[idx[2]] = k1;
+        state.kinds = kinds;
+        state.initialKinds = kinds.slice();
+        for (k = 0; k < n; k++) state.present[k] = !!keep[k];
+        // 10번째 수(인덱스 18·19)에 k0 두 장을 먼저 지운 것으로 기록 → 고립 시작 지점
+        var culpritTiles = [];
+        for (k = 0; k < removed.length; k++) if (matchKey(kinds[removed[k]]) === matchKey(k0)) culpritTiles.push(removed[k]);
+        if (culpritTiles.length >= 2) {
+          var t1 = culpritTiles[0], t2 = culpritTiles[1];
+          var pos1 = removed.indexOf(t1), pos2 = removed.indexOf(t2);
+          var tmp = removed[18]; removed[18] = t1; removed[pos1] = tmp;
+          var p2b = removed.indexOf(t2); tmp = removed[19]; removed[19] = t2; removed[p2b] = tmp;
+        }
+        history = [];
+        for (k = 0; k + 1 < removed.length; k += 2) history.push({ type: 'pair', a: removed[k], b: removed[k + 1] });
+        state.remaining = idx.length; state.moves = history.length; state.won = false;
+        state.selected = null; state.hint = null;
+        clearBeam(); clearPreview(); clearPopTimers();
+        MD.hideOverlay(overlay);
+        for (var i = 0; i < n; i++) {
+          var el = tileEls[i];
+          if (!el) continue;
+          el.classList.remove('rev-step', 'rev-blunder', 'rev-dead', 'sel', 'hint', 'ss-pop', 'ss-gone');
+          if (!state.present[i]) { el.classList.add('ss-gone'); continue; }
+          paintFaceKindSS(i, state.kinds[i]);
+        }
+        refresh();
+        if (reviewCta) reviewCta.hidden = state.pairs.length > 0;
+        return { pairs: state.pairs.length, remaining: state.remaining, idx: idx };
+      }
     };
   }
 })();

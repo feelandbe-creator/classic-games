@@ -341,6 +341,129 @@
     return null;
   }
 
+  // -----------------------------------------------------------------------
+  // 1-2) 🔍 한 판 되짚기 (복기) — 기록된 수순을 기존 평가 엔진으로 다시 계산
+  //      · 내 수마다 ‘최선 대안(중급 1수 평가)’과 실제 수의 형세 차이를 계산해 가장 크게 기운 1~2수를 패착으로
+  //      · 놓친 승리 수 / 상대 즉승 자리 허용 여부도 함께 표시
+  // -----------------------------------------------------------------------
+  var review = null;
+  function positionScoreAfter(grid, r, c, p) {
+    grid[r * SIZE + c] = p;
+    var cand = candidateMoves(grid);
+    var opp = 3 - p, bestOpp = 0, bestMe = 0;
+    for (var i = 0; i < cand.length; i++) {
+      var a = analyzeMove(grid, cand[i][0], cand[i][1], p);
+      if (a.score > bestMe) bestMe = a.score;
+      var b = analyzeMove(grid, cand[i][0], cand[i][1], opp);
+      if (b.score > bestOpp) bestOpp = b.score;
+    }
+    grid[r * SIZE + c] = EMPTY;
+    return bestMe * 0.5 - bestOpp * 1.05;
+  }
+  function analyzeHistoryForReview() {
+    var hist = state.history, N = hist.length;
+    var grid = new Uint8Array(SIZE * SIZE);
+    var cands = [];
+    for (var i = 0; i < N; i++) {
+      var mv = hist[i], p = mv.p, opp = 3 - p;
+      var consider = state.mode === 'two' || p === state.playerColor;
+      if (consider) {
+        var best = chooseMove(grid, p, 'medium', state.renju);
+        if (best && (best.r !== mv.r || best.c !== mv.c)) {
+          var bestA = analyzeMove(grid, best.r, best.c, p);
+          var actualA = analyzeMove(grid, mv.r, mv.c, p);
+          var reason = hintReason(grid, best.r, best.c, p);
+          var actualScore = positionScoreAfter(grid, mv.r, mv.c, p);
+          var bestScore = positionScoreAfter(grid, best.r, best.c, p);
+          var loss = bestScore - actualScore;
+          grid[mv.r * SIZE + mv.c] = p;
+          var oppCand = candidateMoves(grid), oppFive = false;
+          for (var k = 0; k < oppCand.length; k++) {
+            if (analyzeMove(grid, oppCand[k][0], oppCand[k][1], opp).five > 0) { oppFive = true; break; }
+          }
+          grid[mv.r * SIZE + mv.c] = EMPTY;
+          if (loss > 0) {
+            cands.push({ step: i + 1, r: mv.r, c: mv.c, p: p, alt: { r: best.r, c: best.c }, loss: loss,
+              missedWin: bestA.five > 0 && !actualA.five, oppFive: oppFive, reason: reason });
+          }
+        }
+      }
+      grid[mv.r * SIZE + mv.c] = p;
+    }
+    cands.sort(function (a, b) { return b.loss - a.loss; });
+    var blunders = [];
+    for (var q = 0; q < cands.length && blunders.length < 2; q++) {
+      var cd = cands[q];
+      if (cd.loss < 1500 && !cd.missedWin && !cd.oppFive) continue;
+      blunders.push(cd);
+    }
+    blunders.sort(function (a, b) { return a.step - b.step; });
+    return blunders;
+  }
+  function openReview() {
+    if (!state || !state.over || !state.history || state.history.length < 2) {
+      MD.toast('대국이 끝난 뒤에 한 판을 되짚어 볼 수 있어요.');
+      return;
+    }
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    MD.hideOverlay(overlay);
+    MD.hideEndBanner();
+    var hist = state.history, N = hist.length;
+    var blunders = analyzeHistoryForReview();
+    var byStep = {};
+    blunders.forEach(function (b) { byStep[b.step] = b; });
+    review = { grid: state.grid, last: state.lastMove, win: state.winLine, blunders: blunders, byStep: byStep };
+    var b0 = blunders[0];
+    var summary;
+    if (b0) {
+      summary = (b0.missedWin ? '놓친 승리 수: ' : '가장 크게 기운 패착: ') + b0.step + '번째 수 ' + coordName(b0.r, b0.c) + ' (' + stoneName(b0.p) + ') → 대신 ' + coordName(b0.alt.r, b0.alt.c) + '가 좋았어요.';
+      if (b0.oppFive) summary += ' 이 수 뒤 상대가 바로 이길 수 있는 자리가 생겼어요. (' + b0.reason + ')';
+    } else {
+      summary = '패착으로 짚을 만큼 크게 기운 수는 없어요 — 흐름을 지키며 둔 한 판입니다.';
+    }
+    var points = blunders.map(function (b) { return { step: b.step, label: b.missedWin ? '놓친 승리' : '패착' }; });
+    MD.openReview({
+      total: N, start: b0 ? b0.step : N, unit: '수', summary: summary, points: points,
+      onStep: function (step) { return renderReviewAt(step); },
+      onClose: function () { closeReviewState(); }
+    });
+  }
+  function closeReviewState() {
+    if (!review) return;
+    state.grid = review.grid; state.lastMove = review.last; state.winLine = review.win;
+    review = null;
+    render();
+    if (state.over) MD.showEndBanner();
+  }
+  function renderReviewAt(step) {
+    var hist = state.history, N = hist.length;
+    var g = new Uint8Array(SIZE * SIZE);
+    for (var i = 0; i < step; i++) { var m = hist[i]; g[m.r * SIZE + m.c] = m.p; }
+    state.grid = g;
+    state.lastMove = step > 0 ? { r: hist[step - 1].r, c: hist[step - 1].c } : null;
+    state.winLine = (step === N) ? review.win : [];
+    state.hint = null; state.preview = null;
+    render();
+    var b = review.byStep[step];
+    if (b) {
+      var pe = pointEls[b.r * SIZE + b.c]; if (pe) pe.classList.add('rev-blunder');
+      var ae = pointEls[b.alt.r * SIZE + b.alt.c]; if (ae) ae.classList.add('rev-alt');
+    }
+    var note;
+    if (step === 0) note = '시작 전 빈 판 — 다음 ▶ 버튼으로 첫 수부터 되짚어 볼 수 있어요.';
+    else {
+      var mv = hist[step - 1];
+      note = step + '번째 수: ' + stoneName(mv.p) + ' ' + coordName(mv.r, mv.c);
+      if (b) {
+        note += ' — ' + (b.missedWin ? '놓친 승리 수! ' : '패착! ') + '빨간 테두리가 둔 자리, 초록 점선이 대안 ' + coordName(b.alt.r, b.alt.c) + ' — ' + b.reason;
+        if (b.oppFive) note += ' 이 수 뒤 상대가 바로 이길 수 있는 자리가 생겼어요.';
+      } else if (step === N && state.winner) {
+        note += ' — ' + (state.winner === 0 ? '무승부로 대국 종료.' : stoneName(state.winner) + ' 5목 완성!');
+      }
+    }
+    return note;
+  }
+
   // 힌트 이유 한 줄
   function hintReason(grid, r, c, p) {
     var opp = 3 - p;
@@ -458,6 +581,7 @@
   // ---------- 새 게임 ----------
   function newGame(opts) {
     opts = opts || {};
+    if (MD.isReviewOpen && MD.isReviewOpen()) MD.closeReview();
     MD.stopCelebrate();
     MD.clearEnded();
     if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
@@ -801,6 +925,7 @@
             { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
             { label: '오늘의 대결', cls: '', onClick: function () { startDaily(); } }
           ];
+          if (state && state.history && state.history.length >= 2) bs.push({ label: '🔍 한 판 되짚기', cls: '', onClick: function () { openReview(); } });
           if (humanWin && wasDaily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
             MD.shareDaily({ game: 'gomoku', gameName: '오목', seed: null, time: t, moves: state.moves, movesLabel: '수', dateKey: state.dailyKey, extra: 'AI ' + LEVELS[state.level].name + ' 격파' });
           } });
@@ -811,7 +936,8 @@
       MD.markEnded({
         daily: wasDaily,
         onAgain: function () { if (wasDaily) startDaily(); else newRandom(); },
-        onNormal: function () { newRandom(); }
+        onNormal: function () { newRandom(); },
+        onReview: function () { openReview(); }
       });
     };
     if (humanWin) MD.celebrate({ cascade: false, onDone: showModal });
@@ -948,7 +1074,10 @@
       undo: function () { undo(); },
       finish: function (winner, line) { finish(winner, line || []); },
       renjuCheck: function (r, c) { if (!state) return null; return renjuCheck(state.grid, r, c); },
-      analyze: function (r, c, p) { if (!state) return null; return analyzeMove(state.grid, r, c, p); }
+      analyze: function (r, c, p) { if (!state) return null; return analyzeMove(state.grid, r, c, p); },
+      openReview: function () { openReview(); },
+      closeReview: function () { if (MD.isReviewOpen()) MD.closeReview(); },
+      reviewInfo: function () { return review ? { step: MD.isReviewOpen(), blunders: review.blunders.slice() } : null; }
     };
   }
 })();

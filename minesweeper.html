@@ -6,12 +6,12 @@
   <title>지뢰찾기 (Minesweeper) | MindDeck</title>
   <meta name="description" content="지뢰찾기를 무료로 즐기세요. 초급(9×9·10개)·중급(16×16·40개)·고급(30×16·99개) 난이도, 첫 클릭 안전 보장, 우클릭 깃발, 모바일 깃발 모드, 타이머와 남은 지뢰 수를 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261223c">
+  <link rel="manifest" href="manifest.json?v=20261223d">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223c">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223d">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="지뢰찾기 (Minesweeper) | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/minesweeper.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223c">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223d">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='"1"'||fv==='"true"');var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='"0"'||tv==='"false"');}catch(e3){}document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261223c">
+  <link rel="stylesheet" href="assets/styles.css?v=20261223d">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -100,7 +100,15 @@
           "name": "힌트 버튼은 어떤 칸을 알려 주나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "‘💡 힌트’를 누르면 열린 숫자의 주변 깃발 수와 남은 빈 칸 수가 일치해 안전이 확정된 칸(‘주변 숫자의 깃발 수와 남은 빈 칸이 일치해 안전이 확정된 칸이에요.’)이나, 남은 칸이 모두 지뢰가 확실한 칸을 찾아 강조하고 말풍선으로 이유를 알려 줍니다. 첫 클릭 전에는 ‘첫 클릭은 항상 안전해요’를 안내합니다."
+            "text": "‘💡 힌트’를 누르면 열린 숫자의 주변 깃발 수와 남은 빈 칸 수가 일치해 안전이 확정된 칸이나 남은 칸이 모두 지뢰가 확실한 칸을 찾아 강조하고 말풍선으로 이유를 알려 줍니다. 추가로 주변 숫자와 남은 지뢰 수를 제약으로 풀어 ‘부분집합 추론’과 ‘가능한 배치 열기’로 안전·지뢰가 확정된 칸도 찾아 왜 확정인지 설명합니다. 첫 클릭 전에는 ‘첫 클릭은 항상 안전해요’를 안내합니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "추측 없는 판(No-Guess)이 정말 추측 없이 풀리나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. 추측 없는 판을 켜면 첫 클릭 안전 구역을 피해 지뢰를 무작위로 배치한 뒤, 숫자만으로 끝까지 풀 수 있는지 제약 풀이 solver로 검증한 판만 냅니다. 풀 수 없는 배치는 자동으로 다시 배치하고, 고급 난이도에서도 빠르게 끝나도록 시도 횟수와 시간 상한을 두었습니다. 상한 안에 좋은 배치를 찾지 못하면 일반 무작위 판으로 시작되며 안내 문구가 함께 표시됩니다."
           }
         }
       ]
@@ -188,6 +196,11 @@
         </div>
       </div>
       <div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
+        <div class="sp-row sp-mineonly">
+          <div class="sp-label">🧭 추측 없는 판 (No-Guess)</div>
+          <button type="button" class="toggle-btn sp-noguess" id="opt-noguess" aria-pressed="true">🧭 추측 없는 판</button>
+          <p class="sp-desc">첫 클릭 안전 구역 뒤로는 운에 맡겨 찍어야 하는 50:50 구역 없이, 논리만으로 끝까지 풀 수 있는 지뢰 배치만 냅니다. 끄면 일반 무작위 배치로 진행합니다.</p>
+        </div>
         <div class="sp-row">
           <div class="sp-label">🛡️ 큰 글씨 모드 (시니어·눈 편한 모드)</div>
           <button type="button" class="toggle-btn sp-bigfont" id="opt-bigfont" aria-pressed="false">🔠 큰 글씨 모드</button>
@@ -297,6 +310,8 @@
   <li><b>가장자리와 모서리</b> — 주변 칸이 적은 곳은 숫자만으로 확정하기 쉬우니, 가장자리부터 차례대로 추리해 나가세요.</li>
   <li><b>확실할 때만 깃발</b>을 꽂으세요. 추측으로 깃발을 꽂으면 남은 지뢰 수가 어긋나 추리가 꼬일 수 있습니다.</li>
   <li><b>추측을 줄이세요.</b> 확정할 수 있는 칸을 모두 열고 나서도 막히면 다른 곳에서 새 정보를 얻은 뒤 돌아오세요.</li>
+  <li><b>🧭 추측 없는 판(No-Guess · 기본 켜짐)</b> — 첫 클릭 안전 구역 뒤로는 운에 맡겨 찍어야 하는 50:50 구역 없이, 주변 숫자만으로 끝까지 풀 수 있는 배치만 냅니다. ⚙️ 화면·테마에서 끄면 일반 무작위 배치로 진행합니다.</li>
+  <li><b>💡 확정 추론 힌트</b> — 단순히 아무 칸이나 찍지 않고, 제약 풀이(주변 숫자·남은 지뢰 수 조합)로 안전 또는 지뢰가 확정된 칸을 찾아 이유를 말해 줍니다. 남은 지뢰 수까지 함께 따지므로 ‘부분집합 추론’과 ‘가능한 배치 열기’ 결과도 알려 줍니다.</li>
 </ul>
 </section>
         <section><h2><span class="h-ico" aria-hidden="true">🖱️</span>조작 방법</h2>
@@ -318,7 +333,8 @@
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>숫자 칸을 두 번 누르면 어떻게 되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>주변에 꽂힌 깃발의 수가 그 숫자와 정확히 같으면, 깃발이 없는 주변 칸들을 한 번에 열어 줍니다. 이를 ‘코드(Chord)’ 기능이라고 합니다. 깃발이 틀린 곳에 꽂혀 있었다면 지뢰를 밟을 수 있으니 주의하세요.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>고급 난이도는 화면이 작은 기기에서도 되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 고급(30×16) 보드는 가로로 스크롤해서 볼 수 있습니다. PC에서는 한 화면에 최대한 크게 보이도록 자동으로 셀 크기를 조정합니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>승리 횟수와 난이도별 최고 기록이 브라우저의 로컬 저장소에 저장됩니다. 서버로 전송되지 않으며 브라우저 데이터를 지우면 사라집니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트 버튼은 어떤 칸을 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘💡 힌트’를 누르면 열린 숫자의 주변 깃발 수와 남은 빈 칸 수가 일치해 안전이 확정된 칸(‘주변 숫자의 깃발 수와 남은 빈 칸이 일치해 안전이 확정된 칸이에요.’)이나, 남은 칸이 모두 지뢰가 확실한 칸을 찾아 강조하고 말풍선으로 이유를 알려 줍니다. 첫 클릭 전에는 ‘첫 클릭은 항상 안전해요’를 안내합니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트 버튼은 어떤 칸을 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘💡 힌트’를 누르면 열린 숫자의 주변 깃발 수와 남은 빈 칸 수가 일치해 안전이 확정된 칸이나 남은 칸이 모두 지뢰가 확실한 칸을 찾아 강조하고 말풍선으로 이유를 알려 줍니다. 추가로 주변 숫자와 남은 지뢰 수를 제약으로 풀어 ‘부분집합 추론’과 ‘가능한 배치 열기’로 안전·지뢰가 확정된 칸도 찾아 왜 확정인지 설명합니다. 첫 클릭 전에는 ‘첫 클릭은 항상 안전해요’를 안내합니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>추측 없는 판(No-Guess)이 정말 추측 없이 풀리나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 추측 없는 판을 켜면 첫 클릭 안전 구역을 피해 지뢰를 무작위로 배치한 뒤, 숫자만으로 끝까지 풀 수 있는지 제약 풀이 solver로 검증한 판만 냅니다. 풀 수 없는 배치는 자동으로 다시 배치하고, 고급 난이도에서도 빠르게 끝나도록 시도 횟수와 시간 상한을 두었습니다. 상한 안에 좋은 배치를 찾지 못하면 일반 무작위 판으로 시작되며 안내 문구가 함께 표시됩니다.</p></div></details>
         </div></section></div>
         </div>
       </details>
@@ -337,8 +353,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261223c" defer></script>
-  <script src="assets/games-common.js?v=20261223c" defer></script>
-  <script src="js/minesweeper.js?v=20261223c" defer></script>
+  <script src="assets/site.js?v=20261223d" defer></script>
+  <script src="assets/games-common.js?v=20261223d" defer></script>
+  <script src="js/minesweeper.js?v=20261223d" defer></script>
 </body>
 </html>

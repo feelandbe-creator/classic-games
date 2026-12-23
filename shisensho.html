@@ -6,12 +6,12 @@
   <title>사천성 (Shisen-Sho) | MindDeck</title>
   <meta name="description" content="사천성(Shisen-Sho)을 무료로 즐기세요. 전통 마작패 144장, 같은 패를 직선·1번 꺾임·2번 꺾임으로 이어 제거하는 꺾은선 빔 연출, 100% 풀리는 판 보장, 무제한 되돌리기, 힌트, 남은 패 섞기, 게임 번호와 오늘의 도전을 지원합니다.">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261223c">
+  <link rel="manifest" href="manifest.json?v=20261223d">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223c">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223d">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="사천성 (Shisen-Sho) | MindDeck">
@@ -19,9 +19,9 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/shisensho.html">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223c">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223d">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='"1"'||fv==='"true"');var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='"0"'||tv==='"false"');}catch(e3){}document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261223c">
+  <link rel="stylesheet" href="assets/styles.css?v=20261223d">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -84,7 +84,7 @@
           "name": "막혔을 때는 어떻게 하나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "‘💡 힌트’로 지금 이을 수 있는 쌍을 확인하거나 ‘↶ 되돌리기’로 이전 상태로 돌아가세요. 그래도 선택지가 없다면 ‘🔀 섞기’를 누르세요. 섞기는 남은 패만 다시 배치하며, 바뀐 배치도 항상 풀 수 있도록 재구성됩니다. 섞기 자체도 되돌리기로 취소할 수 있습니다."
+            "text": "‘💡 힌트’로 지금 이을 수 있는 쌍을 확인하거나 ‘↶ 되돌리기’로 이전 상태로 돌아가세요. 그래도 선택지가 없다면 ‘🔀 섞기’를 누르세요. 섞기는 남은 패만 다시 배치하며, 바뀐 배치도 항상 풀 수 있도록 재구성됩니다. 섞기 자체도 되돌리기로 취소할 수 있습니다. 막힌 상태에서는 ‘🔍 한 판 되짚기’ 버튼이 나타나 수순을 한 수씩 되짚으며 어느 수에서 남은 짝이 고립됐는지 보여 줍니다."
           }
         },
         {
@@ -198,6 +198,11 @@
         </div>
       </div>
       <div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
+        <div class="sp-row sp-mineonly">
+          <div class="sp-label">🧭 추측 없는 판 (No-Guess)</div>
+          <button type="button" class="toggle-btn sp-noguess" id="opt-noguess" aria-pressed="true">🧭 추측 없는 판</button>
+          <p class="sp-desc">첫 클릭 안전 구역 뒤로는 운에 맡겨 찍어야 하는 50:50 구역 없이, 논리만으로 끝까지 풀 수 있는 지뢰 배치만 냅니다. 끄면 일반 무작위 배치로 진행합니다.</p>
+        </div>
         <div class="sp-row">
           <div class="sp-label">🛡️ 큰 글씨 모드 (시니어·눈 편한 모드)</div>
           <button type="button" class="toggle-btn sp-bigfont" id="opt-bigfont" aria-pressed="false">🔠 큰 글씨 모드</button>
@@ -245,6 +250,10 @@
           </div>
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
+      </div>
+      <div class="review-cta" id="reviewCta" hidden>
+        <span class="rc-text">😵 더 이상 이을 수 있는 쌍이 없어 막혔어요</span>
+        <button type="button" class="btn small primary" id="btn-review">🔍 한 판 되짚기</button>
       </div>
       <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="ss-live" id="stat-live"></span></div>
         <div class="game-stats" id="gameStats" data-game-stats="shisensho" aria-label="사천성 오늘·누적 전적">
@@ -325,7 +334,7 @@
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>왜 점선 경로와 빔이 보이다가 패가 사라지나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>두 패가 연결되면 그 경로를 따라 잠시 꺾은선 빔이 번짝 그려지고, 곧 두 패가 팝 애니메이션과 함께 사라집니다. 힌트를 누르면 추천 쌍의 연결 경로를 점선으로 미리 보여 줍니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>모든 판이 정말 풀 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 빈 판에서 패를 채우는 대신, 판에서 제거 가능한 두 칸을 차례로 비워 나가는 역산 방식으로 72쌍의 제거 순서를 먼저 정하고 그 순서대로 패 종류를 배정합니다. 그래서 모든 판에 해법이 존재합니다. 게임 번호가 같으면 같은 판 모양에서 항상 같은 배치가 나옵니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트는 무엇을 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>지금 이을 수 있는 쌍 중에서 꺾임 횟수가 적고, 그 쌍을 지웠을 때 이을 수 있는 쌍이 가장 많이 늘어나는 수를 골라 두 패를 반짝이고 점선 경로로 보여 주며, ‘1번 꺾임으로 바로 지워 막힌 길을 여는 쌍이에요’ 같은 이유를 말풍선으로 알려 줍니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>막혔을 때는 어떻게 하나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘💡 힌트’로 지금 이을 수 있는 쌍을 확인하거나 ‘↶ 되돌리기’로 이전 상태로 돌아가세요. 그래도 선택지가 없다면 ‘🔀 섞기’를 누르세요. 섞기는 남은 패만 다시 배치하며, 바뀐 배치도 항상 풀 수 있도록 재구성됩니다. 섞기 자체도 되돌리기로 취소할 수 있습니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>막혔을 때는 어떻게 하나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘💡 힌트’로 지금 이을 수 있는 쌍을 확인하거나 ‘↶ 되돌리기’로 이전 상태로 돌아가세요. 그래도 선택지가 없다면 ‘🔀 섞기’를 누르세요. 섞기는 남은 패만 다시 배치하며, 바뀐 배치도 항상 풀 수 있도록 재구성됩니다. 섞기 자체도 되돌리기로 취소할 수 있습니다. 막힌 상태에서는 ‘🔍 한 판 되짚기’ 버튼이 나타나 수순을 한 수씩 되짚으며 어느 수에서 남은 짝이 고립됐는지 보여 줍니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>모바일에서 판 모양은 어떻게 되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>컴퓨터에서는 가로 18×8 격자, 모바일(720px 이하)에서는 세로 9×16 격자로 자동 전환됩니다. 두 판 모두 144장이며, 화면 폭에 맞춰 타일 크기가 자동으로 조절되어 가로 스크롤이 생기지 않습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>승리 횟수·연승·최고 기록·최근 플레이·오늘의 도전 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다.</p></div></details>
         </div></section></div>
@@ -346,8 +355,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261223c" defer></script>
-  <script src="assets/games-common.js?v=20261223c" defer></script>
-  <script src="js/shisensho.js?v=20261223c" defer></script>
+  <script src="assets/site.js?v=20261223d" defer></script>
+  <script src="assets/games-common.js?v=20261223d" defer></script>
+  <script src="js/shisensho.js?v=20261223d" defer></script>
 </body>
 </html>
