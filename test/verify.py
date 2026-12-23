@@ -2328,9 +2328,9 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261223d",
+    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261223e",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "사천성" in man and "오목" in man
-          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261223d" in sw)
+          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261223e" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2350,9 +2350,9 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 8 and "v=20261223d" in home_txt)
-    ver_bad = [f.name for f in html_files if "v=20261223d" not in f.read_text(encoding="utf-8") or "v=20261223b" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261223d", not ver_bad, str(ver_bad))
+          and home_txt.count('data-card-stat=') == 8 and "v=20261223e" in home_txt)
+    ver_bad = [f.name for f in html_files if "v=20261223e" not in f.read_text(encoding="utf-8") or "v=20261223b" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261223e", not ver_bad, str(ver_bad))
     # 외부 리소스(CDN) 미참조
     ext = []
     for f in list(PROJECT.glob("*.html")) + list((PROJECT / "assets").glob("*")) + list((PROJECT / "js").glob("*")):
@@ -4065,6 +4065,287 @@ def test_stage2_review(browser):
     ctx.close()
 
 
+def test_card_realism(browser):
+    cat = "실제 트럼프 카드(핍·코트·4색·열별 간격)"
+    BLUE, GREEN, RED, BLACK, GOLD = "rgb(29, 78, 216)", "rgb(21, 128, 61)", "rgb(200, 30, 58)", "rgb(21, 29, 46)", "rgb(180, 134, 44)"
+
+    # ---------------- 데스크톱 1440×900 ----------------
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    attach_listeners(page, "cards-real-d")
+    goto(page, "freecell.html?test=1", "cr-fc")
+    page.wait_for_timeout(320)
+
+    # 실제 createCardEl 로 52장을 갤러리로 만들어 핍·에이스·코트 구조를 전수 조사
+    deck = page.evaluate("""() => {
+      const host = document.createElement('div');
+      host.id = 'realGallery';
+      host.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:#fff;padding:8px;display:flex;flex-wrap:wrap;gap:4px;--cw:98px;--ch:137.2px;';
+      document.body.appendChild(host);
+      const out = { pip: {}, ace: {}, court: {} };
+      function parseTf(tf) {
+        const m = /translate\\(([-\\d.]+) ([-\\d.]+)\\)/.exec(tf || '');
+        return { x: m ? parseFloat(m[1]) : null, y: m ? parseFloat(m[2]) : null, rot: /rotate\\(180\\)/.test(tf || '') };
+      }
+      for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) {
+        const w = document.createElement('div'); w.style.cssText = 'position:relative;width:98px;height:137.2px;flex:0 0 auto;';
+        const el = MD.createCardEl({ r: r, s: s }, true);
+        el.style.left = '0'; el.style.top = '0';
+        w.appendChild(el); host.appendChild(w);
+        const cr = el.getBoundingClientRect();
+        const br = el.querySelector('.c-br').getBoundingClientRect();
+        const tl = el.querySelector('.c-tl').getBoundingClientRect();
+        if (r >= 2 && r <= 10) {
+          const pips = Array.from(el.querySelectorAll('.pip'));
+          const pts = pips.map(g => parseTf(g.getAttribute('transform')));
+          let overlapBr = 0, outOfCard = 0, minPipW = 999;
+          pips.forEach(g => { const b = g.getBoundingClientRect();
+            if (b.right > br.left + 0.1 && b.left < br.right - 0.1 && b.bottom > br.top + 0.1 && b.top < br.bottom - 0.1) overlapBr++;
+            if (b.left < cr.left - 0.5 || b.right > cr.right + 0.5 || b.top < tl.bottom - 0.5 || b.bottom > cr.bottom + 0.5) outOfCard++;
+            minPipW = Math.min(minPipW, b.width); });
+          out.pip[r + '-' + s] = { n: pips.length, pts: pts, overlapBr: overlapBr, outOfCard: outOfCard, minPipW: Math.round(minPipW * 10) / 10, cw: cr.width };
+        } else if (r === 1) {
+          const svg = el.querySelector('.ace-art svg');
+          let bigW = 0, bigH = 0;
+          Array.from(el.querySelectorAll('.ace-art path.cv-ink')).forEach(p => { const b = p.getBoundingClientRect(); if (b.width * b.height > bigW * bigH) { bigW = b.width; bigH = b.height; } });
+          out.ace[s] = { svg: !!svg, cartouche: el.querySelectorAll('.cv-frame-soft').length, gold: el.querySelectorAll('.cv-gold').length, paths: el.querySelectorAll('.ace-art path').length,
+            bigW: Math.round(bigW * 10) / 10, bigH: Math.round(bigH * 10) / 10, cw: cr.width };
+        } else {
+          const svg = el.querySelector('.court-emblem svg');
+          const figs = Array.from(el.querySelectorAll('.court-fig'));
+          const frame = el.querySelector('.cv-frame');
+          const fr = frame ? frame.getBoundingClientRect() : null;
+          out.court[r + '-' + s] = { svg: !!svg, frame: !!frame, frameIn: !!el.querySelector('.cv-frame-in'),
+            figs: figs.length, same: figs.length === 2 && figs[0].innerHTML === figs[1].innerHTML,
+            mirrorTf: figs.length === 2 ? figs[1].getAttribute('transform') : '',
+            shapes: figs.length ? figs[0].querySelectorAll('path,circle,ellipse,rect').length : 0,
+            all: el.querySelectorAll('.court-emblem path, .court-emblem circle, .court-emblem ellipse, .court-emblem rect').length,
+            outlines: el.querySelectorAll('.cv-outline').length,
+            text: el.querySelectorAll('.court-emblem text').length,
+            brOverlap: (function () { let n = 0; el.querySelectorAll('.pip').forEach(g => {}); return n; })(),
+            frameW: fr ? Math.round(fr.width * 10) / 10 : 0, cw: cr.width };
+        }
+      }
+      window.__realGallery = host;
+      return out;
+    }""")
+
+    # (1) 2~10 정통 핍 배열
+    bad_cnt = [k for k, v in deck["pip"].items() if v["n"] != int(k.split("-")[0])]
+    check(cat, "2~10 × 4수트 36장 전수: 숫자별 실제 .pip 개수 일치(2→2 … 10→10)", len(deck["pip"]) == 36 and not bad_cnt, str(bad_cnt[:6]))
+    bad_rot, bad_sym, bad_br, bad_layout = [], [], [], []
+    center_need = {"2": 2, "3": 3, "4": 0, "5": 1, "6": 0, "7": 1, "8": 2, "9": 1, "10": 2}
+    for k, v in deck["pip"].items():
+        r = int(k.split("-")[0]); pts = v["pts"]
+        rots = sum(1 for p in pts if p["rot"])
+        if rots < 1 or rots >= len(pts):
+            bad_rot.append((k, rots))
+        for p in pts:
+            if p["y"] is not None and ((p["y"] > 48) != p["rot"]):
+                bad_rot.append((k, p))
+        xs = sorted(round(p["x"], 1) for p in pts)
+        if any(abs(a + b - 100) > 0.2 for a, b in zip(xs, xs[::-1])):
+            bad_sym.append(k)
+        if v["overlapBr"] or v["outOfCard"]:
+            bad_br.append((k, v["overlapBr"], v["outOfCard"]))
+        centers = [p for p in pts if abs(p["x"] - 50) < 1]
+        sides = [p for p in pts if abs(p["x"] - 27) < 1 or abs(p["x"] - 73) < 1]
+        if len(centers) != center_need[str(r)] or len(centers) + len(sides) != r:
+            bad_layout.append((k, len(centers), len(sides)))
+        if r in (9, 10) and len(set(round(p["y"], 1) for p in sides)) != 4:
+            bad_layout.append((k, "rows", sorted(set(round(p["y"], 1) for p in sides))))
+        if r == 10 and sorted(round(p["y"], 1) for p in centers) != [22.2, 59.2] and sorted(round(p["y"], 1) for p in centers) != [22.3, 59.3]:
+            bad_layout.append((k, "10-center", [round(p["y"], 1) for p in centers]))
+        if r == 4 and [round(p["y"], 1) for p in sides].count(13.0) != 2:
+            bad_layout.append((k, "4", [round(p["y"], 1) for p in sides]))
+    check(cat, "핍 아래쪽 절반(y>48)은 180° 회전 · 위쪽 절반은 정방향 (2~10 모든 카드)", not bad_rot, str(bad_rot[:4]))
+    check(cat, "핍 좌우 대칭(x+x′=100) · 우하단 인덱스·카드 밖 침범 0 · 핍 크기 카드 폭 13% 이상", not bad_sym and not bad_br and all(v["minPipW"] >= 98 * 0.13 for v in deck["pip"].values()), f"sym={bad_sym[:3]} br={bad_br[:3]} minW={min(v['minPipW'] for v in deck['pip'].values())}")
+    check(cat, "정통 핍 배열: 2·3 중앙열(2·3개) · 4·6 양열만(0개) · 5·7·9 중앙 1개 · 8·10 중앙 2개 · 9·10 양열 4행", not bad_layout, str(bad_layout[:5]))
+
+    # (2) A — 빅 에이스 + 클래식 장식 프레임
+    ace_ok = (len(deck["ace"]) == 4 and all(v["svg"] and v["cartouche"] >= 1 and v["gold"] >= 10 and v["paths"] >= 10
+               and v["bigW"] >= v["cw"] * 0.42 and v["bigH"] >= v["cw"] * 0.42 for v in deck["ace"].values()))
+    check(cat, "A 4수트: 빅 에이스 심볼(카드 폭 42% 이상) + 클래식 카르투슈 프레임 + 금 장식 10개 이상",
+          ace_ok, str({k: (v["bigW"], v["bigH"], v["paths"]) for k, v in deck["ace"].items()}))
+    sp = page.evaluate("""() => { const e = MD.createCardEl({ r: 1, s: 0 }, true); e.style.cssText = 'position:fixed;left:-9999px;top:0;--cw:98px;--ch:137.2px'; document.body.appendChild(e);
+      const o = { cart: e.querySelectorAll('.cv-frame-soft, .cv-frame-softer').length, crown: e.querySelectorAll('.cv-gold').length,
+                  scrolls: e.querySelectorAll('.cv-stroke').length, ribbon: e.querySelectorAll('.ace-art path').length, svg: !!e.querySelector('.ace-svg') };
+      e.remove(); return o; }""")
+    check(cat, "A♠: 이중 카르투슈 프레임 + 왕관 + 좌우 스크롤 필리그리 + 리본 배너의 클래식 센터 장식",
+          sp["svg"] and sp["cart"] == 2 and sp["crown"] >= 12 and sp["scrolls"] >= 4 and sp["ribbon"] >= 14, str(sp))
+
+    # (3) J·Q·K — 로열 코트 프레임 + 180° 대칭 더블엔드 인물화
+    court_bad = [k for k, v in deck["court"].items()
+                 if not (v["svg"] and v["frame"] and v["frameIn"] and v["figs"] == 2 and v["same"]
+                         and v["mirrorTf"] == "translate(100 96) scale(-1 -1)" and v["shapes"] >= 38 and v["all"] >= 80
+                         and v["outlines"] >= 6 and v["text"] == 0 and v["frameW"] >= v["cw"] * 0.85)]
+    check(cat, "J·Q·K 12장 전수: 안쪽 이중 프레임 + 상하 180° 회전 대칭(court-fig 2개 동일) 인물화(도형 80개 이상, 얼굴·왕관·의상·소품)",
+          len(deck["court"]) == 12 and not court_bad, str(court_bad[:5]))
+    sample_c = deck["court"].get("13-0", {})
+    check(cat, "코트 일러스트 밀도: 한 장에 도형 80개 이상 · 반쪽 도형 38개 이상 · 프레임 폭 카드 폭 85% 이상",
+          sample_c.get("all", 0) >= 80 and sample_c.get("shapes", 0) >= 38 and sample_c.get("frameW", 0) >= sample_c.get("cw", 1) * 0.85,
+          f"K♠ all={sample_c.get('all')} half={sample_c.get('shapes')} frameW={sample_c.get('frameW')}")
+
+    # (4) 4색 카드 연동 — 핍·프레임·장식까지 무늬색
+    page.evaluate("() => window.__realGallery && window.__realGallery.remove()")
+    page.evaluate("() => MD.setFourColor(true)")
+    f4 = page.evaluate("""() => {
+      const uniq = arr => Array.from(new Set(arr));
+      const probe = (r, s) => { const e = MD.createCardEl({ r: r, s: s }, true); e.style.cssText = 'position:fixed;left:-9999px;top:0;--cw:98px;--ch:137.2px'; document.body.appendChild(e);
+        const o = { color: getComputedStyle(e).color,
+          pips: uniq(Array.from(e.querySelectorAll('.pip path')).map(p => getComputedStyle(p).fill)),
+          gold: uniq(Array.from(e.querySelectorAll('.cv-gold')).map(p => getComputedStyle(p).fill)),
+          ink: uniq(Array.from(e.querySelectorAll('.cv-ink')).map(p => getComputedStyle(p).fill)),
+          frame: e.querySelector('.cv-frame') ? getComputedStyle(e.querySelector('.cv-frame')).stroke : null,
+          frameIn: e.querySelector('.cv-frame-in') ? getComputedStyle(e.querySelector('.cv-frame-in')).stroke : null,
+          cart: e.querySelector('.cv-frame-soft') ? getComputedStyle(e.querySelector('.cv-frame-soft')).stroke : null };
+        e.remove(); return o; };
+      const out = {};
+      [[9,0],[9,1],[9,2],[9,3],[13,2],[12,3],[11,1],[11,0],[1,2],[1,3],[1,0],[1,1]].forEach(([r,s]) => out[r+'-'+s] = probe(r,s));
+      return out; }""")
+    check(cat, "4색 ON: 9♠검정 · 9♥빨강 · 9♦파랑 · 9♣초록 — 핍·카드 안쪽 모든 장식 색이 무늬색과 일치",
+          f4["9-0"]["pips"] == [BLACK] and f4["9-1"]["pips"] == [RED] and f4["9-2"]["pips"] == [BLUE] and f4["9-3"]["pips"] == [GREEN]
+          and f4["9-2"]["ink"] == [BLUE] and f4["9-3"]["ink"] == [GREEN], str({k: f4[k]["pips"] for k in ("9-0", "9-1", "9-2", "9-3")}))
+    check(cat, "4색 ON: K♦·Q♣·J♥ 코트 프레임·금장식도 ♦파랑/♣초록/♥빨강으로 연동(J♥ 장식 금색 유지)",
+          f4["13-2"]["frame"] == BLUE and f4["13-2"]["gold"] == [BLUE] and f4["12-3"]["frame"] == GREEN and f4["12-3"]["gold"] == [GREEN]
+          and f4["11-1"]["frame"] == RED and f4["11-1"]["gold"] == [GOLD] and f4["11-0"]["frame"] == BLACK and f4["11-0"]["gold"] == [GOLD],
+          str({k: (f4[k]["frame"], f4[k]["gold"]) for k in ("13-2", "12-3", "11-1", "11-0")}))
+    check(cat, "4색 ON: A♦·A♣ 에이스 카르투슈·장식도 파랑/초록, A♠·A♥는 검정/빨강+금색",
+          f4["1-2"]["cart"] == BLUE and f4["1-2"]["gold"] == [BLUE] and f4["1-3"]["cart"] == GREEN and f4["1-3"]["gold"] == [GREEN]
+          and f4["1-0"]["cart"] == BLACK and f4["1-0"]["gold"] == [GOLD] and f4["1-1"]["cart"] == RED and f4["1-1"]["gold"] == [GOLD],
+          str({k: (f4[k]["cart"], f4[k]["gold"]) for k in ("1-2", "1-3", "1-0", "1-1")}))
+    page.evaluate("() => MD.setFourColor(false)")
+    off = page.evaluate("""() => { const mk = (r, s) => { const e = MD.createCardEl({ r: r, s: s }, true); e.style.cssText = 'position:fixed;left:-9999px;top:0;--cw:98px;--ch:137.2px'; document.body.appendChild(e);
+        const o = { pips: Array.from(new Set(Array.from(e.querySelectorAll('.pip path')).map(p => getComputedStyle(p).fill))), gold: Array.from(new Set(Array.from(e.querySelectorAll('.cv-gold')).map(p => getComputedStyle(p).fill))),
+          frame: e.querySelector('.cv-frame') ? getComputedStyle(e.querySelector('.cv-frame')).stroke : null }; e.remove(); return o; };
+      return { d9: mk(9, 2), kd: mk(13, 2), qc: mk(12, 3) }; }""")
+    check(cat, "4색 OFF: ♦ 핍·프레임 빨강 복귀 · 금장식 금색 복귀",
+          off["d9"]["pips"] == [RED] and off["kd"]["frame"] == RED and off["kd"]["gold"] == [GOLD] and off["qc"]["frame"] == BLACK and off["qc"]["gold"] == [GOLD],
+          str(off))
+
+    # (5) 열별 독립 간격 압축 — 한 열만 18장, 나머지 짧은 열은 기본 간격 유지 (3종)
+    GAP_JS = """() => { const b = document.getElementById('board').getBoundingClientRect(); const tr = document.getElementById('topRow').getBoundingClientRect();
+      const gaps = Array.from(document.querySelectorAll('#tabRow .col')).map(c => { const cs = c.querySelectorAll('.playing-card'); if (cs.length < 2) return null; return Math.round((cs[1].getBoundingClientRect().top - cs[0].getBoundingClientRect().top) * 10) / 10; });
+      return { h: Math.round(b.height), topRowBottom: Math.round(tr.bottom), gaps: gaps }; }"""
+
+    def _set_cols(gid, lens):
+        if gid == "freecell":
+            page.evaluate("""(lens) => { const C = (r, s) => ({ r: r, s: s });
+              const tab = [[], [], [], [], [], [], [], []];
+              lens.forEach((n, c) => { for (let k = 0; k < n; k++) tab[c].push(C(13 - (k % 13), (c + k) % 4)); });
+              window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0], tab: tab }); }""", lens)
+        elif gid == "klondike":
+            page.evaluate("""(lens) => { const C = (r, s) => ({ r: r, s: s, faceUp: true });
+              const tab = [[], [], [], [], [], [], []];
+              lens.forEach((n, c) => { for (let k = 0; k < n; k++) tab[c].push(C(13 - (k % 13), (c + k) % 4)); });
+              window.__mdTest.setState({ found: [0, 0, 0, 0], stock: [], waste: [], tab: tab }); }""", lens)
+        else:
+            page.evaluate("""(lens) => { const C = (r, s) => ({ r: r, s: s, faceUp: true });
+              const tab = []; for (let c = 0; c < 10; c++) tab.push([]);
+              lens.forEach((n, c) => { for (let k = 0; k < n; k++) tab[c].push(C(13 - (k % 13), (c + k) % 4)); });
+              window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""", lens)
+        page.wait_for_timeout(430)
+
+    for gid, ko, ncol in (("freecell", "프리셀", 8), ("klondike", "클론다이크", 7), ("spider", "스파이더", 10)):
+        goto(page, gid + ".html?test=1", "cr-gap-" + gid)
+        page.wait_for_timeout(380)
+        _set_cols(gid, [2] * ncol)
+        base = page.evaluate(GAP_JS)
+        defg = base["gaps"][0]
+        _set_cols(gid, [18] + [2] * (ncol - 1))
+        lng = page.evaluate(GAP_JS)
+        lg = lng["gaps"][0]
+        others = lng["gaps"][1:]
+        check(cat, f"{ko}: 한 열만 18장 → 그 열만 간격 축소({defg}→{lg}) · 다른 {ncol - 1}열은 기본 간격 {defg} 그대로 · 판 높이·상단 영역 불변",
+              lg is not None and lg < defg - 2 and all(abs(g - defg) <= 0.6 for g in others) and lng["h"] == base["h"] and lng["topRowBottom"] == base["topRowBottom"],
+              f"long={lg} others={others} h={base['h']}→{lng['h']} top={base['topRowBottom']}→{lng['topRowBottom']}")
+        _set_cols(gid, [18, 13] + [2] * (ncol - 2))
+        two = page.evaluate(GAP_JS)
+        g0, g1 = two["gaps"][0], two["gaps"][1]
+        rest = two["gaps"][2:]
+        check(cat, f"{ko}: 18장 열과 13장 열이 각자 길이만큼 따로 압축({g0} < {g1} < {defg}) · 나머지 열은 기본 간격 유지",
+              g0 is not None and g1 is not None and g0 < g1 - 1 and g1 < defg - 1 and all(abs(g - defg) <= 0.6 for g in rest), f"g0={g0} g1={g1} rest={rest} def={defg}")
+    ctx.close()
+
+    # ---------------- 모바일 390×844 ----------------
+    mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    mp = mctx.new_page()
+    attach_listeners(mp, "cards-real-m")
+    goto(mp, "freecell.html?test=1", "cr-m-fc")
+    mp.wait_for_timeout(320)
+    mob = mp.evaluate("""() => {
+      const host = document.createElement('div');
+      host.id = 'realGalleryM';
+      host.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:#fff;padding:4px;display:flex;flex-wrap:wrap;gap:3px;--cw:44px;--ch:61.6px;';
+      document.body.appendChild(host);
+      const out = { pip: {}, court: {}, ace: {}, bad: [] };
+      for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) {
+        const w = document.createElement('div'); w.style.cssText = 'position:relative;width:44px;height:61.6px;flex:0 0 auto;';
+        const el = MD.createCardEl({ r: r, s: s }, true); el.style.left = '0'; el.style.top = '0'; w.appendChild(el); host.appendChild(w);
+        const cr = el.getBoundingClientRect();
+        const br = el.querySelector('.c-br').getBoundingClientRect();
+        const svg = el.querySelector('.c-mid svg');
+        const sr = svg ? svg.getBoundingClientRect() : null;
+        if (!svg || !sr || sr.width < cr.width * 0.88 || sr.height < cr.height * 0.4) out.bad.push('svg ' + r + '-' + s);
+        if (r >= 2 && r <= 10) {
+          const pips = Array.from(el.querySelectorAll('.pip'));
+          let ov = 0, minW = 999, minH = 999;
+          pips.forEach(g => { const b = g.getBoundingClientRect();
+            if (b.right > br.left + 0.1 && b.left < br.right - 0.1 && b.bottom > br.top + 0.1 && b.top < br.bottom - 0.1) ov++;
+            minW = Math.min(minW, b.width); minH = Math.min(minH, b.height); });
+          out.pip[r + '-' + s] = { n: pips.length, ov: ov, minW: Math.round(minW * 10) / 10, minH: Math.round(minH * 10) / 10 };
+        } else if (r >= 11) {
+          out.court[r + '-' + s] = { figs: el.querySelectorAll('.court-fig').length, frame: !!el.querySelector('.cv-frame'), mirror: el.querySelector('.court-fig:last-child') ? el.querySelector('.court-fig:last-child').getAttribute('transform') : '' };
+        } else {
+          out.ace[r + '-' + s] = { cart: !!el.querySelector('.cv-frame-soft'), big: (function () { let w = 0; el.querySelectorAll('.ace-art path.cv-ink').forEach(p => { w = Math.max(w, p.getBoundingClientRect().width); }); return Math.round(w * 10) / 10; })() };
+        }
+      }
+      window.__realGalleryM = host;
+      return out;
+    }""")
+    mp.locator("#realGalleryM").screenshot(path=str(PROJECT / "preview-real-cards-mobile-gallery.png"))
+    mp.evaluate("() => window.__realGalleryM && window.__realGalleryM.remove()")
+    mob_bad_cnt = [k for k, v in mob["pip"].items() if v["n"] != int(k.split("-")[0])]
+    mob_ov = [k for k, v in mob["pip"].items() if v["ov"]]
+    mob_min_w = min(v["minW"] for v in mob["pip"].values())
+    mob_court_bad = [k for k, v in mob["court"].items() if not (v["figs"] == 2 and v["frame"] and v["mirror"] == "translate(100 96) scale(-1 -1)")]
+    mob_ace_bad = [k for k, v in mob["ace"].items() if not (v["cart"] and v["big"] >= 44 * 0.42)]
+    check(cat, "모바일(390·카드 폭 44): 2~10 핍 개수 전수 일치 · 핍 최소 폭 4px 이상 · 우하단 인덱스 침범 0",
+          not mob_bad_cnt and not mob_ov and mob_min_w >= 4.0, f"bad={mob_bad_cnt[:4]} ov={mob_ov[:3]} minW={mob_min_w}")
+    check(cat, "모바일: J·Q·K 12장 프레임+180° 대칭 인물화 · A 4장 카르투슈+빅 심볼(카드 폭 42% 이상) · 카드 밖 SVG 크기 이상 0",
+          not mob_court_bad and not mob_ace_bad and not mob["bad"], f"court={mob_court_bad[:3]} ace={mob_ace_bad[:3]} svg={mob['bad'][:3]}")
+    # 실제 모바일 스파이더 보드(10열·카드 폭 35)에서도 코트 프레임·핍이 깨지지 않음
+    goto(mp, "spider.html?test=1", "cr-m-sp")
+    mp.wait_for_timeout(360)
+    spm = mp.evaluate("""() => { const cards = Array.from(document.querySelectorAll('#tabRow .col .playing-card'));
+      const court = cards.filter(c => c.classList.contains('rank-court'));
+      const okCourt = court.every(c => c.querySelectorAll('.court-fig').length === 2 && c.querySelector('.cv-frame') && c.querySelector('.c-mid svg').getBoundingClientRect().width >= 28);
+      const okPips = cards.filter(c => c.classList.contains('rank-pip')).every(c => c.querySelectorAll('.pip').length >= 2);
+      return { total: cards.length, court: court.length, okCourt: okCourt, okPips: okPips, sw: document.documentElement.scrollWidth }; }""")
+    check(cat, "모바일 스파이더(10열·카드 폭 35): 코트 프레임·핍 정상 렌더 · 가로 넘침 0",
+          spm["total"] == 54 and spm["court"] >= 1 and spm["okCourt"] and spm["okPips"] and spm["sw"] <= 391, str(spm))
+    mctx.close()
+
+    # ---------------- 데스크톱 스크린샷 (갤러리 · 4색 비교) ----------------
+    dctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    dp = dctx.new_page()
+    attach_listeners(dp, "cards-real-shot")
+    goto(dp, "freecell.html?test=1", "cr-shot")
+    dp.wait_for_timeout(320)
+    dp.evaluate("""() => { const host = document.createElement('div'); host.id = 'realShot';
+      host.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:#e9f1ec;padding:14px;display:flex;flex-wrap:wrap;gap:6px;--cw:98px;--ch:137.2px;';
+      document.body.appendChild(host);
+      [0, 2, 3, 1].forEach(s => { for (let r = 1; r <= 13; r++) { const w = document.createElement('div'); w.style.cssText = 'position:relative;width:98px;height:137.2px;';
+        const el = MD.createCardEl({ r: r, s: s }, true); el.style.left = '0'; el.style.top = '0'; w.appendChild(el); host.appendChild(w); } }); }""")
+    dp.wait_for_timeout(200)
+    dp.locator("#realShot").screenshot(path=str(PROJECT / "preview-real-cards-gallery-desktop.png"))
+    dp.evaluate("() => MD.setFourColor(true)")
+    dp.wait_for_timeout(200)
+    dp.locator("#realShot").screenshot(path=str(PROJECT / "preview-real-cards-gallery-fourcolor.png"))
+    dp.evaluate("() => { MD.setFourColor(false); const g = document.getElementById('realShot'); if (g) g.remove(); }")
+    dctx.close()
+
+
 def main():
     global BASE
     # 개발 중 부분 실행: MD_ONLY=test_freecell,test_klondike 처럼 쉼표로 구분해 지정(비우면 전수 검증)
@@ -4099,7 +4380,7 @@ def main():
                 ctx2.close()
 
             # ---- 모바일 390×844 ----
-            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review"):
+            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review"):
                 if want(n): globals()[n](browser)
 
             browser.close()

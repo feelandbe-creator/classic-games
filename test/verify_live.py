@@ -237,6 +237,19 @@ def main():
         # 2026-12-23: 카드 인덱스 탭(가로 숫자+무늬) 가시성 · 자동 도우미 기본 ON
         hd = page.evaluate(HEAD_JS)
         check("라이브 카드 가시성", "프리셀(데스크톱): 52장 인덱스 탭 · 겹친 44쌍 모두 숫자·무늬 완전 노출", hd["heads"] == 52 and hd["pairs"] == 44 and not hd["bad"] and hd["minSuit"] >= 98 * 0.25, f"minSuit={round(hd['minSuit'],1)} bad={hd['bad'][:3]}")
+        # 2026-12-23e: 실제 트럼프 카드 — 2~10 핍 개수 · J/Q/K 프레임+180° 대칭 인물화 · A 카르투슈 · 우하단 인덱스 침범 0
+        cr = page.evaluate("""() => { const cards = Array.from(document.querySelectorAll('#board .playing-card'));
+          let badPip = 0, badCourt = 0, badAce = 0, overlapBr = 0, totalPip = 0;
+          cards.forEach(c => { const r = parseInt(c.dataset.card.split('-')[0], 10);
+            const br = c.querySelector('.c-br').getBoundingClientRect();
+            if (c.classList.contains('rank-pip')) { const pips = c.querySelectorAll('.pip'); if (pips.length !== r) badPip++; totalPip += pips.length;
+              pips.forEach(g => { const b = g.getBoundingClientRect(); if (b.right > br.left + 0.1 && b.left < br.right - 0.1 && b.bottom > br.top + 0.1 && b.top < br.bottom - 0.1) overlapBr++; }); }
+            else if (c.classList.contains('rank-court')) { const figs = c.querySelectorAll('.court-fig'); if (figs.length !== 2 || !c.querySelector('.cv-frame') || figs[1].getAttribute('transform') !== 'translate(100 96) scale(-1 -1)' || figs[0].querySelectorAll('path,circle,ellipse,rect').length < 38) badCourt++; }
+            else if (c.classList.contains('rank-ace')) { if (!c.querySelector('.cv-frame-soft') || !c.querySelector('.ace-art svg')) badAce++; }
+          });
+          return { n: cards.length, badPip: badPip, badCourt: badCourt, badAce: badAce, overlapBr: overlapBr, totalPip: totalPip }; }""")
+        check("라이브 실제 카드", "프리셀 52장: 2~10 핍 개수 일치(합 220개) · J/Q/K 프레임+180° 대칭 인물화 · A 카르투슈 · 우하단 인덱스 침범 0",
+              cr["n"] == 52 and cr["badPip"] == 0 and cr["badCourt"] == 0 and cr["badAce"] == 0 and cr["overlapBr"] == 0 and cr["totalPip"] == 220, str(cr))
         pref0 = page.evaluate("() => ({ af: MD.autoFoundOn(), ac: MD.autoCompleteOn(), ot: MD.oneTapOn(), btn: document.getElementById('btn-onetap').getAttribute('aria-pressed') })")
         check("라이브 자동 도우미", "기본값: 원탭 이동(데스크톱 포함)·안전 카드 자동 올리기·자동 완성 자동 시작 모두 ON", pref0 == {"af": True, "ac": True, "ot": True, "btn": "true"}, str(pref0))
         page.locator("#btn-settings").click(); page.wait_for_timeout(120)
@@ -270,7 +283,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261223d 배포 반영", "v=20261223d" in up["css"] and "v=20261223d" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261223e 배포 반영", "v=20261223e" in up["css"] and "v=20261223e" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
         open_more(page)
@@ -519,6 +532,15 @@ def main():
         check("라이브 1단계", "4색 카드 토글(⚙️ 화면·테마) → ♦ 파랑(#1d4ed8)·♣ 초록(#15803d) 적용·저장",
               fc4["exists"] and fc4["pressed"] == "false" and fc4["row"] != "none" and c4["four"] == "on" and c4["d"] == "rgb(29, 78, 216)"
               and c4["c"] == "rgb(21, 128, 61)" and c4["h"] == "rgb(200, 30, 58)" and c4["store"] == "true", str(c4))
+        c4b = page.evaluate("""() => { const dPip = document.querySelector('.playing-card.suit-d.rank-pip .pip path');
+          const dCourt = document.querySelector('.playing-card.suit-d.rank-court .cv-frame');
+          const dGold = document.querySelector('.playing-card.suit-d.rank-court .cv-gold');
+          const cPip = document.querySelector('.playing-card.suit-c.rank-pip .pip path');
+          const cCourt = document.querySelector('.playing-card.suit-c.rank-court .cv-frame');
+          return { dPip: dPip ? getComputedStyle(dPip).fill : null, dCourt: dCourt ? getComputedStyle(dCourt).stroke : null, dGold: dGold ? getComputedStyle(dGold).fill : null,
+                   cPip: cPip ? getComputedStyle(cPip).fill : null, cCourt: cCourt ? getComputedStyle(cCourt).stroke : null }; }""")
+        check("라이브 실제 카드", "4색 ON: ♦ 핍·♦ 코트 프레임·장식 파랑(#1d4ed8) · ♣ 핍·♣ 코트 프레임 초록(#15803d) 연동",
+              c4b["dPip"] == "rgb(29, 78, 216)" and c4b["dCourt"] == "rgb(29, 78, 216)" and c4b["dGold"] == "rgb(29, 78, 216)" and c4b["cPip"] == "rgb(21, 128, 61)" and c4b["cCourt"] == "rgb(21, 128, 61)", str(c4b))
         page.screenshot(path=str(PROJECT / "preview-live-fourcolor-freecell.png"))
         page.locator("#btn-settings").click(); page.wait_for_timeout(150)
         page.locator("#opt-fourcolor").click(); page.wait_for_timeout(150)
@@ -535,6 +557,18 @@ def main():
                   and b16["lastBottom"] <= b16["bottom"] and b16["gap"] < b13["gap"] and b16["gap"] >= 6 and b16["sw"] <= 1441,
                   f"h={b0['h']}/{b13['h']}/{b16['h']} gap13={b13['gap']} gap16={b16['gap']} last={b16['lastBottom']}/{b16['bottom']}")
         page.screenshot(path=str(PROJECT / "preview-live-fixed-board-desktop.png"))
+        # 열별 독립 간격 압축 — 한 열만 18장 눌러도 그 열만 줄고 다른 7열은 기본 간격 유지
+        page.goto(LIVE + "freecell.html?test=1", wait_until="load"); page.wait_for_timeout(550)
+        page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s }); const tab = [[], [], [], [], [], [], [], []];
+          for (let k = 0; k < 18; k++) tab[0].push(C(13 - (k % 13), k % 4));
+          for (let c = 1; c < 8; c++) { tab[c].push(C(13, 0)); tab[c].push(C(12, 1)); }
+          window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0], tab: tab }); }""")
+        page.wait_for_timeout(450)
+        lg = page.evaluate("""() => { const cols = Array.from(document.querySelectorAll('#tabRow .col'));
+          const gaps = cols.map(c => { const cs = c.querySelectorAll('.playing-card'); return cs.length < 2 ? null : Math.round((cs[1].getBoundingClientRect().top - cs[0].getBoundingClientRect().top) * 10) / 10; });
+          return { long: gaps[0], others: gaps.slice(1) }; }""")
+        check("라이브 실제 카드", "열별 독립 간격 압축: 한 열만 18장 눌러도 그 열만 줄고(22px) 다른 7열은 기본 간격(48px) 유지",
+              lg["long"] is not None and all(o is not None and o > lg["long"] + 5 for o in lg["others"]) and len(set(lg["others"])) == 1, str(lg))
         # 홈: 기록 백업·복원 모달 · 지난 도전 달력
         page.goto(LIVE, wait_until="load"); page.wait_for_timeout(500)
         hbtn = page.evaluate("""() => ({ backup: !!document.getElementById('btn-backup'), cal: !!document.getElementById('btn-daily-cal'), docH: document.documentElement.scrollHeight, foot: Math.round(document.querySelector('.site-footer').getBoundingClientRect().top) })""")

@@ -518,15 +518,18 @@ a { color: inherit; }
   position: absolute; left: 0; top: 0;
   width: var(--cw); height: var(--ch);
   --hd: calc(var(--cw) * 0.44);
+  --court-gold: #b4862c;
   font-size: calc(var(--cw) * 0.26);
   border-radius: calc(var(--cw) * 0.095);
   background:
-    radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.9), transparent 60%),
+    radial-gradient(130% 95% at 18% -6%, rgba(255, 255, 255, 0.95), transparent 58%),
+    radial-gradient(120% 80% at 88% 110%, rgba(190, 160, 105, 0.10), transparent 62%),
     linear-gradient(155deg, var(--card-bg) 0%, var(--card-bg-2) 100%);
   border: 1px solid var(--card-edge);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    inset 0 -4px 8px rgba(120, 98, 52, 0.08),
     0 1px 1.5px rgba(0, 0, 0, 0.28),
     0 3px 7px rgba(0, 0, 0, 0.18);
   color: var(--card-ink);
@@ -545,52 +548,91 @@ a { color: inherit; }
 }
 .playing-card .c-tl {
   top: 0; left: 0; width: 100%; height: var(--hd);
-  justify-content: flex-start; padding-left: calc(var(--cw) * 0.08);
-  /* 불투명한 카드 바탕 위에 옅은 탭 색을 얹어, 뒤에 있는 가운데 무늬가 비치거나 새지 않게 */
+  justify-content: flex-start; padding-left: calc(var(--cw) * 0.085);
+  border-radius: calc(var(--cw) * 0.09) calc(var(--cw) * 0.09) 0 0;
+  /* 불투명한 카드 바탕 위에 옅은 탭 색을 얹어, 뒤에 있는 가운데 그림이 비치거나 새지 않게 */
   background:
-    linear-gradient(180deg, rgba(15, 23, 42, 0.07) 0%, rgba(15, 23, 42, 0.022) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(15, 23, 42, 0.035) 100%),
     linear-gradient(155deg, var(--card-bg) 0%, var(--card-bg-2) 100%);
   box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.085);
+  z-index: 3;
 }
-.playing-card .c-br { bottom: 4.5%; right: 6.5%; transform: rotate(180deg); }
+/* 우하단 뒤집힌 인덱스 — 실제 카드처럼 작게, 핍·코트 프레임과 겹치지 않는 모서리 자리(x≥64%, y≥82%)에 */
+.playing-card .c-br {
+  bottom: 1.1%; right: 1.8%; transform: rotate(180deg);
+  gap: calc(var(--cw) * 0.014);
+  z-index: 3;
+}
+.playing-card .c-corner.c-br b { font-size: calc(var(--cw) * 0.155); letter-spacing: -0.04em; }
+.playing-card .c-corner.c-br i { width: calc(var(--cw) * 0.125); height: calc(var(--cw) * 0.125); }
 .playing-card .c-corner b { font-size: calc(var(--cw) * 0.36); letter-spacing: -0.045em; }
 .playing-card .c-corner i { display: block; flex: 0 0 auto; width: calc(var(--cw) * 0.30); height: calc(var(--cw) * 0.30); font-style: normal; }
 .playing-card .c-corner i svg { display: block; width: 100%; height: 100%; }
 /* 연한 인덱스 띠 위에서도 붉은 카드·검은 카드 대비가 선명하도록 */
 .playing-card.red .c-tl { box-shadow: inset 0 -1px 0 rgba(190, 24, 60, 0.18); }
 .playing-card:not(.red):not(.back) .c-tl { box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.14); }
+/* 가운데(본문) 영역 — 인덱스 탭 아래부터 카드 하단까지. 우하단 인덱스 자리는 clip-path 로 잘라 냅니다. */
 .playing-card .c-mid {
-  position: absolute; left: 50%; top: 57%; width: 44%; height: 44%;
-  transform: translate(-50%, -50%);
-  display: grid; place-items: center; opacity: 0.96;
+  position: absolute; left: 0; top: var(--hd); width: 100%; height: calc(100% - var(--hd));
+  display: block; pointer-events: none; z-index: 1;
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 67% 82%, 67% 100%, 0 100%);
 }
-.playing-card .c-mid > svg { width: 100%; height: 100%; }
-.playing-card.rank-ace .c-mid { top: 59%; width: 52%; height: 52%; }
-.playing-card.rank-court .c-mid.court-emblem { top: 62%; width: 54%; height: 54%; }
-.playing-card.rank-court .c-mid.court-emblem > svg { width: 100%; height: 100%; }
+.playing-card .c-mid > svg { display: block; width: 100%; height: 100%; }
+/* 트럼프 카드 아트 색 — 무늬색(currentColor) · 장식 금색 · 카드 종이색만 사용해 4색 카드와 자동 연동 */
+.playing-card .cv-ink { fill: currentColor; }
+.playing-card .cv-ink-soft { fill: currentColor; fill-opacity: 0.72; }
+.playing-card .cv-gold { fill: var(--court-gold); }
+.playing-card .cv-paper { fill: var(--card-bg); }
+.playing-card .cv-stroke, .playing-card .cv-stroke-paper, .playing-card .cv-stroke-gold,
+.playing-card .cv-stroke-gold2, .playing-card .cv-stroke-soft {
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.playing-card .cv-stroke { stroke: currentColor; }
+.playing-card .cv-stroke-paper { stroke: var(--card-bg); }
+.playing-card .cv-stroke-gold, .playing-card .cv-stroke-gold2 { stroke: var(--court-gold); }
+.playing-card .cv-stroke-soft { stroke: currentColor; stroke-opacity: 0.35; }
+.playing-card .cv-outline { fill: var(--card-bg); stroke: currentColor; stroke-width: 1; stroke-linejoin: round; }
+.playing-card .cv-edge { stroke: currentColor; stroke-width: 0.9; stroke-linejoin: round; }
+.playing-card .cv-edge-paper { stroke: var(--card-bg); stroke-width: 0.8; stroke-linejoin: round; }
+.playing-card .cv-frame { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-opacity: 0.9; }
+.playing-card .cv-frame-in { fill: none; stroke: var(--court-gold); stroke-width: 0.75; stroke-linejoin: round; stroke-opacity: 0.9; }
+.playing-card .cv-frame-soft { fill: none; stroke: currentColor; stroke-width: 1.15; stroke-opacity: 0.42; stroke-linejoin: round; }
+.playing-card .cv-frame-softer { fill: none; stroke: var(--court-gold); stroke-width: 0.65; stroke-opacity: 0.75; stroke-linejoin: round; }
 .playing-card.back {
   background-color: var(--back-2);
   background-image:
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.2) 0 9%, transparent 10%),
-    repeating-conic-gradient(from 45deg, rgba(255, 255, 255, 0.10) 0 25%, transparent 0 50%),
+    radial-gradient(circle at 50% 50%, rgba(120, 170, 255, 0.30) 0 24%, transparent 42%),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.16) 0 6%, transparent 7%),
+    repeating-linear-gradient(45deg, rgba(217, 188, 114, 0.62) 0 0.8px, transparent 0.8px calc(var(--cw) * 0.17)),
+    repeating-linear-gradient(-45deg, rgba(217, 188, 114, 0.62) 0 0.8px, transparent 0.8px calc(var(--cw) * 0.17)),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 calc(var(--cw) * 0.085), transparent calc(var(--cw) * 0.085) calc(var(--cw) * 0.17)),
     linear-gradient(150deg, var(--back-1) 0%, var(--back-2) 100%);
-  background-size: 100% 100%, calc(var(--cw) * 0.24) calc(var(--cw) * 0.24), 100% 100%;
-  border: calc(var(--cw) * 0.045) solid #f7f3e6;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.3), 0 3px 7px rgba(0, 0, 0, 0.2);
+  background-size: 100% 100%, calc(var(--cw) * 0.17) calc(var(--cw) * 0.17), calc(var(--cw) * 0.17) calc(var(--cw) * 0.17), calc(var(--cw) * 0.17) calc(var(--cw) * 0.17), calc(var(--cw) * 0.17) calc(var(--cw) * 0.17), 100% 100%;
+  border: calc(var(--cw) * 0.05) solid #f7f3e6;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 0 0 calc(var(--cw) * 0.035) rgba(8, 18, 48, 0.42),
+    inset 0 0 0 calc(var(--cw) * 0.045) rgba(217, 188, 114, 0.55),
+    0 1px 2px rgba(0, 0, 0, 0.3), 0 3px 7px rgba(0, 0, 0, 0.2);
 }
 .playing-card.back::before {
   content: ""; position: absolute; inset: 8%;
-  border-radius: calc(var(--cw) * 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.12), inset 0 0 0 3px rgba(255, 255, 255, 0.12);
+  border-radius: calc(var(--cw) * 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 0 0 1.5px rgba(8, 18, 48, 0.4), inset 0 0 0 2.5px rgba(217, 188, 114, 0.7);
 }
 .playing-card.back::after {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 26%; height: 26%;
+  content: ""; position: absolute; left: 50%; top: 50%; width: 27%; height: 27%;
   transform: translate(-50%, -50%) rotate(45deg);
-  background: linear-gradient(135deg, var(--back-gold), rgba(255, 255, 255, 0.85) 55%, var(--back-gold));
-  border-radius: 14%;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.3);
-  opacity: 0.92;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.85), transparent 52%),
+    linear-gradient(135deg, var(--back-gold) 0%, rgba(255, 248, 220, 0.95) 52%, var(--back-gold) 100%);
+  border-radius: 16%;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.55),
+    0 0 0 3px rgba(8, 18, 48, 0.5),
+    0 0 0 4.2px rgba(217, 188, 114, 0.85),
+    0 2px 6px rgba(0, 0, 0, 0.32);
 }
 .playing-card.selected {
   outline: none; z-index: 30 !important;
@@ -1406,9 +1448,8 @@ a { color: inherit; }
 :root[data-bigfont="on"] .playing-card .c-corner { font-weight: 900; letter-spacing: -0.05em; }
 :root[data-bigfont="on"] .playing-card .c-corner b { font-size: calc(var(--cw) * 0.40); }
 :root[data-bigfont="on"] .playing-card .c-corner i { width: calc(var(--cw) * 0.33); height: calc(var(--cw) * 0.33); }
-:root[data-bigfont="on"] .playing-card .c-mid { top: 60%; width: 50%; height: 50%; }
-:root[data-bigfont="on"] .playing-card.rank-ace .c-mid { top: 62%; width: 56%; height: 56%; }
-:root[data-bigfont="on"] .playing-card.rank-court .c-mid.court-emblem { top: 64%; width: 58%; height: 56%; }
+:root[data-bigfont="on"] .playing-card .c-corner.c-br b { font-size: calc(var(--cw) * 0.17); }
+:root[data-bigfont="on"] .playing-card .c-corner.c-br i { width: calc(var(--cw) * 0.135); height: calc(var(--cw) * 0.135); }
 :root[data-bigfont="on"] .s-cell { font-size: clamp(21px, 5.6vw, 33px); font-weight: 900; }
 :root[data-bigfont="on"] .s-cell.given { font-weight: 900; }
 :root[data-bigfont="on"] .s-notes span { font-size: clamp(9px, 1.95vw, 12px); font-weight: 800; }
@@ -1991,8 +2032,8 @@ details[open] > summary .gf-hint::after { content: " ▴"; }
    ========================================================================= */
 
 /* ---- 4색 카드: ♦ 선명한 파랑 · ♣ 선명한 초록 (기본 red보다 우선) ---- */
-:root[data-fourcolor="on"] .playing-card.suit-d { color: #1d4ed8; }
-:root[data-fourcolor="on"] .playing-card.suit-c { color: #15803d; }
+:root[data-fourcolor="on"] .playing-card.suit-d { color: #1d4ed8; --court-gold: #1d4ed8; }
+:root[data-fourcolor="on"] .playing-card.suit-c { color: #15803d; --court-gold: #15803d; }
 :root[data-fourcolor="on"] .playing-card.suit-d .c-tl { box-shadow: inset 0 -1px 0 rgba(29, 78, 216, 0.24); }
 :root[data-fourcolor="on"] .playing-card.suit-c .c-tl { box-shadow: inset 0 -1px 0 rgba(21, 128, 61, 0.24); }
 

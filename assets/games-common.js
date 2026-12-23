@@ -30,26 +30,329 @@
     C: 'M12 2.3c-1.9 0-3.4 1.5-3.4 3.4 0 .6.1 1.1.4 1.6-.5-.2-1-.3-1.6-.3-1.9 0-3.4 1.5-3.4 3.4s1.5 3.4 3.4 3.4c1.3 0 2.4-.7 3-1.7-.1 2.6-1.2 4.9-2.8 6.6h8.8c-1.6-1.7-2.7-4-2.8-6.6.6 1 1.7 1.7 3 1.7 1.9 0 3.4-1.5 3.4-3.4s-1.5-3.4-3.4-3.4c-.6 0-1.1.1-1.6.3.3-.5.4-1 .4-1.6 0-1.9-1.5-3.4-3.4-3.4Z'
   };
 
-  // J/Q/K 코트 카드 — 외부 이미지 없이 직접 그린 미니멀 벡터 엠블럼
-  var COURT_EMBLEM = {
-    11: '<svg viewBox="0 0 48 56" fill="currentColor" aria-hidden="true">' +
-        '<path d="M24 7.5c5.8 4.8 9 11.4 8.2 20.5-4.6-1.6-8.2-4.8-10.4-9.4-1.6 4.6-4.4 8-8.8 10.2-.2-8.6 3-16.4 11-21.3Z"/>' +
-        '<path d="M27.6 30.8c2.6.6 4.6 2 6.2 4.4-3.4 1.4-7 1.6-10.8.4l4.6-4.8Z" opacity=".72"/>' +
-        '<text x="24" y="51" text-anchor="middle" font-family="Georgia,\'Times New Roman\',serif" font-weight="800" font-size="19">J</text>' +
-        '</svg>',
-    12: '<svg viewBox="0 0 48 56" fill="currentColor" aria-hidden="true">' +
-        '<path d="M24 8.2c2.3-3.4 7.4-2.4 7.4 2 0 3.4-4.6 6.4-7.4 9.6-2.8-3.2-7.4-6.2-7.4-9.6 0-4.4 5.1-5.4 7.4-2Z"/>' +
-        '<path d="M9 26.2c4.2 4 9.7 5.6 15 5.6s10.8-1.6 15-5.6l-2.6 10.6H11.6L9 26.2Z"/>' +
-        '<circle cx="9.6" cy="24.8" r="2.2"/><circle cx="38.4" cy="24.8" r="2.2"/>' +
-        '<text x="24" y="51.5" text-anchor="middle" font-family="Georgia,\'Times New Roman\',serif" font-weight="800" font-size="19">Q</text>' +
-        '</svg>',
-    13: '<svg viewBox="0 0 48 56" fill="currentColor" aria-hidden="true">' +
-        '<path d="M8.6 25.4 9.9 14.8l6.7 6.2L24 9.2l7.4 11.8 6.7-6.2 1.3 10.6-4.6 3.3H13.2l-4.6-3.3Z"/>' +
-        '<circle cx="9.9" cy="13.4" r="2.4"/><circle cx="24" cy="7.8" r="2.6"/><circle cx="38.1" cy="13.4" r="2.4"/>' +
-        '<path d="M13.4 31h21.2l-1.6 4.2H15l-1.6-4.2Z" opacity=".78"/>' +
-        '<text x="24" y="51.5" text-anchor="middle" font-family="Georgia,\'Times New Roman\',serif" font-weight="800" font-size="19">K</text>' +
-        '</svg>'
+  // =========================================================================
+  // 실제 트럼프 카드 아트 (100% 자체 SVG · 2026-12-23e)
+  //  · 몸통 좌표계 viewBox 0 0 100 96 (가로 100 = 카드 폭, 세로 96 = 카드 높이 − 인덱스 탭)
+  //  · 우하단 뒤집힌 인덱스 자리(x≥67, y≥78.7)는 비워 두어 인덱스와 절대 겹치지 않습니다.
+  //  · 모든 색은 currentColor(무늬색) · --court-gold(장식 금색) · --card-bg(카드 종이)만 사용해
+  //    4색 카드(♠검 ♥빨 ♦파 ♣초)에서도 무늬색이 핍·에이스·코트 장식까지 그대로 따라갑니다.
+  // =========================================================================
+  var SUIT_KEYS = ['S', 'H', 'D', 'C'];
+  var PIP_BOX = { S: 20.6, H: 22, D: 20.4, C: 20.2 };
+  var PIP_CENTER = { S: [12, 11.05], H: [12, 12.7], D: [12, 12], C: [12, 10.95] };
+
+  // 정통 트럼프 핍 배열 [x, y, 회전(1=180°)] — 아래쪽 절반 핍은 180° 회전
+  //  2: 상하 2 · 3: 세로 3 · 4: 네 모서리 · 5: 네 모서리+중앙 · 6: 좌우 3×2
+  //  7: 6+상중 · 8: 6+상중하중 · 9: 좌우 4×2+중앙 · 10: 좌우 4×2+상중하중
+  var PIP_LAYOUT = {
+    2: [[50, 13, 0], [50, 83, 1]],
+    3: [[50, 12.5, 0], [50, 48, 0], [50, 83, 1]],
+    4: [[27, 13, 0], [73, 13, 0], [27, 68.5, 1], [73, 68.5, 1]],
+    5: [[27, 13, 0], [73, 13, 0], [50, 40.75, 0], [27, 68.5, 1], [73, 68.5, 1]],
+    6: [[27, 13, 0], [73, 13, 0], [27, 40.75, 0], [73, 40.75, 0], [27, 68.5, 1], [73, 68.5, 1]],
+    7: [[27, 13, 0], [73, 13, 0], [50, 26.9, 0], [27, 40.75, 0], [73, 40.75, 0], [27, 68.5, 1], [73, 68.5, 1]],
+    8: [[27, 13, 0], [73, 13, 0], [50, 26.9, 0], [27, 40.75, 0], [73, 40.75, 0], [50, 54.6, 1], [27, 68.5, 1], [73, 68.5, 1]],
+    9: [[27, 13, 0], [73, 13, 0], [27, 31.5, 0], [73, 31.5, 0], [50, 40.75, 0], [27, 50, 1], [73, 50, 1], [27, 68.5, 1], [73, 68.5, 1]],
+    10: [[27, 13, 0], [73, 13, 0], [50, 22.25, 0], [27, 31.5, 0], [73, 31.5, 0], [27, 50, 1], [73, 50, 1], [50, 59.25, 1], [27, 68.5, 1], [73, 68.5, 1]]
   };
+
+  function pipEl(suitIdx, x, y, rot) {
+    var k = SUIT_KEYS[suitIdx], c = PIP_CENTER[k], s = PIP_BOX[k] / 24;
+    var tf = 'translate(' + x + ' ' + y + ')' + (rot ? ' rotate(180)' : '') +
+      ' scale(' + s.toFixed(4) + ') translate(' + (-c[0]) + ' ' + (-c[1]) + ')';
+    return '<g class="pip" transform="' + tf + '"><path class="cv-ink" d="' + SUIT_PATHS[k] + '"/></g>';
+  }
+
+  function pipArtSVG(rank, suitIdx) {
+    var lay = PIP_LAYOUT[rank] || [];
+    var s = '<svg class="pip-svg" viewBox="0 0 100 96" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
+    for (var i = 0; i < lay.length; i++) s += pipEl(suitIdx, lay[i][0], lay[i][1], lay[i][2]);
+    return s + '</svg>';
+  }
+
+  // ---- 에이스 장식 (클래식 카르투슈 프레임 + 스크롤 필리그리 + 왕관/보석 + 빅 에이스 심볼) ----
+  function mirrorX(inner) { return '<g transform="translate(100 0) scale(-1 1)">' + inner + '</g>'; }
+
+  // 배경 카르투슈(베사) — 스페이드 에이스용 이중선 장식 프레임
+  var ACE_CARTOUCHE =
+    '<path class="cv-frame-soft" d="M50 6.6C63 12.4 78.4 25 78.4 42.6 78.4 57 65.4 68.6 50 76.4 34.6 68.6 21.6 57 21.6 42.6 21.6 25 37 12.4 50 6.6Z"/>' +
+    '<path class="cv-frame-softer" d="M50 9.8C61.4 14.8 75 26 75 42.4 75 55.2 63.4 65.8 50 72.8 36.6 65.8 25 55.2 25 42.4 25 26 38.6 14.8 50 9.8Z"/>' +
+    '<path class="cv-gold" d="M50 78.6l2 2-2 2-2-2z"/>' +
+    '<path class="cv-gold" d="M21.6 42.6l1.5 1.5-1.5 1.5-1.5-1.5z"/><path class="cv-gold" d="M78.4 42.6l1.5 1.5-1.5 1.5-1.5-1.5z"/>';
+
+  // 스크롤 필리그리 (오른쪽 절반 — 왼쪽은 mirrorX 로 대칭)
+  var ACE_SCROLL_R =
+    '<path class="cv-stroke" d="M67.4 33.6C74 29.6 84.4 31 86.6 37.4c1.6 5.4-2.6 9.6-7 7.7-3.1-1.4-2.8-5.7.8-6.3 2.6-.4 4.2 1.7 3 3.7" stroke-width="1.5" stroke-linecap="round"/>' +
+    '<path class="cv-stroke" d="M79.6 44.6c3.4 1.4 6.4 4 8.2 7.4-3.8-.4-7.2-2-9.8-4.6" stroke-width="1.2" stroke-linecap="round"/>' +
+    '<path class="cv-gold" d="M66.2 30C69.8 24.8 76.4 21.8 84.6 22.6c-3.4 3-7.4 5-11.6 5.8-2.4.5-4.4 1.1-6.8 1.6Z"/>' +
+    '<path class="cv-gold" d="M73.6 25.4C76.4 21.8 81.8 19.4 87.6 19.8c-2.6 2.6-5.8 4.2-9.2 4.8Z"/>' +
+    '<path class="cv-ink-soft" d="M67.2 58.6c4 3.4 10.4 4.4 15.8 2.6-3-2.8-6.8-4.2-11-4.4-1.8 0-3.4.6-4.8 1.8Z"/>' +
+    '<path class="cv-gold" d="M82.8 14.4l1.3 2.9 2.9 1.3-2.9 1.3-1.3 2.9-1.3-2.9-2.9-1.3 2.9-1.3z"/>';
+
+  var ACE_CROWN =
+    '<path class="cv-gold cv-edge" d="M36 13.8C36.6 11 37 9.2 37.6 6.6 39.4 8.2 41.4 9.4 43.8 10.2 45.8 8 47.8 6.2 50 5.4c2.2.8 4.2 2.6 6.2 4.8 2.4-.8 4.4-2 6.2-3.6.6 2.6 1 4.4 1.6 7.2Z"/>' +
+    '<rect class="cv-gold cv-edge" x="35.4" y="13.4" width="29.2" height="3.5" rx="1.1"/>' +
+    '<circle class="cv-ink" cx="37.6" cy="5.9" r="1.25"/><circle class="cv-ink" cx="50" cy="4.2" r="1.45"/><circle class="cv-ink" cx="62.4" cy="5.9" r="1.25"/>' +
+    '<circle class="cv-ink" cx="41.4" cy="15.15" r=".85"/><circle class="cv-paper" cx="45.8" cy="15.15" r=".75"/><circle class="cv-ink" cx="50" cy="15.15" r=".95"/><circle class="cv-paper" cx="54.2" cy="15.15" r=".75"/><circle class="cv-ink" cx="58.6" cy="15.15" r=".85"/>';
+
+  var ACE_RIBBON =
+    '<path class="cv-gold cv-edge" d="M38.6 82.6C43.2 85.4 56.8 85.4 61.4 82.6L61.4 87.8C56.8 90.6 43.2 90.6 38.6 87.8Z"/>' +
+    '<path class="cv-stroke" d="M38.6 82.6C43.2 85.4 56.8 85.4 61.4 82.6" stroke-width=".9"/>' +
+    '<path class="cv-paper" d="M46.8 85.8l1.1 1.4-1.1 1.4-1.1-1.4z"/><path class="cv-paper" d="M53.2 85.8l1.1 1.4-1.1 1.4-1.1-1.4z"/><circle class="cv-paper" cx="50" cy="87.2" r="1.1"/>' +
+    '<path class="cv-gold cv-edge" d="M38.6 83.4 33.2 81.4 34.6 86.6 33 90.6 38.6 88.4Z"/><path class="cv-gold cv-edge" d="M61.4 83.4 66.8 81.4 65.4 86.6 67 90.6 61.4 88.4Z"/>';
+
+  function aceArtSVG(suitIdx) {
+    var k = SUIT_KEYS[suitIdx], d = SUIT_PATHS[k], cx = PIP_CENTER[k][0], cy = PIP_CENTER[k][1], s;
+    var out = '<svg class="ace-svg" viewBox="0 0 100 96" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
+    if (k === 'S') {
+      s = 3.28;
+      out += ACE_CARTOUCHE + ACE_CROWN + ACE_SCROLL_R + mirrorX(ACE_SCROLL_R) +
+        '<g transform="translate(50 44.6) scale(' + s + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-ink" d="' + d + '"/></g>' +
+        '<g transform="translate(50 44.6) scale(' + (s * 0.72).toFixed(3) + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-stroke-paper" d="' + d + '" stroke-width="1.05" opacity=".5"/></g>' +
+        '<g transform="translate(50 44.6) scale(' + (s * 0.5).toFixed(3) + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-stroke-gold" d="' + d + '" stroke-width="1.5" opacity=".9"/></g>' +
+        ACE_RIBBON;
+    } else if (k === 'H') {
+      s = 3.16;
+      out += ACE_CARTOUCHE + ACE_CROWN + ACE_SCROLL_R + mirrorX(ACE_SCROLL_R) +
+        '<g transform="translate(50 44.6) scale(' + s + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-ink" d="' + d + '"/></g>' +
+        '<g transform="translate(50 44.6) scale(' + (s * 0.72).toFixed(3) + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-stroke-paper" d="' + d + '" stroke-width="1.05" opacity=".5"/></g>' +
+        '<g transform="translate(50 44.6) scale(' + (s * 0.5).toFixed(3) + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-stroke-gold" d="' + d + '" stroke-width="1.5" opacity=".9"/></g>' +
+        ACE_RIBBON;
+    } else if (k === 'D') {
+      s = 3.3;
+      out += ACE_CARTOUCHE +
+        '<path class="cv-gold cv-edge" d="M50 2.4l1.8 3.9 3.9 1.8-3.9 1.8-1.8 3.9-1.8-3.9-3.9-1.8 3.9-1.8z"/>' +
+        ACE_SCROLL_R + mirrorX(ACE_SCROLL_R) +
+        '<g transform="translate(50 45.4) scale(' + s + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-ink" d="' + d + '"/></g>' +
+        '<g transform="translate(50 45.4) scale(' + (s * 0.72).toFixed(3) + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-stroke-paper" d="' + d + '" stroke-width="1.05" opacity=".55"/></g>' +
+        '<path class="cv-stroke-paper" d="M50 17.4V73.4M23.6 45.4H76.4" stroke-width=".55" opacity=".45"/>' +
+        '<g transform="translate(50 45.4) scale(' + (s * 0.34).toFixed(3) + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-stroke-gold" d="' + d + '" stroke-width="1.7"/></g>' +
+        ACE_RIBBON;
+    } else {
+      s = 3.22;
+      out += ACE_CARTOUCHE + ACE_CROWN + ACE_SCROLL_R + mirrorX(ACE_SCROLL_R) +
+        '<circle class="cv-stroke-soft" cx="50" cy="44.6" r="30.4" stroke-width="1.1"/>' +
+        '<circle class="cv-stroke-soft" cx="50" cy="44.6" r="32.8" stroke-width=".6" stroke-dasharray="1.5 2.6"/>' +
+        '<g transform="translate(50 44.6) scale(' + s + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-ink" d="' + d + '"/></g>' +
+        '<g transform="translate(50 44.6) scale(' + (s * 0.72).toFixed(3) + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-stroke-paper" d="' + d + '" stroke-width="1.05" opacity=".5"/></g>' +
+        '<g transform="translate(50 44.6) scale(' + (s * 0.5).toFixed(3) + ') translate(' + (-cx) + ' ' + (-cy) + ')"><path class="cv-stroke-gold" d="' + d + '" stroke-width="1.5" opacity=".9"/></g>' +
+        ACE_RIBBON;
+    }
+    return out + '</svg>';
+  }
+
+  // ---- J · Q · K 로열 코트 (상단 절반을 그려 180° 돌려 아래에 복제하는 더블엔드 구도) ----
+  var COURT_FRAME =
+    '<path class="cv-frame" d="M5 2H95V78.7H67V94H5Z"/>' +
+    '<path class="cv-frame-in" d="M7.7 4.7H92.3V76H64.7V91.3H7.7Z"/>' +
+    '<path class="cv-gold" d="M11.2 6.6l1.7 1.7-1.7 1.7-1.7-1.7z"/><path class="cv-gold" d="M88.8 6.6l1.7 1.7-1.7 1.7-1.7-1.7z"/>' +
+    '<path class="cv-gold" d="M11.2 86l1.7 1.7-1.7 1.7-1.7-1.7z"/>' +
+    '<path class="cv-stroke-soft" d="M8.6 12.4Q8.6 8.6 12.4 8.6M91.4 12.4Q91.4 8.6 87.6 8.6" stroke-width=".7"/>' +
+    '<path class="cv-stroke-soft" d="M8.6 84.8Q8.6 88.8 12.6 88.8" stroke-width=".7"/>' +
+    '<path class="cv-stroke-soft" d="M69.8 87.6Q69.8 90.2 72.4 90.2" stroke-width=".7"/>';
+
+  // 왕관(King) — 아치·진주·보석 장식 금관
+  var CR_KING =
+    '<path class="cv-gold cv-edge" d="M31.8 15.4C32.6 12.8 32.8 11 33.2 8.8 35 10.4 37.4 11.8 39.8 12.6 43.4 10.2 46.8 8.2 50 7.6c3.2.6 6.6 2.6 10.2 5 2.4-.8 4.8-2.2 6.6-3.8.4 2.2.6 4 .8 6.6Z"/>' +
+    '<path class="cv-stroke" d="M34.4 14.6C36.2 12 39.2 10.4 42.6 9.6M65.6 14.6C63.8 12 60.8 10.4 57.4 9.6" stroke-width=".65" opacity=".45"/>' +
+    '<rect class="cv-gold cv-edge" x="30.8" y="13.6" width="38.4" height="4.2" rx="1.2"/>' +
+    '<circle class="cv-ink" cx="33.2" cy="7.6" r="1.2"/><circle class="cv-ink" cx="50" cy="6.4" r="1.35"/><circle class="cv-ink" cx="66.8" cy="7.6" r="1.2"/>' +
+    '<circle class="cv-ink" cx="36.8" cy="15.7" r=".9"/><circle class="cv-paper" cx="43.4" cy="15.7" r=".78"/><circle class="cv-ink" cx="50" cy="15.7" r="1"/><circle class="cv-paper" cx="56.6" cy="15.7" r=".78"/><circle class="cv-ink" cx="63.2" cy="15.7" r=".9"/>';
+
+  // 티아라(Queen) — 진주 장식
+  var CR_QUEEN =
+    '<path class="cv-gold cv-edge" d="M34.4 17.6C35.2 15.2 35.6 13.2 36 10.4 37.8 12 40 13.4 42 14 44.8 12 47.4 10 50 7.8c2.6 2.2 5.2 4.2 8 6.2 2-.6 4.2-2 6-3.6.4 2.8.8 4.8 1.6 7.2Z"/>' +
+    '<rect class="cv-gold cv-edge" x="34" y="15.8" width="32" height="4" rx="1.2"/>' +
+    '<circle class="cv-ink" cx="36" cy="9.4" r="1.25"/><circle class="cv-ink" cx="50" cy="7.3" r="1.4"/><circle class="cv-ink" cx="64" cy="9.4" r="1.25"/>' +
+    '<circle class="cv-paper" cx="39" cy="17.8" r=".8"/><circle class="cv-paper" cx="44.5" cy="17.8" r=".9"/><circle class="cv-paper" cx="50" cy="17.8" r="1"/><circle class="cv-paper" cx="55.5" cy="17.8" r=".9"/><circle class="cv-paper" cx="61" cy="17.8" r=".8"/>';
+
+  // ----- KING -----
+  var COURT_KING_HALF =
+    // 망토
+    '<path class="cv-ink" d="M27.4 48.4 29.4 42.2Q31.8 36.2 39.2 33.4L60.8 33.4Q68.2 36.2 70.6 42.2L72.6 48.4Z"/>' +
+    '<path class="cv-stroke-gold" d="M31 46.4Q33.6 39.6 39.8 36" stroke-width="1.1" stroke-dasharray="1.3 1.5"/>' +
+    '<path class="cv-stroke-gold" d="M69 46.4Q66.4 39.6 60.2 36" stroke-width="1.1" stroke-dasharray="1.3 1.5"/>' +
+    // 견장(epaulette)
+    '<path class="cv-gold cv-edge" d="M29.8 44.6Q32.4 36.6 41.4 34L42.2 37.4Q35.8 39.6 33.6 46.2Z"/>' +
+    '<path class="cv-gold cv-edge" d="M70.2 44.6Q67.6 36.6 58.6 34L57.8 37.4Q64.2 39.6 66.4 46.2Z"/>' +
+    '<circle class="cv-paper" cx="34.6" cy="41.4" r=".8"/><circle class="cv-paper" cx="37.2" cy="38.6" r=".8"/><circle class="cv-paper" cx="40.4" cy="36.8" r=".8"/>' +
+    '<circle class="cv-paper" cx="65.4" cy="41.4" r=".8"/><circle class="cv-paper" cx="62.8" cy="38.6" r=".8"/><circle class="cv-paper" cx="59.6" cy="36.8" r=".8"/>' +
+    // 로브 중앙 패널
+    '<path class="cv-paper" d="M44 36 56 36 58.6 48.4 41.4 48.4Z"/>' +
+    '<path class="cv-stroke" d="M44 36 41.4 48.4M56 36 58.6 48.4" stroke-width=".8"/>' +
+    '<path class="cv-gold" d="M50 38.2l1.3 1.5-1.3 1.5-1.3-1.5z"/><path class="cv-gold" d="M50 46.2l1.3 1.4-1.3 1.4-1.3-1.4z"/>' +
+    // 모피 깃 + 클래스프
+    '<path class="cv-paper cv-outline" d="M38 32.6Q50 38.4 62 32.6L64.2 36.2Q50 43.8 35.8 36.2Z"/>' +
+    '<path class="cv-ink" d="M41 35.1l1.1 1.1-1.1 1.1-1.1-1.1z"/><path class="cv-ink" d="M46.2 37.7l1.1 1.1-1.1 1.1-1.1-1.1z"/><path class="cv-ink" d="M53.8 37.7l1.1 1.1-1.1 1.1-1.1-1.1z"/><path class="cv-ink" d="M59 35.1l1.1 1.1-1.1 1.1-1.1-1.1z"/>' +
+    '<circle class="cv-gold cv-edge" cx="50" cy="38.9" r="2.5"/>' +
+    '<path class="cv-ink" d="M50 37.3l1.1 1.6-1.1 1.6-1.1-1.6z"/>' +
+    // 허리 금띠
+    '<rect class="cv-gold cv-edge" x="29.4" y="45.2" width="41.2" height="3.4" rx="1"/>' +
+    '<path class="cv-ink" d="M50 44.6l1.7 1.7-1.7 1.7-1.7-1.7z"/>' +
+    '<circle class="cv-paper" cx="36" cy="46.9" r=".8"/><circle class="cv-paper" cx="43" cy="46.9" r=".8"/><circle class="cv-paper" cx="57" cy="46.9" r=".8"/><circle class="cv-paper" cx="64" cy="46.9" r=".8"/>' +
+    // 머리카락
+    '<path class="cv-ink cv-edge-paper" d="M39 15.6Q32.6 20.2 33.2 27.4 33.8 33.8 38.2 37.4L43.4 39.4 43.4 15.6Z"/>' +
+    '<path class="cv-ink cv-edge-paper" d="M61 15.6Q67.4 20.2 66.8 27.4 66.2 33.8 61.8 37.4L56.6 39.4 56.6 15.6Z"/>' +
+    '<path class="cv-stroke-paper" d="M37.2 20.8Q34.8 25.6 37.2 30.6M39.8 22.8Q38.2 28 40.2 32.6" stroke-width=".75"/>' +
+    '<path class="cv-stroke-paper" d="M62.8 20.8Q65.2 25.6 62.8 30.6M60.2 22.8Q61.8 28 59.8 32.6" stroke-width=".75"/>' +
+    // 귀 · 얼굴
+    '<circle class="cv-paper cv-outline" cx="40.6" cy="24" r="2.1"/>' +
+    '<circle class="cv-paper cv-outline" cx="59.4" cy="24" r="2.1"/>' +
+    '<path class="cv-paper cv-outline" d="M41.8 17.4C41.8 21.6 42.4 26 44 28.8 45.4 31.2 47.6 32.7 50 32.7s4.6-1.5 6-3.9c1.6-2.8 2.2-7.2 2.2-11.4 0-2.8-3.6-4.6-8.2-4.6s-8.2 1.8-8.2 4.6Z"/>' +
+    // 눈썹 (테이퍼)
+    '<path class="cv-ink" d="M43.4 20.3Q46.4 18.5 49.4 19.9 46.6 19.4 43.8 21.2Z"/>' +
+    '<path class="cv-ink" d="M56.6 20.3Q53.6 18.5 50.6 19.9 53.4 19.4 56.2 21.2Z"/>' +
+    // 눈 (눈꺼풀·눈동자)
+    '<path class="cv-ink" d="M44.2 22.4Q46.5 20.4 48.8 22.4Q46.5 24.2 44.2 22.4Z"/>' +
+    '<path class="cv-ink" d="M51.2 22.4Q53.5 20.4 55.8 22.4Q53.5 24.2 51.2 22.4Z"/>' +
+    '<circle class="cv-paper" cx="46.5" cy="22.2" r=".5"/><circle class="cv-paper" cx="53.5" cy="22.2" r=".5"/>' +
+    // 코 · 콧방울
+    '<path class="cv-stroke" d="M50.1 22.7L49.5 26.5Q50.1 27.5 51.2 26.6" stroke-width=".9" stroke-linecap="round"/>' +
+    '<path class="cv-stroke" d="M48.3 27.1Q48.8 27.8 49.5 27.5M51.7 27.1Q51.2 27.8 50.5 27.5" stroke-width=".65" stroke-linecap="round"/>' +
+    // 수염 · 콧수염
+    '<path class="cv-ink cv-edge" d="M42.6 29.4C43.4 33.4 45.8 36.6 50 37.6c4.2-1 6.6-4.2 7.4-8.2-2 1.8-4.4 2.8-7.4 2.8s-5.4-1-7.4-2.8Z"/>' +
+    '<path class="cv-stroke-paper" d="M47.4 34.6Q49 35.6 50.6 35.4M52.4 34.4Q53.4 34.8 54.2 34.2" stroke-width=".65"/>' +
+    '<path class="cv-ink cv-edge-paper" d="M43.2 28.6Q46.6 26.4 50 27.8Q53.4 26.4 56.8 28.6Q54.8 30.4 52.8 31.4 51.2 30.3 50 30.1 48.8 30.3 47.2 31.4 45.2 30.4 43.2 28.6Z"/>' +
+    CR_KING +
+    // 검
+    '<path class="cv-ink cv-edge-paper" d="M81.4 4.4 85.8 9.8 85.8 30.6 80.6 30.6 80.6 9.8Z"/>' +
+    '<path class="cv-stroke-paper" d="M83.2 10.6V29.6" stroke-width=".7"/>' +
+    '<path class="cv-stroke-paper" d="M82 12.4 82 28" stroke-width=".45" opacity=".7"/>' +
+    '<rect class="cv-gold cv-edge" x="76.2" y="30.2" width="14" height="3.2" rx="1.4"/>' +
+    '<circle class="cv-ink" cx="76.8" cy="31.8" r="1.1"/><circle class="cv-ink" cx="89.6" cy="31.8" r="1.1"/>' +
+    '<rect class="cv-ink" x="81.4" y="33.2" width="5" height="8.2" rx="1.1"/>' +
+    '<path class="cv-stroke-paper" d="M82.4 35.4H85.4M82.4 37.2H85.4M82.4 39H85.4" stroke-width=".6"/>' +
+    '<circle class="cv-gold cv-edge" cx="83.9" cy="43.8" r="2.4"/>' +
+    '<path class="cv-ink" d="M83.9 42.6l.9 1.2-.9 1.2-.9-1.2z"/>';
+
+  // ----- QUEEN -----
+  var COURT_QUEEN_HALF =
+    // 드레스
+    '<path class="cv-ink" d="M27.2 48.4 29.4 42.2Q31.8 36.2 39.4 33.4L60.6 33.4Q68.2 36.2 70.6 42.2L72.8 48.4Z"/>' +
+    // 스탠딩 칼라(금)
+    '<path class="cv-gold cv-edge" d="M36.8 34.6C31.4 31.2 28.6 27.2 28.8 21.6 32.6 24 36.4 27.4 39.8 31.8Z"/>' +
+    '<path class="cv-gold cv-edge" d="M63.2 34.6C68.6 31.2 71.4 27.2 71.2 21.6 67.4 24 63.6 27.4 60.2 31.8Z"/>' +
+    // 퍼프 소매 + 금 슬래시
+    '<ellipse class="cv-ink cv-edge-paper" cx="33" cy="42.4" rx="5.8" ry="5.2"/>' +
+    '<ellipse class="cv-ink cv-edge-paper" cx="67" cy="42.4" rx="5.8" ry="5.2"/>' +
+    '<path class="cv-stroke-gold" d="M28.2 41.8Q33 38.6 37.8 41.8M28 44.4Q33 41.2 38 44.4" stroke-width=".95"/>' +
+    '<path class="cv-stroke-gold" d="M71.8 41.8Q67 38.6 62.2 41.8M72 44.4Q67 41.2 62 44.4" stroke-width=".95"/>' +
+    '<path class="cv-gold" d="M32.2 46.4l1.6 1.4-1.6 1.4-1.6-1.4z"/><path class="cv-gold" d="M67.8 46.4l1.6 1.4-1.6 1.4-1.6-1.4z"/>' +
+    // 코르셋 보디스
+    '<path class="cv-paper" d="M43.6 35.4 56.4 35.4 58.6 48.4 41.4 48.4Z"/>' +
+    '<path class="cv-stroke" d="M43.6 35.4 41.4 48.4M56.4 35.4 58.6 48.4" stroke-width=".8"/>' +
+    '<path class="cv-stroke-gold" d="M46.4 38 53.6 38M45.4 41.4 54.6 41.4M44.6 44.6 55.4 44.6" stroke-width=".95"/>' +
+    // 네크라인 + 레이스
+    '<path class="cv-paper cv-outline" d="M40.8 32.8Q50 41.2 59.2 32.8L60.4 35.2Q50 45.2 39.6 35.2Z"/>' +
+    '<path class="cv-stroke-gold" d="M40.8 32.8Q50 41.2 59.2 32.8" stroke-width="1.25"/>' +
+    '<circle class="cv-paper" cx="42.4" cy="34.9" r="1"/><circle class="cv-paper" cx="46.2" cy="37.5" r="1"/><circle class="cv-paper" cx="50" cy="38.6" r="1.1"/><circle class="cv-paper" cx="53.8" cy="37.5" r="1"/><circle class="cv-paper" cx="57.6" cy="34.9" r="1"/>' +
+    // 진주 목걸이 + 펜던트
+    '<path class="cv-stroke-gold" d="M43.6 36.2Q50 42.8 56.4 36.2" stroke-width=".7"/>' +
+    '<circle class="cv-gold cv-edge" cx="50" cy="40.2" r="1.5"/>' +
+    // 허리 금띠
+    '<rect class="cv-gold cv-edge" x="29.6" y="45.2" width="40.8" height="3.4" rx="1"/>' +
+    '<path class="cv-ink" d="M50 44.6l1.6 1.7-1.6 1.7-1.6-1.7z"/>' +
+    '<circle class="cv-paper" cx="36.2" cy="46.9" r=".8"/><circle class="cv-paper" cx="43" cy="46.9" r=".8"/><circle class="cv-paper" cx="57" cy="46.9" r=".8"/><circle class="cv-paper" cx="63.8" cy="46.9" r=".8"/>' +
+    // 긴 머리 (웨이브 컬)
+    '<path class="cv-ink cv-edge-paper" d="M39.4 15.4Q31.8 20.4 32.4 29.4 33 36.2 36.6 40.4Q40.4 42.4 43.4 38.8L43.4 15.4Z"/>' +
+    '<path class="cv-ink cv-edge-paper" d="M60.6 15.4Q68.2 20.4 67.6 29.4 67 36.2 63.4 40.4Q59.6 42.4 56.6 38.8L56.6 15.4Z"/>' +
+    '<path class="cv-stroke-paper" d="M36.6 21Q34 27 36.4 32.4Q37.8 35.4 36.2 37.8M39.6 22.6Q38.6 28 40.4 32.8" stroke-width=".75"/>' +
+    '<path class="cv-stroke-paper" d="M63.4 21Q66 27 63.6 32.4Q62.2 35.4 63.8 37.8M60.4 22.6Q61.4 28 59.6 32.8" stroke-width=".75"/>' +
+    // 귀 · 얼굴
+    '<circle class="cv-paper cv-outline" cx="40.8" cy="24" r="1.9"/>' +
+    '<circle class="cv-paper cv-outline" cx="59.2" cy="24" r="1.9"/>' +
+    '<path class="cv-paper cv-outline" d="M42 17.6C42 21.4 42.6 25.4 44 27.8 45.4 30 47.6 31.8 50 31.8s4.6-1.8 6-4c1.4-2.4 2-6.4 2-10.2 0-2.8-3.6-4.6-8-4.6s-8 1.8-8 4.6Z"/>' +
+    // 눈썹 · 눈 · 속눈썹 · 코 · 입술
+    '<path class="cv-stroke" d="M43.8 20.4Q46.5 18.7 49.2 20" stroke-width=".85" stroke-linecap="round"/>' +
+    '<path class="cv-stroke" d="M56.2 20.4Q53.5 18.7 50.8 20" stroke-width=".85" stroke-linecap="round"/>' +
+    '<path class="cv-ink" d="M44.4 22.5Q46.6 20.7 48.8 22.5Q46.6 24.1 44.4 22.5Z"/>' +
+    '<path class="cv-ink" d="M51.2 22.5Q53.4 20.7 55.6 22.5Q53.4 24.1 51.2 22.5Z"/>' +
+    '<circle class="cv-paper" cx="46.6" cy="22.3" r=".45"/><circle class="cv-paper" cx="53.4" cy="22.3" r=".45"/>' +
+    '<path class="cv-stroke" d="M44 22.1L42.5 21.2M56 22.1L57.5 21.2" stroke-width=".75" stroke-linecap="round"/>' +
+    '<path class="cv-stroke" d="M50.1 22.8L49.5 26.3Q50.1 27.3 51.2 26.5" stroke-width=".85" stroke-linecap="round"/>' +
+    '<path class="cv-ink" d="M47.2 28.6Q50 27.2 52.8 28.6Q51.6 30.4 50 30.4 48.4 30.4 47.2 28.6Z"/>' +
+    '<path class="cv-stroke-paper" d="M48.4 29.2Q50 30 51.6 29.2" stroke-width=".5"/>' +
+    CR_QUEEN +
+    // 장미 (오른쪽)
+    '<path class="cv-stroke" d="M83.4 47Q80.8 34 83.2 21" stroke-width="1.3" stroke-linecap="round"/>' +
+    '<path class="cv-gold cv-edge" d="M83 37.4C78.4 36 75.2 32.6 73.8 27.8c4.2 1 7.4 3.4 9.4 7Z"/>' +
+    '<path class="cv-gold cv-edge" d="M83.4 32.4C88 30.6 90.8 27 91.4 22c-4.2 1.4-7.2 4-8.6 8Z"/>' +
+    '<path class="cv-stroke" d="M82.6 40.2q-1.8-1.2-3-2.4M84 44.2q1.8-.8 2.8-1.8" stroke-width=".7"/>' +
+    '<g transform="translate(83.2 15.2)">' +
+      '<circle class="cv-ink" r="7"/>' +
+      '<g class="cv-stroke-paper" stroke-width=".85" fill="none">' +
+        '<path d="M0 0C-2.6-2.2-2.6-5.8 0-6.6 2.6-5.8 2.6-2.2 0 0Z"/>' +
+        '<path d="M0 0C-2.6-2.2-2.6-5.8 0-6.6 2.6-5.8 2.6-2.2 0 0Z" transform="rotate(72)"/>' +
+        '<path d="M0 0C-2.6-2.2-2.6-5.8 0-6.6 2.6-5.8 2.6-2.2 0 0Z" transform="rotate(144)"/>' +
+        '<path d="M0 0C-2.6-2.2-2.6-5.8 0-6.6 2.6-5.8 2.6-2.2 0 0Z" transform="rotate(216)"/>' +
+        '<path d="M0 0C-2.6-2.2-2.6-5.8 0-6.6 2.6-5.8 2.6-2.2 0 0Z" transform="rotate(288)"/>' +
+        '<circle r="2.6"/>' +
+      '</g>' +
+      '<circle class="cv-gold" r="1.5"/>' +
+    '</g>';
+
+  // ----- JACK -----
+  var COURT_JACK_HALF =
+    // 더블릿
+    '<path class="cv-ink" d="M27.4 48.4 29.6 42Q32 36.2 39.4 33.4L60.6 33.4Q68 36.2 70.4 42L72.6 48.4Z"/>' +
+    '<path class="cv-stroke-gold" d="M31 44.4 36.4 40.2M32.4 46.8 37.8 42.6" stroke-width="1.15"/>' +
+    '<path class="cv-stroke-gold" d="M69 44.4 63.6 40.2M67.6 46.8 62.2 42.6" stroke-width="1.15"/>' +
+    // V 깃(종이) + 줄무늬
+    '<path class="cv-paper cv-outline" d="M42.6 33 50 41.8 57.4 33 60 34.2 50 46.2 40 34.2Z"/>' +
+    '<path class="cv-stroke" d="M45 36.6H55M46.4 38.8H53.6" stroke-width=".8"/>' +
+    // 대각선 어깨띠 (금) + 점선
+    '<path class="cv-stroke-gold2" d="M33.4 39.2 66.6 46.6" stroke-width="3.5" fill="none"/>' +
+    '<path class="cv-stroke" d="M32.6 38.6 67.4 47.2" stroke-width=".6" opacity=".55"/>' +
+    '<path class="cv-stroke-paper" d="M36 40.4 64 47.3" stroke-width=".75" stroke-dasharray="1.1 1.5"/>' +
+    // 허리 금띠
+    '<rect class="cv-gold cv-edge" x="29.6" y="45.2" width="40.8" height="3.4" rx="1"/>' +
+    '<circle class="cv-paper" cx="37" cy="46.9" r=".8"/><circle class="cv-paper" cx="50" cy="46.9" r=".95"/><circle class="cv-paper" cx="63" cy="46.9" r=".8"/>' +
+    // 머리카락 (짧은 곱슬)
+    '<path class="cv-ink cv-edge-paper" d="M39.4 15.6Q33 19.8 33.6 26.4 34.2 31.4 38 34.6L43.4 36.4 43.4 15.6Z"/>' +
+    '<path class="cv-ink cv-edge-paper" d="M60.6 15.6Q67 19.8 66.4 26.4 65.8 31.4 62 34.6L56.6 36.4 56.6 15.6Z"/>' +
+    '<path class="cv-stroke-paper" d="M37.2 20.8Q35.4 25.4 37.8 29.6M39.8 22.4Q38.4 26.6 40.2 30.4" stroke-width=".75"/>' +
+    '<path class="cv-stroke-paper" d="M62.8 20.8Q64.6 25.4 62.2 29.6M60.2 22.4Q61.6 26.6 59.8 30.4" stroke-width=".75"/>' +
+    // 귀 · 얼굴
+    '<circle class="cv-paper cv-outline" cx="40.6" cy="24" r="2"/>' +
+    '<circle class="cv-paper cv-outline" cx="59.4" cy="24" r="2"/>' +
+    '<path class="cv-paper cv-outline" d="M41.8 17.2C41.8 21.4 42.4 25.8 44 28.4 45.4 30.8 47.6 32.3 50 32.3s4.6-1.5 6-3.9c1.6-2.6 2.2-7 2.2-11.2 0-2.8-3.6-4.6-8.2-4.6s-8.2 1.8-8.2 4.6Z"/>' +
+    // 눈썹 · 눈 · 코 · 미소
+    '<path class="cv-stroke" d="M44 20.3Q46.5 18.6 49 19.9" stroke-width=".95" stroke-linecap="round"/>' +
+    '<path class="cv-stroke" d="M56 20.3Q53.5 18.6 51 19.9" stroke-width=".95" stroke-linecap="round"/>' +
+    '<path class="cv-ink" d="M44.4 22.5Q46.6 20.7 48.8 22.5Q46.6 24.1 44.4 22.5Z"/>' +
+    '<path class="cv-ink" d="M51.2 22.5Q53.4 20.7 55.6 22.5Q53.4 24.1 51.2 22.5Z"/>' +
+    '<circle class="cv-paper" cx="46.6" cy="22.3" r=".45"/><circle class="cv-paper" cx="53.4" cy="22.3" r=".45"/>' +
+    '<path class="cv-stroke" d="M50.1 22.9L49.5 26.4Q50.1 27.4 51.2 26.5" stroke-width=".85" stroke-linecap="round"/>' +
+    '<path class="cv-stroke" d="M46.6 28.9Q50 30.8 53.4 28.9" stroke-width="1.1" stroke-linecap="round"/>' +
+    '<path class="cv-stroke-paper" d="M48 30.1Q50 31 52 30.1" stroke-width=".5"/>' +
+    // 깃털 모자
+    '<path class="cv-ink cv-edge-paper" d="M35 16.8C35 10.8 41.8 7.8 50 7.8s15 3 15 9Z"/>' +
+    '<path class="cv-stroke-paper" d="M39.4 13.4Q41.6 10.4 45.4 9.2M60.6 13.4Q58.4 10.4 54.6 9.2" stroke-width=".7"/>' +
+    '<rect class="cv-gold cv-edge" x="33.4" y="14.8" width="33.2" height="4.2" rx="1.4"/>' +
+    '<circle class="cv-paper" cx="38.6" cy="16.9" r=".85"/><circle class="cv-ink" cx="44.2" cy="16.9" r=".85"/><circle class="cv-paper" cx="50" cy="16.9" r=".95"/><circle class="cv-ink" cx="55.8" cy="16.9" r=".85"/><circle class="cv-paper" cx="61.4" cy="16.9" r=".85"/>' +
+    '<path class="cv-ink cv-edge-paper" d="M40.6 14.4C39.4 11 37.6 8.8 34.6 7.6c2 1.8 3.4 4.2 4.2 7.4 1-.4 1.4-.6 1.8-.6Z"/>' +
+    '<path class="cv-stroke-paper" d="M38.8 12.6C37.4 10.4 36 9 34.8 8.4" stroke-width=".65"/>' +
+    // 창/도끼
+    '<rect class="cv-ink" x="82.6" y="8.8" width="2.4" height="37.6" rx="1"/>' +
+    '<path class="cv-ink cv-edge-paper" d="M83.8 5.8 86.8 11.8 80.8 11.8Z"/>' +
+    '<path class="cv-ink cv-edge-paper" d="M84.8 13C87.4 12.6 90 13.4 91.6 15 90.2 17.4 88.2 19.2 85.8 20.2L84.8 19.4Z"/>' +
+    '<path class="cv-stroke-paper" d="M86.4 14.8C87.6 15.2 88.6 15.8 89.4 16.6" stroke-width=".6"/>' +
+    '<path class="cv-gold cv-edge" d="M84.6 21.8 88.2 22.6 87.8 25.2 84.6 24.6Z"/>';
+
+  function courtArtSVG(rank) {
+    var half = rank === 11 ? COURT_JACK_HALF : rank === 12 ? COURT_QUEEN_HALF : COURT_KING_HALF;
+    return '<svg class="court-svg" viewBox="0 0 100 96" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+      COURT_FRAME +
+      '<g class="court-fig">' + half + '</g>' +
+      '<g class="court-fig" transform="translate(100 96) scale(-1 -1)">' + half + '</g>' +
+      '</svg>';
+  }
+
+  function cardArtSVG(rank, suitIdx) {
+    if (rank === 1) return '<span class="c-mid ace-art">' + aceArtSVG(suitIdx) + '</span>';
+    if (rank >= 11) return '<span class="c-mid court-emblem">' + courtArtSVG(rank) + '</span>';
+    return '<span class="c-mid pip-field">' + pipArtSVG(rank, suitIdx) + '</span>';
+  }
 
   function suitSVG(s) {
     var k = typeof s === 'number' ? SUITS[s].k : s;
@@ -969,10 +1272,7 @@
       var r = card.r;
       el.classList.add(r === 1 ? 'rank-ace' : (r >= 11 ? 'rank-court' : 'rank-pip'));
       var corner = '<span class="c-corner %CLS%"><b>' + RANK[r] + '</b><i>' + suitSVG(card.s) + '</i></span>';
-      var mid = r >= 11
-        ? '<span class="c-mid court-emblem">' + COURT_EMBLEM[r] + '</span>'
-        : '<span class="c-mid">' + suitSVG(card.s) + '</span>';
-      el.innerHTML = corner.replace('%CLS%', 'c-tl card-head') + corner.replace('%CLS%', 'c-br') + mid;
+      el.innerHTML = corner.replace('%CLS%', 'c-tl card-head') + cardArtSVG(r, card.s) + corner.replace('%CLS%', 'c-br');
     }
     el.dataset.card = card.r + '-' + card.s;
     el.dataset.uid = card.id || (card.r + '-' + card.s);
