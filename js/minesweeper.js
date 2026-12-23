@@ -78,6 +78,7 @@
   }
   function isRotated() {
     if (!state || state.mode !== 'expert') return false;
+    if (MD.landscapeCompact && MD.landscapeCompact()) return false; // 가로 몰입 뷰: 30×16 원래 가로 배치 그대로
     return isMobileView() || window.innerHeight > window.innerWidth;
   }
 
@@ -553,6 +554,14 @@
     var chrome = mobile ? 12 : 34;
     var inner = Math.max(120, avail - chrome);
     var cell = Math.floor((inner - gap * (cols - 1)) / cols);
+    var land = MD.landscapeCompact && MD.landscapeCompact();
+    if (land && msScroll) {
+      // 가로 몰입 뷰: 높이에도 맞춰 판이 화면 아래로 잘리지 않게
+      var rowsN = rot ? state.w : state.h;
+      var availH = (msScroll.clientHeight || window.innerHeight || 400) - 14;
+      var fitH = Math.floor((availH - gap * (rowsN - 1)) / rowsN);
+      if (fitH > 0) cell = Math.min(cell, fitH);
+    }
     var minCell = rot ? 16 : 16;
     cell = Math.max(minCell, Math.min(MODES[state.mode].maxCell, cell));
     msBoard.style.setProperty('--cell', cell + 'px');

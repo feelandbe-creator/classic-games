@@ -283,7 +283,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261223e 배포 반영", "v=20261223e" in up["css"] and "v=20261223e" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261223f 배포 반영", "v=20261223f" in up["css"] and "v=20261223f" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
         open_more(page)
@@ -390,6 +390,23 @@ def main():
         check("라이브 스도쿠", "숫자 입력", page.locator(f".s-cell[data-i='{eidx}'] .sv").count() == 1)
         page.locator("#btn-undo").click(); page.wait_for_timeout(120)
         check("라이브 스도쿠", "Undo", page.locator(f".s-cell[data-i='{eidx}'] .sv").count() == 0)
+        # 2026-12-23f: 보드 + 숫자 패드 한 화면(데스크톱 1440×900 · 1280×760)
+        DSU_JS = """() => { const g = document.getElementById('sudokuGrid').getBoundingClientRect(); const btns = Array.from(document.querySelectorAll('.numpad-btn')).map(b => b.getBoundingClientRect());
+          const tog = Array.from(document.querySelectorAll('.tool-toggle-row .toggle-btn')).map(b => b.getBoundingClientRect());
+          return { top: g.top, bottom: g.bottom, w: g.width, numBottom: Math.max(...btns.map(b => b.bottom)), togBottom: Math.max(...tog.map(b => b.bottom)), vh: innerHeight, sw: document.documentElement.scrollWidth }; }"""
+        page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(150)
+        dsu = page.evaluate(DSU_JS)
+        check("라이브 스도쿠", "데스크톱(1440×900): 9×9 보드 + 1~9 숫자 패드가 스크롤 없이 첫 화면 안",
+              dsu["top"] >= 0 and dsu["bottom"] <= 900 and dsu["numBottom"] <= 900 and dsu["togBottom"] <= 900 and dsu["w"] >= 400 and dsu["sw"] <= 1441,
+              str({k: round(v) if isinstance(v, (int, float)) else v for k, v in dsu.items()}))
+        page.screenshot(path=str(PROJECT / "preview-live-desktop-sudoku.png"))
+        page.set_viewport_size({"width": 1280, "height": 760}); page.wait_for_timeout(500)
+        page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(120)
+        dsu2 = page.evaluate(DSU_JS)
+        check("라이브 스도쿠", "데스크톱(1280×760): 9×9 보드 + 1~9 숫자 패드가 스크롤 없이 첫 화면 안",
+              dsu2["top"] >= 0 and dsu2["bottom"] <= 760 and dsu2["numBottom"] <= 760 and dsu2["togBottom"] <= 760 and dsu2["w"] >= 360 and dsu2["sw"] <= 1281,
+              str({k: round(v) if isinstance(v, (int, float)) else v for k, v in dsu2.items()}))
+        page.set_viewport_size({"width": 1440, "height": 900}); page.wait_for_timeout(300)
 
         # ---- 지뢰찾기 ----
         resp = page.goto(LIVE + "minesweeper.html", wait_until="load"); page.wait_for_timeout(500)
@@ -761,8 +778,27 @@ def main():
         check("라이브 모바일", "원탭 이동: 카드 한 번 탭 → 자동 이동", mp.locator("#stat-moves").text_content() == "1" and mp.locator(".playing-card.selected").count() == 0,
               f"moves={mp.locator('#stat-moves').text_content()} msg={mp.locator('#status-msg').text_content()}")
         mp.locator("#btn-undo").tap(); mp.wait_for_timeout(120)
+        # 2026-12-23f: 모바일 가로 몰입 뷰(844×390) → 세로 복귀
+        mp.set_viewport_size({"width": 844, "height": 390}); mp.wait_for_timeout(700)
+        lsf = mp.evaluate("""() => { const disp = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
+          const b = document.getElementById('board'); const r = b.getBoundingClientRect(); const c = document.getElementById('landChips'); const cr = c ? c.getBoundingClientRect() : null;
+          return { vh: innerHeight, vw: innerWidth, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight,
+            header: disp('.site-header'), footer: disp('.site-footer'), sidebar: disp('.sidebar'), toolbar: disp('.game-toolbar'), thumbbar: disp('.thumb-bar'), stats: disp('.game-stats'),
+            top: Math.round(r.top), h: Math.round(r.height), w: Math.round(r.width), r: Math.round(r.right),
+            chips: cr ? { d: getComputedStyle(c).display, w: Math.round(cr.width), h: Math.round(cr.height), t: Math.round(cr.top), r: Math.round(cr.right) } : null }; }""")
+        check("라이브 모바일 가로", "프리셀 가로(844×390): 헤더·사이드바·툴바·엄지 바·전적·푸터 숨김 · 게임판이 화면 전체를 채움 · 미니 칩",
+              all(lsf[k] == "none" for k in ("header", "footer", "sidebar", "toolbar", "thumbbar", "stats")) and lsf["top"] <= 1 and lsf["h"] >= 370 and lsf["w"] >= 760 and lsf["r"] <= 845
+              and lsf["sw"] <= 845 and lsf["sh"] <= 391 and lsf["chips"] and lsf["chips"]["d"] == "flex" and lsf["chips"]["w"] <= 80, str(lsf))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-landscape-freecell.png"))
+        mp.set_viewport_size({"width": 390, "height": 844}); mp.wait_for_timeout(700)
+        lsp = mp.evaluate("""() => { const disp = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
+          const b = document.getElementById('board'); const r = b.getBoundingClientRect();
+          return { header: disp('.site-header'), footer: disp('.site-footer'), toolbar: disp('.game-toolbar'), thumbbar: disp('.thumb-bar'), top: Math.round(r.top), r: Math.round(r.right), sw: document.documentElement.scrollWidth,
+            chips: (() => { const c = document.getElementById('landChips'); return c ? getComputedStyle(c).display : null; })() }; }""")
+        check("라이브 모바일 가로", "세로(390×844) 복귀: 헤더·푸터·툴바·엄지 바 복원 · 미니 칩 숨김 · 세로 배치 재계산",
+              lsp["header"] != "none" and lsp["footer"] != "none" and lsp["toolbar"] != "none" and lsp["thumbbar"] == "flex" and lsp["chips"] == "none" and lsp["top"] > 100 and lsp["r"] <= 390 and lsp["sw"] <= 391, str(lsp))
+        mp.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); }")
 
-        # 라이브 모바일: 지뢰찾기 고급 16×30 세로 회전
         mp.goto(LIVE + "minesweeper.html", wait_until="load"); mp.wait_for_timeout(500)
         mp.locator("#btn-expert").tap(); mp.wait_for_timeout(300)
         mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
@@ -782,6 +818,27 @@ def main():
         check("라이브 모바일", "스도쿠: 보드·키패드·메모 토글 한 화면(390×844) 안", su["gridBottom"] <= 844 and su["numpadBottom"] <= 844 and su["memoBottom"] <= 844 and su["right"] <= 390 and su["docSW"] <= 391,
               str({k: round(v) if isinstance(v, (int, float)) else v for k, v in su.items()}))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-sudoku.png"))
+        # 375×667 (작은 폰)에서도 스크롤 없이 한 화면 · 엄지 바에 안 가림
+        mp.set_viewport_size({"width": 375, "height": 667}); mp.wait_for_timeout(600)
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(150)
+        su375 = mp.evaluate("""() => { const g = document.getElementById('sudokuGrid').getBoundingClientRect(); const btns = Array.from(document.querySelectorAll('.numpad-btn')).map(b => b.getBoundingClientRect());
+          const tg = Array.from(document.querySelectorAll('.tool-toggle-row .toggle-btn')).map(b => b.getBoundingClientRect()); const tb = document.getElementById('thumbBar'); const tbr = tb && getComputedStyle(tb).display !== 'none' ? tb.getBoundingClientRect() : null;
+          return { gridBottom: g.bottom, gridW: g.width, numBottom: Math.max(...btns.map(b => b.bottom)), togBottom: Math.max(...tg.map(b => b.bottom)), thumbTop: tbr ? tbr.top : 667, right: Math.max(...btns.map(b => b.right)), sw: document.documentElement.scrollWidth }; }""")
+        check("라이브 모바일", "스도쿠(375×667): 보드·키패드·토글 한 화면 안(엄지 바 위 · 가로 넘침 0)",
+              su375["gridBottom"] <= su375["thumbTop"] and su375["numBottom"] <= su375["thumbTop"] and su375["togBottom"] <= su375["thumbTop"] and su375["gridW"] >= 252 and su375["right"] <= 375 and su375["sw"] <= 376,
+              str({k: round(v) if isinstance(v, (int, float)) else v for k, v in su375.items()}))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-sudoku-375.png"))
+        # 스도쿠 가로 몰입 뷰(844×390): 왼쪽 보드 + 오른쪽 컴팩트 숫자 패드 → 스크린샷 → 세로 복귀
+        mp.set_viewport_size({"width": 844, "height": 390}); mp.wait_for_timeout(700)
+        sul = mp.evaluate("""() => { const g = document.getElementById('sudokuGrid').getBoundingClientRect(); const np = document.getElementById('numpad').getBoundingClientRect();
+          const btns = Array.from(document.querySelectorAll('.numpad-btn')).map(b => b.getBoundingClientRect()); const disp = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
+          return { header: disp('.site-header'), toolbar: disp('.game-toolbar'), thumbbar: disp('.thumb-bar'), gridRight: g.right, gridBottom: g.bottom, gridH: g.height, numLeft: np.left, numTop: np.top, numBottom: np.bottom,
+            btnRight: Math.max(...btns.map(b => b.right)), sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight }; }""")
+        check("라이브 모바일 가로", "스도쿠 가로(844×390): 왼쪽 보드 + 오른쪽 컴팩트 숫자 패드 · 헤더·툴바·엄지 바 숨김 · 한 화면 가득",
+              sul["header"] == "none" and sul["toolbar"] == "none" and sul["thumbbar"] == "none" and sul["numLeft"] >= sul["gridRight"] and sul["numTop"] < sul["gridBottom"]
+              and sul["gridH"] >= 320 and sul["gridBottom"] <= 390 and sul["numBottom"] <= 390 and sul["btnRight"] <= 844 and sul["sw"] <= 845 and sul["sh"] <= 391, str(sul))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-landscape.png"))
+        mp.set_viewport_size({"width": 390, "height": 844}); mp.wait_for_timeout(700)
 
         # 라이브 모바일: 클론다이크·스파이더 가로 스크롤 없음
         for page_name, cards, min_cw in [("klondike", 28, 49), ("spider", 54, 33)]:

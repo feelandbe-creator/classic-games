@@ -34,6 +34,7 @@
   var colFans = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   var suppressFlip = false;
   var lastOneTap = null;
+  var pendingSetFlights = [];
   var suitPref = [1, 2, 4].indexOf(MD.get('spider:suits', 1)) !== -1 ? MD.get('spider:suits', 1) : 1;
   var SUIT_NAMES = { 1: '1수트 (쉬움)', 2: '2수트 (보통)', 4: '4수트 (어려움)' };
 
@@ -284,8 +285,11 @@
         var col = state.tab[c];
         if (isCompleteRun(col)) {
           var suit = col[col.length - 1].s;
+          // 완성 슬롯으로 날아가는 연출용 — 지우기 전에 13장( K..A )을 기록해 둡니다.
+          var runCards = col.slice(col.length - 13).map(function (cd) { return { r: cd.r, s: cd.s }; });
           col.length -= 13;
           state.completed.push(suit);
+          pendingSetFlights.push({ col: c, suit: suit, cards: runCards, slot: state.completed.length - 1, fan: colFans[c] || lastFanUp || 0 });
           flipExposed(col);
           removed++; any = true;
         }
@@ -601,8 +605,62 @@
       if (hint && hint.dst && hint.dst.z === 't' && hint.dst.c === c && col.length === 0) colEl.classList.add('hint-to');
       tabRow.appendChild(colEl);
     }
-    if (prevRects) MD.playFlip(inner, prevRects, { duration: 190 });
+    if (prevRects) MD.playFlip(inner, prevRects);
+    if (pendingSetFlights.length) {
+      var flights = pendingSetFlights;
+      pendingSetFlights = [];
+      animateSetFlights(flights);
+    }
     stats();
+  }
+
+  // 세트 완성( K~A 13장 같은 무늬 ) → 완성 슬롯으로 카드들이 차례로 날아갑니다.
+  function animateSetFlights(flights) {
+    if (!flights.length || MD.prefersReducedMotion()) return;
+    var dur = MD.FLIP_MS || 360;
+    var ease = MD.FLIP_EASE || 'cubic-bezier(0.22, 0.85, 0.32, 1)';
+    var slots = topRow.querySelectorAll('.sp-sets .set-slot');
+    flights.forEach(function (fl) {
+      var colEl = tabRow.querySelector('.col[data-c="' + fl.col + '"]');
+      if (!colEl) return;
+      var cr = colEl.getBoundingClientRect();
+      var fan = fl.fan || lastFanUp || 0;
+      var sr = slots[fl.slot] ? slots[fl.slot].getBoundingClientRect() : null;
+      var tx, ty;
+      if (sr && sr.width > 0) { tx = sr.left + sr.width / 2 - lastCw / 2; ty = sr.top + sr.height / 2 - lastCh / 2; }
+      else { var tr = topRow.getBoundingClientRect(); tx = tr.left + tr.width / 2 - lastCw / 2; ty = tr.top + Math.max(0, (tr.height - lastCh) / 2); }
+      for (var i = 0; i < fl.cards.length; i++) {
+        var cd = fl.cards[i];
+        var el = MD.createCardEl({ r: cd.r, s: cd.s }, true);
+        el.classList.add('set-fly');
+        el.setAttribute('aria-hidden', 'true');
+        var sy = cr.top + i * fan;
+        el.style.position = 'fixed';
+        el.style.left = cr.left + 'px';
+        el.style.top = sy + 'px';
+        el.style.width = lastCw + 'px';
+        el.style.height = lastCh + 'px';
+        el.style.setProperty('--cw', lastCw + 'px');
+        el.style.setProperty('--ch', lastCh + 'px');
+        el.style.margin = '0';
+        el.style.zIndex = String(900 + i);
+        el.style.pointerEvents = 'none';
+        document.body.appendChild(el);
+        (function (node, idx, dx, dy) {
+          var delay = idx * 14;
+          node.style.transition = 'none';
+          node.style.transform = 'translate3d(0,0,0) scale(1)';
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              node.style.transition = 'transform ' + dur + 'ms ' + ease + ' ' + delay + 'ms, opacity ' + dur + 'ms ease ' + delay + 'ms';
+              node.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) scale(0.42)';
+              node.style.opacity = '0.25';
+            });
+          });
+          setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, dur + delay + 140);
+        })(el, i, tx - cr.left, ty - sy);
+      }
+    });
   }
 
   function stats() {
@@ -838,7 +896,7 @@
         if (patch.stock) state.stock = patch.stock.map(function (c) { var x = mk(c); x.faceUp = false; return x; });
         if (patch.completed) state.completed = patch.completed.slice();
         state.won = false; history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
-        render(); stats(); return true;
+        suppressFlip = true; render(); suppressFlip = false; stats(); return true;
       },
       move: function (src, dst) { return move(src, dst); },
       dealStock: function () { dealStock(); return true; } };

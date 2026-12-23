@@ -366,7 +366,7 @@
   var layoutTimer = null;
   var tickTimer = null;
 
-  function autoShape() { return (window.innerWidth || 1024) <= 720 ? 'tall' : 'wide'; }
+  function autoShape() { if (MD.landscapeCompact && MD.landscapeCompact()) return 'wide'; return (window.innerWidth || 1024) <= 720 ? 'tall' : 'wide'; }
   function getElapsed() { return state ? state.elapsed + (state._t0 ? (Date.now() - state._t0) / 1000 : 0) : 0; }
   function startTimer() { if (state && !state._t0 && !state.won) state._t0 = Date.now(); }
   function stopTimer() { if (state) { state.elapsed = getElapsed(); state._t0 = null; } }
@@ -471,6 +471,7 @@
     var vh = window.innerHeight || 800;
     if (!topPx || topPx < 0 || topPx > vh * 0.55) topPx = mobile ? 168 : 200;
     var availH = Math.max(220, vh - topPx - (mobile ? 12 : 26));
+    if (MD.landscapeCompact && MD.landscapeCompact()) availH = Math.max(120, vh - 10);
     var fitH = Math.floor(availH / (rows + 1));
     var maxTw = mobile ? 44 : 56;
     var tw = Math.max(14, Math.min(maxTw, fitW, fitH));

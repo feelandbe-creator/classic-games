@@ -1593,7 +1593,7 @@
   }
 
   // =========================================================================
-  // FLIP — 스르륵 날아가는 이동 애니메이션 (약 190ms)
+  // FLIP — 카드가 끌려가듯 안착하는 이동 애니메이션 (기본 360ms · 묶음 이동도 모든 카드가 함께)
   // =========================================================================
   function prefersReducedMotion() {
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -1612,11 +1612,13 @@
     return map;
   }
   // 렌더링 직후에 이전 위치 → 새 위치로 부드럽게 이동
+  var FLIP_MS = 360;
+  var FLIP_EASE = 'cubic-bezier(0.22, 0.85, 0.32, 1)';
   function playFlip(root, prev, opts) {
     if (!root || !prev || prefersReducedMotion()) return 0;
     opts = opts || {};
-    var dur = opts.duration || 190;
-    var easing = opts.easing || 'cubic-bezier(0.22, 0.8, 0.26, 1)';
+    var dur = opts.duration || FLIP_MS;
+    var easing = opts.easing || FLIP_EASE;
     var els = root.querySelectorAll('.playing-card[data-uid]');
     var moves = [];
     for (var i = 0; i < els.length; i++) {
@@ -1640,7 +1642,8 @@
       node.classList.add('flipping');
       node.style.transition = 'none';
       node.style.transform = 'translate3d(' + moves[m].dx.toFixed(2) + 'px,' + moves[m].dy.toFixed(2) + 'px,0)';
-      node.style.zIndex = String(40 + m);
+      // 이동 중인 카드는 최상단으로 — 다른 카드 위를 미끄러지듯 지나갑니다.
+      node.style.zIndex = String(120 + m);
     }
     void root.offsetWidth; // 강제 리플로우
     requestAnimationFrame(function () {
@@ -2021,6 +2024,36 @@
     });
   }
 
+  // ---- 모바일 가로 몰입 뷰: 우상단(스도쿠는 우하단) 아주 작은 반투명 미니 칩 ----
+  //  · 가로(landscape · height ≤ 540px)에서만 CSS로 보입니다. 세로로 돌리면 자동으로 숨습니다.
+  function buildLandscapeChips() {
+    if (!document.body || document.body.dataset.tab !== 'play') return;
+    if (document.getElementById('landChips')) return;
+    var defs = [];
+    var u = document.getElementById('btn-undo');
+    if (u) defs.push({ id: 'lc-undo', label: '↶', title: '되돌리기', target: u });
+    var n = document.getElementById('btn-new') || document.getElementById('ms-face');
+    if (n) defs.push({ id: 'lc-new', label: '🔄', title: '새 게임', target: n });
+    if (!defs.length) return;
+    var box = document.createElement('div');
+    box.id = 'landChips';
+    box.className = 'land-chips';
+    box.setAttribute('aria-label', '가로 화면 빠른 조작');
+    defs.forEach(function (d) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = d.id; b.className = 'land-chip';
+      b.setAttribute('aria-label', d.title); b.title = d.title;
+      b.textContent = d.label;
+      b.addEventListener('click', function () { d.target.click(); });
+      box.appendChild(b);
+      try {
+        new MutationObserver(function () { b.disabled = !!d.target.disabled; }).observe(d.target, { attributes: true, attributeFilter: ['disabled'] });
+      } catch (e) { /* noop */ }
+      b.disabled = !!d.target.disabled;
+    });
+    document.body.appendChild(box);
+  }
+
   // ---- 오터치 방지: 진행 중인 판(3회 이상)에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인 ----
   //  · 각 게임은 init에서 MD.setRestartGuard(function () { return 진행 횟수; }) 를 등록한다.
   var restartGuardFn = null;
@@ -2092,23 +2125,26 @@
   //  · 전체 판(#board) 높이를 화면에 맞춘 고정값으로 잡아, 카드가 쌓여도 판이 아래로 커지지 않습니다.
   //  · 각 열은 고정된 판의 타블로 경계에 닿으면 그 열의 카드 겹침 간격만 좁혀 마지막 카드까지 판 안에 넣습니다.
   function cardFanFloor(cw) { return Math.max(3, Math.round(cw * 8 / 100)); }
-  var cardBoardCache = { h: 0, w: 0, vh: 0, thumb: null };
+  var cardBoardCache = { h: 0, w: 0, vh: 0, thumb: null, land: null };
   function cardBoardHeight(board) {
     var vh = window.innerHeight || 800;
     var w = window.innerWidth || 1024;
     var mobile = w <= 720;
     var thumb = thumbbarOn();
+    var land = landscapeCompactOn();
     var expanded = false;
     try { expanded = !!document.querySelector('.game-toolbar.expanded'); } catch (e) { /* noop */ }
-    if (cardBoardCache.w !== w || cardBoardCache.vh !== vh || cardBoardCache.thumb !== thumb) {
-      cardBoardCache.w = w; cardBoardCache.vh = vh; cardBoardCache.thumb = thumb; cardBoardCache.h = 0;
+    if (cardBoardCache.w !== w || cardBoardCache.vh !== vh || cardBoardCache.thumb !== thumb || cardBoardCache.land !== land) {
+      cardBoardCache.w = w; cardBoardCache.vh = vh; cardBoardCache.thumb = thumb; cardBoardCache.land = land; cardBoardCache.h = 0;
     }
     // 툴바를 펼쳐 게임판이 잠시 내려가더라도 판 높이는 변하지 않습니다.
     if (expanded && cardBoardCache.h) return cardBoardCache.h;
     var rect = board.getBoundingClientRect();
-    var docTop = rect.top + (window.scrollY || window.pageYOffset || 0);
+    // 가로 몰입 뷰에서는 판이 뷰포트 전체(고정 .board-wrap)를 채우므로 상단 오프셋이 없습니다.
+    var docTop = land ? 0 : (rect.top + (window.scrollY || window.pageYOffset || 0));
+    // 모바일 가로 몰입 뷰에서는 주변 UI가 숨겨져 있으니 여백 없이 화면을 꽉 채웁니다.
     // 모바일은 하단 엄지 조작 바(켜져 있을 때)에 가리지 않도록 그 높이만큼 덜어 냅니다.
-    var reserve = mobile ? (thumb ? 96 : 20) : 36;
+    var reserve = land ? 0 : (mobile ? (thumb ? 96 : 20) : 36);
     var h = Math.round(vh - docTop - reserve);
     h = Math.max(240, Math.min(1400, h));
     if (!expanded) cardBoardCache.h = h;
@@ -2707,15 +2743,28 @@
 
   // 초기 적용: 큰 글씨 모드 · 테이블 테마 · 4색 카드 · 엄지 조작 바
   try { applyBigFont(); document.documentElement.dataset.tableTheme = tableTheme(); } catch (e) { /* noop */ }
-  try { applyFourColor(); applyThumbBar(); buildThumbBar(); } catch (eFc) { /* noop */ }
+  try { applyFourColor(); applyThumbBar(); buildThumbBar(); buildLandscapeChips(); } catch (eFc) { /* noop */ }
   // 게임 페이지 전적 블록 첫 렌더 + 뒤로 가기 복귀 시 갱신
   try { renderGameStats(); } catch (eGs) { /* noop */ }
   window.addEventListener('pageshow', function () { try { renderGameStats(); } catch (eGs2) { /* noop */ } });
   // 설정 팝오버가 있는 페이지에서 자동 연결 (defer 스크립트: DOM 준비 완료)
   try { if (document.getElementById('btn-settings')) initGameSettings(); } catch (e2) { /* noop */ }
 
+  // ---- 모바일 가로 몰입 뷰(landscape · 높이 ≤ 540px) 감지 ----
+  //  · 데스크톱·태블릿의 큰 화면(height > 540)에는 영향 없음.
+  function landscapeCompactOn() {
+    try { return !!(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 540px)').matches); }
+    catch (e) { return false; }
+  }
+  // 모바일 가로 회전: 뷰포트가 갱신된 뒤 각 게임의 resize 핸들러를 다시 태워 레이아웃을 재계산합니다.
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) { /* noop */ } }, 120);
+    setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e2) { /* noop */ } }, 420);
+  });
+
   window.MD = {
     SUITS: SUITS, RANK: RANK, GAME_NAMES: GAME_NAMES,
+    landscapeCompact: landscapeCompactOn,
     bigFontOn: bigFontOn, setBigFont: setBigFont,
     tableTheme: tableTheme, setTableTheme: setTableTheme, TABLE_THEMES: TABLE_THEMES,
     ambientMode: ambientModeName, ambientActive: ambientActive, setAmbient: setAmbient,
@@ -2740,6 +2789,7 @@
     clearDropZones: clearDropZones, setDropHover: setDropHover,
     closestEl: closestEl,
     captureRects: captureRects, playFlip: playFlip, prefersReducedMotion: prefersReducedMotion,
+    FLIP_MS: FLIP_MS, FLIP_EASE: FLIP_EASE, AUTO_STEP_MS: 120,
     sound: playSound, soundEnabled: soundEnabled, bindSoundToggle: bindSoundToggle,
     celebrate: celebrate, confetti: confetti, stopCelebrate: stopCelebrate, fxActive: fxActive,
     markEnded: markEnded, clearEnded: clearEnded, isEnded: isEnded, hideEndBanner: hideEndBanner, showEndBanner: showEndBanner,

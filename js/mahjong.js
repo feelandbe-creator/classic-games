@@ -495,7 +495,9 @@
     var bevelFactor = 0.085;
     var fitW = Math.floor((avail - pad * 2) / (cols + zmax * bevelFactor + 0.03));
     var maxTw = mobile ? 40 : 58;
-    var availH = ((window.innerHeight || 800) - 285);
+    var land = MD.landscapeCompact && MD.landscapeCompact();
+    var availH = land ? Math.max(120, ((scrollEl && scrollEl.clientHeight) || window.innerHeight || 800) - 30)
+      : ((window.innerHeight || 800) - 285);
     var fitH = Math.floor(availH / (rows * ratio + zmax * bevelFactor));
     fitH = Math.max(20, fitH);
     var tw = Math.max(15, Math.min(maxTw, fitW, fitH));

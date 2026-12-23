@@ -634,9 +634,17 @@
     var vh = window.innerHeight || 800;
     if (!topPx || topPx < 0 || topPx > vh * 0.55) topPx = mobile ? 158 : 196;
     var extraH = (mobile ? 0 : 1) * 16 + (coordsOn ? (mobile ? 16 : 34) : 0) + (mobile ? 6 : 20);
-    var fitH = Math.floor((vh - topPx - extraH) / SIZE);
-    var maxCell = mobile ? 26 : 40;
-    var minCell = mobile ? 12 : 34;
+    var land = MD.landscapeCompact && MD.landscapeCompact();
+    var fitH;
+    if (land) {
+      // 가로 몰입 뷰: 좌표 라벨(위·아래)과 프레임 여백까지 포함해 화면 높이에 꼭 맞춥니다.
+      var extraC = coordsOn ? 1.5 : 0.2;
+      fitH = Math.floor((vh - 14) / (SIZE + extraC));
+    } else {
+      fitH = Math.floor((vh - topPx - extraH) / SIZE);
+    }
+    var maxCell = land ? 26 : (mobile ? 26 : 40);
+    var minCell = land ? 12 : (mobile ? 12 : 34);
     var cell = Math.max(minCell, Math.min(maxCell, fitW, fitH));
     goFrame.style.setProperty('--cell', cell + 'px');
     goFrame.dataset.cell = String(cell);

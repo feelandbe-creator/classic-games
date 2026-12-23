@@ -518,7 +518,7 @@
       if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) { clearInterval(autoTimer); autoTimer = null; win(); return; }
       render();
       setMsg('🪄 ' + MD.cardText(best.card) + ' 카드를 파운데이션으로 자동으로 올렸습니다.');
-    }, 130);
+    }, MD.AUTO_STEP_MS || 120);
   }
 
   function noFaceDown() {
@@ -571,7 +571,7 @@
     setTimeout(function () {
       if (seq !== autoSeq || !state || state.won || autoTimer) return;
       if (MD.autoCompleteOn() && isAutoCompletable()) autoComplete();
-    }, 500);
+    }, 320);
   }
   // 자동 완성용 뽑기(또는 버린 카드 되돌리기) — 기록·이동 수는 호출부에서 처리
   function autoDrawStep() {
@@ -626,7 +626,7 @@
       }
       clearInterval(autoTimer); autoTimer = null;
       if (!moved) MD.toast('지금 바로 올릴 수 있는 카드가 없습니다.');
-    }, 85);
+    }, MD.AUTO_STEP_MS || 120);
   }
 
   function win() {
@@ -815,7 +815,7 @@
       if (hint && hint.dst && hint.dst.z === 't' && hint.dst.c === c && col.length === 0) colEl.classList.add('hint-to');
       tabRow.appendChild(colEl);
     }
-    if (prevRects) MD.playFlip(inner, prevRects, { duration: 190 });
+    if (prevRects) MD.playFlip(inner, prevRects);
     stats();
   }
 
@@ -1060,7 +1060,7 @@
         if (patch.waste) state.waste = patch.waste.map(mk);
         if (patch.found) state.found = patch.found.slice();
         state.won = false; history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
-        render(); stats(); return true;
+        suppressFlip = true; render(); suppressFlip = false; stats(); return true;
       },
       poke: function () { afterMove(); return true; },
       move: function (src, dst) { return move(src, dst); },

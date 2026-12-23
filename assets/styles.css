@@ -641,7 +641,25 @@ a { color: inherit; }
 .playing-card.hint-from { box-shadow: 0 0 0 2.5px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.7), 0 3px 7px rgba(0, 0, 0, 0.2); z-index: 28 !important; }
 .playing-card.hint-to { box-shadow: 0 0 0 2.5px #facc15, 0 0 18px rgba(250, 204, 21, 0.65), 0 3px 7px rgba(0, 0, 0, 0.2); z-index: 27 !important; }
 .playing-card.drag-hidden { opacity: 0.2; filter: saturate(0.55); }
-.playing-card.flipping { will-change: transform; }
+/* 이동 중(FLIP) 카드: 최상단 + 끌어 올린 듯한 은은한 드래그 그림자 */
+.playing-card.flipping {
+  will-change: transform;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 4px 9px rgba(0, 0, 0, 0.26),
+    0 16px 30px rgba(0, 0, 0, 0.34),
+    0 2px 3px rgba(0, 0, 0, 0.22);
+}
+/* 스파이더 세트 완성: 완성 슬롯으로 날아가는 복제 카드 */
+.playing-card.set-fly {
+  pointer-events: none;
+  will-change: transform, opacity;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 4px 9px rgba(0, 0, 0, 0.26),
+    0 16px 30px rgba(0, 0, 0, 0.34);
+}
 
 @keyframes cardReveal {
   0% { transform: rotateY(88deg) scale(0.96); opacity: 0.45; }
@@ -852,9 +870,9 @@ a { color: inherit; }
    스도쿠
    ========================================================================= */
 
-.sudoku-layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.sudoku-layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; --s-board-max: 520px; }
 .sudoku-board-card {
-  position: relative; flex: 1 1 360px; max-width: 520px; min-width: 0;
+  position: relative; flex: 0 0 auto; width: min(100%, var(--s-board-max)); max-width: 100%; min-width: 0;
   background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
   padding: 12px; box-shadow: var(--shadow);
 }
@@ -1341,20 +1359,21 @@ a { color: inherit; }
   .mj-live { font-size: 11.5px; width: 100%; margin-left: 0; }
   .mj-legend { font-size: 11px; gap: 4px 10px; margin-top: 6px; }
 
-  /* 스도쿠: 9×9 보드 + 1~9 키패드 + 메모 토글이 390×844 한 화면에 들어오도록 압축 */
-  .sudoku-layout { gap: 8px; }
-  .sudoku-board-card { padding: 5px; border-radius: 14px; }
+  /* 스도쿠: 9×9 보드 + 1~9 키패드 + 메모/지우기 토글이 390×844 · 375×667 한 화면(엄지 바 위)에 들어오도록 압축.
+     보드 폭은 sudoku.js 의 fitLayout() 이 남는 높이에 맞춰 --s-board-max 로 조정합니다. */
+  .sudoku-layout { flex-direction: column; align-items: stretch; gap: 6px; }
+  .sudoku-board-card { flex: 0 0 auto; padding: 5px; border-radius: 14px; margin: 0 auto; }
   .sudoku-grid { border-width: 2px; border-radius: 6px; }
-  .sudoku-side { gap: 8px; }
-  .sudoku-panel { padding: 8px; border-radius: 14px; }
+  .sudoku-side { flex: 0 0 auto; gap: 6px; }
+  .sudoku-panel { padding: 6px; border-radius: 14px; }
   .sudoku-panel h3 { display: none; }
-  .numpad { gap: 4px; }
-  .numpad-btn { min-height: 40px; border-radius: 10px; font-size: 18px; padding: 2px 0 1px; }
-  .numpad-btn small { font-size: 9px; }
-  .numpad-btn.erase { font-size: 11.5px; }
-  .numpad-btn.erase svg { width: 16px; height: 16px; }
-  .tool-toggle-row { gap: 4px; margin-top: 6px; flex-wrap: nowrap; }
-  .tool-toggle-row .toggle-btn { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 4px 4px; font-size: 11.5px; gap: 3px; justify-content: center; white-space: nowrap; border-radius: 9px; }
+  .numpad { gap: 3px; }
+  .numpad-btn { min-height: 36px; border-radius: 9px; font-size: 17px; padding: 1px 0 0; }
+  .numpad-btn small { font-size: 8.5px; }
+  .numpad-btn.erase { font-size: 11px; }
+  .numpad-btn.erase svg { width: 15px; height: 15px; }
+  .tool-toggle-row { gap: 4px; margin-top: 4px; flex-wrap: nowrap; }
+  .tool-toggle-row .toggle-btn { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 3px 4px; font-size: 11.5px; gap: 3px; justify-content: center; white-space: nowrap; border-radius: 8px; }
   .sudoku-info-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .sudoku-info { padding: 6px 9px; }
   .sudoku-info b { font-size: 15px; }
@@ -2264,4 +2283,82 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 .ss-tile.rev-dead .ss-face { box-shadow: var(--ss-raise), 0 0 0 3px #dc2626, 0 0 0 8px rgba(220, 38, 38, 0.36); animation: revDeadPulse 0.8s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) {
   .go-pt.rev-alt::before, .mj-tile.rev-dead .mj-face, .ss-tile.rev-dead .ss-face { animation: none; }
+}
+
+/* =========================================================================
+   모바일 가로 몰입 뷰 (orientation: landscape · max-height: 540px)
+   · 가로로 돌리면 게임판만 화면 가득 남기고 나머지 UI는 사라집니다.
+   · 다시 세로로 돌리면 이 블록이 풀리며 원래 화면이 그대로 돌아옵니다.
+   · height ≤ 540px 조건이라 데스크톱·노트북 화면에는 전혀 영향이 없습니다.
+   ========================================================================= */
+.land-chips { display: none; }
+@media (orientation: landscape) and (max-height: 540px) {
+  html, body { height: 100%; overflow: hidden; }
+  body[data-tab="play"] { padding-bottom: 0 !important; }
+  body > .site-header,
+  body > .sidebar,
+  body > .sidebar-backdrop,
+  .bg-deco, .skip-link,
+  .game-bar, .game-head, .mobile-head-toggle, .tabs-bar,
+  .game-toolbar, .settings-pop,
+  .status-line, .review-cta,
+  .game-stats, .article-section, .guide-faq, .guide-faq-box,
+  .site-footer,
+  .thumb-bar { display: none !important; }
+
+  main { margin: 0 !important; }
+  .play-section { padding: 0 !important; }
+  .play-section > .wrap { max-width: none !important; padding: 0 !important; }
+
+  /* 카드 게임(프리셀·클론다이크·스파이더): 판이 화면 전체를 채움 */
+  .board-wrap { position: fixed; inset: 0; z-index: 20; }
+  .board-scroll {
+    width: 100vw; height: 100dvh; overflow: hidden; padding: 0; border-radius: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .game-board { border-radius: 0; }
+  .board-wrap .game-overlay { border-radius: 0; }
+
+  /* 스도쿠: 왼쪽 보드 + 오른쪽 컴팩트 숫자 패드 */
+  .sudoku-layout {
+    flex-direction: row; flex-wrap: nowrap; align-items: flex-start; justify-content: center;
+    gap: 8px; height: 100dvh; padding: 3px 6px 0;
+  }
+  .sudoku-board-card { padding: 4px; border-radius: 12px; margin: 0; }
+  .sudoku-grid { border-radius: 6px; }
+  .sudoku-side { flex: 1 1 auto; max-width: 420px; gap: 6px; }
+  .sudoku-panel { padding: 6px; border-radius: 12px; }
+  .sudoku-panel h3 { display: none; }
+  .sudoku-side .sudoku-panel + .sudoku-panel { display: none; } /* 전적·키보드 안내는 세로에서 복귀합니다 */
+  .numpad { gap: 4px; }
+  .numpad-btn { min-height: 34px; border-radius: 9px; font-size: 16px; padding: 1px 0 0; }
+  .numpad-btn small { font-size: 8.5px; }
+  .numpad-btn.erase { font-size: 11px; }
+  .numpad-btn.erase svg { width: 15px; height: 15px; }
+  .tool-toggle-row { margin-top: 4px; gap: 4px; flex-wrap: nowrap; }
+  .tool-toggle-row .toggle-btn { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 3px 4px; font-size: 11px; gap: 3px; justify-content: center; white-space: nowrap; border-radius: 8px; }
+  .sudoku-board-card .game-overlay { position: fixed; inset: 0; z-index: 60; border-radius: 0; }
+
+  /* 지뢰찾기 · 마작 · 사천성 · 오목: 판을 화면 가득 가운데로 */
+  .ms-scroll, .mj-scroll, .ss-scroll {
+    width: 100vw; height: 100dvh; padding: 0; overflow: hidden; border-radius: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ms-board-shell { padding: 2px; }
+  .mj-board, .ss-board { border-radius: 0; }
+  .go-wrap { display: flex; align-items: center; justify-content: center; }
+  .go-frame { margin: 0; }
+
+  /* 가로에서만 보이는 아주 작은 반투명 미니 칩(되돌리기 · 새 게임) */
+  .land-chips { display: flex; gap: 5px; position: fixed; top: 5px; right: 5px; z-index: 85; }
+  body[data-page="sudoku"] .land-chips { top: auto; bottom: 5px; right: 5px; }
+  .land-chip {
+    width: 28px; height: 28px; padding: 0; border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(15, 23, 42, 0.46); color: #fff;
+    font-size: 13px; font-weight: 800; line-height: 1; display: grid; place-items: center;
+    opacity: 0.72; cursor: pointer; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    touch-action: manipulation;
+  }
+  .land-chip:active { opacity: 1; }
+  .land-chip:disabled { opacity: 0.3; }
 }

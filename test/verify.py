@@ -2328,9 +2328,9 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261223e",
+    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261223f",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "사천성" in man and "오목" in man
-          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261223e" in sw)
+          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261223f" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2350,9 +2350,9 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 8 and "v=20261223e" in home_txt)
-    ver_bad = [f.name for f in html_files if "v=20261223e" not in f.read_text(encoding="utf-8") or "v=20261223b" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261223e", not ver_bad, str(ver_bad))
+          and home_txt.count('data-card-stat=') == 8 and "v=20261223f" in home_txt)
+    ver_bad = [f.name for f in html_files if "v=20261223f" not in f.read_text(encoding="utf-8") or "v=20261223b" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261223f", not ver_bad, str(ver_bad))
     # 외부 리소스(CDN) 미참조
     ext = []
     for f in list(PROJECT.glob("*.html")) + list((PROJECT / "assets").glob("*")) + list((PROJECT / "js").glob("*")):
@@ -2496,7 +2496,7 @@ def test_upgrades(browser):
     page.locator("#topRow .foundation-pile").first.click()
     flip_n = _flip_poll(page)
     check(cat, "클릭 이동 시 카드가 날아가는 FLIP 애니메이션", flip_n >= 1 and page.locator("#topRow .foundation-pile").first.locator(".playing-card").count() == 1, f"flip={flip_n}")
-    page.wait_for_timeout(300)
+    page.wait_for_timeout(560)  # FLIP 360ms + 정리(70ms) 이후까지 여유
     check(cat, "FLIP 종료 후 인라인 스타일 정리",
           page.evaluate("() => Array.from(document.querySelectorAll('#board .playing-card')).every(e => !e.style.transform && !e.style.transition)") is True)
     page.locator("#btn-undo").click()
@@ -4346,6 +4346,314 @@ def test_card_realism(browser):
     dctx.close()
 
 
+# ===========================================================================
+# 2026-12-23 · 스도쿠 한 화면 맞춤(1440×900 · 1280×760 · 390×844 · 375×667)
+#           · 묶음 이동이 "끌려가 안착"하는 멀티 카드 FLIP 애니메이션(360ms)
+#           · 중간 카드 클릭 한 번으로 묶음 전체 자동 이동 + 뒷면 자동 뒤집기 + 세트 완성 비행
+# ===========================================================================
+_FLIP_SCAN_JS = """(ms) => new Promise(res => {
+  const t0 = performance.now();
+  const seen = new Map(); let maxZ = 0; let shadow = ''; let sample = null;
+  function poll() {
+    const els = Array.from(document.querySelectorAll('#board .playing-card'));
+    for (const e of els) {
+      const tf = e.style.transform || '', tr = e.style.transition || '';
+      if (tf.indexOf('translate3d') !== -1 || tr.indexOf('transform') !== -1) {
+        if (!seen.has(e.dataset.uid)) seen.set(e.dataset.uid, { tr: tr, tf: tf });
+        const z = parseInt(e.style.zIndex || '0', 10);
+        if (z > maxZ) { maxZ = z; shadow = getComputedStyle(e).boxShadow; }
+        // 첫 프레임(transition: none → 곧 transform 360ms 로 바뀜)에 샘플이 잡히지 않게 transform 전환을 우선 기록
+        if (!sample || (((sample.tr || '').indexOf('transform') === -1) && tr.indexOf('transform') !== -1)) sample = { uid: e.dataset.uid, tr: tr };
+      }
+    }
+    if (performance.now() - t0 > ms) return res({ n: seen.size, uids: Array.from(seen.keys()), maxZ: maxZ, shadow: shadow, sample: sample });
+    requestAnimationFrame(poll);
+  }
+  poll();
+})"""
+
+_SET_FLY_SCAN_JS = """(ms) => new Promise(res => {
+  const t0 = performance.now(); let maxFly = 0, trans = false, sample = null;
+  function poll() {
+    const f = Array.from(document.querySelectorAll('.playing-card.set-fly'));
+    if (f.length > maxFly) maxFly = f.length;
+    if (f.length && !sample) sample = f[0].style.transition || '';
+    if (f.some(e => (e.style.transition || '').indexOf('transform') !== -1)) trans = true;
+    if (performance.now() - t0 > ms) return res({ maxFly: maxFly, trans: trans, sample: sample });
+    requestAnimationFrame(poll);
+  }
+  poll();
+})"""
+
+
+def test_onetap_polish(browser):
+    cat = "한 화면·끌림 애니메이션·원클릭"
+
+    # ---------------- 1) 스도쿠: 네 뷰포트 모두 스크롤 0 · 숫자 패드 한 화면 ----------------
+    for (w, h, mobile) in [(1440, 900, False), (1280, 760, False), (390, 844, True), (375, 667, True)]:
+        ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if mobile else 1, is_mobile=mobile, has_touch=mobile)
+        pg = ctx.new_page()
+        attach_listeners(pg, f"sudoku-fit-{w}")
+        goto(pg, "sudoku.html", f"sf-{w}x{h}")
+        pg.wait_for_timeout(300)
+        pg.evaluate("() => window.scrollTo(0, 0)"); pg.wait_for_timeout(140)
+        fit = pg.evaluate("""() => {
+          const g = document.getElementById('sudokuGrid').getBoundingClientRect();
+          const btns = Array.from(document.querySelectorAll('.numpad-btn')).map(b => b.getBoundingClientRect());
+          const toggles = Array.from(document.querySelectorAll('.tool-toggle-row .toggle-btn')).map(b => b.getBoundingClientRect());
+          const tb = document.getElementById('thumbBar');
+          const tbr = (tb && getComputedStyle(tb).display !== 'none' && tb.getBoundingClientRect().height > 0) ? tb.getBoundingClientRect() : null;
+          const hit = [];
+          for (const sel of ['.numpad-btn[data-n="1"]', '.numpad-btn[data-n="9"]', '.numpad-btn[data-erase]', '#btn-memo', '#btn-erase']) {
+            const el = document.querySelector(sel); if (!el) { hit.push({ sel: sel, ok: false }); continue; }
+            const r = el.getBoundingClientRect();
+            const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            hit.push({ sel: sel, ok: !!top && (top === el || el.contains(top)) });
+          }
+          return { vh: innerHeight, sw: document.documentElement.scrollWidth, scrollY: window.scrollY,
+            gridTop: g.top, gridBottom: g.bottom, gridW: g.width, gridH: g.height,
+            numpadBottom: Math.max(...btns.map(b => b.bottom)), togglesBottom: Math.max(...toggles.map(b => b.bottom)),
+            numpadRight: Math.max(...btns.map(b => b.right)), toggleRight: Math.max(...toggles.map(b => b.right)),
+            thumbTop: tbr ? tbr.top : null, hit: hit };
+        }""")
+        limit = fit["thumbTop"] if mobile else fit["vh"]
+        all_hit = all(x["ok"] for x in fit["hit"])
+        ok_fit = (fit["gridTop"] >= 0 and fit["gridBottom"] <= limit and fit["numpadBottom"] <= limit and fit["togglesBottom"] <= limit
+                  and fit["numpadBottom"] <= fit["vh"] and fit["togglesBottom"] <= fit["vh"]
+                  and fit["numpadRight"] <= w and fit["toggleRight"] <= w and fit["sw"] <= w and fit["scrollY"] == 0 and all_hit)
+        detail = (f"grid {round(fit['gridTop'])}-{round(fit['gridBottom'])} · numpad≤{round(fit['numpadBottom'])} · toggles≤{round(fit['togglesBottom'])} · "
+                  f"limit {round(limit)} (vh {fit['vh']}{', thumb ' + str(round(fit['thumbTop'])) if mobile else ''}) · hit {all_hit}")
+        check(cat, f"스도쿠 {w}×{h}{' 모바일' if mobile else ' 데스크톱'}: 9×9 보드 + 1~9 숫자 패드 + 지우기·메모 토글이 스크롤 없이 한 화면 안(엄지 바에 안 가림·클릭 가능)", ok_fit, detail)
+        check(cat, f"스도쿠 {w}×{h}: 보드가 터치 가능한 크기 유지(칸 {28 if mobile else 40}px 이상)", (fit["gridW"] / 9.0) >= (28 if mobile else 40), f"gridW={round(fit['gridW'])} cell={round(fit['gridW'] / 9.0, 1)}")
+        shot(pg, f"sudoku-fit-{w}x{h}")
+        ctx.close()
+
+    # ---------------- 2) 데스크톱: 묶음 클릭 이동 · 끌려가는 FLIP · 자동 체인 ----------------
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    attach_listeners(page, "polish-d")
+
+    # ---- 프리셀 ----
+    goto(page, "freecell.html?test=1", "po-fc"); page.wait_for_timeout(400)
+    page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
+      window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0],
+        tab: [[C(5,0), C(4,1), C(3,3)], [C(6,1)], [C(12,0)], [], [C(12,2)], [C(12,3)], [C(11,0)], [C(11,1)]] }); }""")
+    page.wait_for_timeout(280)
+    page.locator('#tabRow .col[data-c="0"] .playing-card[data-i="0"]').click(position={"x": 22, "y": 14})
+    fcflip = page.evaluate(_FLIP_SCAN_JS, 520)
+    fcstate = page.evaluate("""() => { const s = window.__mdTest.state(); return { col0: s.tab[0].length, col1: s.tab[1].map(c => c.r + '-' + c.s), moves: s.moves }; }""")
+    fctr = (fcflip.get("sample") or {}).get("tr") or ""
+    check(cat, "프리셀: 열 중간 카드(5♠) 클릭 한 번 → 5♠4♥3♣ 묶음 전체가 6♥ 열로 통째로 이동", fcstate["col0"] == 0 and fcstate["col1"] == ["6-1", "5-0", "4-1", "3-3"] and fcstate["moves"] == 1, str(fcstate))
+    check(cat, "프리셀 묶음 이동: 이동한 카드 3장 모두에 동시에 FLIP transform/transition(360ms · cubic-bezier(0.22,0.85,0.32,1))", fcflip["n"] >= 3 and "360ms" in fctr and "0.85" in fctr, f"n={fcflip['n']} tr={fctr}")
+    check(cat, "이동 중인 카드: z-index 최상단(120↑) + 끌어 올린 듯한 드래그 그림자(box-shadow)", fcflip["maxZ"] >= 120 and "px" in (fcflip.get("shadow") or ""), f"maxZ={fcflip['maxZ']}")
+    page.wait_for_timeout(520)
+
+    # 안전 카드 자동 파운데이션 연쇄 — 한 장씩 120ms 간격으로 끌려 올라감
+    page.evaluate("() => localStorage.setItem('md:autofound','true')")
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
+      window.__mdTest.setState({ free: [C(3,0), C(3,1), C(3,2), C(3,3)], found: [2, 2, 2, 2],
+        tab: [[C(9,0)], [C(9,1)], [C(9,2)], [C(9,3)], [C(8,0)], [C(8,1)], [C(8,2)], [C(8,3)]] }); }""")
+    page.wait_for_timeout(260)
+    page.evaluate("() => { window.__af = []; const mo = new MutationObserver(() => { const t = performance.now(); if (!window.__af.length || t - window.__af[window.__af.length - 1] > 40) window.__af.push(t); }); mo.observe(document.getElementById('topRow'), { childList: true }); window.__afmo = mo; }")
+    page.evaluate("() => window.__mdTest.poke()")
+    afflip = page.evaluate(_FLIP_SCAN_JS, 1100)
+    afstate = page.evaluate("() => { const s = window.__mdTest.state(); return { found: s.found.slice(), free: s.free.filter(Boolean).length, ts: window.__af.slice() }; }")
+    gaps = [round(afstate["ts"][i + 1] - afstate["ts"][i]) for i in range(len(afstate["ts"]) - 1)]
+    check(cat, "프리셀 안전 카드 자동 파운데이션 연쇄: 4장이 각각 FLIP으로 파운데이션에 올라감(순간 배치 아님)", afflip["n"] >= 4 and afstate["found"] == [3, 3, 3, 3] and afstate["free"] == 0, f"n={afflip['n']} found={afstate['found']} free={afstate['free']}")
+    check(cat, "자동 연쇄 간격: 한 장씩 110~140ms 여유 있는 스텝(끌려가는 궤적이 눈으로 보임)", len(gaps) >= 2 and all(95 <= g <= 170 for g in gaps[:4]), f"gaps={gaps}")
+
+    # 자동 완성 — 묻지 않고 연속 FLIP으로 쭉 날아가며 끝내기
+    page.evaluate("() => localStorage.setItem('md:autocomplete','true')")
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
+      window.__mdTest.setState({ free: [null, null, null, null], found: [10, 10, 10, 10],
+        tab: [[C(13,0), C(12,0), C(11,0)], [C(13,1), C(12,1), C(11,1)], [C(13,2), C(12,2), C(11,2)], [C(13,3), C(12,3), C(11,3)], [], [], [], []] }); }""")
+    page.wait_for_timeout(260)
+    page.evaluate("() => window.__mdTest.poke()")
+    acflip = page.evaluate(_FLIP_SCAN_JS, 2500)
+    acstate = page.evaluate("() => { const s = window.__mdTest.state(); return { won: s.won, found: s.found.slice() }; }")
+    check(cat, "프리셀 자동 완성: 12장이 연속 FLIP 애니메이션으로 파운데이션에 정리 → 52장 완성·승리", acstate["won"] and acstate["found"] == [13, 13, 13, 13] and acflip["n"] >= 10, f"n={acflip['n']} won={acstate['won']}")
+    page.wait_for_timeout(2300)
+    page.locator("#overlay button", has_text="새 게임").click(); page.wait_for_timeout(300)
+    page.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); }")
+
+    # ---- 클론다이크 ----
+    goto(page, "klondike.html?test=1", "po-kl"); page.wait_for_timeout(400)
+    page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+      window.__mdTest.setState({ found: [0,0,0,0], stock: [], waste: [],
+        tab: [[C(10,0,false), C(5,0), C(4,1), C(3,3)], [C(6,1)], [C(12,0)], [C(9,1)], [C(9,2)], [C(9,3)], [C(2,0)]] }); }""")
+    page.wait_for_timeout(280)
+    page.locator('#tabRow .col[data-c="0"] .playing-card[data-i="1"]').click(position={"x": 22, "y": 14})
+    klreveal = page.evaluate("() => { const c = document.querySelector('#tabRow .col[data-c=\"0\"] .playing-card'); return { reveal: !!c && c.classList.contains('card-reveal'), back: !!c && c.classList.contains('back') }; }")
+    klflip = page.evaluate(_FLIP_SCAN_JS, 520)
+    klstate = page.evaluate("""() => { const s = window.__mdTest.state(); return { tab0: s.tab[0].map(x => x.r + '-' + x.s + (x.faceUp ? '' : 'b')), tab1: s.tab[1].map(x => x.r + '-' + x.s), moves: s.moves }; }""")
+    kltr = (klflip.get("sample") or {}).get("tr") or ""
+    check(cat, "클론다이크: 앞면 중간 카드(5♠) 클릭 한 번 → 5♠4♥3♣ 묶음을 6♥ 열로 통째로 이동", klstate["tab1"] == ["6-1", "5-0", "4-1", "3-3"] and klstate["moves"] == 1, str(klstate))
+    check(cat, "클론다이크 묶음 이동: 카드 3장 동시 FLIP(360ms) · 아래 뒷면 카드 즉시 자동 뒤집기(10♠ 앞면+뒤집힘 연출)", klflip["n"] >= 3 and "360ms" in kltr and klstate["tab0"] == ["10-0"] and not klreveal["back"], f"n={klflip['n']} tr={kltr} reveal={klreveal} tab0={klstate['tab0']}")
+    page.wait_for_timeout(520)
+
+    # ---- 스파이더 ----
+    goto(page, "spider.html?test=1", "po-sp"); page.wait_for_timeout(400)
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+      const tab = [[C(10,0,false), C(5,1), C(4,1), C(3,1)], [C(6,1)], [C(9,0)], [C(9,1)], [C(8,0)], [C(8,1)], [C(7,0)], [C(7,1)], [C(6,0)], [C(6,2)]];
+      window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""")
+    page.wait_for_timeout(280)
+    page.locator('#tabRow .col[data-c="0"] .playing-card[data-i="1"]').click(position={"x": 20, "y": 14})
+    spflip = page.evaluate(_FLIP_SCAN_JS, 520)
+    spstate = page.evaluate("""() => { const s = window.__mdTest.state(); return { tab0: s.tab[0].map(x => x.r + '-' + x.s + (x.faceUp ? '' : 'b')), tab1: s.tab[1].map(x => x.r + '-' + x.s), moves: s.moves }; }""")
+    sptr = (spflip.get("sample") or {}).get("tr") or ""
+    check(cat, "스파이더: 같은 무늬 묶음 시작 카드(5♥) 클릭 한 번 → 5♥4♥3♥ 묶음을 6♥ 열로 통째로 이동", spstate["tab1"] == ["6-1", "5-1", "4-1", "3-1"] and spstate["moves"] == 1, str(spstate))
+    check(cat, "스파이더 묶음 이동: 카드 3장 동시 FLIP(360ms) · 아래 뒷면 카드 자동 앞면 공개", spflip["n"] >= 3 and "360ms" in sptr and spstate["tab0"] == ["10-0"], f"n={spflip['n']} tr={sptr} tab0={spstate['tab0']}")
+    page.wait_for_timeout(520)
+
+    # 스파이더 K~A 13장 같은 무늬 완성 → 완성 슬롯으로 13장이 날아가는 연출
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+      const col0 = [C(10,0,false)]; for (let r = 13; r >= 2; r--) col0.push(C(r,2));
+      const tab = [col0, [C(1,2)], [C(9,0)], [C(9,1)], [C(8,0)], [C(8,1)], [C(7,0)], [C(7,1)], [C(6,0)], [C(6,1)]];
+      window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""")
+    page.wait_for_timeout(280)
+    page.locator('#tabRow .col[data-c="1"] .playing-card[data-i="0"]').click(position={"x": 20, "y": 14})
+    pg_shot = page.wait_for_timeout(120)
+    shot(page, "spider-set-fly")
+    setfly = page.evaluate(_SET_FLY_SCAN_JS, 800)
+    setstate = page.evaluate("""() => { const s = window.__mdTest.state(); return { done: s.completed.length, suit: s.completed[0], col0: s.tab[0].map(x => x.r + '-' + x.s + (x.faceUp ? '' : 'b')) }; }""")
+    check(cat, "스파이더 세트 완성: K~A 13장이 완성 슬롯으로 날아가는 FLIP 연출(360ms) + 아래 뒷면 카드 자동 뒤집기", setfly["maxFly"] >= 13 and setfly["trans"] and "360ms" in (setfly.get("sample") or "") and setstate["done"] == 1 and setstate["col0"] == ["10-0"], f"fly={setfly['maxFly']} trans={setfly['trans']} state={setstate}")
+
+    # ---- 모바일(원탭): 묶음 이동 FLIP 동일 동작 ----
+    mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    mp = mctx.new_page()
+    attach_listeners(mp, "polish-m")
+    goto(mp, "freecell.html?test=1", "po-mfc"); mp.wait_for_timeout(400)
+    mp.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    mp.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
+      window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0],
+        tab: [[C(5,0), C(4,1), C(3,3)], [C(6,1)], [C(12,0)], [], [C(12,2)], [C(12,3)], [C(11,0)], [C(11,1)]] }); }""")
+    mp.wait_for_timeout(280)
+    mp.locator('#tabRow .col[data-c="0"] .playing-card[data-i="0"]').tap(position={"x": 12, "y": 8})
+    mflip = mp.evaluate(_FLIP_SCAN_JS, 520)
+    mstate = mp.evaluate("""() => { const s = window.__mdTest.state(); return { col0: s.tab[0].length, col1: s.tab[1].map(c => c.r + '-' + c.s) }; }""")
+    mtr = (mflip.get("sample") or {}).get("tr") or ""
+    check(cat, "모바일(390×844) 원탭: 중간 카드 탭 한 번 → 묶음 전체 이동 + 카드 3장 동시 FLIP(360ms)", mstate["col0"] == 0 and mstate["col1"] == ["6-1", "5-0", "4-1", "3-3"] and mflip["n"] >= 3 and "360ms" in mtr, f"n={mflip['n']} tr={mtr} state={mstate}")
+    mp.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); }")
+    mctx.close()
+    ctx.close()
+
+
+# ===========================================================================
+# 2026-12-23 · 모바일 가로(랜드스케이프) 몰입 뷰
+#   844×390: 헤더·사이드바·툴바·전적·안내·푸터·엄지 바가 사라지고 게임판만 화면 가득
+#   세로(390×844)로 돌리면 원래 화면으로 복귀
+# ===========================================================================
+def test_landscape_immersive(browser):
+    cat = "모바일 가로 몰입 뷰"
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    attach_listeners(page, "landscape")
+
+    LAND_JS = """() => {
+      const disp = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
+      const b = document.getElementById('board');
+      const br = b ? b.getBoundingClientRect() : null;
+      const chips = document.getElementById('landChips');
+      const cr = chips ? chips.getBoundingClientRect() : null;
+      return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight,
+        header: disp('.site-header'), footer: disp('.site-footer'), sidebar: disp('.sidebar'), toolbar: disp('.game-toolbar'),
+        thumbbar: disp('.thumb-bar'), gamebar: disp('.game-bar'), stats: disp('.game-stats'), guide: disp('.article-section'),
+        board: br ? { t: Math.round(br.top), l: Math.round(br.left), w: Math.round(br.width), h: Math.round(br.height), r: Math.round(br.right), b: Math.round(br.bottom) } : null,
+        chips: cr ? { d: getComputedStyle(chips).display, w: Math.round(cr.width), h: Math.round(cr.height), t: Math.round(cr.top), r: Math.round(cr.right) } : null,
+        cw: b ? parseFloat(getComputedStyle(b).getPropertyValue('--cw')) : null };
+    }"""
+    PORT_JS = """() => {
+      const disp = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
+      const b = document.getElementById('board');
+      const br = b ? b.getBoundingClientRect() : null;
+      const chips = document.getElementById('landChips');
+      return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth,
+        header: disp('.site-header'), footer: disp('.site-footer'), toolbar: disp('.game-toolbar'), thumbbar: disp('.thumb-bar'),
+        stats: disp('.game-stats'), chips: chips ? getComputedStyle(chips).display : null,
+        board: br ? { t: Math.round(br.top), l: Math.round(br.left), w: Math.round(br.width), h: Math.round(br.height), r: Math.round(br.right), b: Math.round(br.bottom) } : null };
+    }"""
+
+    # ---- 프리셀: 세로 → 가로 → 세로 ----
+    goto(page, "freecell.html?test=1", "ls-fc"); page.wait_for_timeout(500)
+    page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.set_viewport_size({"width": 844, "height": 390}); page.wait_for_timeout(700)
+    ls = page.evaluate(LAND_JS)
+    hidden_all = all(ls[k] == "none" for k in ("header", "footer", "sidebar", "toolbar", "thumbbar", "gamebar", "stats", "guide"))
+    check(cat, "프리셀 가로(844×390): 헤더·사이드바·툴바·엄지 바·전적·안내·푸터 모두 숨김", hidden_all, str({k: ls[k] for k in ("header", "footer", "sidebar", "toolbar", "thumbbar", "gamebar", "stats", "guide")}))
+    check(cat, "프리셀 가로(844×390): 게임판이 뷰포트를 가득 채움(스크롤 0 · 가로 넘침 0 · 카드 확대)",
+          ls["board"] and ls["board"]["t"] <= 1 and ls["board"]["h"] >= 370 and ls["board"]["w"] >= 760 and ls["board"]["r"] <= 845
+          and ls["sw"] <= 845 and ls["sh"] <= 391 and ls["cw"] >= 80, str({"board": ls["board"], "cw": ls["cw"], "sw": ls["sw"], "sh": ls["sh"]}))
+    check(cat, "가로 미니 칩: 우상단 구석의 아주 작은 반투명 되돌리기·새 게임 칩(게임판 최소 가림)",
+          ls["chips"] and ls["chips"]["d"] == "flex" and ls["chips"]["w"] <= 80 and ls["chips"]["h"] <= 34 and ls["chips"]["t"] <= 12 and ls["chips"]["r"] >= 800, str(ls["chips"]))
+    shot(page, "mobile-landscape-freecell")
+    # 가로에서도 카드 원탭 이동 + 미니 칩 되돌리기 동작
+    page.locator('#tabRow .col[data-c="0"] .playing-card').last.tap(position={"x": 20, "y": 16}); page.wait_for_timeout(300)
+    mv = page.evaluate("() => ({ moves: window.__mdTest.state().moves })")
+    page.locator("#lc-undo").tap(); page.wait_for_timeout(250)
+    mv2 = page.evaluate("() => ({ moves: window.__mdTest.state().moves })")
+    check(cat, "가로 미니 칩 동작: 카드 원탭 이동 후 '되돌리기' 칩 탭으로 취소", mv["moves"] == 1 and mv2["moves"] == 0, f"{mv} → {mv2}")
+    # 다시 세로로
+    page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(700)
+    pt = page.evaluate(PORT_JS)
+    check(cat, "세로로 다시 돌리면 본 화면 복귀: 헤더·푸터·툴바·엄지 바·전적 표시 · 미니 칩 숨김 · 세로 배치 재계산",
+          pt["header"] != "none" and pt["footer"] != "none" and pt["toolbar"] != "none" and pt["thumbbar"] == "flex" and pt["stats"] != "none"
+          and pt["chips"] == "none" and pt["board"] and pt["board"]["t"] > 100 and pt["board"]["r"] <= 390 and pt["sw"] <= 391, str(pt))
+    page.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); }")
+
+    # ---- 스도쿠: 가로 = 왼쪽 보드 + 오른쪽 컴팩트 숫자 패드 ----
+    goto(page, "sudoku.html", "ls-su"); page.wait_for_timeout(500)
+    page.set_viewport_size({"width": 844, "height": 390}); page.wait_for_timeout(700)
+    su = page.evaluate("""() => {
+      const g = document.getElementById('sudokuGrid').getBoundingClientRect();
+      const np = document.getElementById('numpad').getBoundingClientRect();
+      const btns = Array.from(document.querySelectorAll('.numpad-btn')).map(b => b.getBoundingClientRect());
+      const tg = Array.from(document.querySelectorAll('.tool-toggle-row .toggle-btn')).map(b => b.getBoundingClientRect());
+      const disp = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
+      return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight,
+        header: disp('.site-header'), footer: disp('.site-footer'), toolbar: disp('.game-toolbar'), thumbbar: disp('.thumb-bar'),
+        grid: { t: Math.round(g.top), b: Math.round(g.bottom), l: Math.round(g.left), r: Math.round(g.right), w: Math.round(g.width), h: Math.round(g.height) },
+        numpad: { t: Math.round(np.top), b: Math.round(np.bottom), l: Math.round(np.left), r: Math.round(np.right) },
+        btnRight: Math.max(...btns.map(b => b.right)), btnBottom: Math.max(...btns.map(b => b.bottom)), togBottom: Math.max(...tg.map(b => b.bottom)),
+        chips: (() => { const c = document.getElementById('landChips'); if (!c) return null; const r = c.getBoundingClientRect(); return { d: getComputedStyle(c).display, t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right) }; })() };
+    }""")
+    same_row = su["numpad"]["l"] >= su["grid"]["r"] and su["numpad"]["t"] < su["grid"]["b"]
+    check(cat, "스도쿠 가로(844×390): 헤더·툴바·엄지 바 숨기고 왼쪽 보드 + 오른쪽 컴팩트 숫자 패드로 한 화면 가득",
+          su["header"] == "none" and su["footer"] == "none" and su["toolbar"] == "none" and su["thumbbar"] == "none" and same_row
+          and su["grid"]["t"] >= 0 and su["grid"]["b"] <= 390 and su["grid"]["h"] >= 320 and su["btnRight"] <= 844 and su["btnBottom"] <= 390 and su["togBottom"] <= 390 and su["sw"] <= 845 and su["sh"] <= 391,
+          str(su))
+    shot(page, "mobile-landscape-sudoku")
+    # 가로에서 숫자 패드 탭 입력이 실제 동작
+    eidx = page.evaluate("() => Array.from(document.querySelectorAll('.s-cell')).findIndex(c => !c.classList.contains('given'))")
+    page.locator(f".s-cell[data-i='{eidx}']").tap(); page.wait_for_timeout(100)
+    page.locator(".numpad-btn[data-n='1']").tap(); page.wait_for_timeout(120)
+    check(cat, "스도쿠 가로: 칸 탭 + 숫자 패드 탭 입력 동작", page.locator(f".s-cell[data-i='{eidx}'] .sv").count() == 1)
+    page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(700)
+    su2 = page.evaluate("""() => { const g = document.getElementById('sudokuGrid').getBoundingClientRect(); const np = document.getElementById('numpad').getBoundingClientRect();
+      const tg = Array.from(document.querySelectorAll('.tool-toggle-row .toggle-btn')).map(b => b.getBoundingClientRect());
+      const tb = document.getElementById('thumbBar'); const tbr = tb && getComputedStyle(tb).display !== 'none' ? tb.getBoundingClientRect() : null;
+      return { header: getComputedStyle(document.querySelector('.site-header')).display, toolbar: getComputedStyle(document.querySelector('.game-toolbar')).display, thumbbar: getComputedStyle(tb).display,
+        gridBottom: g.bottom, gridW: g.width, numBottom: np.bottom, togBottom: Math.max(...tg.map(b => b.bottom)), thumbTop: tbr ? tbr.top : null, sw: document.documentElement.scrollWidth }; }""")
+    check(cat, "스도쿠 세로 복귀(390×844): 헤더·툴바·엄지 바 복원 · 보드 아래 숫자 패드로 재배치 · 여전히 한 화면 안",
+          su2["header"] != "none" and su2["toolbar"] != "none" and su2["thumbbar"] == "flex" and su2["gridW"] >= 320 and su2["gridBottom"] < su2["numBottom"]
+          and su2["togBottom"] <= su2["thumbTop"] and su2["sw"] <= 391, str(su2))
+
+    # ---- 지뢰찾기 고급: 가로에서는 30×16 원래 가로 배치로 화면 안에 ----
+    goto(page, "minesweeper.html?test=1", "ls-ms"); page.wait_for_timeout(500)
+    page.locator("#btn-expert").tap(); page.wait_for_timeout(400)
+    page.set_viewport_size({"width": 844, "height": 390}); page.wait_for_timeout(700)
+    ms = page.evaluate("""() => { const b = document.getElementById('msBoard'); const r = b.getBoundingClientRect(); return { orient: b.dataset.orient, cols: b.dataset.cols, rows: b.dataset.rows,
+      cell: parseFloat(getComputedStyle(b).getPropertyValue('--cell')), t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right),
+      header: getComputedStyle(document.querySelector('.site-header')).display, sw: document.documentElement.scrollWidth }; }""")
+    check(cat, "지뢰찾기 고급 가로(844×390): 30×16 원래 가로 배치 · 화면 안에 꽉 차게 · 헤더 숨김",
+          ms["orient"] == "normal" and ms["cols"] == "30" and ms["rows"] == "16" and ms["t"] >= 0 and ms["b"] <= 390 and ms["l"] >= 0 and ms["r"] <= 844 and ms["header"] == "none" and ms["sw"] <= 845, str(ms))
+    page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(700)
+    ms2 = page.evaluate("""() => { const b = document.getElementById('msBoard'); return { orient: b.dataset.orient, cols: b.dataset.cols, rows: b.dataset.rows, header: getComputedStyle(document.querySelector('.site-header')).display }; }""")
+    check(cat, "지뢰찾기 고급 세로 복귀(390×844): 16×30 세로 회전 배치 · 헤더 복원", ms2["orient"] == "rotated" and ms2["cols"] == "16" and ms2["rows"] == "30" and ms2["header"] != "none", str(ms2))
+    ctx.close()
+
+
 def main():
     global BASE
     # 개발 중 부분 실행: MD_ONLY=test_freecell,test_klondike 처럼 쉼표로 구분해 지정(비우면 전수 검증)
@@ -4380,7 +4688,7 @@ def main():
                 ctx2.close()
 
             # ---- 모바일 390×844 ----
-            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review"):
+            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive"):
                 if want(n): globals()[n](browser)
 
             browser.close()

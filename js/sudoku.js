@@ -387,6 +387,56 @@
     }
     stats();
     syncButtons();
+    scheduleFit();
+  }
+
+  // ---------- 한 화면 맞춤: 남는 높이에 맞춰 보드 폭(--s-board-max)을 조정 ----------
+  //  · 데스크톱: 보드(왼쪽)가 첫 화면 높이를 넘지 않게, 숫자 패드는 오른쪽 2컬럼으로 나란히.
+  //  · 모바일: 상단 툴바 + 9×9 보드 + 1~9 숫자 패드 + 메모/지우기 토글이 엄지 조작 바 위 한 화면에 들어오게.
+  var fitRaf = 0;
+  function fitLayout() {
+    var layout = document.querySelector('.sudoku-layout');
+    var card = layout ? layout.querySelector('.sudoku-board-card') : null;
+    if (!layout || !card || !gridEl) return;
+    layout.style.removeProperty('--s-board-max');
+    var vw = window.innerWidth || document.documentElement.clientWidth || 390;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 844;
+    var mobile = vw <= 720;
+    var land = false;
+    try { land = !!(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 540px)').matches); } catch (e) {}
+    var stacked = mobile && !land; // 세로 모바일만 보드 아래에 숫자 패드가 쏐입니다(가로는 오른쪽 컴팩트 패드).
+    var cs = window.getComputedStyle(card);
+    var chromeH = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
+      + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+    var chromeW = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
+      + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+    var topDoc = card.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0);
+    var tb = document.getElementById('thumbBar');
+    var tbH = 0;
+    if (mobile && tb && window.getComputedStyle(tb).display !== 'none') {
+      var tbr = tb.getBoundingClientRect();
+      if (tbr.height > 0) tbH = tbr.height;
+    }
+    var side = layout.querySelector('.sudoku-side');
+    var panel = side ? side.querySelector('.sudoku-panel') : null;
+    var panelH = panel ? panel.offsetHeight : 0;
+    var gap = parseFloat(window.getComputedStyle(layout).rowGap) || (mobile ? 6 : 18);
+    var availW = layout.clientWidth;
+    var limitBottom = vh - tbH - 4;
+    var maxGridH = limitBottom - topDoc - chromeH - (stacked ? gap + panelH : 0);
+    var maxGridW = availW - chromeW - (land ? 270 : 0);
+    var gridMax = Math.floor(Math.min(maxGridW, maxGridH));
+    // 너무 작아지면 숫자를 누르기 어려우므로 칸 28px 이상은 유지합니다.
+    if (gridMax < 252) gridMax = 252;
+    if (gridMax > 494) gridMax = 494; // 기본 최대(보드 520 - 여백)
+    layout.style.setProperty('--s-board-max', (gridMax + chromeW) + 'px');
+  }
+  function scheduleFit() {
+    if (fitRaf) return;
+    fitRaf = (window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); })(function () {
+      fitRaf = 0;
+      fitLayout();
+    });
   }
 
   var TICK = null;
@@ -562,7 +612,12 @@
     }
   });
 
-  window.addEventListener('resize', function () { /* CSS가 셀 크기를 조절합니다 */ });
+  window.addEventListener('resize', function () { scheduleFit(); });
+  window.MD_LAYOUT_REFRESH = function () { fitLayout(); };
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#btn-settings, #opt-bigfont') : null;
+    if (t) setTimeout(scheduleFit, 60);
+  });
   tickTimer = setInterval(function () { if (state && !state.won) stats(); }, 500);
 
   // 오터치 방지: 입력 3회 이상 진행 중인 판에서 새 퍼즐·오늘의 퍼즐로 넘어갈 때 1회 확인

@@ -1,11 +1,11 @@
 {
-  "passed": 752,
+  "passed": 782,
   "failed": 0,
-  "total": 752,
+  "total": 782,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-23 13:31:39",
-  "chunkedRun": "셸 300초 제한으로 MD_ONLY 3분할(데스크톱 277 + 모바일·카드 314 + 나머지 161) 실행 후 합산 · 최종 J 깃털 미세 조정 후 카드 포함 B 재실행 통과"
+  "timestamp": "2026-12-23 17:55:48",
+  "chunkedRun": "셸 300초 제한으로 MD_ONLY 7분할(데스크톱 266 + 모바일 162 + 업그레이드·카드가시성 119 + 카드사실성·자동규칙 71 + 1·2단계 111 + 다크·신규 42 + 정적 11) 실행 후 합산 — 전 분할 ALL PASS"
 }
