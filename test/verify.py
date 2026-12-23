@@ -2328,9 +2328,9 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261223f",
+    check(cat, "sitemap·manifest·sw.js에 사천성·오목 반영 · 캐시 버징 20261223g",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "사천성" in man and "오목" in man
-          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261223f" in sw)
+          and "shisensho.html" in sw and "gomoku.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "20261223g" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2350,9 +2350,9 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 8 and "v=20261223f" in home_txt)
-    ver_bad = [f.name for f in html_files if "v=20261223f" not in f.read_text(encoding="utf-8") or "v=20261223b" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261223f", not ver_bad, str(ver_bad))
+          and home_txt.count('data-card-stat=') == 8 and "v=20261223g" in home_txt)
+    ver_bad = [f.name for f in html_files if "v=20261223g" not in f.read_text(encoding="utf-8") or "v=20261223b" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261223g", not ver_bad, str(ver_bad))
     # 외부 리소스(CDN) 미참조
     ext = []
     for f in list(PROJECT.glob("*.html")) + list((PROJECT / "assets").glob("*")) + list((PROJECT / "js").glob("*")):
@@ -3059,7 +3059,7 @@ def test_card_visibility(browser):
     goto(page, "spider.html?test=1", "cv-sp"); page.wait_for_timeout(350)
     s0 = page.evaluate(CARD_HEAD_JS)
     check(cat, "스파이더: 초기 앞면 10장 인덱스 탭 표시", s0["heads"] == 10 and not s0["bad"], str(s0["samples"]))
-    page.locator(".sp-stock").click(); page.wait_for_timeout(260)
+    page.locator(".sp-stock").click(); page.wait_for_timeout(900)  # 촤라락 배급 애니메이션(약 0.7초) 종료 후
     s1 = page.evaluate(CARD_HEAD_JS)
     check(cat, "스파이더: 덱 나눈 뒤 10열 새 카드 위에도 앞 카드 인덱스가 가려지지 않음(20장 겹침 0)", s1["heads"] == 20 and s1["pairs"] == 10 and not s1["bad"], str(s1["bad"][:3]))
     # 긴 열 자동 간격 조정(스파이더 · 고정 판 높이)
@@ -3094,7 +3094,7 @@ def test_card_visibility(browser):
     shot(mp, "mobile-freecell-heads")
     # 스파이더 모바일 (10열 · 카드 폭 최소)
     goto(mp, "spider.html?test=1", "cvm-sp"); mp.wait_for_timeout(350)
-    mp.locator(".sp-stock").tap(); mp.wait_for_timeout(280)
+    mp.locator(".sp-stock").tap(); mp.wait_for_timeout(900)  # 촤라락 배급 애니메이션 종료 후
     msp = mp.evaluate(CARD_HEAD_JS)
     check(cat, "스파이더(모바일 390): 10열에서도 겹친 카드의 숫자·무늬 전부 노출", msp["pairs"] == 10 and not msp["bad"], str(msp["bad"][:4]))
     check(cat, "스파이더(모바일 390): 가장 좁은 카드에서도 무늬 ≥ 카드 폭의 25% · 가로 넘침 0", msp["minSuit"] >= msp["samples"][0]["cw"] * 0.25 and mp.evaluate("() => document.documentElement.scrollWidth <= 391"), f"minSuit={round(msp['minSuit'],1)} cw={msp['samples'][0]['cw']}")
@@ -4582,9 +4582,12 @@ def test_landscape_immersive(browser):
     ls = page.evaluate(LAND_JS)
     hidden_all = all(ls[k] == "none" for k in ("header", "footer", "sidebar", "toolbar", "thumbbar", "gamebar", "stats", "guide"))
     check(cat, "프리셀 가로(844×390): 헤더·사이드바·툴바·엄지 바·전적·안내·푸터 모두 숨김", hidden_all, str({k: ls[k] for k in ("header", "footer", "sidebar", "toolbar", "thumbbar", "gamebar", "stats", "guide")}))
-    check(cat, "프리셀 가로(844×390): 게임판이 뷰포트를 가득 채움(스크롤 0 · 가로 넘침 0 · 카드 확대)",
-          ls["board"] and ls["board"]["t"] <= 1 and ls["board"]["h"] >= 370 and ls["board"]["w"] >= 760 and ls["board"]["r"] <= 845
-          and ls["sw"] <= 845 and ls["sh"] <= 391 and ls["cw"] >= 80, str({"board": ls["board"], "cw": ls["cw"], "sw": ls["sw"], "sh": ls["sh"]}))
+    fc_board = ls["board"]
+    fc_centered = fc_board and abs((fc_board["l"] + fc_board["r"]) / 2 - 422) <= 2
+    check(cat, "프리셀 가로(844×390): 카드를 화면 높이에 맞춰 줄이고(폭 40~60px) 보드 판을 가운데 정렬(스크롤 0 · 가로 넘침 0)",
+          fc_board and fc_board["t"] <= 1 and fc_board["h"] >= 370 and 40 <= ls["cw"] <= 60 and fc_centered
+          and fc_board["l"] >= 100 and fc_board["r"] <= 745 and ls["sw"] <= 845 and ls["sh"] <= 391,
+          str({"board": fc_board, "cw": ls["cw"], "sw": ls["sw"], "sh": ls["sh"]}))
     check(cat, "가로 미니 칩: 우상단 구석의 아주 작은 반투명 되돌리기·새 게임 칩(게임판 최소 가림)",
           ls["chips"] and ls["chips"]["d"] == "flex" and ls["chips"]["w"] <= 80 and ls["chips"]["h"] <= 34 and ls["chips"]["t"] <= 12 and ls["chips"]["r"] >= 800, str(ls["chips"]))
     shot(page, "mobile-landscape-freecell")
@@ -4654,6 +4657,188 @@ def test_landscape_immersive(browser):
     ctx.close()
 
 
+# ===========================================================================
+# 2026-12-23g · 가로 몰입 뷰 카드 크기 조정(844×390) & 스파이더 덱 '촤라락' 순차 배분
+#   1) 프리셀·클론다이크·스파이더: 상단 1줄 + 아래 12장 열에서도 뒷 카드 인덱스(--hd)가
+#      다음 카드에 가리지 않고(겹침 ≥ topIdxH) 보드 안·화면 안에 들어오는지
+#   2) 스파이더 덱 클릭: 10장이 40~55ms 시차 · 260~320ms 비행으로 1열→10열 순차 배분
+# ===========================================================================
+def test_landscape_cards(browser):
+    cat = "가로 카드 가시성·촤라락 배분"
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    attach_listeners(page, "landcards")
+
+    MEASURE_JS = """() => {
+      const b = document.getElementById('board');
+      const br = b.getBoundingClientRect();
+      const cs = getComputedStyle(b);
+      const cw = parseFloat(cs.getPropertyValue('--cw'));
+      const ch = parseFloat(cs.getPropertyValue('--ch'));
+      const cols = Array.from(document.querySelectorAll('#tabRow .col'));
+      let pairs = 0, minClear = 999, bad = [], topIdxH = 0, heads = 0;
+      cols.forEach((col, ci) => {
+        const cards = Array.from(col.querySelectorAll('.playing-card'));
+        cards.forEach((c, i) => {
+          const head = c.querySelector('.c-tl'); if (!head) return;
+          heads++;
+          const hr = head.getBoundingClientRect();
+          if (hr.height > topIdxH) topIdxH = hr.height;
+          const nxt = cards[i + 1];
+          if (nxt) {
+            pairs++;
+            const nr = nxt.getBoundingClientRect();
+            const clear = nr.top - hr.bottom;
+            const covered = nr.top - hr.top;
+            if (clear < minClear) minClear = clear;
+            if (clear < -0.5) bad.push({ ci: ci, i: i, why: 'covered', clear: Math.round(clear * 100) / 100 });
+            if (covered < hr.height - 0.5) bad.push({ ci: ci, i: i, why: 'under topIdxH', covered: Math.round(covered * 100) / 100, need: Math.round(hr.height * 100) / 100 });
+          }
+        });
+      });
+      const topRow = document.getElementById('topRow').getBoundingClientRect();
+      const tabRow = document.getElementById('tabRow').getBoundingClientRect();
+      const faceHeads = Array.from(document.querySelectorAll('#tabRow .playing-card .c-tl')).map(h => h.getBoundingClientRect());
+      const lastBottoms = cols.map(c => { const cs2 = c.querySelectorAll('.playing-card'); return cs2.length ? cs2[cs2.length - 1].getBoundingClientRect().bottom : 0; });
+      return { vw: innerWidth, vh: innerHeight, cw: cw, ch: ch,
+        board: { t: Math.round(br.top), b: Math.round(br.bottom), l: Math.round(br.left), r: Math.round(br.right), w: Math.round(br.width), h: Math.round(br.height) },
+        centerDiff: Math.round(Math.abs((br.left + br.right) / 2 - innerWidth / 2) * 10) / 10,
+        topRowBottom: Math.round(topRow.bottom * 10) / 10, tabRowTop: Math.round(tabRow.top * 10) / 10,
+        topIdxH: Math.round(topIdxH * 100) / 100, heads: heads, pairs: pairs,
+        minClear: pairs ? Math.round(minClear * 100) / 100 : null, bad: bad.slice(0, 4),
+        lastBottomMax: Math.round(Math.max.apply(null, lastBottoms) * 10) / 10,
+        headBottomMax: faceHeads.length ? Math.round(Math.max.apply(null, faceHeads.map(h => h.bottom)) * 10) / 10 : 0,
+        colCounts: cols.map(c => c.querySelectorAll('.playing-card').length),
+        sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight };
+    }"""
+
+    def base_ok(m, pairs_expected):
+        return (40 <= m["cw"] <= 60 and m["ch"] <= 90
+                and m["board"]["t"] >= 0 and m["board"]["b"] <= 390 and m["board"]["l"] >= 0 and m["board"]["r"] <= 844
+                and m["centerDiff"] <= 2 and m["board"]["w"] < 760
+                and m["topRowBottom"] < m["tabRowTop"] + 0.5
+                and m["heads"] > 0 and m["pairs"] == pairs_expected and not m["bad"]
+                and (m["minClear"] is None or m["minClear"] >= -0.1)
+                and m["topIdxH"] >= 18
+                and m["lastBottomMax"] <= m["board"]["b"] + 0.5 and m["headBottomMax"] <= m["board"]["b"] + 0.5
+                and m["sw"] <= 845 and m["sh"] <= 391)
+
+    # ---------------- 프리셀 ----------------
+    goto(page, "freecell.html?test=1", "lc-fc"); page.wait_for_timeout(300)
+    page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.set_viewport_size({"width": 844, "height": 390}); page.wait_for_timeout(650)
+    mf0 = page.evaluate(MEASURE_JS)
+    check(cat, "프리셀 가로(844×390) 초기 배치(7~8장): 카드 폭 40~60px · 보드 가운데 정렬 · 44쌍 인덱스 모두 노출(겹침 ≥ topIdxH)",
+          base_ok(mf0, 44) and mf0["colCounts"] == [7, 7, 7, 7, 6, 6, 6, 6],
+          str({k: mf0[k] for k in ("cw", "ch", "topIdxH", "pairs", "minClear", "bad", "centerDiff", "colCounts")}))
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
+      const tab = [[], [], [], [], [], [], [], []];
+      for (let k = 0; k < 12; k++) tab[0].push(C(13 - (k % 13), k % 4));
+      for (let c = 1; c < 8; c++) tab[c].push(C(2 + (c % 9), c % 4));
+      window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0], tab: tab }); }""")
+    page.wait_for_timeout(260)
+    mf1 = page.evaluate(MEASURE_JS)
+    check(cat, "프리셀 가로 12장 쌓인 열: 판 높이 고정 · 11쌍 모두 인덱스 노출(다음 카드 간격 ≥ topIdxH) · 마지막 카드가 화면 안",
+          base_ok(mf1, 11) and mf1["colCounts"][0] == 12, str({k: mf1[k] for k in ("cw", "topIdxH", "pairs", "minClear", "bad", "lastBottomMax")}))
+    shot(page, "mobile-landscape-freecell-12")
+
+    # ---------------- 클론다이크 ----------------
+    goto(page, "klondike.html?test=1", "lc-kl"); page.wait_for_timeout(300)
+    page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.set_viewport_size({"width": 844, "height": 390}); page.wait_for_timeout(650)
+    mk0 = page.evaluate(MEASURE_JS)
+    check(cat, "클론다이크 가로(844×390) 초기 배치: 카드 폭 40~60px · 보드 가운데 정렬 · 7장 앞면 인덱스가 상단 줄과 겹치지 않고 노출",
+          base_ok(mk0, 0) and mk0["heads"] == 7 and mk0["colCounts"] == [1, 2, 3, 4, 5, 6, 7],
+          str({k: mk0[k] for k in ("cw", "ch", "topIdxH", "heads", "centerDiff", "colCounts")}))
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s, faceUp: true });
+      const tab = [[], [], [], [], [], [], []];
+      for (let k = 0; k < 12; k++) tab[0].push(C(13 - (k % 13), (k % 2) ? 1 : 0));
+      for (let c = 1; c < 7; c++) tab[c].push(C(2 + (c % 9), c % 4));
+      window.__mdTest.setState({ found: [0, 0, 0, 0], stock: [], waste: [], tab: tab }); }""")
+    page.wait_for_timeout(260)
+    mk1 = page.evaluate(MEASURE_JS)
+    check(cat, "클론다이크 가로 12장 쌓인 열: 11쌍 모두 인덱스 노출(간격 ≥ topIdxH) · 마지막 카드가 화면 안",
+          base_ok(mk1, 11) and mk1["colCounts"][0] == 12, str({k: mk1[k] for k in ("cw", "topIdxH", "pairs", "minClear", "bad", "lastBottomMax")}))
+
+    # ---------------- 스파이더: 초기 · 촤라락 배분 · 12장 ----------------
+    goto(page, "spider.html?test=1", "lc-sp"); page.wait_for_timeout(300)
+    page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.set_viewport_size({"width": 844, "height": 390}); page.wait_for_timeout(650)
+    ms0 = page.evaluate(MEASURE_JS)
+    check(cat, "스파이더 가로(844×390) 초기 배치(5~6장): 카드 폭 40~60px · 보드 가운데 정렬 · 10열 앞면 인덱스 노출",
+          base_ok(ms0, 0) and ms0["heads"] == 10 and ms0["colCounts"] == [6, 6, 6, 6, 5, 5, 5, 5, 5, 5],
+          str({k: ms0[k] for k in ("cw", "ch", "topIdxH", "heads", "centerDiff", "colCounts")}))
+
+    ANIM_JS = """() => {
+      const els = Array.from(document.querySelectorAll('#tabRow .playing-card.deal-fly'));
+      const stock = document.querySelector('.sp-stock');
+      const sr = stock ? stock.getBoundingClientRect() : null;
+      const items = els.map(el => {
+        const cs = getComputedStyle(el);
+        const m = new DOMMatrixReadOnly(cs.transform === 'none' ? undefined : cs.transform);
+        const delays = cs.transitionDelay.split(',').map(s => Math.round(parseFloat(s) * 1000));
+        const durs = cs.transitionDuration.split(',').map(s => Math.round(parseFloat(s) * 1000));
+        return { c: +el.dataset.c, delay: delays[0], dur: durs[0], inline: el.style.transition || '',
+          tx: Math.round(m.m41 * 10) / 10, ty: Math.round(m.m42 * 10) / 10, scaleX: Math.round((Math.hypot(m.a, m.b)) * 100) / 100,
+          rot: Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI * 10) / 10, z: +el.style.zIndex || 0,
+          shadow: !!(cs.boxShadow && cs.boxShadow !== 'none') };
+      });
+      return { n: els.length, dealing: window.__mdTest.dealing(), cards: document.querySelectorAll('#tabRow .playing-card').length,
+        stockLen: window.__mdTest.state().stock.length, stock: sr ? { l: Math.round(sr.left), t: Math.round(sr.top), w: Math.round(sr.width) } : null,
+        badge: document.querySelector('.sp-stock .stock-badge') ? document.querySelector('.sp-stock .stock-badge').textContent : null, items: items };
+    }"""
+    page.locator(".sp-stock").click()
+    an = page.evaluate(ANIM_JS)
+    delays = sorted(x["delay"] for x in an["items"])
+    durs = sorted(set(x["dur"] for x in an["items"]))
+    steps = [delays[i + 1] - delays[i] for i in range(len(delays) - 1)]
+    by_c = {x["c"]: x for x in an["items"]}
+    last = by_c.get(9)
+    start_ok = bool(last and abs(last["tx"]) >= 100 and abs(last["ty"]) >= 30 and last["scaleX"] < 0.9 and abs(last["rot"]) >= 5)
+    seq_ok = (an["n"] == 10 and an["dealing"] and an["cards"] == 64 and an["stockLen"] == 40
+              and delays == [0, 45, 90, 135, 180, 225, 270, 315, 360, 405]
+              and all(40 <= s <= 55 for s in steps)
+              and len(durs) == 1 and 260 <= durs[0] <= 320
+              and all(x["z"] >= 200 and x["shadow"] for x in an["items"]) and start_ok)
+    check(cat, "스파이더 가로: 덱 클릭 → 10장이 45ms 시차(0→405ms) · 290ms 비행 · 덱 위치에서 회전·축소 출발 · 순차 z·그림자",
+          seq_ok, str({"n": an["n"], "dealing": an["dealing"], "cards": an["cards"], "delays": delays, "steps": steps, "durs": durs, "last": last}))
+    page.locator(".sp-stock").click(force=True, timeout=1500)
+    guard = page.evaluate("() => ({ dealing: window.__mdTest.dealing(), cards: document.querySelectorAll('#tabRow .playing-card').length, stock: window.__mdTest.state().stock.length })")
+    check(cat, "스파이더 배급 중 가드: 애니메이션 도중 덱을 다시 눌러도 추가 배분·상태 꼬임 없음(dealing 유지 · 64장 · 덱 40장)",
+          guard["dealing"] and guard["cards"] == 64 and guard["stock"] == 40, str(guard))
+    page.wait_for_timeout(900)
+    after = page.evaluate("() => ({ dealing: window.__mdTest.dealing(), flying: document.querySelectorAll('.deal-fly').length, cards: document.querySelectorAll('#tabRow .playing-card').length, badge: document.querySelector('.sp-stock .stock-badge').textContent })")
+    ms1 = page.evaluate(MEASURE_JS)
+    check(cat, "스파이더 가로 배급 완료: 날아가는 카드 정리(dealing 해제) · 10열 새 카드 위로 앞 카드 인덱스 10쌍 전부 노출",
+          (not after["dealing"]) and after["flying"] == 0 and after["cards"] == 64 and after["badge"] == "4"
+          and base_ok(ms1, 10) and ms1["heads"] == 20, str({"after": after, "pairs": ms1["pairs"], "minClear": ms1["minClear"], "bad": ms1["bad"]}))
+    shot(page, "mobile-landscape-spider-dealt")
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s, faceUp: true });
+      const tab = []; for (let c = 0; c < 10; c++) tab.push([]);
+      for (let k = 0; k < 12; k++) tab[0].push(C(13 - (k % 13), k % 4));
+      for (let c = 1; c < 10; c++) tab[c].push(C(2 + (c % 9), 0));
+      window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""")
+    page.wait_for_timeout(260)
+    ms2 = page.evaluate(MEASURE_JS)
+    check(cat, "스파이더 가로 12장 쌓인 열: 11쌍 모두 인덱스 노출(간격 ≥ topIdxH) · 마지막 카드가 화면 안",
+          base_ok(ms2, 11) and ms2["colCounts"][0] == 12, str({k: ms2[k] for k in ("cw", "topIdxH", "pairs", "minClear", "bad", "lastBottomMax")}))
+    shot(page, "mobile-landscape-spider-12")
+
+    # 세로(390×844)에서도 같은 촤라락 배분이 동작
+    page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(650)
+    goto(page, "spider.html?test=1", "lc-sp-port"); page.wait_for_timeout(300)
+    page.locator(".sp-stock").tap()
+    an2 = page.evaluate(ANIM_JS)
+    delays2 = sorted(x["delay"] for x in an2["items"])
+    check(cat, "스파이더 세로(390×844): 덱 탭 → 10장이 45ms 시차로 촤라락 배분",
+          an2["n"] == 10 and an2["dealing"] and delays2 == [0, 45, 90, 135, 180, 225, 270, 315, 360, 405] and an2["cards"] == 64,
+          str({"n": an2["n"], "delays": delays2, "cards": an2["cards"]}))
+    page.wait_for_timeout(900)
+    check(cat, "스파이더 세로 배급 완료: 애니메이션 정리 · 64장 · dealing 해제",
+          (not page.evaluate("() => window.__mdTest.dealing()")) and page.locator(".deal-fly").count() == 0 and page.locator("#tabRow .playing-card").count() == 64)
+    ctx.close()
+
+
 def main():
     global BASE
     # 개발 중 부분 실행: MD_ONLY=test_freecell,test_klondike 처럼 쉼표로 구분해 지정(비우면 전수 검증)
@@ -4688,7 +4873,7 @@ def main():
                 ctx2.close()
 
             # ---- 모바일 390×844 ----
-            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive"):
+            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive", "test_landscape_cards"):
                 if want(n): globals()[n](browser)
 
             browser.close()

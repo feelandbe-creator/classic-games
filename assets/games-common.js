@@ -1294,13 +1294,28 @@
     var host = (board && board.parentElement) ? board.parentElement : board;
     var bw = host ? host.clientWidth : 0;
     if (!bw) bw = 360;
+    var land = landscapeCompactOn();
+    var vh = window.innerHeight || 0;
     // 모바일(<=720px)은 게임판 좌우 패딩을 3px로 최소화해 카드 폭·터치 영역을 최대로 확보
-    var pad = bw <= 720 ? 3 : 14;
+    // 가로 몰입 뷰는 화면 높이가 짧으므로 위·아래 여백을 줄여 세로 공간을 최대한 씁니다.
+    var pad = land ? 4 : (bw <= 720 ? 3 : 14);
     var avail = bw - pad * 2;
     // 어떤 화면 폭에서도 열이 잘리거나 가로 스크롤이 생기지 않도록 가용 폭 안에 맞춘다.
     var fit = Math.floor((avail - gap * (cols - 1)) / cols);
     var cw = Math.max(12, Math.min(max, fit));
-    return { cw: cw, ch: Math.round(cw * 1.4), pad: pad, bw: bw };
+    // 가로 몰입 뷰: 화면 폭이 넓어도 카드를 억지로 늘리지 않고 뷰포트 높이 기준으로 상한을 둡니다.
+    // 상단 셀 1줄 + 아래 열 카드 12장이 모두 인덱스 높이(--hd) 이상의 간격으로 들어가야
+    // 쌓인 카드의 숫자·무늬가 다음 카드에 가리지 않습니다.
+    if (land && vh > 0) {
+      var headFactor = cardHeadFactor();
+      var topGap = Math.round(gap * 1.6);
+      var availH = vh - pad * 2 - topGap;
+      var cap = Math.floor(availH / (2 * 1.4 + 11 * headFactor));
+      // 카드 테두리 1px만큼 인덱스 띠가 아래로 내려가므로 +1px을 더해 실제 가림 0을 보장합니다.
+      while (cap > 12 && (2 * Math.round(cap * 1.4) + 11 * (Math.ceil(cap * headFactor) + 1)) > availH) cap--;
+      cw = Math.min(cw, Math.max(12, cap));
+    }
+    return { cw: cw, ch: Math.round(cw * 1.4), pad: pad, bw: bw, land: land };
   }
 
   // ---- 원탭(1-Tap) 이동 설정 ----
@@ -1428,6 +1443,10 @@
         noiseHit(ctx, { f: 900, to: 3300, dur: 0.085, vol: 0.085, t0: t, q: 1.2 });
       } else if (name === 'deal') {
         for (var i = 0; i < 4; i++) noiseHit(ctx, { f: 1100 + i * 260, to: 2700, dur: 0.055, vol: 0.05, t0: t + i * 0.045 });
+      } else if (name === 'dealcard') {
+        // 스파이더 덱 나누기 — 카드 한 장이 촤라락 날아 안착하는 부드러운 '슥' 소리
+        noiseHit(ctx, { f: 1700, to: 3200, dur: 0.045, vol: 0.042, t0: t, q: 1.1 });
+        tone(ctx, { f: 520, to: 400, dur: 0.04, type: 'triangle', vol: 0.028, t0: t });
       } else if (name === 'tile') {
         // 마작패 집기 — 단단한 나무·상아 '딸깍'
         noiseHit(ctx, { f: 2300, to: 900, dur: 0.045, vol: 0.085, t0: t, q: 1.3 });

@@ -667,6 +667,19 @@ a { color: inherit; }
 }
 .playing-card.card-reveal { animation: cardReveal 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
 
+/* 스파이더 덱 나누기 — 좌상단 덱에서 각 열로 촤라락 날아 안착하는 카드의 은은한 그림자 */
+.playing-card.deal-fly {
+  pointer-events: none;
+  will-change: transform, opacity;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 12px rgba(0, 0, 0, 0.30),
+    0 16px 26px rgba(0, 0, 0, 0.26);
+}
+@media (prefers-reduced-motion: reduce) {
+  .playing-card.deal-fly { box-shadow: none; }
+}
+
 .drag-ghost {
   position: fixed; z-index: 999; pointer-events: none; left: 0; top: 0;
   will-change: transform; transform-origin: 50% 60%;
@@ -2316,7 +2329,8 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
     width: 100vw; height: 100dvh; overflow: hidden; padding: 0; border-radius: 0;
     display: flex; align-items: center; justify-content: center;
   }
-  .game-board { border-radius: 0; }
+  /* 카드가 화면 폭을 다 채우지 않아도 보드 판은 가운데 정렬해 쾌적한 비율을 유지합니다. */
+  .game-board { border-radius: 0; margin: 0 auto; }
   .board-wrap .game-overlay { border-radius: 0; }
 
   /* 스도쿠: 왼쪽 보드 + 오른쪽 컴팩트 숫자 패드 */

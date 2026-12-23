@@ -1,11 +1,11 @@
 {
-  "passed": 782,
+  "passed": 793,
   "failed": 0,
-  "total": 782,
+  "total": 793,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-23 17:55:48",
-  "chunkedRun": "셸 300초 제한으로 MD_ONLY 7분할(데스크톱 266 + 모바일 162 + 업그레이드·카드가시성 119 + 카드사실성·자동규칙 71 + 1·2단계 111 + 다크·신규 42 + 정적 11) 실행 후 합산 — 전 분할 ALL PASS"
+  "timestamp": "2026-12-23 21:06:26",
+  "chunkedRun": "셸 300초 제한으로 MD_ONLY 분할 실행 후 합산(중복 제외 793항목 ALL PASS) — 데스크톱+정적 277(test_html_static 포함) + 다크·모바일잔여 112 + 카드사실성·2단계 64 + 카드가시성·스파이더 20 + 자동규칙·차별화 68 + 1단계·원탭 68 + 모바일·업그레이드 163 + 가로 카드가시성·촤라락 21. 버전 v=20261223g 반영 후 test_html_static·test_static_pages·test_landscape_immersive·test_landscape_cards 37/37 재통과."
 }

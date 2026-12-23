@@ -640,7 +640,8 @@
     var host = board.parentElement;
     var bw = (host && host.clientWidth) || board.clientWidth || 360;
     var mobile = bw <= 720;
-    var gap = mobile ? 2 : 8;
+    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
+    var gap = land ? 4 : (mobile ? 2 : 8);
     var r = MD.calcCardWidth(board, 8, gap, 26, 98);
     lastCw = r.cw;
     // 인덱스 탭 높이(--hd)가 다음 카드에 가리지 않도록 기본 겹침 간격 = 탭 높이 + 여유.

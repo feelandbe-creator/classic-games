@@ -35,6 +35,11 @@
   var suppressFlip = false;
   var lastOneTap = null;
   var pendingSetFlights = [];
+  // 덱 나누기 '촤라락' 순차 배급 애니메이션 상태
+  var dealing = false;
+  var dealTimers = [];
+  var DEAL_FLY_MS = 290;      // 카드 한 장이 날아 안착하는 시간(260~320ms)
+  var DEAL_STAGGER_MS = 45;   // 1열→10열 순차 시차(40~55ms)
   var suitPref = [1, 2, 4].indexOf(MD.get('spider:suits', 1)) !== -1 ? MD.get('spider:suits', 1) : 1;
   var SUIT_NAMES = { 1: '1수트 (쉬움)', 2: '2수트 (보통)', 4: '4수트 (어려움)' };
 
@@ -331,18 +336,91 @@
     return canDropOnCol(cards[0], state.tab[dst.c]);
   }
 
-  function dealStock() {
+  // 배급 애니메이션 도중이거나 다시 그릴 때(되돌리기·새 게임·회전·리사이즈) 안전하게 정리합니다.
+  function clearDealAnimation() {
+    for (var i = 0; i < dealTimers.length; i++) clearTimeout(dealTimers[i]);
+    dealTimers = [];
+    var els = tabRow.querySelectorAll('.playing-card.deal-fly');
+    for (var k = 0; k < els.length; k++) {
+      var el = els[k];
+      el.classList.remove('deal-fly');
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.opacity = '';
+      if (el._dealZ != null) { el.style.zIndex = el._dealZ; el._dealZ = null; }
+      el.removeAttribute('data-deal-delay');
+      el.removeAttribute('data-deal-dur');
+    }
+    dealing = false;
+  }
+
+  function startDealAnimation(dealt, stockRect) {
+    if (!dealt || !dealt.length || !stockRect || MD.prefersReducedMotion()) return;
+    var items = [];
+    for (var i = 0; i < dealt.length; i++) {
+      var d = dealt[i];
+      var colEl = tabRow.querySelector('.col[data-c="' + d.c + '"]');
+      if (!colEl) continue;
+      var cards = colEl.querySelectorAll('.playing-card[data-z="t"]');
+      var el = cards.length ? cards[cards.length - 1] : null;
+      if (!el) continue;
+      if (el.dataset.i !== String(d.index)) continue;
+      if (el.dataset.card !== d.r + '-' + d.s) continue; // 세트로 빠진 카드는 건너뜀
+      items.push({ el: el, order: i });
+    }
+    if (!items.length) return;
+    dealing = true;
+    var dur = DEAL_FLY_MS, stagger = DEAL_STAGGER_MS;
+    var ease = 'cubic-bezier(0.2, 0.86, 0.28, 1)';
+    // 1) 좌상단 덱 위치에서 각 열의 도착 위치로 출발점을 잡습니다(살짝 기울고 작게).
+    for (var k = 0; k < items.length; k++) {
+      var node = items[k].el, order = items[k].order;
+      var dr = node.getBoundingClientRect();
+      var dx = stockRect.left - dr.left;
+      var dy = stockRect.top - dr.top;
+      node._dealZ = node.style.zIndex;
+      node.classList.add('deal-fly');
+      node.dataset.dealDelay = String(order * stagger);
+      node.dataset.dealDur = String(dur);
+      node.style.zIndex = String(200 + order);
+      node.style.transition = 'none';
+      node.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) rotate(-14deg) scale(0.74)';
+      node.style.opacity = '0';
+    }
+    void inner.offsetWidth; // 강제 리플로우 — 출발 위치를 먼저 그린 뒤 전환을 겁니다.
+    // 2) 40~55ms 시차를 두고 1열 → 10열 순서로 도착 위치까지 촤라락 날아갑니다.
+    for (var k2 = 0; k2 < items.length; k2++) {
+      var node2 = items[k2].el, order2 = items[k2].order;
+      var delay = order2 * stagger;
+      node2.style.transition = 'transform ' + dur + 'ms ' + ease + ' ' + delay + 'ms, opacity ' + Math.round(dur * 0.55) + 'ms ease ' + delay + 'ms';
+      node2.style.transform = 'translate3d(0,0,0) rotate(0deg) scale(1)';
+      node2.style.opacity = '1';
+      (function (idx) {
+        dealTimers.push(setTimeout(function () { MD.sound('dealcard'); }, idx * stagger + 20));
+      })(order2);
+    }
+    dealTimers.push(setTimeout(function () { clearDealAnimation(); }, (items.length - 1) * stagger + dur + 90));
+  }
+
+  function dealStock(opts) {
+    var animate = !(opts && opts.animate === false) && !MD.prefersReducedMotion();
+    if (dealing && animate) return; // 촤라락 배급 중 중복 탭 무시
     if (state.won) return;
     if (!state.stock.length) { MD.toast('덱에 남은 카드가 없습니다.'); return; }
     for (var i = 0; i < 10; i++) {
       if (!state.tab[i].length) { MD.toast('빈 줄이 있으면 새 카드를 나눌 수 없습니다. 빈 줄을 먼저 채우세요.'); return; }
     }
+    // 덱(좌상단)의 현재 화면 위치 — 카드가 이 자리에서 각 열로 날아갑니다.
+    var stockEl = topRow.querySelector('.sp-stock');
+    var stockRect = stockEl ? stockEl.getBoundingClientRect() : null;
     history.push(snapshot());
     var n = Math.min(10, state.stock.length);
+    var dealt = [];
     for (var c = 0; c < n; c++) {
       var card = state.stock.pop();
       card.faceUp = true;
       state.tab[c].push(card);
+      dealt.push({ c: c, r: card.r, s: card.s, index: state.tab[c].length - 1 });
     }
     state.moves++; startTimer(); sel = null; hint = null;
     MD.sound('draw');
@@ -352,6 +430,7 @@
     render(); stats();
     setMsg(removed ? removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)' : '10줄에 새 카드를 1장씩 나눴습니다. 덱에 ' + state.stock.length + '장 남았습니다.');
     if (state.stock.length === 0) MD.toast('마지막 덱까지 나눴습니다.');
+    if (animate) startDealAnimation(dealt, stockRect);
   }
 
   function undo() {
@@ -443,6 +522,7 @@
   }
 
   function showHint() {
+    if (dealing) return;
     hint = findHint();
     if (!hint) { var noMsg = '지금 바로 옮길 수 있는 이동이 없어요. 한 수 되돌리거나 새 게임을 시도해 보세요.'; setMsg(noMsg); MD.hintBubble(noMsg); MD.toast('가능한 이동을 찾지 못했습니다.'); render(); return; }
     if (hint.src.z === 'stock') { var stTxt = hint.text; sel = null; hint = null; render(); setMsg('힌트: ' + stTxt); MD.hintBubble(stTxt); MD.toast(stTxt); return; }
@@ -499,7 +579,8 @@
     var host = board.parentElement;
     var bw = (host && host.clientWidth) || board.clientWidth || 360;
     var mobile = bw <= 720;
-    var gap = mobile ? 2 : 6;
+    var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
+    var gap = land ? 4 : (mobile ? 2 : 6);
     var r = MD.calcCardWidth(board, 10, gap, 34, 88);
     lastCw = r.cw; lastCh = r.ch;
     // 뒷면 카드는 뒷면 무늬가 보일 만큼만, 앞면 카드는 인덱스 탭(--hd) 높이+여유 이상 띄워 숫자·무늬가 가리지 않게.
@@ -535,11 +616,13 @@
 
   function render() {
     if (!state) return;
+    clearDealAnimation();
     layout();
     var prevRects = suppressFlip ? null : MD.captureRects(inner);
     topRow.innerHTML = '';
     // 덱
     var stockPile = document.createElement('div');
+    stockPile.id = 'stockBtn';
     stockPile.className = 'sp-stock' + (state.stock.length ? '' : ' empty');
     stockPile.dataset.z = 'stock';
     stockPile.setAttribute('role', 'button');
@@ -747,6 +830,7 @@
 
   var DROP_SEL = '#tabRow .col';
   inner.addEventListener('pointerdown', function (e) {
+    if (dealing) return; // 덱 나누기 촤라락 애니메이션 중에는 카드 조작을 잠시 잠급니다.
     if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
     var zoneEl = e.target.closest ? e.target.closest('[data-z]') : null;
@@ -816,6 +900,7 @@
   });
 
   inner.addEventListener('dblclick', function (e) {
+    if (dealing) return;
     if (MD.oneTapOn()) return; // 원탭 ON이면 첫 클릭에서 이미 이동했으므로 두 번 이동하지 않음
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
     if (!cardEl || cardEl.dataset.z !== 't') return;
@@ -875,7 +960,7 @@
       var op = ops[i];
       if (op.t === 'RDEAL') {
         if (state.stock.length < 10) return -2;
-        dealStock();
+        dealStock({ animate: false });
       } else if (op.t === 'T2T') {
         var col = state.tab[op.to];
         if (col.length < op.k) return -3;
@@ -899,6 +984,7 @@
         suppressFlip = true; render(); suppressFlip = false; stats(); return true;
       },
       move: function (src, dst) { return move(src, dst); },
-      dealStock: function () { dealStock(); return true; } };
+      dealStock: function (opts) { dealStock(opts); return true; },
+      dealing: function () { return dealing; } };
   }
 })();
