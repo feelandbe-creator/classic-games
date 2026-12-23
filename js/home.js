@@ -180,7 +180,121 @@
     var stats = MD.getStats();
     renderCardStats(stats);
     renderStats();
+    renderSummary(stats);
+    renderContinue();
   }
+
+  // ---- 내 전적 요약 (접힌 details 안의 한 줄 요약) ----
+  function sumWL(container) {
+    var w = 0, l = 0;
+    GAME_IDS.forEach(function (g) {
+      var modes = container && container[g];
+      if (!modes) return;
+      for (var mk in modes) { var e = modes[mk] || {}; w += e.wins || 0; l += e.losses || 0; }
+    });
+    return { w: w, l: l };
+  }
+  function renderSummary(stats) {
+    var el = document.getElementById('stats-summary');
+    if (!el) return;
+    var tk = MD.dateKey();
+    var today = sumWL((stats.byDay && stats.byDay[tk]) || {});
+    var all = sumWL(stats.byMode || {});
+    if (all.w + all.l === 0) {
+      el.textContent = '첫 한 판을 시작해 보세요';
+    } else {
+      el.textContent = '오늘 ' + today.w + '승' + (today.l ? ' ' + today.l + '패' : '') + ' · 누적 ' + all.w + '승' + (all.l ? ' ' + all.l + '패' : '') + ' · 펼쳐 보기';
+    }
+  }
+
+  // ---- 하던 게임 이어하기 · 막힌 장면 다시 풀기 ----
+  var GAME_EMOJI = { freecell: '🃏', klondike: '🃏', spider: '🕷️', sudoku: '🔢', minesweeper: '💣', mahjong: '🀄', shisensho: '🀄', gomoku: '⚫' };
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmtAgo(ts) {
+    if (!ts) return '';
+    var diff = Math.max(0, Date.now() - ts);
+    var min = Math.floor(diff / 60000);
+    if (min < 1) return '방금 전';
+    if (min < 60) return min + '분 전';
+    var hr = Math.floor(min / 60);
+    if (hr < 24) return hr + '시간 전';
+    var d = new Date(ts);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+  function renderContinue() {
+    var grid = document.getElementById('continueGrid');
+    var area = document.getElementById('continueArea');
+    var head = document.getElementById('progressHead');
+    var first = document.getElementById('firstVisit');
+    var sceneGrid = document.getElementById('sceneGrid');
+    var sceneHead = document.getElementById('sceneHead');
+    if (!grid || !area) return;
+    var pm = (MD.getProgressMap && MD.getProgressMap()) || {};
+    var cards = [];
+    GAME_IDS.forEach(function (g) {
+      var p = pm[g];
+      if (!p) return;
+      var file = p.file || (g + '.html');
+      cards.push('<article class="continue-card" data-continue-game="' + escHtml(g) + '">' +
+        '<span class="cc-ico" aria-hidden="true">' + (GAME_EMOJI[g] || '🎮') + '</span>' +
+        '<div class="cc-body"><b>' + escHtml(p.title || g) + '</b><span class="cc-note">' + escHtml(p.note || '') + '</span></div>' +
+        '<a class="btn small primary cc-go" href="' + escHtml(file) + '?resume=1">▶ 이어하기</a>' +
+        '<button type="button" class="cc-x" data-drop-progress="' + escHtml(g) + '" aria-label="이어하기 지우기">✕</button></article>');
+    });
+    grid.innerHTML = cards.join('');
+    if (head) head.hidden = cards.length === 0;
+
+    var scenes = (MD.getScenes && MD.getScenes()) || [];
+    if (sceneGrid) {
+      sceneGrid.innerHTML = scenes.map(function (s) {
+        var file = s.file || (s.game ? s.game + '.html' : 'index.html');
+        return '<article class="continue-card scene-card" data-scene-id="' + escHtml(s.id) + '">' +
+          '<span class="cc-ico" aria-hidden="true">📌</span>' +
+          '<div class="cc-body"><b>' + escHtml(s.title || '') + ' · 막힌 장면</b><span class="cc-note">' + escHtml(s.note || '') + ' · ' + escHtml(fmtAgo(s.at)) + '</span></div>' +
+          '<a class="btn small primary cc-go" href="' + escHtml(file) + '?scene=' + encodeURIComponent(s.id) + '">↻ 다시 도전</a>' +
+          '<button type="button" class="cc-x" data-del-scene="' + escHtml(s.id) + '" aria-label="저장한 장면 삭제">✕</button></article>';
+      }).join('');
+    }
+    if (sceneHead) sceneHead.hidden = scenes.length === 0;
+    var hasAny = cards.length > 0 || scenes.length > 0;
+    area.hidden = !hasAny;
+    if (first) first.hidden = hasAny;
+  }
+
+  // ---- 오늘의 도전 메뉴 토글 ----
+  (function initDailyMenu() {
+    var btn = document.getElementById('btn-today-daily');
+    var menu = document.getElementById('todayDailyMenu');
+    if (!btn || !menu) return;
+    var dk = MD.dateKey();
+    Array.prototype.forEach.call(menu.querySelectorAll('.daily-chip'), function (a) {
+      a.setAttribute('href', (a.getAttribute('href') || '').replace('TODAY', dk));
+    });
+    btn.addEventListener('click', function () {
+      var open = menu.hidden;
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  })();
+
+  // ---- 이어하기·장면·전적 이벤트 ----
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-del-scene], [data-drop-progress]') : null;
+    if (!t) return;
+    if (t.hasAttribute('data-del-scene')) {
+      if (window.MD && MD.removeScene) MD.removeScene(t.getAttribute('data-del-scene'));
+      if (window.MD && MD.toast) MD.toast('🗑 저장한 장면을 지웠습니다.');
+    } else if (t.hasAttribute('data-drop-progress')) {
+      if (window.MD && MD.clearProgress) MD.clearProgress(t.getAttribute('data-drop-progress'));
+      if (window.MD && MD.toast) MD.toast('이어하기 목록에서 지웠습니다.');
+    }
+    renderContinue();
+    renderSummary(MD.getStats());
+  });
+  window.addEventListener('md:progress-changed', function () { renderContinue(); });
+  window.addEventListener('md:scenes-changed', function () { renderContinue(); });
 
   renderAll();
 
@@ -189,7 +303,7 @@
   window.addEventListener('md:stats-changed', renderAll);
   window.addEventListener('md:stats-restored', renderAll);
   window.addEventListener('storage', function (e) {
-    if (e.key === 'md:stats' || e.key === null) renderAll();
+    if (e.key === 'md:stats' || e.key === 'md:progress' || e.key === 'md:scenes' || e.key === null) renderAll();
   });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) renderAll();

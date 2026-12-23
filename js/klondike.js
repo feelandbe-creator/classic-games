@@ -164,42 +164,50 @@
     }
     return found[0] === 13 && found[1] === 13 && found[2] === 13 && found[3] === 13;
   }
+  // 한 시도(att)를 배치로 만들고 해법 검증을 통과하면 반환 (검증 세부는 그대로)
+  function klBuildDeal(seed, drawMode, att) {
+    var g = klGen(seed, drawMode, att);
+    if (!g) return null;
+    if (!klVerify(g, drawMode)) return null;
+    var tab = g.tab.map(function (col) {
+      return col.map(function (code, idx) {
+        var r = klCodeRank(code), s = klCodeSuit(code);
+        return { id: r + '-' + s, r: r, s: s, faceUp: idx === col.length - 1 };
+      });
+    });
+    // 표준 클론다이크 배치: 왼쪽부터 1장, 2장, … 7장 순으로 늘어서도록 열을 장수 순으로 정렬
+    tab.sort(function (a, b) { return a.length - b.length; });
+    var st = g.stock.map(function (code) { var r = klCodeRank(code), s = klCodeSuit(code); return { id: r + '-' + s, r: r, s: s, faceUp: false }; });
+    return { tab: tab, stock: st, verified: true };
+  }
+  // 사전 해법 검증을 마친 시드 풀 (1장·3장 뽑기별) — 검증 실패 시엔 반드시 이 풀에서 검증된(verified:true) 판을 돌려줍니다.
+  var VERIFIED_POOLS = { 1: [ /* __KL_POOL_1__ */ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32 ], 3: [ /* __KL_POOL_3__ */ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32 ] };
   function klWinningDeal(seed, drawMode) {
-    var last = null;
     for (var att = 0; att < 40; att++) {
-      var g = klGen(seed, drawMode, att);
-      if (!g) continue;
-      if (klVerify(g, drawMode)) {
-        var tab = g.tab.map(function (col) {
-          return col.map(function (code, idx) {
-            var r = klCodeRank(code), s = klCodeSuit(code);
-            return { id: r + '-' + s, r: r, s: s, faceUp: idx === col.length - 1 };
-          });
-        });
-        // 표준 클론다이크 배치: 왼쪽부터 1장, 2장, … 7장 순으로 늘어서도록 열을 장수 순으로 정렬
-        tab.sort(function (a, b) { return a.length - b.length; });
-        var st = g.stock.map(function (code) { var r = klCodeRank(code), s = klCodeSuit(code); return { id: r + '-' + s, r: r, s: s, faceUp: false }; });
-        return { tab: tab, stock: st, verified: true };
-      }
+      var d = klBuildDeal(seed, drawMode, att);
+      if (d) return d;
     }
-    // 안전망(거의 도달하지 않음): 기본 셔플 배치
-    var rng = MD.mulberry32(Math.imul(seed, 2654435761) >>> 0);
-    var deck = MD.shuffle(MD.makeDeck(1), rng);
-    var tab2 = [];
-    for (var c = 0; c < 7; c++) tab2.push([]);
-    for (var c3 = 0; c3 < 7; c3++) {
-      for (var k = 0; k <= c3; k++) { var card = deck.pop(); card.faceUp = (k === c3); tab2[c3].push(card); }
+    // 검증 실패 → 사전 검증된 시드 풀에서 반드시 검증된 판만 제공
+    var pool = (drawMode === 3) ? VERIFIED_POOLS[3] : VERIFIED_POOLS[1];
+    var start = MD.hashStr('klpool:' + drawMode + ':' + seed) % pool.length;
+    for (var pi = 0; pi < pool.length; pi++) {
+      var pd = klBuildDeal(pool[(start + pi) % pool.length], drawMode, 0);
+      if (pd) return pd;
     }
-    for (var i2 = 0; i2 < deck.length; i2++) deck[i2].faceUp = false;
-    return { tab: tab2, stock: deck, verified: false };
+    return null; // 사전 검증된 풀이므로 도달하지 않습니다.
   }
 
   function deal(seed, isDaily, dKey) {
     stopAuto();
     MD.stopCelebrate();
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     if (state && state.moves > 0 && !state.won) MD.resetStreak('klondike');
-    // 100% 풀리는 판 보장: 역산 생성 + 해법 검증을 통과한 판을 기본으로 출제합니다.
+    // 100% 풀리는 판 보장: 해법 검증을 통과한 판만 출제합니다.
     var wd = klWinningDeal(seed, drawPref);
+    if (!wd) {
+      var kp = (drawPref === 3) ? VERIFIED_POOLS[3] : VERIFIED_POOLS[1]; // 사전 검증된 풀에서만(도달하지 않음)
+      for (var kq = 0; kq < kp.length && !wd; kq++) wd = klBuildDeal(kp[kq], drawPref, 0);
+    }
     var tab = wd.tab;
     state = {
       seed: seed, daily: !!isDaily, dailyKey: isDaily ? (dKey || MD.dateKey()) : null, dealVerified: !!(wd && wd.verified), drawMode: drawPref, stock: wd.stock, waste: [],
@@ -215,6 +223,41 @@
     setDefaultMsg(); stats();
     if (seedInput) seedInput.value = String(seed);
     syncDrawButtons();
+    MD.touchProgress('klondike', progressInfo);
+  }
+
+  // ---------- 장면 저장 · 이어하기 ----------
+  function sceneState() {
+    if (!state) return null;
+    return {
+      v: 1, seed: state.seed, daily: !!state.daily, dailyKey: state.dailyKey || null, drawMode: state.drawMode,
+      stock: state.stock, waste: state.waste, found: state.found, tab: state.tab,
+      moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10
+    };
+  }
+  function progressInfo() {
+    if (!state || state.won || state.moves < 1) return null;
+    var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed + ' · ' + state.drawMode + '장';
+    return { title: '클론다이크', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  }
+  function restoreFromObject(o) {
+    if (!o || typeof o !== 'object' || !Array.isArray(o.tab) || o.tab.length !== 7 || !Array.isArray(o.stock) || !Array.isArray(o.waste) || !Array.isArray(o.found)) return false;
+    function mk(c, forceDown) { return c ? { id: c.r + '-' + c.s, r: c.r, s: c.s, faceUp: forceDown ? false : (c.faceUp !== false) } : null; }
+    drawPref = o.drawMode === 3 ? 3 : 1;
+    deal(o.seed >>> 0, !!o.daily, o.dailyKey || null);
+    state.tab = o.tab.map(function (col) { return (col || []).map(function (c) { return mk(c); }); });
+    state.stock = o.stock.map(function (c) { return mk(c, true); });
+    state.waste = o.waste.map(function (c) { return mk(c); });
+    state.found = o.found.slice(0, 4).map(function (x) { return x || 0; });
+    state.moves = o.moves || 0;
+    state.elapsed = (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0;
+    state.won = false; state._t0 = state.elapsed > 0 ? Date.now() : null;
+    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    MD.clearEnded(); MD.hideOverlay(overlay);
+    suppressFlip = true; render(); suppressFlip = false; stats(); syncDrawButtons();
+    if (seedInput) seedInput.value = String(state.seed);
+    MD.touchProgress('klondike', progressInfo);
+    return true;
   }
 
   function snapshot() {
@@ -287,9 +330,11 @@
     if (src.z === 't') flipExposed(state.tab[src.c]);
 
     state.moves++; startTimer(); sel = null; hint = null; lastTap = null;
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     MD.sound('place');
     if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) win();
     else { render(); setDefaultMsg(); afterMove(); }
+    MD.touchProgress('klondike', progressInfo);
     return true;
   }
 
@@ -324,19 +369,23 @@
       setMsg('버린 카드를 뒤집어 덱으로 되돌렸습니다.');
     }
     startTimer(); state.moves++; sel = null; hint = null;
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     MD.sound('draw');
     render(); stats();
     afterMove();
+    MD.touchProgress('klondike', progressInfo);
   }
 
   function undo() {
     stopAuto();
     if (!history.length) { MD.toast('되돌릴 수 있는 이동이 없습니다.'); return; }
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     restore(history.pop());
     sel = null; hint = null;
     MD.hideOverlay(overlay);
     MD.sound('undo');
     render(); setDefaultMsg(); stats();
+    MD.touchProgress('klondike', progressInfo);
   }
 
   // ---------- 자동 이동(더블클릭 · 원탭) ----------
@@ -392,19 +441,26 @@
   function findHint() {
     var best = null;
     var ko = function (c) { return MD.SUITS[c.s].name + ' ' + MD.RANK[c.r]; };
-    function consider(src, dst, score, text) {
-      if (!best || score > best.score) best = { src: src, dst: dst, score: score, text: text };
+    function consider(src, dst, score, why, where, answer) {
+      var text = why + ' ' + answer;
+      if (!best || score > best.score) best = { src: src, dst: dst, score: score, why: why, where: where, answer: answer, text: text };
     }
     // 1) 파운데이션
     if (state.waste.length) {
       var wc = state.waste[state.waste.length - 1];
-      if (canFound(wc)) consider({ z: 'waste' }, { z: 'b', s: wc.s }, 200 - wc.r, ko(wc) + ' 카드를 홈(파운데이션)으로 바로 올릴 수 있어요.');
+      if (canFound(wc)) consider({ z: 'waste' }, { z: 'b', s: wc.s }, 200 - wc.r,
+        ko(wc) + ' 카드를 홈(파운데이션)으로 바로 올릴 수 있어요.',
+        '버린 카드 더미(웨이스트) 맨 위의 ' + ko(wc) + ' 카드를 보세요.',
+        ko(wc) + ' 카드를 파운데이션(홈)으로 올리세요.');
     }
     for (var c = 0; c < 7; c++) {
       var col = state.tab[c];
       if (col.length && col[col.length - 1].faceUp) {
         var top = col[col.length - 1];
-        if (canFound(top)) consider({ z: 't', c: c, i: col.length - 1 }, { z: 'b', s: top.s }, 200 - top.r, ko(top) + ' 카드를 홈(파운데이션)으로 바로 올릴 수 있어요.');
+        if (canFound(top)) consider({ z: 't', c: c, i: col.length - 1 }, { z: 'b', s: top.s }, 200 - top.r,
+          ko(top) + ' 카드를 홈(파운데이션)으로 바로 올릴 수 있어요.',
+          (c + 1) + '번째 줄 맨 위의 ' + ko(top) + ' 카드를 보세요.',
+          ko(top) + ' 카드를 파운데이션(홈)으로 올리세요.');
       }
     }
     if (best) return best;
@@ -418,7 +474,9 @@
           var whyW = dcol.length
             ? '버린 카드 더미의 ' + ko(wc2) + '를 ' + (d + 1) + '번째 줄 ' + ko(dtop) + ' 위로 올려 줄을 길게 이어요.'
             : '빈 열에는 K만 놓을 수 있어요 — 버린 카드 더미의 ' + ko(wc2) + '로 빈 열을 채워 보세요.';
-          consider({ z: 'waste' }, { z: 't', c: d }, dcol.length ? 90 : 30, whyW);
+          consider({ z: 'waste' }, { z: 't', c: d }, dcol.length ? 90 : 30, whyW,
+            '버린 카드 더미 맨 위의 ' + ko(wc2) + ' 카드와 ' + (d + 1) + '번째 줄' + (dtop ? ' ' + ko(dtop) + ' 위' : '(빈 줄)') + '을 보세요.',
+            ko(wc2) + ' 카드를 ' + (d + 1) + '번째 줄' + (dcol.length ? ' ' + ko(dtop) + ' 위' : '(빈 줄)') + '로 옮기세요.');
         }
       }
     }
@@ -441,22 +499,62 @@
           if (emptyDest) why.push('빈 열에 ' + MD.RANK[src[i].r] + '를 옮겨 막힌 줄을 정리할 수 있어요');
           if (!emptyDest && i > 0 && src[i - 1].faceUp) why.push(ko(src[i]) + '를 ' + ko(destCol[destCol.length - 1]) + ' 위로 옮기면 다음 수가 열려요');
           sc -= seqLen;
-          var moveTxt = ko(src[i]) + (seqLen > 1 ? ' ' + seqLen + '장 묶음을 ' : ' 카드를 ') + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '로 옮겨 보세요.';
-          consider({ z: 't', c: s, i: i }, { z: 't', c: t }, sc, (why.length ? why.join(', ') + '. ' : '') + moveTxt);
+          var moveTxt = ko(src[i]) + (seqLen > 1 ? ' ' + seqLen + '장 묶음을 ' : ' 카드를 ') + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '로 옮기세요.';
+          consider({ z: 't', c: s, i: i }, { z: 't', c: t }, sc,
+            why.length ? why.join(', ') + '.' : '내림차순이면서 빨간색과 검정색이 번갈아 놓인 카드라 이 줄로 옮길 수 있어요.',
+            (s + 1) + '번째 줄의 ' + ko(src[i]) + (seqLen > 1 ? '부터 ' + seqLen + '장 묶음' : ' 카드') + '과 ' + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '을 보세요.',
+            moveTxt);
         }
       }
     }
     if (best) return best;
-    if (state.stock.length) return { src: { z: 'stock' }, dst: null, text: '덱을 눌러 새 카드를 뽑아 보세요 — 새 카드가 다음 수를 만들어 줍니다.', score: 1 };
-    if (state.waste.length) return { src: { z: 'stock' }, dst: null, text: '덱을 눌러 버린 카드를 되돌리세요 — 다시 한 바퀴 돌면 새 길이 보여요.', score: 1 };
+    if (state.stock.length) return { src: { z: 'stock' }, dst: null, score: 1,
+      where: '왼쪽 위 덱(스톡)을 보세요.',
+      why: '덱에 아직 카드가 ' + state.stock.length + '장 남아 있어 새 카드를 뽑을 수 있어요 — 새 카드가 다음 수를 만들어 줍니다.',
+      answer: '덱을 눌러 카드를 뽑으세요.',
+      text: '덱을 눌러 새 카드를 뽑아 보세요 — 새 카드가 다음 수를 만들어 줍니다.' };
+    if (state.waste.length) return { src: { z: 'stock' }, dst: null, score: 1,
+      where: '왼쪽 위 빈 덱 자리를 보세요.',
+      why: '덱은 비었지만 버린 카드 더미에 카드가 남아 있어 뒤집어 다시 돌릴 수 있어요.',
+      answer: '덱을 눌러 버린 카드를 되돌리세요.',
+      text: '덱을 눌러 버린 카드를 되돌리세요 — 다시 한 바퀴 돌면 새 길이 보여요.' };
     return null;
   }
 
   function showHint() {
+    if (!state || state.won) return;
     hint = findHint();
     if (!hint) { var noMsg = '지금 가능한 이동이 없어요. 되돌리거나 새 게임을 시작해 보세요.'; setMsg(noMsg); MD.hintBubble(noMsg); MD.toast('가능한 이동을 찾지 못했습니다.'); render(); return; }
-    if (hint.src.z === 'stock') { var stTxt = hint.text; sel = null; hint = null; render(); setMsg('힌트: ' + stTxt); MD.hintBubble(stTxt); return; }
-    sel = hint.src; render(); setMsg('힌트: ' + hint.text); MD.hintBubble(hint.text);
+    var h = hint;
+    if (h.src.z === 'stock') {
+      sel = null; hint = null; render();
+      setMsg('힌트 1단계 · ' + h.where);
+      MD.hintFlow({
+        where: h.where, why: h.why, answer: h.answer,
+        onStep: function (step) {
+          if (!state || state.won) return;
+          if (step === 0) setMsg('힌트 1단계 · ' + h.where);
+          else if (step === 1) setMsg('힌트 2단계 · ' + h.why);
+          else setMsg('힌트 3단계 · ' + h.answer);
+        }
+      });
+      return;
+    }
+    sel = h.src; render();
+    setMsg('힌트 1단계 · ' + h.where);
+    MD.hintFlow({
+      where: h.where, why: h.why, answer: h.answer,
+      onStep: function (step) {
+        if (!state || state.won) return;
+        sel = h.src; render();
+        if (step === 0) setMsg('힌트 1단계 · ' + h.where);
+        else if (step === 1) setMsg('힌트 2단계 · ' + h.why);
+        else setMsg('힌트 3단계 · ' + h.answer);
+      },
+      onClose: function () {
+        if (state && !state.won) { sel = null; hint = null; render(); }
+      }
+    });
   }
 
   // ---------- 자동 도우미: 안전한 카드 자동 파운데이션 · 자동 완성 ----------
@@ -519,6 +617,7 @@
       if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) { clearInterval(autoTimer); autoTimer = null; win(); return; }
       render();
       setMsg('🪄 ' + MD.cardText(best.card) + ' 카드를 파운데이션으로 자동으로 올렸습니다.');
+      MD.touchProgress('klondike', progressInfo);
     }, MD.AUTO_STEP_MS || 120);
   }
 
@@ -612,7 +711,7 @@
         state.moves++; startTimer(); moved++; idle = 0; sel = null; hint = null;
         if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) {
           clearInterval(autoTimer); autoTimer = null; win();
-        } else { MD.sound('place'); render(); setMsg('자동 완성 중… (' + moved + '장 정리)'); }
+        } else { MD.sound('place'); render(); setMsg('자동 완성 중… (' + moved + '장 정리)'); MD.touchProgress('klondike', progressInfo); }
         return;
       }
       // 2) 올릴 카드가 없으면, 모든 타블로 카드가 앞면일 때만 덱을 넘겨 다음 카드를 찾습니다
@@ -632,7 +731,10 @@
 
   function win() {
     stopAuto(); stopTimer();
-    state.won = true; sel = null; hint = null; render();
+    state.won = true; sel = null; hint = null;
+    MD.cancelHintFlow && MD.cancelHintFlow();
+    MD.clearProgress('klondike');
+    render();
     var wonState = state;
     var t = Math.round(state.elapsed);
     MD.recordWin('klondike', { time: t, mode: String(state.drawMode), daily: state.daily, dateKey: state.dailyKey || undefined, label: state.daily ? '클론다이크 · ' + MD.dailyTag(state.dailyKey) : '클론다이크 #' + state.seed });
@@ -1096,18 +1198,58 @@
 
   // 오터치 방지: 이동 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
-  var initDaily = MD.dailyFromQuery();
-  if (initDaily && initDaily !== MD.dateKey()) {
-    deal(MD.dailyNumber('klondike', initDaily), true, initDaily);
-    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
-  } else {
-    deal(MD.dailyNumber('klondike'), true);
+  // 시작: ① 저장한 장면(?scene=) ② 공유 링크(?seed=&mode=&gen=1) ③ 이어하기(?resume=1) ④ 오늘의 도전
+  var didInit = false;
+  var initScene = MD.takeSceneFromQuery('klondike');
+  if (initScene) {
+    if (restoreFromObject(initScene.state)) setMsg('📌 저장한 장면을 불러왔습니다 — 이어서 풀어 보세요.');
+    didInit = true;
   }
+  var initShare = MD.shareQuery();
+  if (!didInit && initShare.has) {
+    var shDraw = initShare.mode === '3' ? 3 : (initShare.mode === '1' ? 1 : drawPref);
+    drawPref = shDraw;
+    var shDailyK = (initShare.mode === 'daily') || !!initShare.daily;
+    deal(initShare.seed, shDailyK, initShare.daily || (shDailyK ? MD.dateKey() : null));
+    MD.toast('🔗 공유된 판으로 시작했습니다 — 같은 번호의 판에 도전해 보세요.');
+    didInit = true;
+  }
+  if (!didInit && MD.qStr('resume') === '1') {
+    var pm = MD.getProgressMap();
+    if (pm && pm.klondike && pm.klondike.state && restoreFromObject(pm.klondike.state)) {
+      MD.toast('↩ 하던 게임을 이어서 엽니다 — ' + (pm.klondike.note || ''));
+      didInit = true;
+    }
+  }
+  if (!didInit) {
+    var initDaily = MD.dailyFromQuery();
+    if (initDaily && initDaily !== MD.dateKey()) {
+      deal(MD.dailyNumber('klondike', initDaily), true, initDaily);
+      MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
+    } else {
+      deal(MD.dailyNumber('klondike'), true);
+    }
+  }
+
+  // 막힌 장면 저장 · 공유 링크 제공자
+  MD.setSceneProvider(function () {
+    if (!state || state.won) return null;
+    var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed + ' · ' + state.drawMode + '장';
+    return { game: 'klondike', title: '클론다이크', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  });
+  MD.setShareInfo(function () {
+    if (!state) return null;
+    var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' · ' : '') + state.drawMode + '장 뽑기';
+    return { game: 'klondike', gameName: '클론다이크', seed: state.seed, mode: String(state.drawMode), modeLabel: label, daily: !!state.daily, dateKey: state.dailyKey || undefined };
+  });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
       verified: function () { return !!(state && state.dealVerified); },
+      sceneState: function () { return sceneState(); },
+      restoreObject: function (o) { return restoreFromObject(o); },
+      verifySeed: function (sd, dm) { return !!klBuildDeal(sd, dm === 3 ? 3 : 1, 0); },
       setState: function (patch) {
         stopAuto();
         function mk(c) { return c ? { id: c.r + '-' + c.s, r: c.r, s: c.s, faceUp: c.faceUp !== false } : null; }

@@ -11,8 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261223i"
+VERSION = "20261224a"
 MAIL = "j2doc@naver.com"
+OG_IMAGE = SITE + "assets/og-cover.png"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
 # ---------------------------------------------------------------------------
@@ -176,6 +177,7 @@ def theme_script():
 
 def head(title, desc, page, jsonld=None):
     full_title = title if page == "home" else f"{title} | {BRAND}"
+    canonical = SITE + ('' if page == "home" else PAGE_FILE[page])
     ld = ""
     if jsonld:
         ld = ('\n  <script type="application/ld+json">\n' + json.dumps(jsonld, ensure_ascii=False, indent=2) + "\n  </script>")
@@ -186,6 +188,7 @@ def head(title, desc, page, jsonld=None):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{full_title}</title>
   <meta name="description" content="{esc(desc)}">
+  <link rel="canonical" href="{canonical}">
   <meta name="theme-color" content="#15803d">
   <link rel="manifest" href="manifest.json?v={VERSION}">
   <meta name="mobile-web-app-capable" content="yes">
@@ -198,8 +201,15 @@ def head(title, desc, page, jsonld=None):
   <meta property="og:title" content="{full_title}">
   <meta property="og:description" content="{esc(desc)}">
   <meta property="og:locale" content="ko_KR">
-  <meta property="og:url" content="{SITE}{'' if page == 'home' else PAGE_FILE[page]}">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:url" content="{canonical}">
+  <meta property="og:image" content="{OG_IMAGE}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{BRAND} — 잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{full_title}">
+  <meta name="twitter:description" content="{esc(desc)}">
+  <meta name="twitter:image" content="{OG_IMAGE}">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v={VERSION}">
   {theme_script()}
   <link rel="stylesheet" href="assets/styles.css?v={VERSION}">{ld}
@@ -211,6 +221,7 @@ PAGE_FILE = {
     "freecell": "freecell.html", "klondike": "klondike.html", "spider": "spider.html",
     "sudoku": "sudoku.html", "minesweeper": "minesweeper.html", "mahjong": "mahjong.html",
     "shisensho": "shisensho.html", "gomoku": "gomoku.html",
+    "daily": "daily-puzzle.html", "guides": "guides.html",
 }
 
 
@@ -245,6 +256,11 @@ def header(page):
     </div>
     <nav class="side-nav" aria-label="전체 메뉴">
       <a class="side-link side-home" href="index.html"{" aria-current=\"page\"" if page == "home" else ""}>{ICONS['home']}<span>홈 · 전체 게임</span></a>
+      <div class="side-group">
+        <div class="side-group-title gold">매일 · 공략</div>
+        <a class="side-link" href="daily-puzzle.html"{" aria-current=\"page\"" if page == "daily" else ""}>⚡ 오늘의 3분 한 수</a>
+        <a class="side-link" href="guides.html"{" aria-current=\"page\"" if page == "guides" else ""}>📖 인터랙티브 공략</a>
+      </div>
       {sidebar_groups(page)}
       <div class="side-group">
         <div class="side-group-title violet">안내</div>
@@ -295,9 +311,16 @@ def footer():
 
 def scripts_for(page):
     if page in GAME_BY_ID:
-        return f'\n  <script src="js/{page}.js?v={VERSION}" defer></script>'
+        extra = f'\n  <script src="js/{page}.js?v={VERSION}" defer></script>'
+        if page == "minesweeper":
+            extra = f'\n  <script src="js/minesweeper-pool.js?v={VERSION}" defer></script>' + extra
+        return extra
     if page == "home":
         return f'\n  <script src="js/home.js?v={VERSION}" defer></script>'
+    if page == "daily":
+        return f'\n  <script src="js/daily-puzzle.js?v={VERSION}" defer></script>'
+    if page == "guides":
+        return f'\n  <script src="js/guides.js?v={VERSION}" defer></script>'
     return ""
 
 
@@ -345,7 +368,8 @@ def guide_panel(sections, lead):
                  '<ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), '
                  '<b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), '
                  '<b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li>'
-                 '<li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>')
+                 '<li><b>💡 단계별 힌트</b> — 힌트를 누르면 <b>① 어디를 볼지 → ② 왜 그런지(규칙·논리 이유) → ③ 정답 실행·강조</b> 순서로 말풍선의 <b>다음 단계</b> 버튼과 함께 안내합니다. 말풍선의 ✕로 언제든 닫을 수 있습니다.</li>'
+                 '<li><b>📌 이 장면 저장 · 🔗 이 판 공유하기</b> — ⋯(더 보기) 안의 ‘📌 이 장면 저장’은 지금 장면을 저장해 홈의 ‘막힌 장면 다시 풀기’에서 다시 도전하게 하고, ‘🔗 이 판 공유하기’는 문제 번호·난이도·규칙·생성 버전(<code>gen=1</code>)을 URL에 고정한 링크를 복사해 친구에게 같은 판을 보내 줍니다. 큰 글씨 모드를 켜면 카드·패·숫자와 버튼 터치 영역, 간격, 대비까지 함께 커집니다.</li></ul></section>')
     parts.append("</div>")
     return "\n        ".join(parts)
 
@@ -399,7 +423,7 @@ GUIDE["freecell"] = [
 </ul>
 <h3>카드 이동 규칙</h3>
 <ol class="guide-steps">
-  <li><b>캐스케이드</b>는 내림차순이면서 빨간색(♥♦)과 검정색(♠♣)이 번갈아 놓인 카드 묶음이면 옮길 수 있습니다. 예를 들어 ♠8 위에 ♥7, 그 위에 ♦6이 놓인 묶음은 함께 움직일 수 있습니다.</li>
+  <li><b>캐스케이드</b>는 내림차순이면서 빨간색(♥♦)과 검정색(♠♣)이 번갈아 놓인 카드 묶음이면 옮길 수 있습니다. 예를 들어 ♠8 위에 ♥7, 그 위에 ♣6이 놓인 묶음은 함께 움직일 수 있습니다.</li>
   <li><b>빈 캐스케이드 줄</b>에는 어떤 카드나 묶음이든 놓을 수 있습니다.</li>
   <li><b>묶음 이동(슈퍼무브)</b> — 한 번에 옮길 수 있는 장수는 <b>(빈 프리셀 수 + 1) × 2^(빈 열 수)</b>입니다. 목적지가 빈 열이면 그 열은 2배 계산에서 빠집니다. (예: 빈 프리셀 2칸·빈 열 1개 → 3×2 = 6장)</li>
   <li><b>프리셀</b>에는 카드 한 장만 놓을 수 있고, 빈 프리셀 칸의 카드도 다시 꺼내 옮길 수 있습니다.</li>
@@ -432,12 +456,12 @@ GUIDE["freecell"] = [
 ]
 FAQ["freecell"] = [
     ("프리셀과 클론다이크의 차이는 무엇인가요?", "클론다이크는 뒤집힌 카드를 하나씩 열어 가며 덱에서 카드를 뽑는 방식이고, 프리셀은 처음부터 52장 전부가 앞면으로 공개되어 4개의 임시 공간(프리셀)을 활용해 카드를 정리하는 퍼즐형 게임입니다. 프리셀은 거의 모든 판이 이론적으로 풀 수 있는 것으로 알려져 있습니다."),
-    ("한 번에 여러 장의 카드 묶음을 옮길 수 있나요?", "네. 빨간색과 검정색이 번갈아 가며 내림차순으로 놓인 묶음(예: ♠8 ♥7 ♦6)이면 한 번에 목적지까지 옮길 수 있습니다. 한 번에 옮길 수 있는 장수는 (빈 프리셀 수 + 1) × 2^(빈 열 수)이며, 목적지가 빈 열이면 그 열은 2배 계산에서 빠집니다. 묶음의 맨 위 카드를 클릭하거나 드래그하면 묶음 전체가 움직입니다."),
+    ("한 번에 여러 장의 카드 묶음을 옮길 수 있나요?", "네. 빨간색과 검정색이 번갈아 가며 내림차순으로 놓인 묶음(예: ♠8 ♥7 ♣6)이면 한 번에 목적지까지 옮길 수 있습니다. 한 번에 옮길 수 있는 장수는 (빈 프리셀 수 + 1) × 2^(빈 열 수)이며, 목적지가 빈 열이면 그 열은 2배 계산에서 빠집니다. 묶음의 맨 위 카드를 클릭하거나 드래그하면 묶음 전체가 움직입니다."),
     ("힌트는 어떤 기준으로 알려 주나요?", "① 파운데이션으로 바로 올릴 수 있는 카드, ② 프리셀에 있는 카드를 캐스케이드로 옮기는 수, ③ 캐스케이드 사이의 유효한 이동 순으로 찾고, 그중 앞면 카드를 드러내거나 빈 줄을 만들기 유리한 수를 우선 추천합니다."),
     ("자동 완성은 언제 동작하나요?", "남은 카드를 모두 파운데이션에 순서대로 올릴 수 있는 상태가 되면 별도 버튼 없이 자동으로 시작됩니다. 또 A·2처럼 안전한 카드(반대 색 두 수트의 바로 아래 숫자가 이미 파운데이션에 올라가 더 이상 받침으로 쓰이지 않는 카드)는 다음 수를 두면 파운데이션으로 자동으로 올라갑니다. ⚙️ 화면·테마의 🪄 자동 도우미에서 두 기능을 각각 끌 수 있고, ‘⋯’(더 보기) 안의 ‘⚡ 자동 완성’ 버튼으로 직접 시작할 수도 있습니다. 자동 이동 전 상태로는 되돌리기 한 번으로 돌아갈 수 있습니다."),
     ("게임 번호와 오늘의 도전은 어떻게 다른가요?", "게임 번호는 1~1,000,000 사이의 숫자로 카드 배치를 정하는 시드입니다. 같은 번호는 항상 같은 배치가 나옵니다. 오늘의 도전은 날짜를 기준으로 매일 새 번호가 정해지는 공용 게임 번호입니다."),
-    ("게임 기록은 어디에 저장되나요?", "승수·연승·최고 기록·최근 기록은 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다."),
-    ("모든 판이 정말 풀 수 있나요?", "네. 프리셀은 자체 해법 검증기로 해법을 확인한 배치만 출제합니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다."),
+    ("게임 기록은 어디에 저장되나요?", "승수·연승·최고 기록·최근 기록은 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."),
+    ("모든 판이 정말 풀 수 있나요?", "네. 프리셀은 시작 배치에 해답이 있는지 자체 해법 검증기로 확인한 판만 출제합니다. 입력한 번호의 검증이 통과되지 않으면 미리 해법 검증을 마친 시드 풀에서 검증된 판을 대신 불러오므로, 어떤 번호를 넣어도 시작 배치에 해답이 있는 검증된 판만 열립니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다."),
     ("힌트의 말풍선은 무엇인가요?", "힌트를 누르면 옮길 카드·자리를 반짝이며 보여 주고, 말풍선과 상태 줄에 ‘왜 이 수가 좋은지’ 한 줄 전략 이유(예: 스페이드 A를 홈(파운데이션)으로 바로 올릴 수 있어요, 아래 카드를 드러내면 홈으로 올릴 수 있어요, 빈 프리셀을 활용해 막힌 열을 풀 수 있어요)를 함께 알려 줍니다."),
 ]
 
@@ -491,8 +515,8 @@ FAQ["klondike"] = [
     ("더블클릭하면 어떻게 되나요?", "파운데이션에 올릴 수 있는 카드면 파운데이션으로 올라가고, 그렇지 않으면 옮길 수 있는 타블로 줄이 있는 경우 그곳으로 자동 이동합니다. 이동할 곳이 없으면 아무 일도 일어나지 않습니다."),
     ("자동 완성은 언제 시작되나요?", "모든 타블로 카드가 앞면으로 공개되면, 덱을 넘기며 가장 낮은 카드부터 올리는 것으로 남은 카드를 모두 정리할 수 있는지 판단해 별도 버튼 없이 자동으로 시작됩니다. A·2처럼 안전한 카드는 다음 수를 두면 파운데이션으로 자동으로 올라갑니다. ⚙️ 화면·테마의 🪄 자동 도우미에서 두 기능을 각각 끌 수 있고, ‘자동 완성’ 버튼으로 직접 시작할 수도 있습니다."),
     ("파운데이션에 올린 카드를 다시 내릴 수 있나요?", "네. 파운데이션 맨 위 카드를 클릭(또는 드래그)하면 타블로의 이어 붙일 수 있는 열로 내려옵니다. K는 빈 열로 내릴 수 있습니다."),
-    ("기록은 어디에 저장되나요?", "승수·연승·최고 기록은 서버가 아니라 지금 쓰는 브라우저의 로컬 저장소에만 저장됩니다. 브라우저 데이터를 지우면 기록이 사라지며, 다른 기기와 자동으로 동기화되지 않습니다."),
-    ("모든 판이 정말 풀 수 있나요?", "네. 완성된 파운데이션에서 합법적인 역순으로 카드를 꺼내 7열과 스톡(24장)에 분배하고, 기록한 역수순을 실제 게임 규칙으로 되짚어 끝까지 풀리는지 검증한 배치만(1장 뽑기·3장 뽑기 모두) 출제합니다. 해법 검증을 통과한 판만 출제합니다."),
+    ("기록은 어디에 저장되나요?", "승수·연승·최고 기록은 서버가 아니라 지금 쓰는 브라우저의 로컬 저장소에만 저장됩니다. 브라우저 데이터를 지우면 기록이 사라지며, 다른 기기와 자동으로 동기화되지 않습니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."),
+    ("모든 판이 정말 풀 수 있나요?", "네. 1장 뽑기·3장 뽑기 모두 시작 배치에 해답이 있는지 자체 해법 검증기를 통과한 판만 출제합니다. 검증을 통과하지 못한 번호는 미리 검증해 둔 시드 풀의 판으로 대체되므로, 어떤 번호를 넣어도 해답이 있는 검증된 판만 열립니다."),
     ("힌트는 어떤 이유를 알려 주나요?", "힌트를 누르면 옮길 카드를 반짝이며 보여 주고, 말풍선에 ‘뒤집힌 카드를 새로 열 수 있는 이동이에요’, ‘빈 열에 K를 옮겨 막힌 줄을 정리할 수 있어요’, ‘파운데이션으로 바로 올릴 수 있어요’ 같은 한 줄 전략 이유를 함께 표시합니다."),
 ]
 
@@ -543,8 +567,8 @@ FAQ["spider"] = [
     ("빈 열이 있는데 덱을 나눌 수 없나요?", "네. 스파이더 규칙상 빈 열이 하나라도 있으면 새 카드를 나눌 수 없습니다. 빈 열을 카드로 채운 뒤 덱을 눌러 주세요."),
     ("완성된 세트는 어떻게 처리되나요?", "한 열에 같은 수트의 K부터 A까지 13장이 내림차순으로 모이면 자동으로 제거되어 완성 세트가 됩니다. 8세트를 모두 완성하면 승리입니다."),
     ("힌트는 어떤 수를 추천하나요?", "우선 같은 수트 위에 이어 붙이는 수, 세트를 완성하는 수, 뒤집힌 카드를 드러내는 수, 빈 열을 확보하는 수 순으로 점수를 매겨 가장 좋은 이동을 알려 줍니다. 말풍선에 ‘같은 무늬끼리 이어져 한 번에 옮길 수 있는 줄이 길어져요’, ‘뒤집힌 카드를 여는 이동이에요’ 같은 한 줄 전략 이유도 함께 표시합니다. 이동이 없으면 덱을 나누라고 안내합니다."),
-    ("모든 판이 정말 풀 수 있나요?", "네. 1수트·2수트·4수트 모두 완성된 8세트를 판에 되돌려 놓고 합법적인 역수순으로 카드를 흩어 놓은 뒤, 기록한 수순을 실제 규칙으로 되짚어 8세트가 모두 완성되는지 검증한 배치만 출제합니다. 해법 검증을 통과한 판만 출제합니다."),
-    ("게임 기록은 어디에 저장되나요?", "승수·연승·최고 기록은 브라우저의 로컬 저장소에만 저장되며 서버로 전송되지 않습니다. 브라우저 데이터를 지우면 기록도 사라집니다."),
+    ("모든 판이 정말 풀 수 있나요?", "네. 1수트·2수트·4수트 모두 시작 배치에 해답이 있는지 자체 해법 검증기로 확인한 판만 출제합니다. 검증을 통과하지 못하면 미리 검증해 둔 시드 풀에서 검증된 판만 제공하므로, 어떤 번호를 넣어도 해답이 있는 시작 배치만 열립니다."),
+    ("게임 기록은 어디에 저장되나요?", "승수·연승·최고 기록은 브라우저의 로컬 저장소에만 저장되며 서버로 전송되지 않습니다. 브라우저 데이터를 지우면 기록도 사라집니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."),
 ]
 
 
@@ -591,9 +615,10 @@ FAQ["sudoku"] = [
     ("실수 체크는 무엇을 하나요?", "켜져 있으면 정답이 아닌 숫자를 입력했을 때 칸이 빨간색으로 표시되고 실수 횟수가 1회 올라갑니다. 숫자를 지우거나 고치면 표시가 사라집니다. 연습할 때는 끄고 자유롭게 시험해 봐도 됩니다."),
     ("오늘의 퍼즐은 정말 매일 같은 문제인가요?", "네. 날짜 문자열을 시드로 삼아 퍼즐을 만들기 때문에 같은 날에는 어느 기기에서 접속해도 같은 퍼즐이 나옵니다. 모든 퍼즐은 해답이 하나뿐인지 검증한 뒤 출제됩니다."),
     ("퍼즐은 어떻게 만드나요?", "완성된 9×9 해답을 무작위로 만든 뒤, 숫자를 하나씩 지워 가며 해답이 유일하게 남는 경우에만 지웁니다. 이 과정을 반복해 목표 난이도의 힌트 개수에 맞춘 퍼즐을 만듭니다. 모든 계산은 브라우저 안에서 이루어집니다."),
-    ("스도쿠 기록도 저장되나요?", "네. 승리 횟수와 난이도별 최고 기록이 브라우저 로컬 저장소에 저장됩니다. 진행 중인 퍼즐은 페이지를 새로 고치면 초기화된다는 점을 참고하세요."),
+    ("스도쿠 기록도 저장되나요?", "네. 승리 횟수와 난이도별 최고 기록이 브라우저 로컬 저장소에 저장됩니다. 진행 중인 퍼즐은 숫자 입력·메모·지우기·경과 시간·실수 횟수·난이도/오늘의 퍼즐 여부를 입력할 때마다 자동 저장하므로, 페이지를 새로 고치거나 다시 접속해도 이어서 풀 수 있습니다. 완성하면 진행 저장이 정리됩니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."),
+    ("스도쿠 진행 중인 퍼즐은 자동 저장되나요?", "네. 숫자를 넣거나 메모·지우기·되돌리기를 할 때마다 지금 퍼즐의 칸 값·메모·실수 횟수·경과 시간·난이도(또는 오늘의 퍼즐 여부)를 브라우저에 즉시 자동 저장합니다. 새로고침이나 재접속 시 그대로 복원되고, 새 퍼즐을 시작하면 그 판으로 덮어쓰며, 완성하면 진행 저장을 정리합니다."),
     ("키보드로만 풀 수 있나요?", "네. 화살표 키로 칸을 이동하고 1~9로 숫자를 입력하며, Backspace/Delete로 지우고, N으로 메모 모드를 전환하고, Ctrl+Z로 되돌릴 수 있습니다."),
-    ("힌트 버튼은 무엇을 알려 주나요?", "‘💡 힌트’를 누르면 행·열·3×3 박스를 소거해 들어갈 숫자가 하나뿐인 칸(단독 후보)이나, 어느 행·열·박스에서 한 번만 들어갈 수 있는 숫자(숨은 단독 후보)를 찾아 칸을 강조하고 말풍선에 ‘이 행과 열, 3×3 박스를 소거하면 들어갈 수 있는 숫자가 1개뿐이에요 (단독 후보).’ 같은 이유를 표시합니다. 단독 후보가 없으면 후보가 가장 적은 칸을 안내합니다."),
+    ("힌트 버튼은 무엇을 알려 주나요?", "‘💡 힌트’를 누르면 ① 어디를 볼지(칸 강조) → ② 왜 그런지(행·열·3×3 박스 소거로 단독 후보, 또는 행·열·박스에서 하나뿐인 숨은 단독 후보인지 논리 이유) → ③ 정답 실행(정답 숫자를 칸에 넣기) 순서로 말풍선의 ‘다음 단계’ 버튼과 함께 단계별로 안내합니다. 단독 후보가 없으면 후보가 가장 적은 칸을 안내합니다."),
 ]
 
 
@@ -642,10 +667,10 @@ FAQ["minesweeper"] = [
     ("깃발 모드는 무엇인가요?", "스마트폰처럼 오른쪽 클릭이 어려운 기기를 위한 기능입니다. ‘🚩 깃발 모드’를 켜면 칸을 누를 때 깃발이 꽂히고 다시 누르면 해제됩니다. 게임을 새로 시작해도 깃발 모드 설정은 유지됩니다."),
     ("남은 지뢰 수가 −로 표시될 수 있나요?", "깃발을 지뢰 개수보다 많이 꽂으면 음수가 표시됩니다. 깃발은 추측을 돕기 위한 표시일 뿐이므로, 잘못 꽂은 깃발은 다시 눌러 해제하면 됩니다."),
     ("숫자 칸을 두 번 누르면 어떻게 되나요?", "주변에 꽂힌 깃발의 수가 그 숫자와 정확히 같으면, 깃발이 없는 주변 칸들을 한 번에 열어 줍니다. 이를 ‘코드(Chord)’ 기능이라고 합니다. 깃발이 틀린 곳에 꽂혀 있었다면 지뢰를 밟을 수 있으니 주의하세요."),
-    ("고급 난이도는 화면이 작은 기기에서도 되나요?", "네. 고급(30×16) 보드는 가로로 스크롤해서 볼 수 있습니다. PC에서는 한 화면에 최대한 크게 보이도록 자동으로 셀 크기를 조정합니다."),
-    ("기록은 어디에 저장되나요?", "승리 횟수와 난이도별 최고 기록이 브라우저의 로컬 저장소에 저장됩니다. 서버로 전송되지 않으며 브라우저 데이터를 지우면 사라집니다."),
-    ("힌트 버튼은 어떤 칸을 알려 주나요?", "‘💡 힌트’를 누르면 열린 숫자의 주변 깃발 수와 남은 빈 칸 수가 일치해 안전이 확정된 칸이나 남은 칸이 모두 지뢰가 확실한 칸을 찾아 강조하고 말풍선으로 이유를 알려 줍니다. 추가로 주변 숫자와 남은 지뢰 수를 제약으로 풀어 ‘부분집합 추론’과 ‘가능한 배치 열기’로 안전·지뢰가 확정된 칸도 찾아 왜 확정인지 설명합니다. 첫 클릭 전에는 ‘첫 클릭은 항상 안전해요’를 안내합니다."),
-    ("추측 없는 판(No-Guess)이 정말 추측 없이 풀리나요?", "네. 추측 없는 판을 켜면 첫 클릭 안전 구역을 피해 지뢰를 무작위로 배치한 뒤, 숫자만으로 끝까지 풀 수 있는지 제약 풀이 solver로 검증한 판만 냅니다. 풀 수 없는 배치는 자동으로 다시 배치하고, 고급 난이도에서도 빠르게 끝나도록 시도 횟수와 시간 상한을 두었습니다. 상한 안에 좋은 배치를 찾지 못하면 일반 무작위 판으로 시작되며 안내 문구가 함께 표시됩니다."),
+    ("고급 난이도는 화면이 작은 기기에서도 되나요?", "네. 고급(30×16) 보드는 화면 폭이 좁은 모바일·세로 화면에서 가로로 잘리지 않도록 16열 × 30행 세로 배치로 자동 회전해 보여 줍니다. 가로 화면·PC에서는 30×16 그대로 보이고, 가로로 스크롤할 수도 있습니다."),
+    ("기록은 어디에 저장되나요?", "승리 횟수와 난이도별 최고 기록이 브라우저의 로컬 저장소에 저장됩니다. 서버로 전송되지 않으며 브라우저 데이터를 지우면 사라집니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."),
+    ("힌트 버튼은 어떤 칸을 알려 주나요?", "‘💡 힌트’를 누르면 ① 어디를 볼지(칸 강조) → ② 왜 그런지(열린 숫자의 주변 깃발 수와 남은 빈 칸이 일치해 안전이 확정되는 식의 제약 풀이 이유 — 부분집합 추론·가능한 배치 열기 포함) → ③ 정답(안전이면 열기, 지뢰면 깃발) 순서로 말풍선의 ‘다음 단계’ 버튼과 함께 단계별로 안내합니다. 첫 클릭 전에는 ‘첫 클릭은 항상 안전해요’를 안내합니다."),
+    ("추측 없는 판(No-Guess)이 정말 추측 없이 풀리나요?", "네. 추측 없는 판을 켜면 첫 클릭 안전 구역(첫 클릭 칸과 주변 8칸)을 피해 지뢰를 배치하고, 숫자만으로 끝까지 풀 수 있는지 제약 풀이 solver로 검증한 판만 냅니다. 빠른 탐색에서 좋은 배치를 찾지 못하면 미리 만들어 검증해 둔 무추측 배치 풀(대칭 변환으로 클릭한 칸에 맞춤)에서 가져오므로, 일반 무작위 판으로 넘어가는 일 없이 100% 추측 없는 판만 시작합니다."),
 ]
 
 
@@ -697,7 +722,7 @@ FAQ["mahjong"] = [
     ("힌트는 무엇을 알려 주나요?", "지금 제거할 수 있는 쌍 중 윗층 패를 우선으로 골라 두 패를 반짝이며 보여 주고, ‘윗층을 누르고 있거나 좌우가 열려 다음 패들을 풀어주는 우선 패예요.’ 같은 한 줄 전략 이유를 말풍선으로 함께 알려 줍니다."),
     ("막혔을 때는 어떻게 하나요?", "‘💡 힌트’로 지금 맞출 수 있는 쌍을 확인하거나, ‘↶ 되돌리기’로 이전 상태로 돌아가세요. 그때도 선택지가 없다면 ‘🔀 섞기’를 누르세요. 섞기는 남은 패만 다시 배치하며, 바뀐 배치도 항상 풀 수 있도록 재구성됩니다. 섞기 자체도 되돌리기로 취소할 수 있습니다. 막힌 상태에서는 ‘🔍 한 판 되짚기’ 버튼이 나타나 수순을 한 수씩 되짚으며 어느 수에서 짝이 고립됐는지 보여 줍니다."),
     ("레이아웃은 무엇이 다른가요?", "‘거북이’는 가장 널리 쓰이는 144패 클래식 판(87+36+16+4+1), ‘성’은 12×8 아래층(96패) 위에 8×6 성벽(48패)이 올라간 2층 판, ‘피라미드’는 9×8부터 3×2까지 계단을 쌓고 반 칸 어긋난 2×2 꼭대기를 올린 5층 판입니다. 세 레이아웃 모두 144패입니다."),
-    ("기록은 어디에 저장되나요?", "승리 횟수·연승·최고 기록·최근 플레이·오늘의 도전 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다."),
+    ("기록은 어디에 저장되나요?", "승리 횟수·연승·최고 기록·최근 플레이·오늘의 도전 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."),
     ("큰 글씨 모드와 집중 사운드는 어디에서 켜나요?", "툴바의 ‘⚙️ 화면·테마’에서 큰 글씨 모드, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 집중 사운드(빗소리·화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다."),
 ]
 
@@ -751,7 +776,7 @@ FAQ["shisensho"] = [
     ("힌트는 무엇을 알려 주나요?", "지금 이을 수 있는 쌍 중에서 꺾임 횟수가 적고, 그 쌍을 지웠을 때 이을 수 있는 쌍이 가장 많이 늘어나는 수를 골라 두 패를 반짝이고 점선 경로로 보여 주며, ‘1번 꺾임으로 바로 지워 막힌 길을 여는 쌍이에요’ 같은 이유를 말풍선으로 알려 줍니다."),
     ("막혔을 때는 어떻게 하나요?", "‘💡 힌트’로 지금 이을 수 있는 쌍을 확인하거나 ‘↶ 되돌리기’로 이전 상태로 돌아가세요. 그래도 선택지가 없다면 ‘🔀 섞기’를 누르세요. 섞기는 남은 패만 다시 배치하며, 바뀐 배치도 항상 풀 수 있도록 재구성됩니다. 섞기 자체도 되돌리기로 취소할 수 있습니다. 막힌 상태에서는 ‘🔍 한 판 되짚기’ 버튼이 나타나 수순을 한 수씩 되짚으며 어느 수에서 남은 짝이 고립됐는지 보여 줍니다."),
     ("모바일에서 판 모양은 어떻게 되나요?", "컴퓨터에서는 가로 18×8 격자, 모바일(720px 이하)에서는 세로 9×16 격자로 자동 전환됩니다. 두 판 모두 144장이며, 화면 폭에 맞춰 타일 크기가 자동으로 조절되어 가로 스크롤이 생기지 않습니다."),
-    ("기록은 어디에 저장되나요?", "승리 횟수·연승·최고 기록·최근 플레이·오늘의 도전 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다."),
+    ("기록은 어디에 저장되나요?", "승리 횟수·연승·최고 기록·최근 플레이·오늘의 도전 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."),
 ]
 
 
@@ -804,7 +829,7 @@ FAQ["gomoku"] = [
     ("힌트는 무엇을 알려 주나요?", "고급 AI 분석으로 지금 가장 좋은 자리 하나를 골라 청록색 고리로 표시하고, ‘상대의 열린 3을 막으면서 동시에 내 3줄을 잇는 자리예요’ 같은 이유를 말풍선으로 알려 줍니다."),
     ("마지막 착수와 5목은 어떻게 표시되나요?", "마지막으로 놓은 돌 중앙에 빨간 점이 표시되고, 5목이 완성되면 그 5개의 돌이 금빛으로 반짝입니다. 승리하면 색종이 연출과 함께 결과 모달(수·시간·점수·전적)이 뜨고, 보드의 ‘🔄 한 게임 더’ 배너로 바로 새 대국을 시작할 수 있습니다."),
     ("한 판 되짚기(복기)는 무엇인가요?", "대국이 끝나면 결과 모달이나 ‘🔄 한 게임 더’ 배너의 ‘🔍 한 판 되짚기’로 수순을 한 수씩(또는 슬라이더로) 되짚어 볼 수 있습니다. 기록된 수순을 기존 평가 엔진으로 다시 계산해 가장 크게 형세가 기운 ‘패착’ 수와 그때 더 좋았던 ‘대안 자리’를 보드 위에 표시하고, 왜 그 자리가 좋았는지 한 줄로 설명합니다."),
-    ("기록은 어디에 저장되나요?", "AI 대전의 승리·패배 횟수, 최고 기록, 최근 플레이, 오늘의 대결 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다."),
+    ("기록은 어디에 저장되나요?", "AI 대전의 승리·패배 횟수, 최고 기록, 최근 플레이, 오늘의 대결 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."),
 ]
 
 
@@ -835,6 +860,12 @@ SETTINGS_BTN = """<div class="toolbar-group tb-desk tb-settings-group">
 
 MORE_BTN = """<div class="toolbar-group tb-more-group">
           <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
+        </div>"""
+
+# 모든 게임 공통: 막힌 장면 저장 + 같은 판 공유 링크(?seed=&mode=&gen=1)
+SHARE_SCENE_GROUP = """<div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-save-scene" title="지금 장면을 저장해 홈에서 다시 도전"><span aria-hidden="true">📌</span> 이 장면 저장</button>
+          <button type="button" class="btn small" id="btn-share" title="같은 판 링크 복사"><span aria-hidden="true">🔗</span> 이 판 공유하기</button>
         </div>"""
 
 SETTINGS_POP = """<div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
@@ -1006,7 +1037,7 @@ PLAY["spider"] = f"""
       <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
 
 PLAY["sudoku"] = f"""
-      <div class="game-toolbar no-extra">
+      <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
           <div class="seg" role="group" aria-label="난이도">
             <button type="button" class="seg-btn" id="btn-easy" aria-pressed="true">쉬움</button>
@@ -1055,7 +1086,7 @@ PLAY["sudoku"] = f"""
       <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
 
 PLAY["minesweeper"] = f"""
-      <div class="game-toolbar no-extra">
+      <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
           <div class="seg" role="group" aria-label="난이도">
             <button type="button" class="seg-btn" id="btn-beginner" aria-pressed="true">초급 <span class="seg-dim">9×9</span></button>
@@ -1248,11 +1279,14 @@ PLAY["gomoku"] = f"""
       </div>
       <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
 
-# 일반 문자열 PLAY에도 공통 설정 UI · 더 보기 주입
+# 일반 문자열 PLAY에도 공통 설정 UI · 더 보기 · 저장/공유 주입
+#  (PLAY f-문자열은 정의 시점에 SETTINGS_BTN · MORE_BTN이 이미 치환되어 있으므로 실제 HTML로 치환한다)
 for _k in list(PLAY.keys()):
     PLAY[_k] = (PLAY[_k].replace("{SETTINGS_BTN}", SETTINGS_BTN)
                 .replace("{SETTINGS_POP}", SETTINGS_POP)
-                .replace("{MORE_BTN}", MORE_BTN))
+                .replace(MORE_BTN, MORE_BTN + "\n        " + SHARE_SCENE_GROUP)
+                .replace("{MORE_BTN}", MORE_BTN + "\n        " + SHARE_SCENE_GROUP)
+                .replace("{SHARE_SCENE_GROUP}", SHARE_SCENE_GROUP))
 
 
 def game_stats_block(gid):
@@ -1301,6 +1335,130 @@ def build_game_page(gid):
 # ---------------------------------------------------------------------------
 # 홈 페이지
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# 홈 — 게임판 미리보기 SVG (100% 자체 제작 · 외부 이미지 없음)
+# ---------------------------------------------------------------------------
+def mini_card(x, y, w, h, color):
+    return (f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="1.6" fill="#fbfdff" stroke="#c8d3df" stroke-width="0.6"/>'
+            f'<circle cx="{x + w / 2:.1f}" cy="{y + h / 2:.1f}" r="{min(w, h) * 0.17:.1f}" fill="{color}"/>')
+
+
+def game_preview_svg(gid):
+    """작은 실제 게임판 미리보기 (홈 카드용 · 160×92)"""
+    W, H = 160, 92
+    p = []
+    if gid == "freecell":
+        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#1a6b4d"/>')
+        for i in range(4):
+            p.append(f'<rect x="{8 + i * 15}" y="6" width="11" height="15" rx="2" fill="#14573f" stroke="#2f8a67" stroke-width="0.8"/>')
+            p.append(f'<rect x="{91 + i * 15}" y="6" width="11" height="15" rx="2" fill="#f2f7fb" stroke="#c8d3df" stroke-width="0.8"/>')
+        cols = [["r", "k", "r"], ["k", "r"], ["r", "k", "r", "k"], ["k", "r", "k"], ["r", "k", "r"], ["k", "r"], ["r", "k", "r", "k"], ["k", "r"]]
+        for c, col in enumerate(cols):
+            x = 8 + c * 18.5
+            for k, color in enumerate(col):
+                p.append(mini_card(x, 28 + k * 11, 13, 18, "#c8283c" if color == "r" else "#1f2937"))
+    elif gid == "klondike":
+        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#1a6b4d"/>')
+        p.append('<rect x="8" y="6" width="12" height="17" rx="2" fill="#2d5b9e" stroke="#9fbbe6" stroke-width="0.8"/>')
+        p.append('<rect x="24" y="6" width="12" height="17" rx="2" fill="#14573f" stroke="#2f8a67" stroke-width="0.8" stroke-dasharray="2 1.5"/>')
+        for i in range(4):
+            p.append(f'<rect x="{92 + i * 16}" y="6" width="12" height="17" rx="2" fill="#f2f7fb" stroke="#c8d3df" stroke-width="0.8"/>')
+        for c in range(7):
+            x = 10 + c * 20.4
+            for k in range(c):
+                p.append(f'<rect x="{x}" y="{29 + k * 6}" width="14" height="20" rx="1.8" fill="#2d5b9e" stroke="#9fbbe6" stroke-width="0.6"/>')
+            p.append(mini_card(x, 29 + c * 6, 14, 20, "#c8283c" if c % 2 else "#1f2937"))
+    elif gid == "spider":
+        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#1a6b4d"/>')
+        p.append('<rect x="7" y="5" width="10" height="14" rx="1.6" fill="#4b3f8a" stroke="#a99ee0" stroke-width="0.7"/>')
+        p.append('<rect x="140" y="5" width="12" height="15" rx="1.6" fill="#14573f" stroke="#2f8a67" stroke-width="0.7"/>')
+        lens = [5, 4, 5, 4, 5, 4, 5, 4, 5, 4]
+        for c, n in enumerate(lens):
+            x = 7 + c * 14.6
+            for k in range(n):
+                col = "#c8283c" if (k + c) % 2 else "#1f2937"
+                p.append(mini_card(x, 24 + k * 12, 10.5, 15, col))
+    elif gid == "sudoku":
+        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#e7f5f1"/>')
+        bx, by, s = 45, 4, 84
+        p.append(f'<rect x="{bx}" y="{by}" width="{s}" height="{s}" rx="4" fill="#ffffff" stroke="#6aa79c" stroke-width="1"/>')
+        for i in range(1, 9):
+            lw = 1.3 if i % 3 == 0 else 0.45
+            x = bx + s * i / 9
+            y = by + s * i / 9
+            p.append(f'<path d="M{x:.1f} {by}V{by + s}M{bx} {y:.1f}H{bx + s}" stroke="#4d7f76" stroke-width="{lw}" opacity="{0.9 if i % 3 == 0 else 0.45}"/>')
+        nums = "53.7.6.4..2...8.7..46.9....1..924.85.7...8....3..1.6..9.....4.2....3.65.8.7.9..3"
+        for i in range(81):
+            ch = nums[i] if i < len(nums) else "."
+            if ch != ".":
+                r, c = divmod(i, 9)
+                p.append(f'<text x="{bx + s * (c + 0.5) / 9:.1f}" y="{by + s * (r + 0.78) / 9:.1f}" font-size="6.6" font-weight="800" text-anchor="middle" fill="#12463d">{ch}</text>')
+        p.append('<rect x="112" y="26" width="40" height="40" rx="8" fill="#ffffff" stroke="#a9d5cc" stroke-width="1"/>')
+        for i, d in enumerate("123456789"):
+            r, c = divmod(i, 3)
+            p.append(f'<text x="{116 + 15 + c * 11}" y="{37 + r * 12}" font-size="8" font-weight="800" text-anchor="middle" fill="#12463d">{d}</text>')
+    elif gid == "minesweeper":
+        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#e9eef8"/>')
+        gx, gy, cs = 43, 4, 9.3
+        mined = {5, 14, 22, 37, 48, 66, 71, 28, 58, 19}
+        rev = {0, 1, 2, 3, 4, 8, 10, 11, 12, 13, 16, 17, 18, 20, 21, 26, 27, 29, 30, 31, 32, 38, 39, 40, 41, 44, 45, 46, 47, 54, 62, 63, 64}
+        num_at = {0: "", 1: "1", 2: "1", 4: "1", 8: "2", 10: "1", 11: "1", 12: "2", 16: "1", 17: "2", 26: "2", 29: "1", 30: "2", 32: "1", 38: "1", 41: "2", 46: "1", 54: "1", 63: "1"}
+        for i in range(81):
+            r, c = divmod(i, 9)
+            x, y = gx + c * (cs + 0.7), gy + r * (cs + 0.7)
+            if i in rev:
+                p.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cs}" height="{cs}" rx="1.4" fill="#ffffff" stroke="#c5d0e3" stroke-width="0.5"/>')
+                if num_at.get(i):
+                    p.append(f'<text x="{x + cs / 2:.1f}" y="{y + cs * 0.76:.1f}" font-size="6" font-weight="800" text-anchor="middle" fill="#2f5fb3">{num_at[i]}</text>')
+            else:
+                p.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cs}" height="{cs}" rx="1.4" fill="#b7c4dc" stroke="#96a6c4" stroke-width="0.5"/>')
+        p.append('<path d="M124 14v12M118 20h12M119.5 15.5l9 9M128.5 15.5l-9 9" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round"/><circle cx="124" cy="20" r="3" fill="#1f2937"/>')
+        p.append('<path d="M128 42v13M128 40l9 3.2-9 3.2" fill="#c8283c" stroke="#c8283c" stroke-width="1.6" stroke-linejoin="round"/>')
+    elif gid == "mahjong":
+        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#1a6b4d"/>')
+        rows = [(14, 0, 9), (11, 1, 8), (8, 2, 7), (5, 3, 6), (2, 4, 4)]
+        glyph = ["一", "二", "三", "中", "發", "白", "東", "南"]
+        idx = 0
+        for y, z, n in rows:
+            x0 = (W - n * 13) / 2
+            for k in range(n):
+                x = x0 + k * 13
+                yy = 12 + y + (z * 1.6)
+                p.append(f'<rect x="{x:.1f}" y="{yy:.1f}" width="11.5" height="15" rx="2" fill="#f4f7f2" stroke="#b7c8bf" stroke-width="0.7"/>')
+                p.append(f'<rect x="{x + 0.8:.1f}" y="{yy + 0.8:.1f}" width="9.9" height="2.4" rx="1" fill="#d8e4dc"/>')
+                p.append(f'<text x="{x + 5.7:.1f}" y="{yy + 12.2:.1f}" font-size="7.2" font-weight="800" text-anchor="middle" fill="#155e45">{glyph[(idx + k) % len(glyph)]}</text>')
+            idx += 1
+    elif gid == "shisensho":
+        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#f3ead8"/>')
+        cols, rows, ts = 6, 4, 16
+        x0, y0 = 20, 12
+        for r in range(rows):
+            for c in range(cols):
+                if (r == 1 and c == 2) or (r == 1 and c == 3) or (r == 2 and c == 1) or (r == 0 and c == 4):
+                    continue
+                x, y = x0 + c * (ts + 2), y0 + r * (ts + 2)
+                p.append(f'<rect x="{x}" y="{y}" width="{ts}" height="{ts}" rx="3" fill="#fffdf6" stroke="#c9b893" stroke-width="0.8"/>')
+                p.append(f'<circle cx="{x + ts / 2:.1f}" cy="{y + ts / 2:.1f}" r="4" fill="none" stroke="#2f6f5b" stroke-width="1.3"/>')
+        p.append(f'<path d="M{x0 + ts / 2:.1f} {y0 + ts + 1.6:.1f}V{y0 + ts + 2 - 4:.1f}h{2 * (ts + 2):.1f}V{4:.1f}" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>')
+        p.append(f'<circle cx="{x0 + ts / 2:.1f}" cy="{y0 + ts + 1.6:.1f}" r="3" fill="#15803d"/>')
+    elif gid == "gomoku":
+        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#d8a55f"/>')
+        gx, gy, cs = 26, 4, 9.2
+        for i in range(11):
+            p.append(f'<path d="M{gx + i * cs:.1f} {gy}V{gy + 10 * cs:.1f}M{gx} {gy + i * cs:.1f}H{gx + 10 * cs:.1f}" stroke="#7a5322" stroke-width="0.55" opacity="0.75"/>')
+        blacks = [(3, 3), (4, 4), (5, 5), (5, 3), (6, 4), (4, 6)]
+        whites = [(4, 3), (5, 4), (6, 5), (3, 4), (6, 3), (7, 6)]
+        for r, c in blacks:
+            p.append(f'<circle cx="{gx + c * cs:.1f}" cy="{gy + r * cs:.1f}" r="3.7" fill="#1f2937"/>')
+        for r, c in whites:
+            p.append(f'<circle cx="{gx + c * cs:.1f}" cy="{gy + r * cs:.1f}" r="3.7" fill="#fbfdff" stroke="#94a3b8" stroke-width="0.6"/>')
+        p.append(f'<circle cx="{gx + 3 * cs:.1f}" cy="{gy + 3 * cs:.1f}" r="1.1" fill="#fbbf24"/>')
+    return f'<svg class="gc-preview-svg" viewBox="0 0 {W} {H}" role="img" aria-label="{gid} 판 미리보기">{chr(10).join(p)}</svg>'
+
+
+# ---------------------------------------------------------------------------
+# 홈 페이지 (2026-12-24 개편)
+# ---------------------------------------------------------------------------
 def build_home():
     cards = []
     for g in GAMES:
@@ -1310,9 +1468,18 @@ def build_home():
             <span class="gc-ico {g['cardIcoClass']}">{ICONS[g['ico']]}</span>
             <div class="gc-title"><h3>{title_html}</h3><span class="gc-sub">{g['sub']}</span></div>
           </div>
+          <div class="gc-preview" aria-hidden="true">{game_preview_svg(g['id'])}</div>
+          <p class="gc-line">{g['cardDesc']}</p>
           <div class="game-card-foot"><span data-card-stat="{g['id']}">아직 기록 없음</span></div>
         </a>""")
     cards_html = "\n        ".join(cards)
+
+    # 오늘의 도전 메뉴 (보조 버튼)
+    today_menu = []
+    for gid, file, nm in [("freecell", "freecell.html", "프리셀"), ("klondike", "klondike.html", "클론다이크"), ("spider", "spider.html", "스파이더"),
+                          ("sudoku", "sudoku.html", "스도쿠"), ("mahjong", "mahjong.html", "마작"), ("shisensho", "shisensho.html", "사천성"), ("gomoku", "gomoku.html", "오목")]:
+        today_menu.append(f'<a class="daily-chip" href="{file}?daily=TODAY">{nm} 오늘의 도전</a>')
+    today_menu_html = "".join(today_menu)
 
     # 게임 전적 — 게임별 난이도(모드) 행: 난이도 | 오늘 | 누적 (home.js가 기록을 채운다)
     stat_cards = []
@@ -1348,9 +1515,29 @@ def build_home():
         "description": DESC_SITE,
     }
     main = f"""<main id="main">
-    <section class="home-top" aria-label="{BRAND}">
+    <section class="home-hero" aria-label="{BRAND} 시작">
       <div class="wrap">
-        <h1>{BRAND} <span aria-hidden="true">·</span> <em>고전 카드·두뇌 게임</em></h1>
+        <h1 class="home-title">{BRAND} <span aria-hidden="true">·</span> <em>고전 카드·두뇌 게임</em></h1>
+        <p class="home-tagline">잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다.</p>
+        <div class="hero-actions">
+          <a class="btn primary hero-main-cta" id="btn-3min" href="daily-puzzle.html">⚡ 오늘의 3분 한 수 시작</a>
+          <button type="button" class="btn hero-sub-cta" id="btn-today-daily" aria-expanded="false" aria-controls="todayDailyMenu">📅 오늘의 도전</button>
+        </div>
+        <div class="today-daily-menu" id="todayDailyMenu" hidden>{today_menu_html}</div>
+      </div>
+    </section>
+
+    <section class="home-continue" id="continueArea" aria-label="하던 게임 이어하기 · 막힌 장면 다시 풀기" hidden>
+      <div class="wrap">
+        <div class="continue-head" id="progressHead"><h2>하던 게임 이어하기</h2><span class="continue-sub">멈춘 자리에서 바로 이어서</span></div>
+        <div class="continue-grid" id="continueGrid"></div>
+        <div class="continue-head scene-head" id="sceneHead" hidden><h2>막힌 장면 다시 풀기</h2><span class="continue-sub">📌 저장해 둔 장면을 그대로 다시 도전</span></div>
+        <div class="continue-grid" id="sceneGrid"></div>
+      </div>
+    </section>
+    <section class="home-first" id="firstVisit" aria-label="첫 방문 안내">
+      <div class="wrap">
+        <p class="first-line">아직 진행 중인 판이 없어요 — <a href="daily-puzzle.html">⚡ 오늘의 3분 한 수</a>로 가볍게 시작하거나, 아래에서 게임을 골라 바로 첫 한 판을 시작해 보세요.</p>
       </div>
     </section>
 
@@ -1362,25 +1549,52 @@ def build_home():
       </div>
     </section>
 
-    <section class="home-stats" id="stats" aria-label="게임 전적">
+    <section class="home-diff" aria-label="차별점">
       <div class="wrap">
-        <div class="stats-head">
-          <h2>게임 전적</h2>
-          <span class="stats-sub">난이도별 오늘 · 누적</span>
-          <span class="stats-date" id="stats-date"></span>
-          <span class="stats-actions">
-            <button type="button" class="btn small" id="btn-daily-cal" aria-haspopup="dialog">📅 지난 도전</button>
-            <button type="button" class="btn small" id="btn-backup" aria-haspopup="dialog">💾 기록 백업·복원</button>
-          </span>
-        </div>
-        <div class="stats-grid">
-        {stat_cards_html}
-        </div>
-        <p class="stats-note">기록은 이 기기의 브라우저에만 저장됩니다.</p>
+        <p class="diff-line"><span>🔠 큰 글씨</span><span aria-hidden="true">·</span><span>💡 설명하는 힌트</span><span aria-hidden="true">·</span><span>🕊 가입 없이 바로</span></p>
+      </div>
+    </section>
+
+    <section class="home-bottom" aria-label="전적 · 공략 · 업데이트">
+      <div class="wrap">
+        <a class="home-guide-link" href="guides.html">
+          <b>📖 공략 바로가기</b>
+          <span>프리셀 여러 장 이동, 스도쿠 메모, 사천성 바깥 연결, 오목 3-3 금수 — 직접 눌러 보며 익혀요.</span>
+        </a>
+        <section class="home-stats" id="stats" aria-label="내 전적">
+          <details class="stats-details" id="statsDetails">
+            <summary>
+              <span class="sd-title">📊 내 전적</span>
+              <span class="sd-sum" id="stats-summary">첫 한 판을 시작해 보세요</span>
+              <span class="sd-arrow" aria-hidden="true">▾</span>
+            </summary>
+            <div class="stats-head">
+              <span class="stats-sub">난이도별 오늘 · 누적</span>
+              <span class="stats-date" id="stats-date"></span>
+              <span class="stats-actions">
+                <button type="button" class="btn small" id="btn-daily-cal" aria-haspopup="dialog">📅 지난 도전</button>
+                <button type="button" class="btn small" id="btn-backup" aria-haspopup="dialog">💾 기록 백업·복원</button>
+              </span>
+            </div>
+            <div class="stats-grid">
+            {stat_cards_html}
+            </div>
+            <p class="stats-note">기록은 이 기기의 브라우저에만 저장됩니다.</p>
+          </details>
+        </section>
+        <section class="home-updates" id="updates" aria-label="업데이트 소식">
+          <h2>업데이트 소식</h2>
+          <ul class="update-list">
+            <li><b>2026-12-24</b><span>새 기능 — 오늘의 3분 한 수, 이유를 보여주는 단계별 힌트, 막힌 장면 저장 · 같은 판 공유 링크, 스도쿠 자동 저장.</span></li>
+            <li><b>2026-12-23</b><span>실감 트럼프 카드 아트, 모바일 가로 꽉 채우기, 열별 간격 압축, 스파이더 촤라락 배분.</span></li>
+            <li><b>2026-12-22</b><span>4색 카드, 테이블 테마 4종, 집중 사운드, 한 판 되짚기(복기), 지뢰찾기 무추측 판.</span></li>
+          </ul>
+        </section>
       </div>
     </section>
   </main>"""
     return page_html("home", f"{BRAND} — 무료 고전 카드·두뇌 게임 8종 (프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목)", DESC_SITE, main, ld)
+
 
 
 # ---------------------------------------------------------------------------
@@ -1412,7 +1626,9 @@ def build_about():
               <li><b>기록은 내 기기 안에</b> — 승리 횟수, 연승, 최고 기록, 최근 기록, 오늘의 도전 완료 여부는 서버가 아닌 사용자의 브라우저 로컬 저장소에만 저장됩니다.</li>
               <li><b>전면 동영상 광고 · 하트/에너지 제한 없음</b> — 게임 사이에 전면 동영상 광고를 끼워 넣거나, 하트·에너지가 떨어지면 멈추는 제한을 두지 않습니다. 원할 때 원하는 만큼 플레이할 수 있습니다.</li>
               <li><b>눈이 편한 화면</b> — 기기 설정을 기본으로 따르는 라이트·다크 2단 테마, 시니어·눈 편한 <b>큰 글씨 모드</b>, 테이블 테마 4종(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 100% Web Audio로 합성한 빗소리·화이트노이즈 <b>집중 사운드</b>, 모바일 화면에 맞춘 반응형 레이아웃을 갖췄습니다.</li>
-              <li><b>풀리는 판 보장 · 이유 있는 힌트</b> — 프리셀은 해법 검증을 통과한 판만, 클론다이크·스파이더는 완성 상태에서 거꾸로 분산하고 해법을 검증한 판만 출제합니다(스도쿠 유일해, 마작·사천성 역산, 지뢰찾기 첫 클릭 안전). 💡 힌트는 수만 반짝이는 데서 끝나지 않고 <b>왜 그 수가 좋은지 한 줄 전략 이유</b>를 말풍선으로 알려 줍니다. 게임이 끝나면 보드 위 <b>🔄 한 게임 더</b> 버튼으로 바로 다음 판을 시작할 수 있습니다.</li>
+              <li><b>풀리는 판 보장 · 설명하는 단계별 힌트</b> — 프리셀·클론다이크·스파이더는 시작 배치에 해법이 있는지 검증기를 통과한 판만 출제하며(검증 실패 시 사전 검증된 시드 풀에서 검증된 판만 제공), 지뢰찾기 무추측 판은 제한 시간 안에 찾지 못해도 미리 검증해 둔 무추측 풀에서 반드시 추측 없는 판을 가져옵니다. 💡 힌트는 <b>① 어디를 볼지 → ② 왜 그런지(규칙·논리 이유) → ③ 정답 실행·강조</b> 순서로 말풍선과 ‘다음 단계’ 버튼으로 안내합니다. 게임이 끝나면 보드 위 <b>🔄 한 게임 더</b> 버튼으로 바로 다음 판을 시작할 수 있습니다.</li>
+              <li><b>매일 가볍게 · 이어하기</b> — ⚡ <b>오늘의 3분 한 수</b>에서 매일 바뀌는 스도쿠 결정적 한 칸 찾기·오목 결정적 한 수 찾기를 1~3분 만에 풀 수 있습니다. 스도쿠는 입력할 때마다 자동 저장되어 새로고침해도 이어지고, 다른 게임도 홈의 <b>하던 게임 이어하기</b>와 <b>📌 이 장면 저장 → 막힌 장면 다시 풀기</b>, <b>🔗 이 판 공유하기</b>(문제·난이도·규칙·생성 버전을 링크에 고정)를 지원합니다.</li>
+              <li><b>인터랙티브 공략</b> — 자주 막히는 네 가지(프리셀 여러 장 이동, 스도쿠 메모, 사천성 바깥 연결, 오목 3-3 금수)를 직접 눌러 보는 작은 데모 보드로 익히는 <a href="guides.html">공략 페이지</a>를 제공합니다.</li>
               <li><b>오프라인 PWA</b> — 서비스 워커가 페이지와 게임 파일을 브라우저에 캐시하므로 한 번 방문한 뒤에는 오프라인에서도 게임을 즐길 수 있습니다.</li>
             </ul>
 
@@ -1436,7 +1652,7 @@ def build_about():
 
             <h2>이용 방법</h2>
             <ol>
-              <li>홈에서 하고 싶은 게임을 고르고, 게임 화면 툴바의 ‘오늘의 도전’으로 오늘의 문제를 시작합니다.</li>
+              <li>홈에서 하고 싶은 게임을 고르거나 <b>⚡ 오늘의 3분 한 수 시작</b>으로 매일의 짧은 문제를 풉니다. 게임 화면 툴바의 ‘오늘의 도전’으로 그 게임의 오늘 문제를 시작합니다.</li>
               <li>게임 화면에서 바로 게임을 즐기고, 게임판 아래 ‘규칙 · 공략 · FAQ’를 펼쳐 규칙과 공략을 확인합니다.</li>
               <li>상단의 테마 단추(라이트·다크)로 화면 테마를 바꿀 수 있고, 게임 화면의 ‘⚙️ 화면·테마’에서 큰 글씨 모드·테이블 테마 4종·집중 사운드를 설정할 수 있습니다. 모바일에서는 왼쪽 위 ☰ 메뉴로 게임을 오갑니다.</li>
               <li>브라우저 메뉴의 ‘홈 화면에 추가’를 선택하면 앱처럼 실행할 수 있습니다.</li>
@@ -1444,7 +1660,7 @@ def build_about():
 
             <h2>문의</h2>
             <p>버그 신고, 기능 제안, 기타 문의는 <a href="contact.html">문의 페이지</a> 또는 <a href="mailto:{MAIL}">{MAIL}</a>로 보내 주세요.</p>
-            <p class="prose-meta">최종 업데이트: 2026년 12월 22일</p>
+            <p class="prose-meta">최종 업데이트: 2026년 12월 24일</p>
           </div>
         </div>
       </div>
@@ -1472,21 +1688,22 @@ def build_privacy():
       <div class="article-section">
         <div class="prose">
           <div class="prose-card">
-            <p class="prose-meta">시행일: 2026년 12월 22일</p>
+            <p class="prose-meta">시행일: 2026년 12월 24일</p>
             <h2>1. 수집하는 개인정보</h2>
-            <p>{BRAND}은 회원가입 절차가 없으며, 이름·이메일·전화번호·주소 등 이용자를 식별할 수 있는 개인정보를 수집하지 않습니다. 게임은 모두 이용자의 브라우저 안에서 실행되며, 게임 플레이 내용이 서버로 전송되지 않습니다.</p>
+            <p>{BRAND}은 회원가입 절차가 없으며, 이름·이메일·전화번호·주소 등 이용자를 식별할 수 있는 개인정보를 수집하지 않습니다. 게임은 모두 이용자의 브라우저 안에서 실행되며, 게임 플레이 내용이 서버로 전송되지 않습니다. 다만 이용자가 문의 이메일({MAIL})로 보낸 주소·문의 내용은 답변 목적으로만 처리며, 다른 용도로 저장하거나 제3자에게 제공하지 않습니다. 문의 답변을 위해 필요한 기간 동안만 보관합니다.</p>
             <h2>2. 브라우저에 저장되는 정보</h2>
             <p>게임 편의를 위해 아래 정보가 이용자의 브라우저 로컬 저장소(localStorage)에만 저장됩니다. 이 정보는 외부로 전송되지 않으며, 이용자가 브라우저의 사이트 데이터를 삭제하면 함께 지워집니다.</p>
             <ul>
               <li>화면 테마 설정 (라이트·다크 · 저장 전에는 기기 설정을 따름), 큰 글씨 모드 설정, 테이블 테마(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), 집중 사운드(끔·빗소리·화이트노이즈) 설정</li>
               <li>게임별 승리 횟수, 연승, 최고 기록, 최근 플레이 기록</li>
-              <li>오늘의 데일리 챌린지 완료 여부</li>
+              <li>오늘의 데일리 챌린지 완료 여부, 오늘의 3분 한 수 완료 기록</li>
+              <li>진행 중인 게임의 자동 저장(스도쿠 퍼즐 입력·메모·시간)과 하던 게임 이어하기 진행, 📌 저장해 둔 막힌 장면</li>
               <li>클론다이크 뽑기 방식(1장/3장), 스파이더 수트 수, 스도쿠 난이도, 지뢰찾기 난이도, 마작 레이아웃·열린 패 강조, 사천성 판 모양·게임 번호, 오목 모드·난이도·돌 색·렌주룰 금수 같은 최근 선택한 설정</li>
             </ul>
             <h2>3. 서비스 워커와 오프라인 캐시</h2>
             <p>오프라인에서도 게임을 이용할 수 있도록 서비스 워커가 페이지·스타일시트·스크립트·아이콘 파일을 브라우저 캐시에 저장합니다. 캐시에는 개인정보가 포함되지 않으며, 브라우저의 사이트 데이터 삭제로 언제든 제거할 수 있습니다.</p>
             <h2>4. 쿠키 및 분석 도구</h2>
-            <p>현재 {BRAND}은 자체 쿠키를 사용하지 않으며, 방문 통계 분석 도구도 사용하지 않습니다. 향후 사이트 운영을 위해 광고(예: Google AdSense)를 도입하는 경우, Google 등 제3자 광고 사업자가 쿠키를 사용해 광고를 게재할 수 있습니다. 이 경우 이 방침을 갱신해 안내하며, 이용자는 브라우저 설정이나 <a href="https://adssettings.google.com" rel="noopener noreferrer" target="_blank">Google 광고 설정</a>에서 맞춤 광고를 거부할 수 있습니다.</p>
+            <p>현재 {BRAND}은 자체 쿠키를 사용하지 않으며, 방문 통계 분석 도구도 사용하지 않습니다. 향후 사이트 운영과 서비스 개선을 위해 광고(예: Google AdSense)나 접속 통계 분석 도구를 도입할 경우, Google 등 제3자 사업자가 쿠키를 사용해 광고를 게재하거나 방문 통계를 수집할 수 있습니다. 이 경우 이 방침을 갱신해 시행 전에 안내하며, 이용자는 브라우저 설정이나 <a href="https://adssettings.google.com" rel="noopener noreferrer" target="_blank">Google 광고 설정</a>에서 맞춤 광고를 거부할 수 있습니다.</p>
             <h2>5. 제3자 제공 및 위탁</h2>
             <p>{BRAND}은 이용자의 개인정보를 수집하지 않으므로 제3자에게 제공하거나 처리를 위탁하지 않습니다. 다만 사이트는 GitHub Pages의 정적 호스팅을 이용하므로, 페이지 접속 시 GitHub의 서버가 접속 로그(IP 주소, 브라우저 정보 등)를 자체 정책에 따라 처리할 수 있습니다.</p>
             <h2>6. 이용자의 권리</h2>
@@ -1507,7 +1724,7 @@ def build_privacy():
 def build_contact():
     faq_items = [
         ("버그나 오류를 발견했어요. 무엇을 알려 주면 좋나요?", "어떤 게임에서, 어떤 화면(모바일/PC)에서, 어떤 순서로 조작했을 때 문제가 생겼는지 적어 주시면 빠르게 확인할 수 있습니다. 가능하다면 사용 중인 브라우저 이름과 화면 캡처를 함께 보내 주세요."),
-        ("기록이 사라졌어요. 복구할 수 있나요?", "게임 기록은 서버가 아닌 브라우저의 로컬 저장소에만 저장되므로, 브라우저 데이터를 삭제했거나 다른 기기·다른 브라우저로 접속한 경우 복구할 수 없습니다. 양해 부탁드립니다."),
+        ("기록이 사라졌어요. 복구할 수 있나요?", "게임 기록은 서버가 아닌 브라우저의 로컬 저장소에만 저장되므로, 브라우저 데이터를 삭제했거나 다른 기기·다른 브라우저로 접속하면 기록이 보이지 않습니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다. 새 기록을 시작하는 경우에도 백업 코드로 기록을 되돌릴 수 있으니, 기록이 중요한 분은 백업 코드를 메모해 두시길 권합니다."),
         ("새 게임이나 기능을 제안하고 싶어요.", "환영합니다. 원하는 게임 이름, 규칙, 있으면 좋겠는 기능(예: 힌트, 되돌리기, 난이도)을 적어 보내 주세요. 검토 후 반영 여부를 안내드립니다."),
     ]
     faq_ld = [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq_items]
@@ -1544,7 +1761,7 @@ def build_contact():
             <h2>문의 전에 확인해 보세요</h2>
             <ul>
               <li><b>게임 방법이 궁금할 때</b> — 각 게임 페이지 아래의 ‘규칙 · 공략 · FAQ’와 아래 자주 묻는 질문에 대부분의 답이 정리되어 있습니다.</li>
-              <li><b>기록이 보이지 않을 때</b> — 기록은 브라우저 로컬 저장소에만 저장되어 기기나 브라우저를 바꾸면 이어지지 않습니다.</li>
+              <li><b>기록이 보이지 않을 때</b> — 기록은 브라우저 로컬 저장소에만 저장되어 기기나 브라우저를 바꾸면 이어지지 않습니다. 홈의 ‘💾 기록 백업·복원’에서 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다.</li>
               <li><b>개인정보 관련 질문</b> — <a href="privacy.html">개인정보처리방침</a>을 먼저 확인해 보세요.</li>
             </ul>
             {faq_panel(faq_items)}
@@ -1558,12 +1775,215 @@ def build_contact():
     return page_html("contact", "문의", desc, main, ld)
 
 
+def build_daily_puzzle():
+    main = f"""<main id="main">
+    <section class="dp-head">
+      <div class="wrap">
+        <nav class="breadcrumb" aria-label="위치 경로"><a href="index.html">홈</a><span class="sep">›</span><span class="cur">오늘의 3분 한 수</span></nav>
+        <div class="dp-title-row">
+          <span class="dp-title-ico" aria-hidden="true">⚡</span>
+          <div>
+            <h1>오늘의 3분 한 수</h1>
+            <p class="game-lead">매일 바뀌는 짧은 문제 한 판 — 스도쿠 ‘결정적 한 칸’과 오목 ‘결정적 한 수’를 1~3분 만에 풀어 보세요.</p>
+          </div>
+          <span class="dp-date" id="dpDate" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="dp-section" aria-label="오늘의 문제">
+      <div class="wrap">
+        <div class="dp-tabs seg" role="tablist" aria-label="오늘의 문제 종류">
+          <button type="button" class="seg-btn dp-tab" id="dpTabSudoku" role="tab" aria-selected="true" aria-controls="dpPanelSudoku">🔢 스도쿠 · 결정적 한 칸</button>
+          <button type="button" class="seg-btn dp-tab" id="dpTabGomoku" role="tab" aria-selected="false" aria-controls="dpPanelGomoku">⚫ 오목 · 결정적 한 수</button>
+        </div>
+
+        <div class="dp-panel" id="dpPanelSudoku" role="tabpanel" aria-labelledby="dpTabSudoku">
+          <div class="dp-card">
+            <p class="dp-prompt"><b>오늘의 스도쿠</b> — 지금 보드에서 <b>바로 확정할 수 있는 ‘단 한 칸’</b>을 찾아 누르세요. 정답이면 어떤 논리로 확정되는지 알려드려요.</p>
+            <div class="dp-sudoku-wrap">
+              <div class="dp-sudoku" id="dpSudokuBoard" role="grid" aria-label="오늘의 스도쿠 보드"></div>
+              <div class="dp-side">
+                <div class="dp-result" id="dpSudokuResult" aria-live="polite" hidden></div>
+                <p class="dp-msg" id="dpSudokuMsg" aria-live="polite">빈칸 중 ‘지금 확정할 수 있는 칸’을 눌러 보세요.</p>
+                <p class="dp-help">정답: <b id="dpSudokuTechnique">—</b> · 시도 <b id="dpSudokuTries">0</b>회</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dp-panel" id="dpPanelGomoku" role="tabpanel" aria-labelledby="dpTabGomoku" hidden>
+          <div class="dp-card">
+            <p class="dp-prompt"><b>오늘의 오목</b> — <b>흑 차례</b>입니다. 상대 위협을 막거나 내 돌을 잇는 <b>결정적인 한 수</b>를 교차점에서 찾아 누르세요.</p>
+            <div class="dp-gomoku-wrap">
+              <div class="dp-go-board" id="dpGoBoard" role="group" aria-label="오늘의 오목 보드 15×15"></div>
+              <div class="dp-side">
+                <div class="dp-result" id="dpGomokuResult" aria-live="polite" hidden></div>
+                <p class="dp-msg" id="dpGomokuMsg" aria-live="polite">흑돌을 놓을 결정적인 한 교차점을 눌러 보세요.</p>
+                <p class="dp-help">정답 유형: <b id="dpGomokuType">—</b> · 시도 <b id="dpGomokuTries">0</b>회</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dp-foot">
+          <div class="dp-record" id="dpRecord" aria-live="polite"></div>
+          <div class="toolbar-group">
+            <button type="button" class="btn small primary" id="dpShare"><span aria-hidden="true">🔗</span> 오늘의 문제 친구에게 보내기</button>
+            <a class="btn small" href="guides.html"><span aria-hidden="true">📖</span> 공략 바로가기</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="article-section">
+        <section class="guide-faq" aria-label="오늘의 3분 한 수 안내">
+          <details class="guide-faq-box" id="guideFaq">
+            <summary><span class="gf-ico" aria-hidden="true">📖</span><span class="gf-title">오늘의 3분 한 수 · 규칙과 공략</span><span class="gf-hint">펼쳐 보기</span></summary>
+            <div class="gf-body">
+              <div class="tool-panel" id="panel-guide">
+                <p class="lead-para"><b>오늘의 3분 한 수</b>는 매일 날짜를 시드로 새 문제가 만들어지는 짧은 퍼즐입니다. 같은 날에는 누가 풀어도 같은 문제가 나오며, 완료 기록은 이 기기의 브라우저에만 저장됩니다.</p>
+                <section><h2><span class="h-ico" aria-hidden="true">🔢</span>스도쿠 · 결정적 한 칸 찾기</h2>
+                  <ul class="tip-list">
+                    <li><b>단독 후보</b> — 그 칸이 속한 행·열·3×3 박스에 이미 8가지 숫자가 있어 들어갈 숫자가 하나뿐인 칸입니다.</li>
+                    <li><b>숨은 단독 후보</b> — 한 행·열·3×3 박스에서 특정 숫자가 들어갈 수 있는 칸이 하나뿐인 경우입니다.</li>
+                    <li>오늘 보드에서 <b>바로 확정할 수 있는 칸은 단 하나</b>입니다. 그 칸을 누르면 어떤 논리로 확정되는지 알려 드려요.</li>
+                  </ul>
+                </section>
+                <section><h2><span class="h-ico" aria-hidden="true">⚫</span>오목 · 결정적 한 수 찾기</h2>
+                  <ul class="tip-list">
+                    <li><b>4 막기</b> — 상대가 다음 수에 5목을 만들 수 있는 4목, 막을 수 있는 자리는 하나뿐입니다.</li>
+                    <li><b>열린 3 막기</b> — 상대가 열린 4목을 만들 수 있는 자리를 막으면서, 동시에 내 3줄을 잇는 자리가 정답입니다.</li>
+                    <li><b>4 만들기</b> — 한 수로 열린 4목(또는 이중 4)을 만들어 다음 수에 반드시 이기는 자리입니다.</li>
+                    <li><b>5목 완성</b> — 바로 5목을 완성하는 유일한 자리입니다.</li>
+                  </ul>
+                </section>
+                <section><h2><span class="h-ico" aria-hidden="true">🔗</span>공유와 링크</h2>
+                  <p>‘🔗 오늘의 문제 친구에게 보내기’를 누르면 오늘 날짜와 문제가 그대로 고정된 링크(<code>daily-puzzle.html?date=YYYY-MM-DD&gen=1</code>)가 복사됩니다. 친구도 같은 문제를 풀 수 있어요. 지난 날짜 문제는 링크의 날짜를 바꾸거나 지난 도전 달력에서 열 수 있습니다.</p>
+                </section>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </main>"""
+    desc = "오늘의 3분 한 수 — 매일 바뀌는 스도쿠 ‘결정적 한 칸 찾기’와 오목 ‘결정적 한 수 찾기’를 1~3분 만에 풀는 짧은 퍼즐. 정답을 맞히면 발견한 논리와 이유를 알려 드리고, 같은 문제 링크를 친구에게 보낼 수 있습니다."
+    return page_html("daily", "오늘의 3분 한 수 (스도쿠 · 오목 결정적 한 수)", desc, main)
+
+
+def build_guides():
+    def demo(id_, num, q, body, ctrl):
+        return f"""<section class="guide-demo" id="demo-{id_}" data-demo="{id_}" aria-label="{q}">
+          <div class="gd-text">
+            <h2><span class="gd-num">{num}</span>{q}</h2>
+            {body}
+          </div>
+          <div class="gd-stage">
+            <div class="gd-board" id="gdBoard-{id_}">{ctrl}</div>
+            <p class="gd-live" id="gdLive-{id_}" aria-live="polite"></p>
+          </div>
+        </section>"""
+
+    freecell_ctrl = """<div class="gd-fc">
+              <div class="gd-fc-top">
+                <div class="gd-free" id="gdFree" aria-label="프리셀 4칸">
+                  <button type="button" class="gd-slot" data-fc-free="0" aria-label="프리셀 1"></button>
+                  <button type="button" class="gd-slot" data-fc-free="1" aria-label="프리셀 2"></button>
+                  <button type="button" class="gd-slot" data-fc-free="2" aria-label="프리셀 3"></button>
+                  <button type="button" class="gd-slot" data-fc-free="3" aria-label="프리셀 4"></button>
+                </div>
+                <label class="gd-check"><input type="checkbox" id="gdFcEmptyCol"> 빈 열 1개도 있음</label>
+              </div>
+              <div class="gd-fc-tableau">
+                <div class="gd-col gd-fc-src" id="gdFcStack" role="button" tabindex="0" aria-label="♠8 ♥7 ♣6 3장 묶음 옮겨 보기">
+                  <span class="gd-c red">♥7</span><span class="gd-c blk">♣6</span><span class="gd-c blk">♠8</span>
+                </div>
+                <div class="gd-col gd-fc-dst" id="gdFcDst" aria-label="목적지 열"><span class="gd-slot-note" id="gdFcDstNote">비어 있음</span></div>
+              </div>
+              <p class="gd-formula" id="gdFcFormula"></p>
+            </div>"""
+
+    sudoku_ctrl = """<div class="gd-sd">
+              <div class="gd-sd-grid" id="gdSudokuGrid" role="grid" aria-label="스도쿠 메모 데모 보드"></div>
+              <div class="gd-sd-tools">
+                <button type="button" class="toggle-btn gold" id="gdSudokuMemo" aria-pressed="true">✏️ 메모(연필) 모드</button>
+                <div class="gd-sd-pad" id="gdSudokuPad"></div>
+                <button type="button" class="btn small ghost" id="gdSudokuReset">다시 세우기</button>
+              </div>
+            </div>"""
+
+    shisensho_ctrl = """<div class="gd-ss">
+              <svg class="gd-ss-svg" id="gdSsSvg" viewBox="0 0 8 6" aria-hidden="true"></svg>
+              <div class="gd-ss-grid" id="gdShisenshoGrid"></div>
+              <div class="gd-ss-tools">
+                <button type="button" class="toggle-btn" id="gdSsMargin" aria-pressed="true">여백 연결 허용</button>
+                <button type="button" class="btn small primary" id="gdSsTry">두 패 연결해 보기</button>
+              </div>
+            </div>"""
+
+    gomoku_ctrl = """<div class="gd-go">
+              <div class="gd-sd-grid gd-go-grid" id="gdGomokuGrid" role="group" aria-label="오목 3-3 금수 데모 보드"></div>
+              <div class="gd-go-tools">
+                <button type="button" class="toggle-btn" id="gdGoRenju" aria-pressed="true">금수(렌주룰) 켜기</button>
+                <button type="button" class="btn small ghost" id="gdGoReset">다시 세우기</button>
+              </div>
+            </div>"""
+
+    demos = "\n".join([
+        demo("freecell", 1, "프리셀에서 여러 장이 한 번에 안 옮겨지는 이유",
+             "<p>프리셀은 <b>슈퍼무브</b> 규칙 때문에 한 번에 옮길 수 있는 장수가 정해져 있습니다. 빈 프리셀과 빈 열을 얼마나 비워 두었는지에 따라 달라집니다.</p>"
+             "<p>공식은 <b>(빈 프리셀 수 + 1) × 2^(빈 열 수)</b>이고, <b>목적지가 빈 열이면 그 열은 2배 계산에서 빠집니다</b>. 아래에서 프리셀을 눌러 비우거나 차지게 하고, <b>♠8 ♥7 ♣6</b> 묶음을 눌러 옮겨 보세요.</p>",
+             freecell_ctrl),
+        demo("sudoku", 2, "스도쿠 메모(연필)를 쓰는 방법",
+             "<p>후보가 2개 이상으로 보이는 칸에는 바로 숫자를 쓰지 말고 <b>메모(연필) 모드</b>로 후보 숫자를 작게 적어 두세요.</p>"
+             "<p>메모 모드에서 숫자를 누르면 켜지고 다시 누르면 지워집니다. 정답 숫자를 넣으면 그 칸 메모가 지워지고, <b>같은 행·열·3×3 박스의 메모에서도 그 숫자가 자동으로 지워져요</b>. 아래 보드에서 직접 눌러 보세요.</p>",
+             sudoku_ctrl),
+        demo("shisensho", 3, "사천성에서 바깥쪽으로 연결되는 조건",
+             "<p>사천성은 <b>보드 테두리 바깥의 외곽 1칸 여백</b>을 길로 쓸 수 있습니다. 보드 안에서 막힌 두 패도 바깥 여백으로 돌아가면 <b>2번 이하의 꺾임</b>으로 이어질 수 있어요.</p>"
+             "<p>아래에서 <b>여백 연결</b>을 켜고 끄며 두 패가 어떻게 이어지는지 비교해 보세요. 경로 중간에 다른 패가 있으면 그 길은 못 씁니다.</p>",
+             shisensho_ctrl),
+        demo("gomoku", 4, "오목 3-3 금수와 일반(자유) 오목의 차이",
+             "<p>렌주룰에서는 흑에게만 <b>3-3(이중 삼)·4-4(이중 사)·장목</b> 금수가 적용됩니다. 한 수로 <b>열린 3을 두 개</b> 만들면 흑은 그 자리에 둘 수 없어요.</p>"
+             "<p>자유 오목(금수 없음)에서는 같은 자리에 둘 수 있습니다. 아래에서 <b>금수(렌주룰)</b>을 켜고 끄며 가운데 교차점을 눌러 보세요.</p>",
+             gomoku_ctrl),
+    ])
+
+    main = f"""<main id="main">
+    <section class="game-head">
+      <div class="wrap">
+        <nav class="breadcrumb" aria-label="위치 경로"><a href="index.html">홈</a><span class="sep">›</span><span class="cur">인터랙티브 공략</span></nav>
+        <div class="game-title-row">
+          <span class="game-title-ico gold">{ICONS['note']}</span>
+          <div>
+            <h1>인터랙티브 공략</h1>
+            <p class="game-lead">자주 막히는 네 가지를 글만 읽지 말고, 옆의 작은 데모 보드를 직접 누르며 익혀 보세요.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="wrap">
+      <div class="article-section">
+        <div class="guides-list">
+          {demos}
+        </div>
+        <p class="note-text guides-note">규칙 전체를 보려면 <a href="index.html#games">게임 선택</a>에서 게임 이름을 고르고, 게임 화면 아래의 ‘📖 규칙 · 공략 · FAQ’를 펼쳐 보세요.</p>
+      </div>
+    </div>
+  </main>"""
+    desc = "MindDeck 인터랙티브 공략 — 프리셀에서 여러 장이 안 옮겨지는 이유(슈퍼무브), 스도쿠 메모(연필) 쓰는 법, 사천성 바깥 여백 연결 조건, 오목 3-3 금수와 자유 오목의 차이를 직접 눌러 보는 데모 보드로 설명합니다."
+    return page_html("guides", "인터랙티브 공략 — 직접 눌러 익히는 4가지", desc, main)
+
+
 def build_all():
     outputs = {
         "index.html": build_home(),
         "about.html": build_about(),
         "privacy.html": build_privacy(),
         "contact.html": build_contact(),
+        "daily-puzzle.html": build_daily_puzzle(),
+        "guides.html": build_guides(),
     }
     for g in GAMES:
         outputs[g["file"]] = build_game_page(g["id"])

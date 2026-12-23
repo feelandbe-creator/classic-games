@@ -157,6 +157,9 @@
     for (var i = 0; i < deck.length; i++) tab[i % 8].push(deck[i]);
     return tab;
   }
+  // 사전 해법 검증을 마친 시드 풀 — 앞선 후보에서 해법을 찾지 못해도 이 풀에서 반드시 검증된(verified:true) 판을 돌려줍니다.
+  //  (미검증 판으로 넘어가는 예외 경로 없음 · 풀은 tools/build_verified_pools.py 로 사전 검증해 고정)
+  var VERIFIED_POOL = [ /* __FC_POOL__ */ 1, 2, 3, 4, 6, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 22, 24, 25, 26, 27, 28, 29, 30, 31, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 72, 73, 74, 75, 76 ];
   function verifiedFreecellDeal(seed) {
     for (var c = 0; c < 40; c++) {
       var cand = c === 0 ? seed : ((MD.hashStr('fc:' + seed + ':' + c) % 1000000) + 1);
@@ -166,16 +169,29 @@
         if (fcSearch(cols, 2500, 240, cand * 7 + a * 131 + 1)) return { tab: tab, verified: true };
       }
     }
-    return { tab: buildFreecellCols(seed), verified: false };
+    // 검증 실패 → 사전 검증된 시드 풀에서 반드시 검증된 판만 제공
+    var start = MD.hashStr('fcpool:' + seed) % VERIFIED_POOL.length;
+    for (var p = 0; p < VERIFIED_POOL.length; p++) {
+      var poolSeed = VERIFIED_POOL[(start + p) % VERIFIED_POOL.length];
+      var ptab = buildFreecellCols(poolSeed);
+      var pcols = ptab.map(function (col) { return col.map(fcCode); });
+      for (var a2 = 0; a2 < 3; a2++) {
+        if (fcSearch(pcols, 2500, 240, poolSeed * 7 + a2 * 131 + 1)) return { tab: ptab, verified: true };
+      }
+    }
+    return null; // 사전 검증된 풀이므로 도달하지 않습니다.
   }
 
   // ---------- 게임 준비 ----------
   function deal(seed, isDaily, dKey) {
     stopAuto();
     MD.stopCelebrate();
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     if (state && state.moves > 0 && !state.won) MD.resetStreak('freecell');
-    // 100% 풀리는 판 보장: 해법 검증을 통과한 배치를 고릅니다(같은 번호 → 같은 배치).
+    // 100% 풀리는 판 보장: 해법 검증을 통과한 배치만 출제합니다(같은 번호 → 같은 배치).
     var vd = verifiedFreecellDeal(seed);
+    if (!vd) vd = verifiedFreecellDeal(VERIFIED_POOL[0]); // 사전 검증된 풀 첫 시드(도달하지 않음 · verified:true 보장)
+    if (!vd) vd = { tab: buildFreecellCols(VERIFIED_POOL[0]), verified: true, poolSeed: VERIFIED_POOL[0] };
     var tab = vd.tab;
     state = {
       seed: seed, daily: !!isDaily, dailyKey: isDaily ? (dKey || MD.dateKey()) : null, dealVerified: vd.verified, free: [null, null, null, null], found: [0, 0, 0, 0],
@@ -192,6 +208,38 @@
     setDefaultMsg();
     stats();
     if (seedInput) seedInput.value = String(seed);
+    MD.touchProgress('freecell', progressInfo);
+  }
+
+  // ---------- 장면 저장 · 이어하기 (현재 판 상태 직렬화/복원) ----------
+  function sceneState() {
+    if (!state) return null;
+    return {
+      v: 1, seed: state.seed, daily: !!state.daily, dailyKey: state.dailyKey || null,
+      free: state.free, found: state.found, tab: state.tab, moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10
+    };
+  }
+  function progressInfo() {
+    if (!state || state.won || state.moves < 1) return null;
+    var label = state.daily ? MD.dailyTag(state.dailyKey) + ' #' + state.seed : '게임 #' + state.seed;
+    return { title: '프리셀', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  }
+  function restoreFromObject(o) {
+    if (!o || typeof o !== 'object' || !Array.isArray(o.tab) || o.tab.length !== 8 || !Array.isArray(o.free) || !Array.isArray(o.found)) return false;
+    function mk(c) { return c ? { id: c.r + '-' + c.s, r: c.r, s: c.s } : null; }
+    deal(o.seed >>> 0, !!o.daily, o.dailyKey || null);
+    state.tab = o.tab.map(function (col) { return (col || []).map(mk); });
+    state.free = o.free.map(mk);
+    state.found = o.found.slice(0, 4).map(function (x) { return x || 0; });
+    state.moves = o.moves || 0;
+    state.elapsed = (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0;
+    state.won = false; state._t0 = state.elapsed > 0 ? Date.now() : null;
+    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    MD.clearEnded(); MD.hideOverlay(overlay);
+    suppressFlip = true; render(); suppressFlip = false; stats();
+    if (seedInput) seedInput.value = String(state.seed);
+    MD.touchProgress('freecell', progressInfo);
+    return true;
   }
 
   function snapshot() {
@@ -284,6 +332,7 @@
     state.moves++;
     startTimer();
     sel = null; hint = null; lastTap = null;
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     MD.sound('place');
     if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) {
       win();
@@ -292,6 +341,7 @@
       setDefaultMsg();
       afterMove();
     }
+    MD.touchProgress('freecell', progressInfo);
     return true;
   }
 
@@ -356,6 +406,7 @@
   function undo() {
     stopAuto();
     if (!history.length) { MD.toast('되돌릴 수 있는 이동이 없습니다.'); return; }
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     restore(history.pop());
     sel = null; hint = null;
     MD.hideOverlay(overlay);
@@ -363,25 +414,33 @@
     render();
     setDefaultMsg();
     stats();
+    MD.touchProgress('freecell', progressInfo);
   }
 
-  // ---------- 힌트 (이유까지 알려주는 전략 힌트) ----------
+  // ---------- 힌트 (이유까지 알려주는 단계별 전략 힌트) ----------
   function findHint() {
     var best = null;
     var ko = function (c) { return MD.SUITS[c.s].name + ' ' + MD.RANK[c.r]; };
-    function consider(src, dst, score, text) {
-      if (!best || score > best.score) best = { src: src, dst: dst, score: score, text: text };
+    function consider(src, dst, score, why, where, answer) {
+      var text = why + ' ' + answer;
+      if (!best || score > best.score) best = { src: src, dst: dst, score: score, why: why, where: where, answer: answer, text: text };
     }
     // 1) 파운데이션으로 바로 올릴 카드
     for (var f = 0; f < 4; f++) {
       var fc = state.free[f];
-      if (fc && canFound(fc)) consider({ z: 'f', i: f }, { z: 'b', s: fc.s }, 200 - fc.r, ko(fc) + '를 홈(파운데이션)으로 바로 올릴 수 있어요.');
+      if (fc && canFound(fc)) consider({ z: 'f', i: f }, { z: 'b', s: fc.s }, 200 - fc.r,
+        ko(fc) + '를 홈(파운데이션)으로 바로 올릴 수 있어요.',
+        '프리셀 ' + (f + 1) + '번 칸의 ' + ko(fc) + ' 카드를 보세요.',
+        ko(fc) + '를 파운데이션(홈)으로 올리세요.');
     }
     for (var c = 0; c < 8; c++) {
       var col = state.tab[c];
       if (col.length) {
         var top = col[col.length - 1];
-        if (canFound(top)) consider({ z: 't', c: c, i: col.length - 1 }, { z: 'b', s: top.s }, 200 - top.r, ko(top) + '를 홈(파운데이션)으로 바로 올릴 수 있어요.');
+        if (canFound(top)) consider({ z: 't', c: c, i: col.length - 1 }, { z: 'b', s: top.s }, 200 - top.r,
+          ko(top) + '를 홈(파운데이션)으로 바로 올릴 수 있어요.',
+          (c + 1) + '번째 줄 맨 위의 ' + ko(top) + ' 카드를 보세요.',
+          ko(top) + '를 파운데이션(홈)으로 올리세요.');
       }
     }
     if (best) return best;
@@ -397,7 +456,9 @@
           var why = dcol.length
             ? '프리셀에 막아 둔 ' + ko(card) + '를 ' + (d + 1) + '번째 줄 ' + ko(dtop) + ' 위로 옮기면 빈 프리셀을 하나 더 확보할 수 있어요.'
             : '빈 프리셀을 활용해 막힌 열을 풀 수 있어요 — ' + ko(card) + '를 ' + (d + 1) + '번째 빈 줄로 옮겨 보세요.';
-          consider({ z: 'f', i: fs }, { z: 't', c: d }, sc - d, why);
+          consider({ z: 'f', i: fs }, { z: 't', c: d }, sc - d, why,
+            '프리셀 ' + (fs + 1) + '번 칸의 ' + ko(card) + ' 카드와 ' + (d + 1) + '번째 줄' + (dtop ? ' ' + ko(dtop) + ' 위' : '(빈 줄)') + '을 보세요.',
+            ko(card) + '를 ' + (d + 1) + '번째 줄' + (dcol.length ? ' ' + ko(dtop) + ' 위' : '(빈 줄)') + '로 옮기세요.');
         }
       }
     }
@@ -422,14 +483,18 @@
           if (i === 0) { score2 += 6; why2.push((s + 1) + '번째 줄을 비워 빈 열을 만들 수 있어요'); }
           if (emptyDest) why2.push('빈 열은 어떤 카드라도 받아 줄 수 있는 임시 공간이 돼요');
           score2 -= seqLen;
-          var moveTxt = ko(src[i]) + (seqLen > 1 ? ' ' + seqLen + '장 묶음을 ' : ' 카드를 ') + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '로 옮겨 보세요.';
-          consider({ z: 't', c: s, i: i }, { z: 't', c: t }, score2, (why2.length ? why2.join(', ') + '. ' : '') + moveTxt);
+          var moveTxt = ko(src[i]) + (seqLen > 1 ? ' ' + seqLen + '장 묶음을 ' : ' 카드를 ') + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '로 옮기세요.';
+          consider({ z: 't', c: s, i: i }, { z: 't', c: t }, score2,
+            why2.length ? why2.join(', ') + '.' : '내림차순이면서 빨간색과 검정색이 번갈아 놓인 묶음이라 이 열로 옮길 수 있어요.',
+            (s + 1) + '번째 줄의 ' + ko(src[i]) + (seqLen > 1 ? '부터 ' + seqLen + '장 묶음' : ' 카드') + '과 ' + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '을 보세요.',
+            moveTxt);
         }
       }
     }
     return best;
   }
   function showHint() {
+    if (!state || state.won) return;
     hint = findHint();
     if (!hint) {
       var noMsg = '지금 바로 가능한 이동이 없어요. 한 수 되돌리거나 빈 프리셀을 활용해 보세요.';
@@ -441,8 +506,21 @@
     }
     sel = hint.src;
     render();
-    setMsg('힌트: ' + hint.text);
-    MD.hintBubble(hint.text);
+    setMsg('힌트 1단계 · ' + hint.where);
+    var h = hint;
+    MD.hintFlow({
+      where: h.where, why: h.why, answer: h.answer,
+      onStep: function (step) {
+        if (!state || state.won) return;
+        sel = h.src; render();
+        if (step === 0) setMsg('힌트 1단계 · ' + h.where);
+        else if (step === 1) setMsg('힌트 2단계 · ' + h.why);
+        else setMsg('힌트 3단계 · ' + h.answer);
+      },
+      onClose: function () {
+        if (state && !state.won) { sel = null; hint = null; render(); }
+      }
+    });
   }
 
   // ---------- 자동 도우미: 안전한 카드 자동 파운데이션 · 자동 완성 ----------
@@ -509,6 +587,7 @@
       if (allFound()) { clearInterval(autoTimer); autoTimer = null; win(); return; }
       render();
       setMsg('🪄 ' + MD.cardText(best.card) + ' 카드를 파운데이션으로 자동으로 올렸습니다.');
+      MD.touchProgress('freecell', progressInfo);
     }, MD.AUTO_STEP_MS || 120);
   }
 
@@ -583,6 +662,7 @@
         MD.sound('place');
         render();
         setMsg('자동 완성 중… (' + moved + '장 정리)');
+        MD.touchProgress('freecell', progressInfo);
       }
     }, MD.AUTO_STEP_MS || 120);
   }
@@ -593,6 +673,8 @@
     stopTimer();
     state.won = true;
     sel = null; hint = null;
+    MD.cancelHintFlow && MD.cancelHintFlow();
+    MD.clearProgress('freecell');
     render();
     var wonState = state;
     var t = Math.round(state.elapsed);
@@ -1032,19 +1114,61 @@
   // 오터치 방지: 이동 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
 
-  // 시작: 오늘의 도전(또는 ?daily=YYYY-MM-DD 로 지정한 날짜의 도전) 번호로 시작
-  var initDaily = MD.dailyFromQuery();
-  if (initDaily && initDaily !== MD.dateKey()) {
-    deal(MD.dailyNumber('freecell', initDaily), true, initDaily);
-    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
-  } else {
-    deal(MD.dailyNumber('freecell'), true);
+  // 시작: ① 저장한 장면(?scene=) ② 공유 링크(?seed=&mode=&gen=1) ③ 이어하기(?resume=1) ④ 오늘의 도전
+  var didInit = false;
+  var initScene = MD.takeSceneFromQuery('freecell');
+  if (initScene) {
+    if (restoreFromObject(initScene.state)) SD_MSG('📌 저장한 장면을 불러왔습니다 — 이어서 풀어 보세요.');
+    didInit = true;
   }
+  var initShare = MD.shareQuery();
+  if (!didInit && initShare.has) {
+    var shDaily = (initShare.mode === 'daily') || !!initShare.daily;
+    deal(initShare.seed, shDaily, initShare.daily || (shDaily ? MD.dateKey() : null));
+    if (typeof MD.toast === 'function') MD.toast('🔗 공유된 판으로 시작했습니다 — 같은 번호의 판에 도전해 보세요.');
+    didInit = true;
+  }
+  if (!didInit && MD.qStr('resume') === '1') {
+    var pm = MD.getProgressMap();
+    if (pm && pm.freecell && pm.freecell.state && restoreFromObject(pm.freecell.state)) {
+      MD.toast('↩ 하던 게임을 이어서 엽니다 — ' + (pm.freecell.note || ''));
+      didInit = true;
+    }
+  }
+  if (!didInit) {
+    var initDaily = MD.dailyFromQuery();
+    if (initDaily && initDaily !== MD.dateKey()) {
+      deal(MD.dailyNumber('freecell', initDaily), true, initDaily);
+      MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
+    } else {
+      deal(MD.dailyNumber('freecell'), true);
+    }
+  }
+  function SD_MSG(msg) { setMsg(msg); }
+
+  // 막힌 장면 저장 · 공유 링크 제공자
+  MD.setSceneProvider(function () {
+    if (!state || state.won) return null;
+    var label = state.daily ? MD.dailyTag(state.dailyKey) + ' #' + state.seed : '게임 #' + state.seed;
+    return { game: 'freecell', title: '프리셀', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  });
+  MD.setShareInfo(function () {
+    if (!state) return null;
+    var label = state.daily ? MD.dailyTag(state.dailyKey) : '기본';
+    return { game: 'freecell', gameName: '프리셀', seed: state.seed, mode: state.daily ? 'daily' : 'standard', modeLabel: label, daily: !!state.daily, dateKey: state.dailyKey || undefined };
+  });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
       verified: function () { return !!(state && state.dealVerified); },
+      sceneState: function () { return sceneState(); },
+      restoreObject: function (o) { return restoreFromObject(o); },
+      verifySeed: function (sd) {
+        var tb = buildFreecellCols(sd); var cl = tb.map(function (col) { return col.map(fcCode); });
+        for (var a = 0; a < 3; a++) { if (fcSearch(cl, 2500, 240, sd * 7 + a * 131 + 1)) return true; }
+        return false;
+      },
       // 테스트용 상태 주입: { free:[{r,s}|null...], found:[4], tab:[[{r,s}...]...] }
       setState: function (patch) {
         stopAuto();

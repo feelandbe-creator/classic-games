@@ -5,23 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>프리셀 (FreeCell) | MindDeck</title>
   <meta name="description" content="프리셀(FreeCell)을 브라우저에서 무료로 즐기세요. 4개 프리셀·4개 파운데이션·8개 캐스케이드, 클릭·더블클릭·드래그 이동, 무제한 되돌리기, 힌트, 자동 완성, 게임 번호와 오늘의 도전을 지원합니다.">
+  <link rel="canonical" href="https://feelandbe-creator.github.io/classic-games/freecell.html">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261223i">
+  <link rel="manifest" href="manifest.json?v=20261224a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223i">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224a">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="프리셀 (FreeCell) | MindDeck">
   <meta property="og:description" content="프리셀(FreeCell)을 브라우저에서 무료로 즐기세요. 4개 프리셀·4개 파운데이션·8개 캐스케이드, 클릭·더블클릭·드래그 이동, 무제한 되돌리기, 힌트, 자동 완성, 게임 번호와 오늘의 도전을 지원합니다.">
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/freecell.html">
-  <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223i">
+  <meta property="og:image" content="https://feelandbe-creator.github.io/classic-games/assets/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MindDeck — 잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="프리셀 (FreeCell) | MindDeck">
+  <meta name="twitter:description" content="프리셀(FreeCell)을 브라우저에서 무료로 즐기세요. 4개 프리셀·4개 파운데이션·8개 캐스케이드, 클릭·더블클릭·드래그 이동, 무제한 되돌리기, 힌트, 자동 완성, 게임 번호와 오늘의 도전을 지원합니다.">
+  <meta name="twitter:image" content="https://feelandbe-creator.github.io/classic-games/assets/og-cover.png">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261224a">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='"1"'||fv==='"true"');var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='"0"'||tv==='"false"');}catch(e3){}document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261223i">
+  <link rel="stylesheet" href="assets/styles.css?v=20261224a">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -60,7 +68,7 @@
           "name": "한 번에 여러 장의 카드 묶음을 옮길 수 있나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "네. 빨간색과 검정색이 번갈아 가며 내림차순으로 놓인 묶음(예: ♠8 ♥7 ♦6)이면 한 번에 목적지까지 옮길 수 있습니다. 한 번에 옮길 수 있는 장수는 (빈 프리셀 수 + 1) × 2^(빈 열 수)이며, 목적지가 빈 열이면 그 열은 2배 계산에서 빠집니다. 묶음의 맨 위 카드를 클릭하거나 드래그하면 묶음 전체가 움직입니다."
+            "text": "네. 빨간색과 검정색이 번갈아 가며 내림차순으로 놓인 묶음(예: ♠8 ♥7 ♣6)이면 한 번에 목적지까지 옮길 수 있습니다. 한 번에 옮길 수 있는 장수는 (빈 프리셀 수 + 1) × 2^(빈 열 수)이며, 목적지가 빈 열이면 그 열은 2배 계산에서 빠집니다. 묶음의 맨 위 카드를 클릭하거나 드래그하면 묶음 전체가 움직입니다."
           }
         },
         {
@@ -92,7 +100,7 @@
           "name": "게임 기록은 어디에 저장되나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "승수·연승·최고 기록·최근 기록은 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다."
+            "text": "승수·연승·최고 기록·최근 기록은 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."
           }
         },
         {
@@ -100,7 +108,7 @@
           "name": "모든 판이 정말 풀 수 있나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "네. 프리셀은 자체 해법 검증기로 해법을 확인한 배치만 출제합니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다."
+            "text": "네. 프리셀은 시작 배치에 해답이 있는지 자체 해법 검증기로 확인한 판만 출제합니다. 입력한 번호의 검증이 통과되지 않으면 미리 해법 검증을 마친 시드 풀에서 검증된 판을 대신 불러오므로, 어떤 번호를 넣어도 시작 배치에 해답이 있는 검증된 판만 열립니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다."
           }
         },
         {
@@ -143,6 +151,11 @@
     </div>
     <nav class="side-nav" aria-label="전체 메뉴">
       <a class="side-link side-home" href="index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/></svg><span>홈 · 전체 게임</span></a>
+      <div class="side-group">
+        <div class="side-group-title gold">매일 · 공략</div>
+        <a class="side-link" href="daily-puzzle.html">⚡ 오늘의 3분 한 수</a>
+        <a class="side-link" href="guides.html">📖 인터랙티브 공략</a>
+      </div>
       <div class="side-group"><div class="side-group-title green">카드 게임</div><a class="side-link" href="freecell.html" aria-current="page">프리셀 (FreeCell)</a><a class="side-link" href="klondike.html">클론다이크 솔리테어</a><a class="side-link" href="spider.html">스파이더 솔리테어</a></div>
       <div class="side-group"><div class="side-group-title teal">두뇌 퍼즐</div><a class="side-link" href="sudoku.html">스도쿠 (Sudoku)</a><a class="side-link" href="minesweeper.html">지뢰찾기 (Minesweeper)</a><a class="side-link" href="mahjong.html">마작 솔리테어 (Mahjong Solitaire)</a><a class="side-link" href="shisensho.html">사천성 (Shisen-Sho)</a><a class="side-link" href="gomoku.html">오목 (Gomoku)</a></div>
       <div class="side-group">
@@ -185,6 +198,10 @@
         </div>
         <div class="toolbar-group tb-more-group">
           <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-save-scene" title="지금 장면을 저장해 홈에서 다시 도전"><span aria-hidden="true">📌</span> 이 장면 저장</button>
+          <button type="button" class="btn small" id="btn-share" title="같은 판 링크 복사"><span aria-hidden="true">🔗</span> 이 판 공유하기</button>
         </div>
         <div class="toolbar-group tb-extra">
           <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
@@ -305,7 +322,7 @@
 </ul>
 <h3>카드 이동 규칙</h3>
 <ol class="guide-steps">
-  <li><b>캐스케이드</b>는 내림차순이면서 빨간색(♥♦)과 검정색(♠♣)이 번갈아 놓인 카드 묶음이면 옮길 수 있습니다. 예를 들어 ♠8 위에 ♥7, 그 위에 ♦6이 놓인 묶음은 함께 움직일 수 있습니다.</li>
+  <li><b>캐스케이드</b>는 내림차순이면서 빨간색(♥♦)과 검정색(♠♣)이 번갈아 놓인 카드 묶음이면 옮길 수 있습니다. 예를 들어 ♠8 위에 ♥7, 그 위에 ♣6이 놓인 묶음은 함께 움직일 수 있습니다.</li>
   <li><b>빈 캐스케이드 줄</b>에는 어떤 카드나 묶음이든 놓을 수 있습니다.</li>
   <li><b>묶음 이동(슈퍼무브)</b> — 한 번에 옮길 수 있는 장수는 <b>(빈 프리셀 수 + 1) × 2^(빈 열 수)</b>입니다. 목적지가 빈 열이면 그 열은 2배 계산에서 빠집니다. (예: 빈 프리셀 2칸·빈 열 1개 → 3×2 = 6장)</li>
   <li><b>프리셀</b>에는 카드 한 장만 놓을 수 있고, 빈 프리셀 칸의 카드도 다시 꺼내 옮길 수 있습니다.</li>
@@ -335,17 +352,17 @@
 </ol>
 <p class="note-text">승수·연승·최고 기록은 이 브라우저의 로컬 저장소에만 저장되며 서버로 전송되지 않습니다.</p>
 </section>
-        <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>
+        <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 단계별 힌트</b> — 힌트를 누르면 <b>① 어디를 볼지 → ② 왜 그런지(규칙·논리 이유) → ③ 정답 실행·강조</b> 순서로 말풍선의 <b>다음 단계</b> 버튼과 함께 안내합니다. 말풍선의 ✕로 언제든 닫을 수 있습니다.</li><li><b>📌 이 장면 저장 · 🔗 이 판 공유하기</b> — ⋯(더 보기) 안의 ‘📌 이 장면 저장’은 지금 장면을 저장해 홈의 ‘막힌 장면 다시 풀기’에서 다시 도전하게 하고, ‘🔗 이 판 공유하기’는 문제 번호·난이도·규칙·생성 버전(<code>gen=1</code>)을 URL에 고정한 링크를 복사해 친구에게 같은 판을 보내 줍니다. 큰 글씨 모드를 켜면 카드·패·숫자와 버튼 터치 영역, 간격, 대비까지 함께 커집니다.</li></ul></section>
         </div>
           <div class="tool-panel" id="panel-faq">
         <section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>프리셀과 클론다이크의 차이는 무엇인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>클론다이크는 뒤집힌 카드를 하나씩 열어 가며 덱에서 카드를 뽑는 방식이고, 프리셀은 처음부터 52장 전부가 앞면으로 공개되어 4개의 임시 공간(프리셀)을 활용해 카드를 정리하는 퍼즐형 게임입니다. 프리셀은 거의 모든 판이 이론적으로 풀 수 있는 것으로 알려져 있습니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>한 번에 여러 장의 카드 묶음을 옮길 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 빨간색과 검정색이 번갈아 가며 내림차순으로 놓인 묶음(예: ♠8 ♥7 ♦6)이면 한 번에 목적지까지 옮길 수 있습니다. 한 번에 옮길 수 있는 장수는 (빈 프리셀 수 + 1) × 2^(빈 열 수)이며, 목적지가 빈 열이면 그 열은 2배 계산에서 빠집니다. 묶음의 맨 위 카드를 클릭하거나 드래그하면 묶음 전체가 움직입니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>한 번에 여러 장의 카드 묶음을 옮길 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 빨간색과 검정색이 번갈아 가며 내림차순으로 놓인 묶음(예: ♠8 ♥7 ♣6)이면 한 번에 목적지까지 옮길 수 있습니다. 한 번에 옮길 수 있는 장수는 (빈 프리셀 수 + 1) × 2^(빈 열 수)이며, 목적지가 빈 열이면 그 열은 2배 계산에서 빠집니다. 묶음의 맨 위 카드를 클릭하거나 드래그하면 묶음 전체가 움직입니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트는 어떤 기준으로 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>① 파운데이션으로 바로 올릴 수 있는 카드, ② 프리셀에 있는 카드를 캐스케이드로 옮기는 수, ③ 캐스케이드 사이의 유효한 이동 순으로 찾고, 그중 앞면 카드를 드러내거나 빈 줄을 만들기 유리한 수를 우선 추천합니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>자동 완성은 언제 동작하나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>남은 카드를 모두 파운데이션에 순서대로 올릴 수 있는 상태가 되면 별도 버튼 없이 자동으로 시작됩니다. 또 A·2처럼 안전한 카드(반대 색 두 수트의 바로 아래 숫자가 이미 파운데이션에 올라가 더 이상 받침으로 쓰이지 않는 카드)는 다음 수를 두면 파운데이션으로 자동으로 올라갑니다. ⚙️ 화면·테마의 🪄 자동 도우미에서 두 기능을 각각 끌 수 있고, ‘⋯’(더 보기) 안의 ‘⚡ 자동 완성’ 버튼으로 직접 시작할 수도 있습니다. 자동 이동 전 상태로는 되돌리기 한 번으로 돌아갈 수 있습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>게임 번호와 오늘의 도전은 어떻게 다른가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>게임 번호는 1~1,000,000 사이의 숫자로 카드 배치를 정하는 시드입니다. 같은 번호는 항상 같은 배치가 나옵니다. 오늘의 도전은 날짜를 기준으로 매일 새 번호가 정해지는 공용 게임 번호입니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>게임 기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>승수·연승·최고 기록·최근 기록은 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>모든 판이 정말 풀 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 프리셀은 자체 해법 검증기로 해법을 확인한 배치만 출제합니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>게임 기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>승수·연승·최고 기록·최근 기록은 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라집니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>모든 판이 정말 풀 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 프리셀은 시작 배치에 해답이 있는지 자체 해법 검증기로 확인한 판만 출제합니다. 입력한 번호의 검증이 통과되지 않으면 미리 해법 검증을 마친 시드 풀에서 검증된 판을 대신 불러오므로, 어떤 번호를 넣어도 시작 배치에 해답이 있는 검증된 판만 열립니다. 같은 번호는 항상 같은 검증된 배치가 나옵니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트의 말풍선은 무엇인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>힌트를 누르면 옮길 카드·자리를 반짝이며 보여 주고, 말풍선과 상태 줄에 ‘왜 이 수가 좋은지’ 한 줄 전략 이유(예: 스페이드 A를 홈(파운데이션)으로 바로 올릴 수 있어요, 아래 카드를 드러내면 홈으로 올릴 수 있어요, 빈 프리셀을 활용해 막힌 열을 풀 수 있어요)를 함께 알려 줍니다.</p></div></details>
         </div></section></div>
         </div>
@@ -365,8 +382,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261223i" defer></script>
-  <script src="assets/games-common.js?v=20261223i" defer></script>
-  <script src="js/freecell.js?v=20261223i" defer></script>
+  <script src="assets/site.js?v=20261224a" defer></script>
+  <script src="assets/games-common.js?v=20261224a" defer></script>
+  <script src="js/freecell.js?v=20261224a" defer></script>
 </body>
 </html>

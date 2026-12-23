@@ -178,8 +178,8 @@
     for (var c3 = 0; c3 < 10; c3++) if (cols[c3].length) return false;
     return completed.length === 8;
   }
-  function spWinningDeal(seed, suits) {
-    var suitOfRun = spSuitOfRun(suits);
+  // 한 시도(att)를 배치로 만들고 해법 검증을 통과하면 반환
+  function spBuildDeal(seed, suits, att) {
     function toCard(code, faceUp, sor) {
       var r = spCardRank(code), run = Math.floor(code / 13), s = sor[run];
       var copy = suits === 1 ? run : (suits === 2 ? (run % 4) : Math.floor(run / 4));
@@ -197,32 +197,41 @@
       for (var t = 0; t < keys.length; t++) if (cnt[keys[t]] < minC) minC = cnt[keys[t]];
       return suits === 2 ? minC >= 14 : minC >= 7;
     }
+    var g = spGen(seed, suits, att);
+    if (!g) return null;
+    if (!balanced(g.cols, g.suitOfRun)) return null;
+    if (!spVerify(g)) return null;
+    var tab = g.cols.map(function (col) { return col.map(function (code, idx) { return toCard(code, idx === col.length - 1, g.suitOfRun); }); });
+    var stock = g.stock.map(function (code) { return toCard(code, false, g.suitOfRun); });
+    return { tab: tab, stock: stock, ops: g.ops, verified: true };
+  }
+  // 사전 해법 검증을 마친 시드 풀(1·2·4수트) — 검증에 실패하면 반드시 이 풀에서 검증된(verified:true) 판을 돌려줍니다.
+  var VERIFIED_POOLS = { 1: [ /* __SP_POOL_1__ */ 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27 ], 2: [ /* __SP_POOL_2__ */ 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 22, 25, 26, 27, 28, 29, 31 ], 4: [ /* __SP_POOL_4__ */ 1, 9, 14, 21, 22, 27, 31, 33, 34, 38, 39, 42, 52, 53, 59, 60, 63, 67, 69, 70, 73, 76, 80, 92 ] };
+  function spWinningDeal(seed, suits) {
     for (var att = 0; att < 200; att++) {
-      var g = spGen(seed, suits, att);
-      if (!g) continue;
-      if (!balanced(g.cols, g.suitOfRun)) continue;
-      if (spVerify(g)) {
-        var tab = g.cols.map(function (col) { return col.map(function (code, idx) { return toCard(code, idx === col.length - 1, g.suitOfRun); }); });
-        var stock = g.stock.map(function (code) { return toCard(code, false, g.suitOfRun); });
-        return { tab: tab, stock: stock, ops: g.ops, verified: true };
-      }
+      var d = spBuildDeal(seed, suits, att);
+      if (d) return d;
     }
-    // 안전망(거의 도달하지 않음): 기본 셔플 배치
-    var rng2 = MD.mulberry32(Math.imul(seed, 2654435761) >>> 0);
-    var deck = makeSpiderDeck(suits, rng2);
-    var tab2 = [];
-    for (var c0 = 0; c0 < 10; c0++) tab2.push([]);
-    for (var i0 = 0; i0 < 54; i0++) { var cd0 = deck.pop(); cd0.faceUp = false; tab2[i0 % 10].push(cd0); }
-    for (var c02 = 0; c02 < 10; c02++) tab2[c02][tab2[c02].length - 1].faceUp = true;
-    for (var k0 = 0; k0 < deck.length; k0++) deck[k0].faceUp = false;
-    return { tab: tab2, stock: deck, ops: null, verified: false };
+    // 검증 실패 → 사전 검증된 시드 풀에서 반드시 검증된 판만 제공
+    var pool = VERIFIED_POOLS[suits] || VERIFIED_POOLS[1];
+    var start = MD.hashStr('sppool:' + suits + ':' + seed) % pool.length;
+    for (var pi = 0; pi < pool.length; pi++) {
+      var pd = spBuildDeal(pool[(start + pi) % pool.length], suits, 0);
+      if (pd) return pd;
+    }
+    return null; // 사전 검증된 풀이므로 도달하지 않습니다.
   }
 
   function deal(seed, isDaily, dKey) {
     MD.stopCelebrate();
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     if (state && state.moves > 0 && !state.won) MD.resetStreak('spider');
-    // 100% 풀리는 판 보장: 역산 분배 + 해법 검증을 통과한 판을 기본으로 출제합니다.
+    // 100% 풀리는 판 보장: 역산 분배 + 해법 검증을 통과한 판만 출제합니다.
     var wd = spWinningDeal(seed, suitPref);
+    if (!wd) {
+      var spp = VERIFIED_POOLS[suitPref] || VERIFIED_POOLS[1]; // 사전 검증된 풀에서만(도달하지 않음)
+      for (var spq = 0; spq < spp.length && !wd; spq++) wd = spBuildDeal(spp[spq], suitPref, 0);
+    }
     var tab = wd.tab;
     var stock = wd.stock;
     state = {
@@ -238,6 +247,40 @@
     MD.sound('deal');
     setDefaultMsg(); stats(); syncSuitButtons();
     if (seedInput) seedInput.value = String(seed);
+    MD.touchProgress('spider', progressInfo);
+  }
+
+  // ---------- 장면 저장 · 이어하기 ----------
+  function sceneState() {
+    if (!state) return null;
+    return {
+      v: 1, seed: state.seed, daily: !!state.daily, dailyKey: state.dailyKey || null, suits: state.suits,
+      stock: state.stock, tab: state.tab, completed: state.completed.slice(),
+      moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10
+    };
+  }
+  function progressInfo() {
+    if (!state || state.won || state.moves < 1) return null;
+    var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed + ' · ' + SUIT_NAMES[state.suits] + ' ' + state.suits + '수트';
+    return { title: '스파이더', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  }
+  function restoreFromObject(o) {
+    if (!o || typeof o !== 'object' || !Array.isArray(o.tab) || o.tab.length !== 10 || !Array.isArray(o.stock) || !Array.isArray(o.completed)) return false;
+    function mk(c, forceDown) { return c ? { id: 'ABCD'[c.s] + c.r + '-s', r: c.r, s: c.s, faceUp: forceDown ? false : (c.faceUp !== false) } : null; }
+    suitPref = (o.suits === 2 || o.suits === 4) ? o.suits : 1;
+    deal(o.seed >>> 0, !!o.daily, o.dailyKey || null);
+    state.tab = o.tab.map(function (col) { return (col || []).map(function (c) { return mk(c); }); });
+    state.stock = o.stock.map(function (c) { return mk(c, true); });
+    state.completed = o.completed.slice();
+    state.moves = o.moves || 0;
+    state.elapsed = (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0;
+    state.won = false; state._t0 = state.elapsed > 0 ? Date.now() : null;
+    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    MD.clearEnded(); MD.hideOverlay(overlay);
+    suppressFlip = true; render(); suppressFlip = false; stats(); syncSuitButtons();
+    if (seedInput) seedInput.value = String(state.seed);
+    MD.touchProgress('spider', progressInfo);
+    return true;
   }
 
   function snapshot() {
@@ -318,6 +361,7 @@
     state.tab[dst.c].push.apply(state.tab[dst.c], cards);
     flipExposed(col);
     state.moves++; startTimer(); sel = null; hint = null; lastTap = null;
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     MD.sound('place');
     var removed = checkCompleteSets();
     if (removed) setMsg(removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)');
@@ -325,6 +369,7 @@
     if (removed) { MD.sound('complete'); MD.confetti({ count: 90 }); }
     render();
     if (!removed) setDefaultMsg();
+    MD.touchProgress('spider', progressInfo);
     return true;
   }
 
@@ -424,6 +469,7 @@
       dealt.push({ c: c, r: card.r, s: card.s, index: state.tab[c].length - 1 });
     }
     state.moves++; startTimer(); sel = null; hint = null;
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     MD.sound('draw');
     var removed = checkCompleteSets();
     if (state.completed.length >= 8) { win(); return; }
@@ -432,15 +478,18 @@
     setMsg(removed ? removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)' : '10줄에 새 카드를 1장씩 나눴습니다. 덱에 ' + state.stock.length + '장 남았습니다.');
     if (state.stock.length === 0) MD.toast('마지막 덱까지 나눴습니다.');
     if (animate) startDealAnimation(dealt, stockRect);
+    MD.touchProgress('spider', progressInfo);
   }
 
   function undo() {
     if (!history.length) { MD.toast('되돌릴 수 있는 이동이 없습니다.'); return; }
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     restore(history.pop());
     sel = null; hint = null;
     MD.hideOverlay(overlay);
     MD.sound('undo');
     render(); setDefaultMsg(); stats();
+    MD.touchProgress('spider', progressInfo);
   }
 
   // ---------- 자동 이동(더블클릭 · 원탭) ----------
@@ -483,8 +532,9 @@
   function findHint() {
     var best = null;
     var ko = function (c) { return MD.SUITS[c.s].name + ' ' + MD.RANK[c.r]; };
-    function consider(src, dst, score, text) {
-      if (!best || score > best.score) best = { src: src, dst: dst, score: score, text: text };
+    function consider(src, dst, score, why, where, answer) {
+      var text = why + ' ' + answer;
+      if (!best || score > best.score) best = { src: src, dst: dst, score: score, why: why, where: where, answer: answer, text: text };
     }
     for (var c = 0; c < 10; c++) {
       var col = state.tab[c];
@@ -511,28 +561,66 @@
           if (i > 0 && !col[i - 1].faceUp) { sc += 30; why.push('뒤집힌 카드를 여는 이동이에요'); }
           if (i === 0) { sc += 8; why.push((c + 1) + '번째 줄을 비워 빈 열을 확보해요'); }
           sc -= seq.length;
-          var moveTxt = ko(seq[0]) + (seq.length > 1 ? ' ' + seq.length + '장 묶음을 ' : ' 카드를 ') + (d + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(dest[dest.length - 1]) + ' 위') + '로 옮겨 보세요.';
-          consider({ z: 't', c: c, i: i }, { z: 't', c: d }, sc, (why.length ? why.join(', ') + '. ' : '') + moveTxt);
+          var moveTxt = ko(seq[0]) + (seq.length > 1 ? ' ' + seq.length + '장 묶음을 ' : ' 카드를 ') + (d + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(dest[dest.length - 1]) + ' 위') + '로 옮기세요.';
+          consider({ z: 't', c: c, i: i }, { z: 't', c: d }, sc,
+            why.length ? why.join(', ') + '.' : '놓여 있는 카드보다 정확히 1 높은 카드 위로만 옮길 수 있어요.',
+            (c + 1) + '번째 줄의 ' + ko(seq[0]) + (seq.length > 1 ? '부터 ' + seq.length + '장 묶음' : ' 카드') + '과 ' + (d + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(dest[dest.length - 1]) + ' 위') + '을 보세요.',
+            moveTxt);
         }
       }
     }
     if (best) return best;
     var hasEmpty = state.tab.some(function (col) { return col.length === 0; });
-    if (state.stock.length && !hasEmpty) return { src: { z: 'stock' }, dst: null, score: 1, text: '빈 열이 없으니 덱을 눌러 10줄에 새 카드를 1장씩 나눠 주세요.' };
+    if (state.stock.length && !hasEmpty) return { src: { z: 'stock' }, dst: null, score: 1,
+      where: '왼쪽 위 덱(스톡)을 보세요.',
+      why: '빈 열이 없으니 덱을 눌러 10줄에 새 카드를 1장씩 나눠 줄 수 있어요.',
+      answer: '덱을 눌러 카드를 10줄에 1장씩 나누세요.',
+      text: '빈 열이 없으니 덱을 눌러 10줄에 새 카드를 1장씩 나눠 주세요.' };
     return null;
   }
 
   function showHint() {
     if (dealing) return;
+    if (!state || state.won) return;
     hint = findHint();
     if (!hint) { var noMsg = '지금 바로 옮길 수 있는 이동이 없어요. 한 수 되돌리거나 새 게임을 시도해 보세요.'; setMsg(noMsg); MD.hintBubble(noMsg); MD.toast('가능한 이동을 찾지 못했습니다.'); render(); return; }
-    if (hint.src.z === 'stock') { var stTxt = hint.text; sel = null; hint = null; render(); setMsg('힌트: ' + stTxt); MD.hintBubble(stTxt); MD.toast(stTxt); return; }
-    sel = hint.src; render(); setMsg('힌트: ' + hint.text); MD.hintBubble(hint.text);
+    var h = hint;
+    if (h.src.z === 'stock') {
+      sel = null; hint = null; render();
+      setMsg('힌트 1단계 · ' + h.where);
+      MD.hintFlow({
+        where: h.where, why: h.why, answer: h.answer,
+        onStep: function (step) {
+          if (!state || state.won) return;
+          if (step === 0) setMsg('힌트 1단계 · ' + h.where);
+          else if (step === 1) setMsg('힌트 2단계 · ' + h.why);
+          else setMsg('힌트 3단계 · ' + h.answer);
+        }
+      });
+      return;
+    }
+    sel = h.src; render();
+    setMsg('힌트 1단계 · ' + h.where);
+    MD.hintFlow({
+      where: h.where, why: h.why, answer: h.answer,
+      onStep: function (step) {
+        if (!state || state.won) return;
+        sel = h.src; render();
+        if (step === 0) setMsg('힌트 1단계 · ' + h.where);
+        else if (step === 1) setMsg('힌트 2단계 · ' + h.why);
+        else setMsg('힌트 3단계 · ' + h.answer);
+      },
+      onClose: function () {
+        if (state && !state.won) { sel = null; hint = null; render(); }
+      }
+    });
   }
 
   function win() {
     stopTimer();
     state.won = true; sel = null; hint = null;
+    MD.cancelHintFlow && MD.cancelHintFlow();
+    MD.clearProgress('spider');
     MD.hideOverlay(overlay);
     render();
     var wonState = state;
@@ -994,13 +1082,50 @@
 
   // 오터치 방지: 이동 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
-  var initDaily = MD.dailyFromQuery();
-  if (initDaily && initDaily !== MD.dateKey()) {
-    deal(MD.dailyNumber('spider', initDaily), true, initDaily);
-    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
-  } else {
-    deal(MD.dailyNumber('spider'), true);
+  // 시작: ① 저장한 장면(?scene=) ② 공유 링크(?seed=&mode=&gen=1) ③ 이어하기(?resume=1) ④ 오늘의 도전
+  var didInit = false;
+  var initScene = MD.takeSceneFromQuery('spider');
+  if (initScene) {
+    if (restoreFromObject(initScene.state)) setMsg('📌 저장한 장면을 불러왔습니다 — 이어서 풀어 보세요.');
+    didInit = true;
   }
+  var initShare = MD.shareQuery();
+  if (!didInit && initShare.has) {
+    var shSuits = (initShare.mode === '2' || initShare.mode === '4') ? +initShare.mode : (initShare.mode === '1' ? 1 : suitPref);
+    suitPref = shSuits;
+    var shDailyK = (initShare.mode === 'daily') || !!initShare.daily;
+    deal(initShare.seed, shDailyK, initShare.daily || (shDailyK ? MD.dateKey() : null));
+    MD.toast('🔗 공유된 판으로 시작했습니다 — 같은 번호의 판에 도전해 보세요.');
+    didInit = true;
+  }
+  if (!didInit && MD.qStr('resume') === '1') {
+    var pm = MD.getProgressMap();
+    if (pm && pm.spider && pm.spider.state && restoreFromObject(pm.spider.state)) {
+      MD.toast('↩ 하던 게임을 이어서 엽니다 — ' + (pm.spider.note || ''));
+      didInit = true;
+    }
+  }
+  if (!didInit) {
+    var initDaily = MD.dailyFromQuery();
+    if (initDaily && initDaily !== MD.dateKey()) {
+      deal(MD.dailyNumber('spider', initDaily), true, initDaily);
+      MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
+    } else {
+      deal(MD.dailyNumber('spider'), true);
+    }
+  }
+
+  // 막힌 장면 저장 · 공유 링크 제공자
+  MD.setSceneProvider(function () {
+    if (!state || state.won) return null;
+    var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed + ' · ' + SUIT_NAMES[state.suits] + ' ' + state.suits + '수트';
+    return { game: 'spider', title: '스파이더', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  });
+  MD.setShareInfo(function () {
+    if (!state) return null;
+    var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' · ' : '') + SUIT_NAMES[state.suits] + ' ' + state.suits + '수트';
+    return { game: 'spider', gameName: '스파이더', seed: state.seed, mode: String(state.suits), modeLabel: label, daily: !!state.daily, dateKey: state.dailyKey || undefined };
+  });
 
   // 검증용 훅 (?test=1 일 때만)
   function runSolution() {
@@ -1023,6 +1148,9 @@
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
       verified: function () { return !!(state && state.dealVerified); },
+      sceneState: function () { return sceneState(); },
+      restoreObject: function (o) { return restoreFromObject(o); },
+      verifySeed: function (sd, su) { var s = (su === 2 || su === 4) ? su : 1; return !!spBuildDeal(sd, s, 0); },
       solution: function () { return runSolution(); },
       // 테스트용 상태 주입: { tab:[[{r,s,faceUp}...]...], stock:[{r,s}], completed:[suit...] }
       setState: function (patch) {

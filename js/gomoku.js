@@ -599,21 +599,63 @@
     var playerColor = modePref === 'two' ? BLACK : colorPref;
     state = {
       mode: modePref, level: levelPref, playerColor: playerColor, renju: renjuPref,
-      daily: !!dailyMode, dailyKey: dailyMode ? (dKey || MD.dateKey()) : null, grid: new Uint8Array(SIZE * SIZE),
+      daily: !!dailyMode, dailyKey: dailyMode ? (dKey || MD.dateKey()) : null, seed: (opts.seed != null ? (opts.seed >>> 0) : (1 + Math.floor(Math.random() * 1000000))), grid: new Uint8Array(SIZE * SIZE),
       turn: BLACK, history: [], lastMove: null,
       moves: 0, elapsed: 0, _t0: null, over: false, winner: 0, winLine: [],
       thinking: false, hint: null, preview: null, aiMs: 0
     };
     dailyMode = false;
+    MD.cancelHintFlow && MD.cancelHintFlow();
     MD.hideOverlay(overlay);
     MD.hideHintBubble && MD.hideHintBubble();
     render();
     syncButtons();
     stats();
     setDefaultMsg();
+    MD.touchProgress('gomoku', progressInfo);
     if (state.mode === 'ai' && state.playerColor === WHITE) scheduleAi();
   }
   var dailyMode = false;
+
+  // ---------- 장면 저장 · 이어하기 ----------
+  function sceneState() {
+    if (!state) return null;
+    return {
+      v: 1, seed: state.seed, mode: state.mode, level: state.level, playerColor: state.playerColor, renju: !!state.renju,
+      daily: !!state.daily, dailyKey: state.dailyKey || null, grid: Array.prototype.slice.call(state.grid),
+      turn: state.turn, history: state.history.map(function (m) { return [m.r, m.c, m.p]; }),
+      lastMove: state.lastMove ? { r: state.lastMove.r, c: state.lastMove.c } : null,
+      moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10
+    };
+  }
+  function progressInfo() {
+    if (!state || state.over || state.moves < 1) return null;
+    var label = state.mode === 'two' ? '2인 대전' : 'AI ' + LEVELS[state.level].name;
+    return { title: '오목', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  }
+  function restoreFromObject(o) {
+    if (!o || typeof o !== 'object' || !Array.isArray(o.grid) || o.grid.length !== SIZE * SIZE) return false;
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    MD.stopCelebrate();
+    var md = o.mode === 'two' ? 'two' : 'ai';
+    var lv = LEVELS[o.level] ? o.level : levelPref;
+    state = {
+      mode: md, level: lv, playerColor: md === 'two' ? BLACK : (o.playerColor === WHITE ? WHITE : BLACK),
+      renju: !!o.renju, daily: !!o.daily, dailyKey: o.daily ? (o.dailyKey || null) : null,
+      seed: (o.seed != null ? (o.seed >>> 0) : 1), grid: new Uint8Array(o.grid),
+      turn: o.turn === WHITE ? WHITE : BLACK,
+      history: Array.isArray(o.history) ? o.history.map(function (m) { return { r: m[0] != null ? m[0] : m.r, c: m[1] != null ? m[1] : m.c, p: m[2] != null ? m[2] : m.p }; }) : [],
+      lastMove: o.lastMove ? { r: o.lastMove.r, c: o.lastMove.c } : null,
+      moves: o.moves || 0, elapsed: (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0,
+      _t0: (typeof o.elapsed === 'number' && o.elapsed > 0) ? Date.now() : null,
+      over: false, winner: 0, winLine: [], thinking: false, hint: null, preview: null, aiMs: 0
+    };
+    MD.hideOverlay(overlay); MD.clearEnded();
+    render(); syncButtons(); stats(); setDefaultMsg();
+    MD.touchProgress('gomoku', progressInfo);
+    if (state.mode === 'ai' && state.turn !== state.playerColor) scheduleAi();
+    return true;
+  }
 
   function startDaily(dKey) {
     var dk = (typeof dKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dKey)) ? dKey : null;
@@ -737,12 +779,14 @@
     state.lastMove = { r: r, c: c };
     state.hint = null;
     state.preview = null;
+    MD.cancelHintFlow && MD.cancelHintFlow();
     MD.sound('stone');
     var line = findWin(state.grid, r, c, p);
     state.turn = 3 - p;
     render();
     if (line) { finish(p, line); return true; }
     if (state.moves >= SIZE * SIZE) { finish(0, []); return true; }
+    MD.touchProgress('gomoku', progressInfo);
     return false;
   }
 
@@ -844,6 +888,7 @@
     MD.sound('undo');
     setMsg('무르기 — 방금 둔 수를 되돌렸습니다.' + (state.mode === 'ai' ? ' (내 수와 AI 수를 함께)' : ''));
     render();
+    MD.touchProgress('gomoku', progressInfo);
   }
 
   function showHint() {
@@ -861,8 +906,19 @@
       state.preview = null;
       MD.sound('select');
       var r0 = '첫 수는 중앙(천원, H8)이 가장 좋아요 — 사방으로 길을 열어 주는 자리예요.';
-      setMsg('힌트: H8(천원) — ' + r0);
-      if (MD.hintBubble) MD.hintBubble('H8(천원) — ' + r0);
+      var where0 = '천원(가운데 교차점, H8)을 보세요.';
+      setMsg('힌트 1단계 · ' + where0);
+      MD.hintFlow({
+        where: where0, why: r0, answer: '중앙 H8에 ' + (state.turn === BLACK ? '흑' : '백') + '돌을 놓으세요.',
+        onStep: function (step) {
+          if (!state || state.over) return;
+          state.hint = { r: 7, c: 7 }; render();
+          if (step === 0) setMsg('힌트 1단계 · ' + where0);
+          else if (step === 1) setMsg('힌트 2단계 · H8(천원) — ' + r0);
+          else setMsg('힌트 3단계 · 중앙 H8에 돌을 놓으세요.');
+        },
+        onClose: function () { if (state && !state.over) { state.hint = null; render(); } }
+      });
       render();
       return;
     }
@@ -873,8 +929,20 @@
     MD.sound('select');
     var reason = hintReason(state.grid, mv.r, mv.c, state.turn);
     var cn = coordName(mv.r, mv.c);
-    setMsg('힌트: ' + cn + ' — ' + reason);
-    if (MD.hintBubble) MD.hintBubble(cn + ' — ' + reason);
+    var where = cn + ' 교차점(청록색 고리를 두른 자리)을 보세요.';
+    var answer = cn + '에 ' + (state.turn === BLACK ? '흑' : '백') + '돌을 놓으세요.';
+    setMsg('힌트 1단계 · ' + where);
+    MD.hintFlow({
+      where: where, why: reason, answer: answer,
+      onStep: function (step) {
+        if (!state || state.over) return;
+        state.hint = { r: mv.r, c: mv.c }; render();
+        if (step === 0) setMsg('힌트 1단계 · ' + where);
+        else if (step === 1) setMsg('힌트 2단계 · ' + cn + ' — ' + reason);
+        else setMsg('힌트 3단계 · ' + answer);
+      },
+      onClose: function () { if (state && !state.over) { state.hint = null; render(); } }
+    });
     render();
   }
 
@@ -887,6 +955,8 @@
     state.hint = null;
     state.preview = null;
     state.thinking = false;
+    MD.cancelHintFlow && MD.cancelHintFlow();
+    MD.clearProgress('gomoku');
     var p = state.playerColor;
     var t = Math.round(state.elapsed);
     var wasDaily = state.daily;
@@ -1029,19 +1099,82 @@
   buildPoints();
   // 오터치 방지: 3수 이상 진행 중인 대국에서 새 게임·오늘의 대결로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () { return (state && !state.over && state.moves >= 3) ? state.moves : 0; });
-  var initDaily = MD.dailyFromQuery();
-  if (initDaily && initDaily !== MD.dateKey()) {
-    startDaily(initDaily);
-    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 대결 — 그날의 공용 대결을 불러왔습니다.');
-  } else {
-    newGame({ mode: modePref, level: levelPref, color: colorPref });
+  // 시작: ① 저장한 장면(?scene=) ② 공유 링크(?seed=&mode=&rules=&moves=&gen=1) ③ 이어하기(?resume=1) ④ 오늘의 대결·새 대국
+  var didInit = false;
+  var initScene = MD.takeSceneFromQuery('gomoku');
+  if (initScene) {
+    if (restoreFromObject(initScene.state)) setMsg('📌 저장한 장면을 불러왔습니다 — 이어서 두세요.');
+    didInit = true;
   }
+  var initShare = MD.shareQuery();
+  if (!didInit && initShare.has) {
+    var rules = (initShare.rules || '').split('-');
+    var shRenju = rules.indexOf('renju') !== -1;
+    var shWhite = rules.indexOf('white') !== -1;
+    var shMode = initShare.mode === 'two' ? 'two' : 'ai';
+    var shLevel = LEVELS[initShare.mode] ? initShare.mode : levelPref;
+    var mvStr = MD.qStr('moves') || '';
+    var hist = [];
+    if (mvStr) {
+      mvStr.split('.').forEach(function (tok, idx) {
+        var v = parseInt(tok, 36);
+        if (isFinite(v) && v >= 0 && v < SIZE * SIZE) hist.push([Math.floor(v / SIZE), v % SIZE, idx % 2 === 0 ? BLACK : WHITE]);
+      });
+    }
+    var sg = new Uint8Array(SIZE * SIZE);
+    hist.forEach(function (h) { sg[h[0] * SIZE + h[1]] = h[2]; });
+    var lastM = hist.length ? { r: hist[hist.length - 1][0], c: hist[hist.length - 1][1] } : null;
+    restoreFromObject({
+      seed: initShare.seed, mode: shMode, level: shLevel, playerColor: shMode === 'two' ? BLACK : (shWhite ? WHITE : BLACK),
+      renju: shRenju, daily: !!initShare.daily, dailyKey: initShare.daily || null, grid: Array.prototype.slice.call(sg),
+      turn: hist.length % 2 === 0 ? BLACK : WHITE,
+      history: hist.map(function (h) { return { r: h[0], c: h[1], p: h[2] }; }), lastMove: lastM, moves: hist.length, elapsed: 0
+    });
+    MD.toast('🔗 공유된 대국으로 시작했습니다 — 같은 자리에서 이어 둘 수 있어요.');
+    didInit = true;
+  }
+  if (!didInit && MD.qStr('resume') === '1') {
+    var pm = MD.getProgressMap();
+    if (pm && pm.gomoku && pm.gomoku.state && restoreFromObject(pm.gomoku.state)) {
+      MD.toast('↩ 하던 대국을 이어서 엽니다 — ' + (pm.gomoku.note || ''));
+      didInit = true;
+    }
+  }
+  if (!didInit) {
+    var initDaily = MD.dailyFromQuery();
+    if (initDaily && initDaily !== MD.dateKey()) {
+      startDaily(initDaily);
+      MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 대결 — 그날의 공용 대결을 불러왔습니다.');
+    } else {
+      newGame({ mode: modePref, level: levelPref, color: colorPref });
+    }
+  }
+
+  // 막힌 장면 저장 · 공유 링크 제공자
+  MD.setSceneProvider(function () {
+    if (!state || state.over) return null;
+    var label = state.mode === 'two' ? '2인 대전' : 'AI ' + LEVELS[state.level].name;
+    return { game: 'gomoku', title: '오목', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  });
+  MD.setShareInfo(function () {
+    if (!state) return null;
+    var label = state.mode === 'two' ? '2인 대전' : ('AI ' + LEVELS[state.level].name + (state.playerColor === WHITE ? ' · 백 후공' : ' · 흑 선공'));
+    if (state.daily) label = MD.dailyTag(state.dailyKey) + ' · ' + label;
+    var rl = [];
+    if (state.renju) rl.push('renju');
+    if (state.mode === 'ai' && state.playerColor === WHITE) rl.push('white');
+    return { game: 'gomoku', gameName: '오목', seed: state.seed, mode: state.mode === 'two' ? 'two' : state.level, modeLabel: label,
+      rules: rl.join('-') || undefined, daily: !!state.daily, dateKey: state.dailyKey || undefined,
+      extra: { moves: state.history.map(function (m) { return (m.r * SIZE + m.c).toString(36); }).join('.') } };
+  });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = {
       state: function () { return state; },
       grid: function () { return state ? Array.prototype.slice.call(state.grid) : []; },
+      sceneState: function () { return sceneState(); },
+      restoreObject: function (o) { return restoreFromObject(o); },
       coordName: coordName,
       newGame: function (opts) { newGame(opts || {}); },
       // 테스트용: 보드를 직접 구성한다. stones: [[r,c,p], ...], turn: 다음 차례 색
@@ -1051,7 +1184,7 @@
         var playerColor = opts.mode === 'two' ? BLACK : (opts.color === WHITE ? WHITE : BLACK);
         state = {
           mode: opts.mode === 'two' ? 'two' : 'ai', level: LEVELS[opts.level] ? opts.level : levelPref,
-          playerColor: playerColor, renju: !!opts.renju, daily: false, grid: new Uint8Array(SIZE * SIZE),
+          playerColor: playerColor, renju: !!opts.renju, daily: false, seed: 1, grid: new Uint8Array(SIZE * SIZE),
           turn: turn || BLACK, history: [], lastMove: null, moves: 0, elapsed: 0, _t0: null,
           over: false, winner: 0, winLine: [], thinking: false, hint: null, preview: null, aiMs: 0
         };

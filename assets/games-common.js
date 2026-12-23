@@ -769,13 +769,16 @@
     toast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
   }
 
-  // ---- 전략 힌트 말풍선 (왜 이 수가 좋은지 한 줄 이유) ----
-  function hideHintBubble() {
-    var el = document.getElementById('hintBubble');
-    if (el) el.classList.remove('show');
+  // ---- 전략 힌트 말풍선 (왜 이 수가 좋은지 한 줄 이유) + 이유를 보여주는 단계별 힌트 ----
+  //  · 1단계: 어디를 볼지 → 2단계: 왜 그런지(규칙·논리 이유) → 3단계: 정답 실행/강조
+  //  · 게임은 MD.hintFlow({ where, why, answer, onStep, onFinal, onClose }) 로 3단계 힌트를 띄운다.
+  //  · 단순 안내(가능한 수 없음 등)는 기존 MD.hintBubble(text) 를 그대로 쓴다.
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-  function hintBubble(text) {
-    if (!text) return;
+  var HINT_STEP_LABEL = ['1단계 · 어디를 볼지', '2단계 · 왜 그런지', '3단계 · 정답'];
+  var hintFlowState = null;
+  function ensureHintBubble() {
     var el = document.getElementById('hintBubble');
     if (!el) {
       el = document.createElement('div');
@@ -783,15 +786,80 @@
       el.className = 'hint-bubble';
       el.setAttribute('role', 'status');
       el.setAttribute('aria-live', 'polite');
-      el.innerHTML = '<span class="hb-ico" aria-hidden="true">💡</span><span class="hb-text"></span>';
+      el.innerHTML = '<span class="hb-ico" aria-hidden="true">💡</span><span class="hb-text"></span>' +
+        '<span class="hb-actions"><button type="button" class="hb-next" aria-label="힌트 다음 단계"></button>' +
+        '<button type="button" class="hb-close" aria-label="힌트 닫기">✕</button></span>';
       document.body.appendChild(el);
+      el.querySelector('.hb-next').addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); hintNext(); });
+      el.querySelector('.hb-close').addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); cancelHintFlow(); });
     }
+    return el;
+  }
+  function hideHintBubble() {
+    hintFlowState = null;
+    var el = document.getElementById('hintBubble');
+    if (el) { el.classList.remove('show', 'hint-final'); el.removeAttribute('data-step'); el.removeAttribute('data-steps'); }
+  }
+  function hintBubble(text) {
+    if (!text) return;
+    hintFlowState = null;
+    var el = ensureHintBubble();
+    el.classList.remove('hint-final');
+    el.removeAttribute('data-step'); el.removeAttribute('data-steps');
     var t = el.querySelector('.hb-text');
     if (t) t.textContent = text;
+    var nx = el.querySelector('.hb-next'); if (nx) nx.hidden = true;
+    var cl = el.querySelector('.hb-close'); if (cl) cl.hidden = false;
     el.classList.add('show');
     clearTimeout(hintBubble._t);
     hintBubble._t = setTimeout(function () { el.classList.remove('show'); }, 9500);
   }
+  function paintHintStep(idx) {
+    if (!hintFlowState) return;
+    var o = hintFlowState.opts;
+    hintFlowState.idx = idx;
+    hintFlowState.steps = [o.where, o.why, o.answer];
+    var el = ensureHintBubble();
+    clearTimeout(hintBubble._t);
+    el.classList.add('show');
+    el.classList.toggle('hint-final', idx === 2);
+    el.setAttribute('data-step', String(idx + 1));
+    el.setAttribute('data-steps', '3');
+    var t = el.querySelector('.hb-text');
+    if (t) t.innerHTML = '<b class="hb-step">' + HINT_STEP_LABEL[idx] + '</b> <span class="hb-body">' + escHtml(hintFlowState.steps[idx] || '') + '</span>';
+    var nx = el.querySelector('.hb-next');
+    if (nx) {
+      nx.hidden = idx >= 2;
+      nx.textContent = idx === 0 ? '2단계 · 왜 그런지 →' : '3단계 · 정답 보기 →';
+    }
+    var cl = el.querySelector('.hb-close'); if (cl) cl.hidden = false;
+  }
+  function hintFlow(opts) {
+    opts = opts || {};
+    hintFlowState = { opts: opts, idx: 0 };
+    paintHintStep(0);
+    if (typeof opts.onStep === 'function') { try { opts.onStep(0, opts); } catch (e) { /* noop */ } }
+    return hintFlowState;
+  }
+  function hintNext() {
+    if (!hintFlowState) return 0;
+    var next = hintFlowState.idx + 1;
+    if (next > 2) { cancelHintFlow(); return 0; }
+    var o = hintFlowState.opts;
+    paintHintStep(next);
+    if (typeof o.onStep === 'function') { try { o.onStep(next, o); } catch (e) { /* noop */ } }
+    if (next === 2 && typeof o.onFinal === 'function') { try { o.onFinal(o); } catch (e2) { /* noop */ } }
+    return next;
+  }
+  // 힌트를 소리 없이 닫는다(이동·입력 등 게임 상태가 바뀔 때)
+  function cancelHintFlow() {
+    var f = hintFlowState;
+    hintFlowState = null;
+    var el = document.getElementById('hintBubble');
+    if (el) { el.classList.remove('show', 'hint-final'); el.removeAttribute('data-step'); el.removeAttribute('data-steps'); }
+    if (f && f.opts && typeof f.opts.onClose === 'function') { try { f.opts.onClose(); } catch (e) { /* noop */ } }
+  }
+  function hintStepNow() { return hintFlowState ? hintFlowState.idx + 1 : 0; }
 
   // =========================================================================
   // 환경 설정 — 큰 글씨 모드 · 테이블 테마 4종 · 집중 사운드(Web Audio 합성)
@@ -2807,7 +2875,173 @@
     openModal(el);
   }
 
-  // ---- 초기 연결: 홈(#btn-backup · #btn-daily-cal) · 게임 툴바(#btn-cal) 버튼 ----
+  // =========================================================================
+  // 공유 링크(?seed=&mode=&gen=1) · 막힌 장면 저장 · 하던 게임 이어하기 (2026-12-24 개편)
+  // =========================================================================
+  var GEN_VERSION = 1;
+  var SCENES_KEY = 'scenes';
+  var PROGRESS_KEY = 'progress';
+  var shareInfoProvider = null;
+  var sceneProvider = null;
+  var _qpCache = null;
+  function queryParams() {
+    if (_qpCache) return _qpCache;
+    var out = {};
+    var q = window.location.search || '';
+    if (q.charAt(0) === '?') q = q.slice(1);
+    if (q) {
+      q.split('&').forEach(function (kv) {
+        if (!kv) return;
+        var i = kv.indexOf('=');
+        var k = i < 0 ? kv : kv.slice(0, i);
+        var v = i < 0 ? '' : kv.slice(i + 1);
+        try { out[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) { out[k] = v; }
+      });
+    }
+    _qpCache = out;
+    return out;
+  }
+  function qStr(name) {
+    var p = queryParams();
+    return Object.prototype.hasOwnProperty.call(p, name) ? p[name] : null;
+  }
+  function qInt(name, min, max) {
+    var v = parseInt(qStr(name), 10);
+    if (!isFinite(v)) return null;
+    if (min != null && v < min) return null;
+    if (max != null && v > max) return null;
+    return v;
+  }
+  function pageBaseUrl() { return String(window.location.href || '').split('#')[0].split('?')[0]; }
+  function pageDirUrl() { return pageBaseUrl().replace(/[^/]*$/, ''); }
+  function currentPageFile() {
+    var base = pageBaseUrl();
+    var last = base.substring(base.lastIndexOf('/') + 1);
+    return last || 'index.html';
+  }
+  var GAME_FILES = {
+    freecell: 'freecell.html', klondike: 'klondike.html', spider: 'spider.html', sudoku: 'sudoku.html',
+    minesweeper: 'minesweeper.html', mahjong: 'mahjong.html', shisensho: 'shisensho.html', gomoku: 'gomoku.html',
+    daily: 'daily-puzzle.html', guides: 'guides.html'
+  };
+  function gamePageFile(game) { return GAME_FILES[game] || (game ? game + '.html' : currentPageFile()); }
+  function buildQuery(o) {
+    var parts = [];
+    for (var k in o) {
+      if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+      var v = o[k];
+      if (v === undefined || v === null || v === '') continue;
+      parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
+    }
+    return parts.join('&');
+  }
+  // 같은 문제 링크: ?seed=<ID>&mode=<난이도·모드>&gen=1 (+ rules · daily · 게임별 파라미터)
+  function buildGameUrl(game, o) {
+    o = o || {};
+    var file = o.file || gamePageFile(game);
+    var params = {};
+    if (o.daily && o.dateKey) params.daily = o.dateKey;
+    if (o.seed != null && o.seed !== '') params.seed = o.seed;
+    if (o.mode != null && o.mode !== '') params.mode = o.mode;
+    if (o.rules) params.rules = o.rules;
+    if (o.extra) { for (var k in o.extra) if (Object.prototype.hasOwnProperty.call(o.extra, k) && o.extra[k] != null && o.extra[k] !== '') params[k] = o.extra[k]; }
+    params.gen = o.gen != null ? o.gen : GEN_VERSION;
+    return pageDirUrl() + file + '?' + buildQuery(params);
+  }
+  function shareTextFor(o) {
+    o = o || {};
+    var name = o.gameName || GAME_NAMES[o.game] || '';
+    var head = 'MindDeck ' + name + (o.seed != null && o.seed !== '' ? ' #' + o.seed : '') + (o.modeLabel ? ' · ' + o.modeLabel : '') + ' — 같은 판에 도전해 보세요!';
+    var url = o.url || buildGameUrl(o.game, o);
+    return head + '\n' + url;
+  }
+  function shareGameLink(o) {
+    var text = o && o.text ? o.text : shareTextFor(o || {});
+    copyText(text).then(function (ok) {
+      toast(ok ? '🔗 이 판 링크를 복사했습니다 — 친구에게 붙여넣어 보내 보세요.' : '링크를 복사하지 못했어요.\n' + text);
+    });
+    return text;
+  }
+  function setShareInfo(fn) { shareInfoProvider = fn; }
+  function setSceneProvider(fn) { sceneProvider = fn; }
+  // 공유 파라미터 해석: { seed, mode, rules, gen, daily, has } — seed가 있으면 같은 판으로 시작
+  function shareQuery() {
+    var p = queryParams();
+    var seed = qInt('seed', 1, 2147483647);
+    var has = seed != null;
+    return { seed: seed, mode: p.mode || null, rules: p.rules || null, gen: p.gen || null, daily: p.daily || null, first: qInt('first', 0, 100000), has: has };
+  }
+
+  // ---- 막힌 장면 저장 · 하던 게임 이어하기 ----
+  function getScenes() { var a = readJSON(SCENES_KEY, []); return Array.isArray(a) ? a : []; }
+  function saveScene(game, info) {
+    info = info || {};
+    var list = getScenes();
+    var id = 's' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    var item = { id: id, game: game, title: info.title || (GAME_NAMES[game] || game), note: info.note || '', at: Date.now(), state: info.state != null ? info.state : null, file: info.file || gamePageFile(game) };
+    list.unshift(item);
+    if (list.length > 12) list = list.slice(0, 12);
+    writeJSON(SCENES_KEY, list);
+    return item;
+  }
+  function removeScene(id) { writeJSON(SCENES_KEY, getScenes().filter(function (s) { return s.id !== id; })); }
+  function getScene(id) { var l = getScenes(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  function sceneUrl(id, file) { return pageDirUrl() + (file || 'index.html') + '?scene=' + encodeURIComponent(id); }
+  function takeSceneFromQuery(game) {
+    var id = qStr('scene');
+    if (!id) return null;
+    var sc = getScene(id);
+    if (!sc) return null;
+    if (game && sc.game !== game) return null;
+    return sc;
+  }
+  function getProgressMap() { var m = readJSON(PROGRESS_KEY, {}); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; }
+  function saveProgressNow(game, info) {
+    var map = getProgressMap();
+    info = info || {};
+    map[game] = { game: game, title: info.title || (GAME_NAMES[game] || game), note: info.note || '', at: Date.now(), state: info.state != null ? info.state : null, file: info.file || gamePageFile(game), url: info.url || null };
+    writeJSON(PROGRESS_KEY, map);
+    try { window.dispatchEvent(new CustomEvent('md:progress-changed')); } catch (e) { /* noop */ }
+  }
+  var _progTimers = {}, _progPending = {};
+  // 게임 상태가 바뀔 때마다 호출: buildInfo() 가 null 을 돌려주면 진행 저장을 지운다.
+  function touchProgress(game, buildInfo) {
+    _progPending[game] = buildInfo;
+    if (_progTimers[game]) return;
+    _progTimers[game] = setTimeout(function () { _progTimers[game] = null; flushProgress(game); }, 160);
+  }
+  function flushProgress(game) {
+    var fn = _progPending[game];
+    if (!fn) return;
+    _progPending[game] = null;
+    var info = null;
+    try { info = fn(); } catch (e) { info = null; }
+    if (!info) { clearProgress(game); return; }
+    saveProgressNow(game, info);
+  }
+  function clearProgress(game) {
+    _progPending[game] = null;
+    var map = getProgressMap();
+    if (map[game]) {
+      delete map[game];
+      writeJSON(PROGRESS_KEY, map);
+      try { window.dispatchEvent(new CustomEvent('md:progress-changed')); } catch (e) { /* noop */ }
+    }
+  }
+  function saveSceneNow() {
+    if (typeof sceneProvider !== 'function') return null;
+    var info = null;
+    try { info = sceneProvider(); } catch (e) { info = null; }
+    if (!info || !info.game) { toast('지금 저장할 장면이 없어요.'); return null; }
+    var item = saveScene(info.game, info);
+    toast('📌 이 장면을 저장했습니다 — 홈의 ‘막힌 장면 다시 풀기’에서 다시 도전할 수 있어요.');
+    try { window.dispatchEvent(new CustomEvent('md:scenes-changed')); } catch (e2) { /* noop */ }
+    return item;
+  }
+  window.addEventListener('pagehide', function () { for (var g in _progPending) if (Object.prototype.hasOwnProperty.call(_progPending, g) && _progPending[g]) flushProgress(g); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { for (var g in _progPending) if (Object.prototype.hasOwnProperty.call(_progPending, g) && _progPending[g]) flushProgress(g); } });
+
+  // ---- 초기 연결: 홈(#btn-backup · #btn-daily-cal) · 게임 툴바(#btn-cal · #btn-share · #btn-save-scene) 버튼 ----
   try {
     var btnBackup = document.getElementById('btn-backup');
     if (btnBackup) btnBackup.addEventListener('click', openBackupModal);
@@ -2815,6 +3049,14 @@
     if (btnCalHome) btnCalHome.addEventListener('click', function () { openDailyCal(null); });
     var btnCalGame = document.getElementById('btn-cal');
     if (btnCalGame) btnCalGame.addEventListener('click', function () { openDailyCal(null); });
+    var btnShare = document.getElementById('btn-share');
+    if (btnShare) btnShare.addEventListener('click', function () {
+      var info = null;
+      try { info = typeof shareInfoProvider === 'function' ? shareInfoProvider() : null; } catch (eS) { info = null; }
+      if (info) shareGameLink(info);
+    });
+    var btnSaveScene = document.getElementById('btn-save-scene');
+    if (btnSaveScene) btnSaveScene.addEventListener('click', saveSceneNow);
   } catch (eBind) { /* noop */ }
 
   // 초기 적용: 큰 글씨 모드 · 테이블 테마 · 4색 카드 · 엄지 조작 바
@@ -2845,6 +3087,13 @@
     tableTheme: tableTheme, setTableTheme: setTableTheme, TABLE_THEMES: TABLE_THEMES,
     ambientMode: ambientModeName, ambientActive: ambientActive, setAmbient: setAmbient,
     hintBubble: hintBubble, hideHintBubble: hideHintBubble,
+    hintFlow: hintFlow, hintNext: hintNext, hintStep: hintStepNow, cancelHintFlow: cancelHintFlow,
+    GEN_VERSION: GEN_VERSION, queryParams: queryParams, qStr: qStr, qInt: qInt,
+    buildGameUrl: buildGameUrl, shareTextFor: shareTextFor, shareGameLink: shareGameLink,
+    setShareInfo: setShareInfo, setSceneProvider: setSceneProvider, shareQuery: shareQuery, gamePageFile: gamePageFile,
+    getScenes: getScenes, saveScene: saveScene, removeScene: removeScene, getScene: getScene, sceneUrl: sceneUrl, takeSceneFromQuery: takeSceneFromQuery,
+    getProgressMap: getProgressMap, saveProgressNow: saveProgressNow, touchProgress: touchProgress, flushProgress: flushProgress, clearProgress: clearProgress,
+    saveSceneNow: saveSceneNow,
     cardKo: function (c) { return SUITS[c.s].name + ' ' + RANK[c.r]; },
     suitSVG: suitSVG, suitSymbol: suitSymbol, isRed: isRed, cardName: cardName, cardText: cardText,
     makeDeck: makeDeck, mulberry32: mulberry32, hashStr: hashStr, shuffle: shuffle,

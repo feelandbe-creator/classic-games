@@ -154,6 +154,7 @@
   var history = [];
   var diffPref = ['easy', 'medium', 'hard'].indexOf(MD.get('sudoku:diff', 'easy')) !== -1 ? MD.get('sudoku:diff', 'easy') : 'easy';
   var tickTimer = null;
+  var SAVE_KEY = 'sudoku:save';
 
   function startGame(mode, seed, dKey) {
     var diff = DIFFS[mode] ? mode : 'easy';
@@ -174,6 +175,62 @@
     setMsg('칸을 선택하고 숫자를 누르거나 키보드로 입력하세요. 메모(연필) 모드로 후보 숫자를 적을 수 있습니다.');
     stats();
     syncButtons();
+    persistSave();
+  }
+
+  // ---------- 자동 저장·복원 (localStorage · 매 입력 즉시) ----------
+  //  · 숫자 입력 · 메모 · 지우기 · 경과 시간 · 실수 횟수 · 난이도/오늘의 도전 여부를 저장
+  //  · 새 게임을 시작할 때만 덮어쓰고, 완성(승리)하면 진행 저장을 정리한다.
+  function serializeSave() {
+    if (!state) return null;
+    return {
+      v: 1, mode: state.mode, daily: !!state.daily, dailyKey: state.dailyKey || null, seed: state.seed >>> 0,
+      puzzle: state.puzzle.slice(), solution: state.solution.slice(), grid: state.grid.slice(),
+      notes: state.notes.slice(), wrong: state.wrong.slice(),
+      mistakes: state.mistakes, moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10,
+      memo: !!state.memo, mistakeCheck: state.mistakeCheck !== false, savedAt: Date.now()
+    };
+  }
+  function progressInfo() {
+    if (!state || state.won) return null;
+    var filled = 0;
+    for (var i = 0; i < 81; i++) if (state.grid[i]) filled++;
+    var label = state.daily ? ((state.dailyKey && state.dailyKey !== MD.dateKey()) ? MD.dateLabel(state.dailyKey) + ' 퍼즐' : '오늘의 퍼즐') : DIFFS[state.mode].name;
+    return { title: '스도쿠', note: label + ' · ' + filled + ' / 81칸 · ' + MD.fmtTime(getElapsed()), state: null };
+  }
+  function persistSave() {
+    if (!state) return;
+    if (state.won) { clearSave(); return; }
+    try { window.localStorage.setItem('md:' + SAVE_KEY, JSON.stringify(serializeSave())); } catch (e) { /* 저장 불가 환경 무시 */ }
+    MD.saveProgressNow('sudoku', progressInfo());
+  }
+  function clearSave() {
+    try { window.localStorage.removeItem('md:' + SAVE_KEY); } catch (e) { /* noop */ }
+    MD.clearProgress('sudoku');
+  }
+  function restoreFromSave(sv) {
+    if (!sv || typeof sv !== 'object' || sv.won) return false;
+    if (!Array.isArray(sv.puzzle) || sv.puzzle.length !== 81 || !Array.isArray(sv.solution) || sv.solution.length !== 81 || !Array.isArray(sv.grid) || sv.grid.length !== 81) return false;
+    var mode = DIFFS[sv.mode] ? sv.mode : 'easy';
+    var notes = (Array.isArray(sv.notes) && sv.notes.length === 81) ? sv.notes.map(function (x) { return x >>> 0; }) : new Array(81).fill(0);
+    var wrong = (Array.isArray(sv.wrong) && sv.wrong.length === 81) ? sv.wrong.map(function (x) { return !!x; }) : new Array(81).fill(false);
+    var grid = sv.grid.map(function (x) { return x || 0; });
+    var puzzle = sv.puzzle.map(function (x) { return x || 0; });
+    var solution = sv.solution.map(function (x) { return x || 0; });
+    state = {
+      mode: mode, daily: !!sv.daily, dailyKey: sv.daily ? (sv.dailyKey || null) : null, seed: sv.seed >>> 0,
+      puzzle: puzzle, solution: solution, grid: grid, notes: notes, wrong: wrong,
+      selected: -1, memo: !!sv.memo, mistakeCheck: sv.mistakeCheck !== false,
+      mistakes: sv.mistakes || 0, moves: sv.moves || 0, elapsed: (typeof sv.elapsed === 'number' && sv.elapsed >= 0) ? sv.elapsed : 0,
+      won: false, _t0: (sv.elapsed > 0 ? Date.now() : null), hint: null
+    };
+    history = [];
+    MD.clearEnded();
+    MD.hideOverlay(overlay);
+    render();
+    setMsg('이어서 풀기 — 자동 저장해 둔 퍼즐을 불러왔습니다. 입력·메모·실수 횟수·경과 시간이 그대로 복원되었습니다.');
+    stats(); syncButtons();
+    return true;
   }
 
   function getElapsed() { return state ? state.elapsed + (state._t0 ? (Date.now() - state._t0) / 1000 : 0) : 0; }
@@ -198,6 +255,7 @@
 
   function inputNumber(n) {
     if (!state || state.won) return;
+    if (!hintExecuting && MD.hintStep && MD.hintStep() > 0) MD.cancelHintFlow();
     state.hint = null;
     var i = state.selected;
     if (i < 0) { MD.toast('먼저 숫자를 넣을 칸을 선택하세요.'); return; }
@@ -209,6 +267,7 @@
       state.notes[i] ^= bit;
       state.moves++; startTimer();
       render();
+      persistSave();
       return;
     }
     history.push(snapshot());
@@ -231,10 +290,12 @@
     state.moves++; startTimer();
     if (isSolved()) { win(); return; }
     render(); stats();
+    persistSave();
   }
 
   function eraseCell() {
     if (!state || state.won) return;
+    if (!hintExecuting && MD.hintStep && MD.hintStep() > 0) MD.cancelHintFlow();
     state.hint = null;
     var i = state.selected;
     if (i < 0) return;
@@ -244,16 +305,19 @@
     state.grid[i] = 0; state.notes[i] = 0; state.wrong[i] = false;
     state.moves++;
     render();
+    persistSave();
   }
 
   function undo() {
     if (!state) return;
+    if (MD.hintStep && MD.hintStep() > 0) MD.cancelHintFlow();
     state.hint = null;
     if (!history.length) { MD.toast('되돌릴 수 있는 입력이 없습니다.'); return; }
     restore(history.pop());
     MD.hideOverlay(overlay);
     render(); stats();
     setMsg('마지막 입력을 되돌렸습니다.');
+    persistSave();
   }
 
   function isSolved() {
@@ -264,6 +328,7 @@
   function win() {
     stopTimer();
     state.won = true; state.selected = -1;
+    clearSave();
     render(); stats();
     var wonState = state;
     var t = Math.round(state.elapsed);
@@ -504,7 +569,13 @@
     for (var e = 0; e < empties.length; e++) {
       if (empties[e].n === 1) {
         var d = bitDigit(empties[e].mask);
-        return { i: empties[e].i, num: d, text: '이 행과 열, 3×3 박스를 소거하면 들어갈 수 있는 숫자가 1개뿐이에요 (단독 후보). ' + d + '을(를) 이 칸에 넣어 보세요.' };
+        var ei = empties[e].i;
+        var rc = '행 ' + (Math.floor(ei / 9) + 1) + ', 열 ' + (ei % 9 + 1);
+        return { i: ei, num: d, kind: 'naked',
+          where: rc + ' 칸(3×3 박스 포함)을 보세요 — 이 칸에 들어갈 수 있는 숫자가 하나뿐입니다.',
+          why: '같은 행·열·3×3 박스에 이미 8가지 숫자가 채워져 있어, 남은 숫자는 ' + d + ' 하나뿐이에요. (단독 후보)',
+          answer: '이 칸에 ' + d + '을(를) 넣으면 됩니다.',
+          text: '이 행과 열, 3×3 박스를 소거하면 들어갈 수 있는 숫자가 1개뿐이에요 (단독 후보). ' + d + '을(를) 이 칸에 넣어 보세요.' };
       }
     }
     // 2) 숨은 단독 후보 (hidden single): 행 · 열 · 박스
@@ -516,7 +587,11 @@
           var idx = cellsIdx[q];
           if (state.grid[idx] === 0 && !isGiven(idx) && (cand[idx] & b2)) { cnt++; found = idx; }
         }
-        if (cnt === 1) return { i: found, num: d2, text: label + '에서 숫자 ' + d2 + '이(가) 들어갈 수 있는 칸이 여기 하나뿐이에요 (숨은 단독 후보).' };
+        if (cnt === 1) return { i: found, num: d2, kind: 'hidden',
+          where: label + '을 보세요 — ' + label + '에서 숫자 ' + d2 + '이(가) 들어갈 수 있는 칸은 이곳 하나뿐입니다.',
+          why: label + '의 다른 빈칸들은 같은 줄이나 박스에 이미 ' + d2 + '(이)가 있어 들어갈 수 없어요. 그래서 숫자 ' + d2 + '은(는) 이 칸이 정답이 됩니다. (숨은 단독 후보)',
+          answer: '이 칸에 ' + d2 + '을(를) 넣으면 됩니다.',
+          text: label + '에서 숫자 ' + d2 + '이(가) 들어갈 수 있는 칸이 여기 하나뿐이에요 (숨은 단독 후보).' };
       }
       return null;
     }
@@ -536,25 +611,53 @@
     // 3) 후보가 가장 적은 칸 안내
     if (empties.length) {
       empties.sort(function (a, b2) { return a.n - b2.n; });
-      return { i: empties[0].i, num: 0, text: '지금은 단독 후보가 없어요. 후보가 ' + empties[0].n + '개로 가장 적은 이 칸부터 메모(연필)로 후보를 적어 보세요.' };
+      var fi = empties[0].i, fn = empties[0].n;
+      return { i: fi, num: 0, kind: 'none',
+        where: '후보가 ' + fn + '개로 가장 적은 이 칸(행 ' + (Math.floor(fi / 9) + 1) + ', 열 ' + (fi % 9 + 1) + ')을 보세요.',
+        why: '지금은 단독 후보(숫자가 하나만 남은 칸)가 없어요. 이 칸에는 ' + fn + '가지 숫자가 들어갈 수 있습니다.',
+        answer: '메모(연필)로 이 칸의 후보 숫자를 적어 두고, 다른 칸을 먼저 정리해 보세요.',
+        text: '지금은 단독 후보가 없어요. 후보가 ' + fn + '개로 가장 적은 이 칸부터 메모(연필)로 후보를 적어 보세요.' };
     }
     return null;
   }
+  var hintExecuting = false;
   function showHint() {
     if (!state || state.won) return;
     var h = computeHint();
     if (!h) { var noMsg = '지금은 힌트로 채울 빈칸이 없어요.'; setMsg(noMsg); if (MD.hintBubble) MD.hintBubble(noMsg); return; }
-    state.hint = { i: h.i, num: h.num };
+    state.hint = { i: h.i, num: (h.kind === 'naked' || h.kind === 'hidden') ? h.num : 0 };
     if (h.i >= 0) state.selected = h.i;
     render();
-    setMsg('힌트: ' + h.text);
-    if (MD.hintBubble) MD.hintBubble(h.text);
+    setMsg('힌트 1단계 · ' + h.where);
+    MD.hintFlow({
+      where: h.where, why: h.why, answer: h.answer,
+      onStep: function (step) {
+        if (!state || state.won) return;
+        state.selected = h.i;
+        state.hint = { i: h.i, num: (step >= 1 && h.num) ? h.num : 0 };
+        render();
+        if (step === 0) setMsg('힌트 1단계 · ' + h.where);
+        else if (step === 1) setMsg('힌트 2단계 · ' + h.why);
+        else setMsg('힌트 3단계 · ' + h.answer);
+      },
+      onFinal: function () {
+        if (!state || state.won || !h.num) return;
+        state.selected = h.i;
+        hintExecuting = true;
+        inputNumber(h.num);
+        hintExecuting = false;
+      },
+      onClose: function () {
+        if (state && !state.won) { state.hint = null; render(); }
+      }
+    });
   }
 
   // ---------- 입력 이벤트 ----------
   if (gridEl) gridEl.addEventListener('click', function (e) {
     var cell = e.target.closest ? e.target.closest('.s-cell') : null;
     if (!cell) return;
+    if (!hintExecuting && MD.hintStep && MD.hintStep() > 0) MD.cancelHintFlow();
     state.selected = +cell.dataset.i;
     state.hint = null;
     render();
@@ -622,17 +725,62 @@
 
   // 오터치 방지: 입력 3회 이상 진행 중인 판에서 새 퍼즐·오늘의 퍼즐로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
-  var initDaily = MD.dailyFromQuery();
-  if (initDaily && initDaily !== MD.dateKey()) {
-    startDaily(initDaily);
-    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 퍼즐 — 그날의 공용 퍼즐을 불러왔습니다.');
-  } else {
-    startDaily();
+
+  // 저장된 진행이 있으면 새로고침·재접속에도 그대로 복원하고, 없을 때만 오늘의 퍼즐로 시작
+  var didInit = false;
+  var initScene = MD.takeSceneFromQuery('sudoku');
+  if (initScene) {
+    var okScene = restoreFromSave(initScene.state);
+    if (!okScene) startDaily();
+    else MD.toast('📌 저장한 장면을 불러왔습니다 — 이어서 풀어 보세요.');
+    didInit = true;
   }
+  var initShare = MD.shareQuery();
+  if (!didInit && initShare.has) {
+    var shMode = DIFFS[initShare.mode] ? initShare.mode : (initShare.daily ? 'daily' : diffPref);
+    startGame(shMode, initShare.seed, shMode === 'daily' ? (initShare.daily || MD.dateKey()) : null);
+    MD.toast('🔗 공유된 문제로 시작했습니다 — 같은 퍼즐에 도전해 보세요.');
+    didInit = true;
+  }
+  if (!didInit) {
+    var savedGame = MD.get(SAVE_KEY, null);
+    var restoredSaved = false;
+    if (savedGame && !savedGame.won) restoredSaved = restoreFromSave(savedGame);
+    if (restoredSaved) {
+      MD.toast('↩ 저장해 둔 퍼즐을 이어서 엽니다.');
+    } else {
+      var initDaily = MD.dailyFromQuery();
+      if (initDaily && initDaily !== MD.dateKey()) {
+        startDaily(initDaily);
+        MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 퍼즐 — 그날의 공용 퍼즐을 불러왔습니다.');
+      } else {
+        startDaily();
+      }
+    }
+  }
+
+  // 장면 저장 · 공유 링크 제공자 + 페이지를 떠날 때 경과 시간까지 저장
+  MD.setSceneProvider(function () {
+    if (!state || state.won) return null;
+    var filled = 0; for (var i = 0; i < 81; i++) if (state.grid[i]) filled++;
+    var label = state.daily ? ((state.dailyKey && state.dailyKey !== MD.dateKey()) ? MD.dateLabel(state.dailyKey) + ' 퍼즐' : '오늘의 퍼즐') : DIFFS[state.mode].name;
+    return { game: 'sudoku', title: '스도쿠', note: label + ' · ' + filled + ' / 81칸 · ' + MD.fmtTime(getElapsed()) + ' · 실수 ' + state.mistakes + '회', state: serializeSave() };
+  });
+  MD.setShareInfo(function () {
+    if (!state) return null;
+    var modeKey = state.daily ? 'daily' : state.mode;
+    var label = state.daily ? ((state.dailyKey && state.dailyKey !== MD.dateKey()) ? MD.dateLabel(state.dailyKey) + ' 퍼즐' : '오늘의 퍼즐') : DIFFS[state.mode].name;
+    return { game: 'sudoku', gameName: '스도쿠', seed: state.seed, mode: modeKey, modeLabel: label, daily: !!state.daily, dateKey: state.dailyKey || undefined };
+  });
+  window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, hint: function () { return computeHint(); }, showHint: showHint,
-      win: function () { if (state && !state.won) win(); } };
+      win: function () { if (state && !state.won) win(); },
+      saved: function () { return MD.get(SAVE_KEY, null); },
+      sceneState: function () { return serializeSave(); },
+      restoreSave: function (sv) { return restoreFromSave(sv); } };
   }
 })();

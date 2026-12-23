@@ -1,13 +1,13 @@
 // =========================================================================
 // MindDeck — Service Worker (PWA 오프라인 실행)
-// · 설치 시 HTML 12종 · CSS · JS · 아이콘을 모두 미리 캐시합니다.
+// · 설치 시 HTML 14종 · CSS · JS · 아이콘 · OG 이미지를 모두 미리 캐시합니다.
 // · HTML 내비게이션: network-first → 오프라인이면 캐시로 엽니다.
 // · CSS·JS·이미지: cache-first + 백그라운드 갱신 (stale-while-revalidate)
 // · 교차 출처 요청은 가로채지 않습니다. (외부 요청 없음)
 // =========================================================================
 'use strict';
 
-const VERSION = '20261223i';
+const VERSION = '20261224a';
 const CACHE_PREFIX = 'minddeck-static-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 
@@ -25,6 +25,8 @@ const PRECACHE = [
   'mahjong.html',
   'shisensho.html',
   'gomoku.html',
+  'daily-puzzle.html',
+  'guides.html',
   'manifest.json',
   'assets/styles.css',
   'assets/site.js',
@@ -33,15 +35,19 @@ const PRECACHE = [
   'assets/icon-192.png',
   'assets/icon-512.png',
   'assets/apple-touch-icon.png',
+  'assets/og-cover.png',
   'js/freecell.js',
   'js/klondike.js',
   'js/spider.js',
   'js/sudoku.js',
+  'js/minesweeper-pool.js',
   'js/minesweeper.js',
   'js/mahjong.js',
   'js/shisensho.js',
   'js/gomoku.js',
-  'js/home.js'
+  'js/home.js',
+  'js/daily-puzzle.js',
+  'js/guides.js'
 ];
 
 self.addEventListener('install', (event) => {

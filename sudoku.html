@@ -5,23 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>스도쿠 (Sudoku) | MindDeck</title>
   <meta name="description" content="스도쿠를 무료로 즐기세요. 쉬움·보통·어려움 난이도와 유일해가 보장되는 오늘의 퍼즐, 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.">
+  <link rel="canonical" href="https://feelandbe-creator.github.io/classic-games/sudoku.html">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261223i">
+  <link rel="manifest" href="manifest.json?v=20261224a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223i">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224a">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="스도쿠 (Sudoku) | MindDeck">
   <meta property="og:description" content="스도쿠를 무료로 즐기세요. 쉬움·보통·어려움 난이도와 유일해가 보장되는 오늘의 퍼즐, 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.">
   <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/sudoku.html">
-  <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261223i">
+  <meta property="og:image" content="https://feelandbe-creator.github.io/classic-games/assets/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MindDeck — 잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="스도쿠 (Sudoku) | MindDeck">
+  <meta name="twitter:description" content="스도쿠를 무료로 즐기세요. 쉬움·보통·어려움 난이도와 유일해가 보장되는 오늘의 퍼즐, 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.">
+  <meta name="twitter:image" content="https://feelandbe-creator.github.io/classic-games/assets/og-cover.png">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261224a">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='"1"'||fv==='"true"');var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='"0"'||tv==='"false"');}catch(e3){}document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261223i">
+  <link rel="stylesheet" href="assets/styles.css?v=20261224a">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -84,7 +92,15 @@
           "name": "스도쿠 기록도 저장되나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "네. 승리 횟수와 난이도별 최고 기록이 브라우저 로컬 저장소에 저장됩니다. 진행 중인 퍼즐은 페이지를 새로 고치면 초기화된다는 점을 참고하세요."
+            "text": "네. 승리 횟수와 난이도별 최고 기록이 브라우저 로컬 저장소에 저장됩니다. 진행 중인 퍼즐은 숫자 입력·메모·지우기·경과 시간·실수 횟수·난이도/오늘의 퍼즐 여부를 입력할 때마다 자동 저장하므로, 페이지를 새로 고치거나 다시 접속해도 이어서 풀 수 있습니다. 완성하면 진행 저장이 정리됩니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "스도쿠 진행 중인 퍼즐은 자동 저장되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. 숫자를 넣거나 메모·지우기·되돌리기를 할 때마다 지금 퍼즐의 칸 값·메모·실수 횟수·경과 시간·난이도(또는 오늘의 퍼즐 여부)를 브라우저에 즉시 자동 저장합니다. 새로고침이나 재접속 시 그대로 복원되고, 새 퍼즐을 시작하면 그 판으로 덮어쓰며, 완성하면 진행 저장을 정리합니다."
           }
         },
         {
@@ -100,7 +116,7 @@
           "name": "힌트 버튼은 무엇을 알려 주나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "‘💡 힌트’를 누르면 행·열·3×3 박스를 소거해 들어갈 숫자가 하나뿐인 칸(단독 후보)이나, 어느 행·열·박스에서 한 번만 들어갈 수 있는 숫자(숨은 단독 후보)를 찾아 칸을 강조하고 말풍선에 ‘이 행과 열, 3×3 박스를 소거하면 들어갈 수 있는 숫자가 1개뿐이에요 (단독 후보).’ 같은 이유를 표시합니다. 단독 후보가 없으면 후보가 가장 적은 칸을 안내합니다."
+            "text": "‘💡 힌트’를 누르면 ① 어디를 볼지(칸 강조) → ② 왜 그런지(행·열·3×3 박스 소거로 단독 후보, 또는 행·열·박스에서 하나뿐인 숨은 단독 후보인지 논리 이유) → ③ 정답 실행(정답 숫자를 칸에 넣기) 순서로 말풍선의 ‘다음 단계’ 버튼과 함께 단계별로 안내합니다. 단독 후보가 없으면 후보가 가장 적은 칸을 안내합니다."
           }
         }
       ]
@@ -135,6 +151,11 @@
     </div>
     <nav class="side-nav" aria-label="전체 메뉴">
       <a class="side-link side-home" href="index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/></svg><span>홈 · 전체 게임</span></a>
+      <div class="side-group">
+        <div class="side-group-title gold">매일 · 공략</div>
+        <a class="side-link" href="daily-puzzle.html">⚡ 오늘의 3분 한 수</a>
+        <a class="side-link" href="guides.html">📖 인터랙티브 공략</a>
+      </div>
       <div class="side-group"><div class="side-group-title green">카드 게임</div><a class="side-link" href="freecell.html">프리셀 (FreeCell)</a><a class="side-link" href="klondike.html">클론다이크 솔리테어</a><a class="side-link" href="spider.html">스파이더 솔리테어</a></div>
       <div class="side-group"><div class="side-group-title teal">두뇌 퍼즐</div><a class="side-link" href="sudoku.html" aria-current="page">스도쿠 (Sudoku)</a><a class="side-link" href="minesweeper.html">지뢰찾기 (Minesweeper)</a><a class="side-link" href="mahjong.html">마작 솔리테어 (Mahjong Solitaire)</a><a class="side-link" href="shisensho.html">사천성 (Shisen-Sho)</a><a class="side-link" href="gomoku.html">오목 (Gomoku)</a></div>
       <div class="side-group">
@@ -162,7 +183,7 @@
     </section>
     <section class="play-section" id="panel-play" aria-label="스도쿠 (Sudoku) 게임 플레이">
       <div class="wrap">
-      <div class="game-toolbar no-extra">
+      <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
           <div class="seg" role="group" aria-label="난이도">
             <button type="button" class="seg-btn" id="btn-easy" aria-pressed="true">쉬움</button>
@@ -181,6 +202,10 @@
         </div>
         <div class="toolbar-group tb-more-group">
           <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-save-scene" title="지금 장면을 저장해 홈에서 다시 도전"><span aria-hidden="true">📌</span> 이 장면 저장</button>
+          <button type="button" class="btn small" id="btn-share" title="같은 판 링크 복사"><span aria-hidden="true">🔗</span> 이 판 공유하기</button>
         </div>
       </div>
       <div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
@@ -329,7 +354,7 @@
   <li><b>되돌리기</b> — ‘되돌리기’ 버튼 또는 <b>Ctrl+Z</b>로 이전 입력을 취소합니다.</li>
 </ol>
 </section>
-        <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 힌트</b> — 지금 두면 좋은 수를 반짝이며 보여 주고, 왜 그 수가 좋은지 <b>한 줄 전략 이유</b>를 말풍선으로 함께 알려 줍니다.</li></ul></section>
+        <section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2><ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li><li><b>💡 단계별 힌트</b> — 힌트를 누르면 <b>① 어디를 볼지 → ② 왜 그런지(규칙·논리 이유) → ③ 정답 실행·강조</b> 순서로 말풍선의 <b>다음 단계</b> 버튼과 함께 안내합니다. 말풍선의 ✕로 언제든 닫을 수 있습니다.</li><li><b>📌 이 장면 저장 · 🔗 이 판 공유하기</b> — ⋯(더 보기) 안의 ‘📌 이 장면 저장’은 지금 장면을 저장해 홈의 ‘막힌 장면 다시 풀기’에서 다시 도전하게 하고, ‘🔗 이 판 공유하기’는 문제 번호·난이도·규칙·생성 버전(<code>gen=1</code>)을 URL에 고정한 링크를 복사해 친구에게 같은 판을 보내 줍니다. 큰 글씨 모드를 켜면 카드·패·숫자와 버튼 터치 영역, 간격, 대비까지 함께 커집니다.</li></ul></section>
         </div>
           <div class="tool-panel" id="panel-faq">
         <section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">
@@ -337,9 +362,10 @@
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>실수 체크는 무엇을 하나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>켜져 있으면 정답이 아닌 숫자를 입력했을 때 칸이 빨간색으로 표시되고 실수 횟수가 1회 올라갑니다. 숫자를 지우거나 고치면 표시가 사라집니다. 연습할 때는 끄고 자유롭게 시험해 봐도 됩니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>오늘의 퍼즐은 정말 매일 같은 문제인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 날짜 문자열을 시드로 삼아 퍼즐을 만들기 때문에 같은 날에는 어느 기기에서 접속해도 같은 퍼즐이 나옵니다. 모든 퍼즐은 해답이 하나뿐인지 검증한 뒤 출제됩니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>퍼즐은 어떻게 만드나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>완성된 9×9 해답을 무작위로 만든 뒤, 숫자를 하나씩 지워 가며 해답이 유일하게 남는 경우에만 지웁니다. 이 과정을 반복해 목표 난이도의 힌트 개수에 맞춘 퍼즐을 만듭니다. 모든 계산은 브라우저 안에서 이루어집니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>스도쿠 기록도 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 승리 횟수와 난이도별 최고 기록이 브라우저 로컬 저장소에 저장됩니다. 진행 중인 퍼즐은 페이지를 새로 고치면 초기화된다는 점을 참고하세요.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>스도쿠 기록도 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 승리 횟수와 난이도별 최고 기록이 브라우저 로컬 저장소에 저장됩니다. 진행 중인 퍼즐은 숫자 입력·메모·지우기·경과 시간·실수 횟수·난이도/오늘의 퍼즐 여부를 입력할 때마다 자동 저장하므로, 페이지를 새로 고치거나 다시 접속해도 이어서 풀 수 있습니다. 완성하면 진행 저장이 정리됩니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>스도쿠 진행 중인 퍼즐은 자동 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 숫자를 넣거나 메모·지우기·되돌리기를 할 때마다 지금 퍼즐의 칸 값·메모·실수 횟수·경과 시간·난이도(또는 오늘의 퍼즐 여부)를 브라우저에 즉시 자동 저장합니다. 새로고침이나 재접속 시 그대로 복원되고, 새 퍼즐을 시작하면 그 판으로 덮어쓰며, 완성하면 진행 저장을 정리합니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>키보드로만 풀 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 화살표 키로 칸을 이동하고 1~9로 숫자를 입력하며, Backspace/Delete로 지우고, N으로 메모 모드를 전환하고, Ctrl+Z로 되돌릴 수 있습니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트 버튼은 무엇을 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘💡 힌트’를 누르면 행·열·3×3 박스를 소거해 들어갈 숫자가 하나뿐인 칸(단독 후보)이나, 어느 행·열·박스에서 한 번만 들어갈 수 있는 숫자(숨은 단독 후보)를 찾아 칸을 강조하고 말풍선에 ‘이 행과 열, 3×3 박스를 소거하면 들어갈 수 있는 숫자가 1개뿐이에요 (단독 후보).’ 같은 이유를 표시합니다. 단독 후보가 없으면 후보가 가장 적은 칸을 안내합니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트 버튼은 무엇을 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘💡 힌트’를 누르면 ① 어디를 볼지(칸 강조) → ② 왜 그런지(행·열·3×3 박스 소거로 단독 후보, 또는 행·열·박스에서 하나뿐인 숨은 단독 후보인지 논리 이유) → ③ 정답 실행(정답 숫자를 칸에 넣기) 순서로 말풍선의 ‘다음 단계’ 버튼과 함께 단계별로 안내합니다. 단독 후보가 없으면 후보가 가장 적은 칸을 안내합니다.</p></div></details>
         </div></section></div>
         </div>
       </details>
@@ -358,8 +384,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261223i" defer></script>
-  <script src="assets/games-common.js?v=20261223i" defer></script>
-  <script src="js/sudoku.js?v=20261223i" defer></script>
+  <script src="assets/site.js?v=20261224a" defer></script>
+  <script src="assets/games-common.js?v=20261224a" defer></script>
+  <script src="js/sudoku.js?v=20261224a" defer></script>
 </body>
 </html>

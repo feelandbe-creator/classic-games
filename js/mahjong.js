@@ -401,6 +401,7 @@
   function deal(seed, isDaily, layoutId, dKey) {
     if (MD.isReviewOpen && MD.isReviewOpen()) MD.closeReview();
     MD.stopCelebrate();
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
     var lid = LAYOUTS[layoutId] ? layoutId : layoutPref;
     layoutPref = lid;
     var lay = getLayout(lid);
@@ -429,6 +430,55 @@
     stats();
     syncButtons();
     if (seedInput) seedInput.value = String(seed);
+    MD.touchProgress('mahjong', progressInfo);
+  }
+
+  // ---------- 장면 저장 · 이어하기 ----------
+  function sceneState() {
+    if (!state) return null;
+    return {
+      v: 1, seed: state.seed, daily: !!state.daily, dailyKey: state.dailyKey || null, layout: state.layout,
+      kinds: state.kinds.slice(), present: state.present.slice(), solution: state.solution.map(function (p) { return [p[0], p[1]]; }),
+      remaining: state.remaining, moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10
+    };
+  }
+  function progressInfo() {
+    if (!state || state.won || state.moves < 1) return null;
+    var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed + ' · ' + LAYOUTS[state.layout].name;
+    return { title: '마작 솔리테어', note: label + ' · ' + state.remaining + '패 남음 · ' + state.moves + '매치 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  }
+  function restoreFromObject(o) {
+    if (!o || typeof o !== 'object' || !LAYOUTS[o.layout] || !Array.isArray(o.kinds) || !Array.isArray(o.present)) return false;
+    deal(o.seed >>> 0, !!o.daily, o.layout, o.dailyKey || null);
+    var n = state.slots.length;
+    if (o.kinds.length !== n || o.present.length !== n) return false;
+    state.kinds = o.kinds.slice();
+    state.present = o.present.map(function (x) { return !!x; });
+    if (Array.isArray(o.solution)) state.solution = o.solution.map(function (p) { return [p[0], p[1]]; });
+    state.remaining = (typeof o.remaining === 'number') ? o.remaining : state.present.filter(function (x) { return x; }).length;
+    state.moves = o.moves || 0;
+    state.elapsed = (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0;
+    state._t0 = state.elapsed > 0 ? Date.now() : null;
+    state.won = false; state.selected = null; state.hint = null;
+    history = [];
+    for (var i = 0; i < n; i++) {
+      var el = tileEls[i];
+      if (!el) continue;
+      setFace(i);
+      restoreTile(i);
+      if (!state.present[i]) {
+        el.classList.remove('free', 'locked', 'sel', 'same', 'hint');
+        el.classList.add('mj-gone');
+      } else {
+        el.classList.remove('mj-gone');
+      }
+    }
+    if (reviewCta) reviewCta.hidden = state.remaining > 0 && state.pairs.length > 0;
+    MD.clearEnded(); MD.hideOverlay(overlay);
+    refresh();
+    if (seedInput) seedInput.value = String(state.seed);
+    MD.touchProgress('mahjong', progressInfo);
+    return true;
   }
 
   function clearPopTimers() {
@@ -629,9 +679,11 @@
     state.moves++;
     state.selected = null;
     state.hint = null;
+    MD.cancelHintFlow && MD.cancelHintFlow();
     popTile(a); popTile(b);
     MD.sound('match');
     refresh();
+    MD.touchProgress('mahjong', progressInfo);
     if (state.remaining === 0) { win(); return; }
     if (state.pairs.length === 0) {
       setMsg('막혔습니다! 💡 힌트로 확인하거나 🔀 섞기로 남은 패를 다시 풀 수 있는 배치로 바꿔 보세요.');
@@ -650,6 +702,7 @@
     var rec = history.pop();
     state.selected = null;
     state.hint = null;
+    MD.cancelHintFlow && MD.cancelHintFlow();
     if (reviewCta) reviewCta.hidden = true;
     if (rec.type === 'pair') {
       state.present[rec.a] = true;
@@ -670,14 +723,18 @@
     refresh();
   }
 
-  // ---------- 힌트 ----------
+  // ---------- 힌트 (단계별 전략 힌트) ----------
   function showHint() {
     if (!state || state.won) return;
     if (!state.pairs.length) {
       MD.sound('invalid');
       var noMsg = '지금 바로 맞출 수 있는 쌍이 없어요 — 🔀 섞기로 남은 패를 다시 배치해 보세요.';
       setMsg(noMsg);
-      if (MD.hintBubble) MD.hintBubble(noMsg);
+      MD.hintFlow({
+        where: '남은 패를 둘러보세요 — 지금은 열린 패 중에 짝이 되는 두 장이 없어요.',
+        why: noMsg,
+        answer: '🔀 섞기로 남은 패를 다시 배치해 보세요.'
+      });
       MD.toast('가능한 쌍이 없습니다 — 🔀 섞기를 사용해 보세요.');
       return;
     }
@@ -694,9 +751,20 @@
     var ka = KIND_BY_ID[state.kinds[best[0]]], kb = KIND_BY_ID[state.kinds[best[1]]];
     var what = ka.id === kb.id ? ka.name + ' 두 패' : ka.name + ' · ' + kb.name + ' (같은 무리)';
     var reason = '윗층을 누르고 있거나 좌우가 열려 다음 패들을 풀어주는 우선 패예요.';
-    setMsg('힌트: ' + what + '를 제거하세요 — ' + reason);
-    if (MD.hintBubble) MD.hintBubble(what + ' 제거가 우선 — ' + reason);
-    refresh();
+    var where = '반짝이는 두 패(' + what + ')를 보세요.';
+    var answer = '두 패를 차례로 눌러 제거하세요.';
+    setMsg('힌트 1단계 · ' + where);
+    MD.hintFlow({
+      where: where, why: reason, answer: answer,
+      onStep: function (step) {
+        if (!state || state.won) return;
+        state.hint = [best[0], best[1]]; refresh();
+        if (step === 0) setMsg('힌트 1단계 · ' + where);
+        else if (step === 1) setMsg('힌트 2단계 · ' + what + ' 제거가 우선 — ' + reason);
+        else setMsg('힌트 3단계 · ' + answer + ' (' + what + ')');
+      },
+      onClose: function () { if (state && !state.won) { state.hint = null; refresh(); } }
+    });
   }
 
   // ---------- 섞기 (남은 패만 다시 배치 — 항상 풀 수 있는 배치로) ----------
@@ -732,6 +800,7 @@
     for (var i = 0; i < kinds.length; i++) if (present[i]) setFace(i);
     MD.sound('deal');
     refresh();
+    MD.touchProgress('mahjong', progressInfo);
     if (reviewCta) reviewCta.hidden = true;
     setMsg('남은 패 ' + state.remaining + '장을 다시 섞었습니다 — 풀 수 있는 배치로 재구성했습니다.');
   }
@@ -941,6 +1010,8 @@
     state.won = true;
     state.selected = null;
     state.hint = null;
+    MD.cancelHintFlow && MD.cancelHintFlow();
+    MD.clearProgress('mahjong');
     refresh();
     var wonState = state;
     var t = Math.round(state.elapsed);
@@ -1121,20 +1192,57 @@
 
   // 오터치 방지: 짝 맞춤 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
-  // 시작: 오늘의 도전 번호 · 저장된 레이아웃으로 시작( ?daily=YYYY-MM-DD 로 지난 날짜 판도 열림)
-  var initDaily = MD.dailyFromQuery();
-  if (initDaily && initDaily !== MD.dateKey()) {
-    deal(MD.dailyNumber('mahjong', initDaily), true, layoutPref, initDaily);
-    MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
-  } else {
-    deal(MD.dailyNumber('mahjong'), true, layoutPref);
+  // 시작: ① 저장한 장면(?scene=) ② 공유 링크(?seed=&mode=&gen=1) ③ 이어하기(?resume=1) ④ 오늘의 도전
+  var didInit = false;
+  var initScene = MD.takeSceneFromQuery('mahjong');
+  if (initScene) {
+    if (restoreFromObject(initScene.state)) setMsg('📌 저장한 장면을 불러왔습니다 — 이어서 풀어 보세요.');
+    didInit = true;
   }
+  var initShare = MD.shareQuery();
+  if (!didInit && initShare.has) {
+    var shLayout = LAYOUTS[initShare.mode] ? initShare.mode : layoutPref;
+    var shDailyK = (initShare.mode === 'daily') || !!initShare.daily;
+    deal(initShare.seed, (initShare.daily ? true : false), shLayout, initShare.daily || null);
+    MD.toast('🔗 공유된 판으로 시작했습니다 — 같은 번호의 판에 도전해 보세요.');
+    didInit = true;
+  }
+  if (!didInit && MD.qStr('resume') === '1') {
+    var pm = MD.getProgressMap();
+    if (pm && pm.mahjong && pm.mahjong.state && restoreFromObject(pm.mahjong.state)) {
+      MD.toast('↩ 하던 게임을 이어서 엽니다 — ' + (pm.mahjong.note || ''));
+      didInit = true;
+    }
+  }
+  if (!didInit) {
+    var initDaily = MD.dailyFromQuery();
+    if (initDaily && initDaily !== MD.dateKey()) {
+      deal(MD.dailyNumber('mahjong', initDaily), true, layoutPref, initDaily);
+      MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
+    } else {
+      deal(MD.dailyNumber('mahjong'), true, layoutPref);
+    }
+  }
+
+  // 막힌 장면 저장 · 공유 링크 제공자
+  MD.setSceneProvider(function () {
+    if (!state || state.won) return null;
+    var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed + ' · ' + LAYOUTS[state.layout].name;
+    return { game: 'mahjong', title: '마작 솔리테어', note: label + ' · ' + state.remaining + '패 남음 · ' + state.moves + '매치 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  });
+  MD.setShareInfo(function () {
+    if (!state) return null;
+    var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' · ' : '') + LAYOUTS[state.layout].name + ' 판';
+    return { game: 'mahjong', gameName: '마작 솔리테어', seed: state.seed, mode: state.layout, modeLabel: label, daily: !!state.daily, dateKey: state.dailyKey || undefined };
+  });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = {
       state: function () { return state; },
       deal: function (seed, layoutId, daily) { deal(seed, !!daily, layoutId); },
+      sceneState: function () { return sceneState(); },
+      restoreObject: function (o) { return restoreFromObject(o); },
       pairs: function () { return state ? state.pairs : []; },
       kinds: function () { return state ? state.kinds.slice() : []; },
       // 해법 순서가 지금 판에서도 유효한지 순수 로직으로 검증 (제거 가능한 쌍 수 반환, 실패 시 -1)

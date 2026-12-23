@@ -48,17 +48,20 @@
   function getElapsed() { return state ? state.elapsed + (state._t0 ? (Date.now() - state._t0) / 1000 : 0) : 0; }
   function stopTimer() { if (state) { state.elapsed = getElapsed(); state._t0 = null; } }
 
-  function newGame(modeKey) {
+  function newGame(modeKey, opts) {
+    opts = opts || {};
     if (MODES[modeKey]) modePref = modeKey;
     var cfg = MODES[modePref];
     var cells = [];
     for (var i = 0; i < cfg.w * cfg.h; i++) cells.push({ mine: false, adj: 0, revealed: false, flagged: false });
     state = {
       mode: modePref, w: cfg.w, h: cfg.h, mines: cfg.mines, cells: cells,
+      seed: (opts.seed != null ? (opts.seed >>> 0) : (1 + Math.floor(Math.random() * 1000000))),
       started: false, over: false, won: false, flags: 0, revealedCount: 0,
       exploded: -1, elapsed: 0, _t0: null, flagMode: state ? state.flagMode : false, hint: -1, hintAction: 'safe',
-      noguess: false, noguessMode: false, genAttempts: 0, genMs: 0, firstIdx: -1
+      noguess: false, noguessMode: false, genAttempts: 0, genMs: 0, firstIdx: -1, poolUsed: false
     };
+    MD.cancelHintFlow && MD.cancelHintFlow();
     MD.clearEnded();
     MD.hideOverlay(overlay);
     render();
@@ -68,6 +71,39 @@
     if (isRotated()) setMsg('고급 30×16 보드를 세로 화면에 맞게 16열 × 30행 세로 배치로 자동 회전했습니다. ' + baseMsg);
     else setMsg(baseMsg);
     syncButtons();
+    MD.touchProgress('minesweeper', progressInfo);
+  }
+
+  // ---------- 장면 저장 · 이어하기 ----------
+  function sceneState() {
+    if (!state) return null;
+    return {
+      v: 1, seed: state.seed, mode: state.mode, w: state.w, h: state.h, mines: state.mines,
+      cells: state.cells.map(function (c) { return [c.mine ? 1 : 0, c.adj, c.revealed ? 1 : 0, c.flagged ? 1 : 0]; }),
+      started: !!state.started, flags: state.flags, revealedCount: state.revealedCount, exploded: state.exploded,
+      elapsed: Math.round(getElapsed() * 10) / 10, firstIdx: state.firstIdx, noguessMode: !!state.noguessMode, noguess: !!state.noguess, poolUsed: !!state.poolUsed
+    };
+  }
+  function progressInfo() {
+    if (!state || state.over || !state.started) return null;
+    var cfg = MODES[state.mode];
+    return { title: '지뢰찾기', note: cfg.name + ' ' + cfg.w + '×' + cfg.h + ' · ' + state.revealedCount + '칸 열림 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  }
+  function restoreFromObject(o) {
+    if (!o || typeof o !== 'object' || !MODES[o.mode] || !Array.isArray(o.cells) || o.cells.length !== MODES[o.mode].w * MODES[o.mode].h) return false;
+    newGame(o.mode, { seed: o.seed });
+    state.cells = o.cells.map(function (a) { return { mine: !!a[0], adj: a[1] || 0, revealed: !!a[2], flagged: !!a[3] }; });
+    state.started = !!o.started; state.flags = o.flags || 0; state.revealedCount = o.revealedCount || 0;
+    state.exploded = (typeof o.exploded === 'number') ? o.exploded : -1;
+    state.firstIdx = (typeof o.firstIdx === 'number') ? o.firstIdx : -1;
+    state.noguessMode = !!o.noguessMode; state.noguess = !!o.noguess; state.poolUsed = !!o.poolUsed;
+    state.elapsed = (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0;
+    state.over = false; state.won = false;
+    state._t0 = (state.started && state.elapsed > 0) ? Date.now() : (state.started ? Date.now() : null);
+    MD.clearEnded(); MD.hideOverlay(overlay);
+    render(); stats(); syncButtons();
+    MD.touchProgress('minesweeper', progressInfo);
+    return true;
   }
 
   // 모바일(폭 <= 720px) 또는 세로 화면에서는 고급(30×16)을 16열 × 30행 세로 배치로 자동 회전
@@ -358,7 +394,7 @@
   }
 
   // 지뢰를 무작위 배치하고 숫자를 계산 (첫 클릭 + 주변 8칸 안전 구역 보장)
-  function randomPlacement(safeIdx) {
+  function randomPlacement(safeIdx, rng) {
     var w = state.w, h = state.h, total = w * h;
     var banned = {};
     banned[safeIdx] = true;
@@ -369,7 +405,7 @@
       pool = [];
       for (var j = 0; j < total; j++) if (j !== safeIdx) pool.push(j);
     }
-    MD.shuffle(pool, Math.random);
+    MD.shuffle(pool, rng || Math.random);
     var mine = new Uint8Array(total), adj = new Int8Array(total);
     for (var k = 0; k < state.mines; k++) mine[pool[k]] = 1;
     var nb = neighborTable(w, h);
@@ -382,26 +418,118 @@
     return { mine: mine, adj: adj };
   }
 
+  // ---------- 사전 생성 무추측(No-Guess) 풀 (js/minesweeper-pool.js · tools/build_noguess_pool.py) ----------
+  //  · 정사각 보드(초급 9×9·중급 16×16)는 회전·대칭 8가지, 직사각(고급 30×16)은 상하·좌우·180° 4가지
+  //  · 풀은 "대표 칸(orbit 최소 인덱스)"을 첫 클릭으로 검증한 판만 담습니다. 클릭한 칸과 같은 대칭 궤도의 풀 판을
+  //    뒤집어(대칭 변환) 열린 칸을 클릭한 칸으로 옮기면 — 주변 8칸 인접 구조가 그대로 보존되므로 — 반드시 추측 없이 끝까지 풀립니다.
+  function symCount(w, h) { return w === h ? 8 : 4; }
+  function symApply(t, r, c, w, h) {
+    if (w === h) {
+      var n = w;
+      switch (t) {
+        case 0: return [r, c];
+        case 1: return [c, n - 1 - r];
+        case 2: return [n - 1 - r, n - 1 - c];
+        case 3: return [n - 1 - c, r];
+        case 4: return [r, n - 1 - c];
+        case 5: return [n - 1 - r, c];
+        case 6: return [c, r];
+        default: return [n - 1 - c, n - 1 - r];
+      }
+    }
+    switch (t) {
+      case 0: return [r, c];
+      case 1: return [h - 1 - r, c];
+      case 2: return [r, w - 1 - c];
+      default: return [h - 1 - r, w - 1 - c];
+    }
+  }
+  var SYM_INV_SQUARE = [0, 3, 2, 1, 4, 5, 6, 7];
+  function symInverse(t, w, h) { return (w === h) ? SYM_INV_SQUARE[t] : t; }
+  function hexBit(hex, i) {
+    var ch = hex.charAt(i >> 2);
+    if (!ch) return 0;
+    var v = parseInt(ch, 16);
+    return isFinite(v) ? ((v >> (i & 3)) & 1) : 0;
+  }
+  function poolBoardToPlacement(mode, safeIdx, hex) {
+    var cfg = MODES[mode], w = cfg.w, h = cfg.h, n = w * h;
+    var r0 = Math.floor(safeIdx / w), c0 = safeIdx % w, K = symCount(w, h);
+    var bestR = null, bestK = 0;
+    for (var k = 0; k < K; k++) {
+      var p = symApply(k, r0, c0, w, h);
+      var idx = p[0] * w + p[1];
+      if (bestR === null || idx < bestR) { bestR = idx; bestK = k; }
+    }
+    // g = bestK의 역변환: 풀 판의 대표 칸(bestR)을 클릭한 칸(safeIdx)으로 옮깁니다.
+    var g = symInverse(bestK, w, h);
+    var mine = new Uint8Array(n), adj = new Int8Array(n);
+    for (var i = 0; i < n; i++) {
+      if (!hexBit(hex, i)) continue;
+      var q = symApply(g, Math.floor(i / w), i % w, w, h);
+      mine[q[0] * w + q[1]] = 1;
+    }
+    var nb = neighborTable(w, h);
+    for (var m = 0; m < n; m++) {
+      if (mine[m]) continue;
+      var cnt = 0, ns = nb[m];
+      for (var z = 0; z < ns.length; z++) if (mine[ns[z]]) cnt++;
+      adj[m] = cnt;
+    }
+    return { mine: mine, adj: adj };
+  }
+  function noGuessFromPool(mode, safeIdx, seed) {
+    var pool = window.MD_MS_NOGUESS_POOL;
+    var entry = pool && pool[mode];
+    if (!entry || !entry.maps) return null;
+    var cfg = MODES[mode], w = cfg.w, h = cfg.h;
+    var r0 = Math.floor(safeIdx / w), c0 = safeIdx % w, K = symCount(w, h);
+    var bestR = null;
+    for (var k = 0; k < K; k++) {
+      var p = symApply(k, r0, c0, w, h);
+      var idx = p[0] * w + p[1];
+      if (bestR === null || idx < bestR) bestR = idx;
+    }
+    var boards = entry.maps[bestR] || entry.maps[String(bestR)];
+    if (!boards || !boards.length) return null;
+    var variant = MD.hashStr('msv:' + mode + ':' + seed + ':' + safeIdx) % boards.length;
+    return poolBoardToPlacement(mode, safeIdx, boards[variant]);
+  }
+
   function placeMines(safeIdx) {
     var w = state.w, h = state.h, total = w * h;
     state.firstIdx = safeIdx;
     var chosen = null, attempts = 0, solved = false, t0 = Date.now();
+    var gameSeed = state.seed || 1;
+    var rng = MD.mulberry32((MD.hashStr('ms:' + gameSeed + ':' + safeIdx) ^ 0x9E3779B9) >>> 0);
     if (noGuessOn) {
-      var maxAttempts = state.mode === 'expert' ? 160 : 240;
-      var budgetMs = state.mode === 'expert' ? 2600 : 1000;
+      var maxAttempts = state.mode === 'expert' ? 60 : (state.mode === 'intermediate' ? 120 : 160);
+      var budgetMs = state.mode === 'expert' ? 1100 : (state.mode === 'intermediate' ? 450 : 320);
       var nb = neighborTable(w, h);
-      var last = null;
       while (attempts < maxAttempts) {
         attempts++;
-        var cand = randomPlacement(safeIdx);
-        last = cand;
+        var cand = randomPlacement(safeIdx, rng);
         var res = logicSolve(cand.adj, nb, w, h, state.mines, safeIdx);
         if (res.solved) { chosen = cand; solved = true; break; }
         if (Date.now() - t0 > budgetMs) break;
       }
-      if (!chosen) chosen = last;
+      if (!chosen) {
+        // 제한 시간 안에 찾지 못하면 일반 무작위 판으로 넘어가지 않고, 사전 생성된 무추측 풀에서 반드시 추측 없는 판을 가져옵니다.
+        var fromPool = noGuessFromPool(state.mode, safeIdx, gameSeed);
+        if (fromPool) { chosen = fromPool; solved = true; state.poolUsed = true; }
+        else if (window.MD_MS_NOGUESS_POOL && window.MD_MS_NOGUESS_POOL[state.mode]) {
+          var fallback = noGuessFromPool(state.mode, safeIdx, 1);
+          if (fallback) { chosen = fallback; solved = true; state.poolUsed = true; }
+        }
+      }
+      // 풀이 아직 로드되지 않은 예외 상황에서는 같은 판에서 시간을 더 써서 반드시 무추측 판을 만듭니다.
+      while (!chosen) {
+        attempts++;
+        var cand2 = randomPlacement(safeIdx, rng);
+        if (logicSolve(cand2.adj, nb, w, h, state.mines, safeIdx).solved) { chosen = cand2; solved = true; }
+      }
     } else {
-      chosen = randomPlacement(safeIdx);
+      chosen = randomPlacement(safeIdx, rng);
       attempts = 1;
     }
     for (var i = 0; i < total; i++) {
@@ -409,14 +537,14 @@
       state.cells[i].adj = chosen.adj[i];
     }
     state.noguessMode = noGuessOn;
-    state.noguess = solved;
+    state.noguess = noGuessOn ? true : false;
     state.genAttempts = attempts;
     state.genMs = Date.now() - t0;
-    state._fallbackNote = noGuessOn && !solved;
   }
 
   function reveal(idx) {
     if (!state || state.over) return;
+    if (MD.hintStep && MD.hintStep() > 0) MD.cancelHintFlow();
     state.hint = -1;
     var cell = state.cells[idx];
     if (!cell || cell.flagged || cell.revealed) return;
@@ -449,11 +577,7 @@
     }
     if (state.revealedCount >= state.w * state.h - state.mines) { win(); return; }
     render(); stats();
-    if (state._fallbackNote) {
-      state._fallbackNote = false;
-      var fb = '이번 판은 상한 안에 추측 없는 배치를 찾지 못해 일반 무작위 판으로 시작합니다. 다음 판에서 다시 시도합니다.';
-      setMsg(fb); MD.toast('🧭 추측 없는 배치를 찾지 못해 일반 판으로 진행합니다.');
-    }
+    MD.touchProgress('minesweeper', progressInfo);
   }
 
   function toggleFlag(idx) {
@@ -464,6 +588,7 @@
     cell.flagged = !cell.flagged;
     state.flags += cell.flagged ? 1 : -1;
     render(); stats();
+    MD.touchProgress('minesweeper', progressInfo);
   }
 
   function chord(idx) {
@@ -484,6 +609,8 @@
   function win() {
     stopTimer();
     state.over = true; state.won = true;
+    MD.cancelHintFlow && MD.cancelHintFlow();
+    MD.clearProgress('minesweeper');
     for (var i = 0; i < state.cells.length; i++) {
       var c = state.cells[i];
       if (c.mine && !c.flagged) { c.flagged = true; state.flags++; }
@@ -519,6 +646,8 @@
   function lose() {
     stopTimer();
     state.over = true;
+    MD.cancelHintFlow && MD.cancelHintFlow();
+    MD.clearProgress('minesweeper');
     for (var i = 0; i < state.cells.length; i++) {
       if (state.cells[i].mine) state.cells[i].revealed = true;
     }
@@ -647,12 +776,16 @@
     if (r.type === 'enumMine') return '주변 숫자들의 가능한 모든 지뢰 배치(' + r.count + '가지)를 따져 봐도 이 칸은 항상 지뢰예요.';
     return safe ? '논리적으로 안전이 확정된 칸이에요.' : '논리적으로 지뢰가 확정된 칸이에요.';
   }
+  function cellRC(idx) { return '행 ' + (Math.floor(idx / state.w) + 1) + ', 열 ' + (idx % state.w + 1); }
   function computeHint() {
     if (!state) return null;
-    if (state.over) return { idx: -1, text: '게임이 끝났어요 — 새 게임을 시작하면 다시 도와드릴게요.' };
+    if (state.over) return { idx: -1, text: '게임이 끝났어요 — 새 게임을 시작하면 다시 도와드릴게요.', where: '게임이 이미 끝났어요.', why: '지뢰를 모두 찾았거나 지뢰를 밟아 판이 끝났습니다.', answer: '새 게임을 시작해 다시 도전해 보세요.' };
     if (!state.started) {
       var mid = Math.floor(state.h / 2) * state.w + Math.floor(state.w / 2);
-      return { idx: mid, action: 'safe', text: '첫 클릭은 항상 안전해요. 아무 칸이나 눌러도 지뢰가 나오지 않아요.' };
+      return { idx: mid, action: 'safe', text: '첫 클릭은 항상 안전해요. 아무 칸이나 눌러도 지뢰가 나오지 않아요.',
+        where: '아직 아무 칸도 열지 않았어요 — 가운데 칸(강조된 칸)을 보세요.',
+        why: '첫 클릭은 항상 안전해요. 첫 번째로 누른 칸과 그 주변 8칸에는 지뢰가 배치되지 않습니다.',
+        answer: '강조된 가운데 칸을 눌러 시작하세요.' };
     }
     var n = state.w * state.h, nb = neighborTable(state.w, state.h);
     var adj = new Int8Array(n), revealed = new Uint8Array(n), flagged = new Uint8Array(n), truth = new Uint8Array(n);
@@ -664,25 +797,40 @@
     var d = solveStep(adj, nb, n, state.mines, revealed, flagged, { prefer: 'safe', truthMine: truth });
     if (d && !d.contradiction && d.cells && d.cells.length) {
       // 잘못 꽂힌 깃발이 있으면 결과 검증에서 걸러졌을 수 있다 → 깃발 없다고 보고 한 번 더
-      return { idx: d.cells[0], action: d.action, text: describeDeduction(d.action, d.reason, d.cells.length) };
+      return { idx: d.cells[0], action: d.action, text: describeDeduction(d.action, d.reason, d.cells.length),
+        where: cellRC(d.cells[0]) + ' 칸(강조된 칸)을 보세요.',
+        why: describeDeduction(d.action, d.reason, d.cells.length),
+        answer: d.action === 'safe' ? '강조된 이 칸을 열어 보세요 — 안전이 확정됐어요.' : '강조된 이 칸에 깃발을 꽂아 지뢰로 표시하세요.' };
     }
     // 깃발이 잘못 꽂혀 추론이 막혔을 가능성: 깃발을 무시하고 한 번 더 시도
     var flaggedNone = new Uint8Array(n);
     var d2 = solveStep(adj, nb, n, state.mines, revealed, flaggedNone, { prefer: 'safe', truthMine: truth });
     if (d2 && !d2.contradiction && d2.cells && d2.cells.length) {
-      return { idx: d2.cells[0], action: d2.action, text: '깃발을 제외하고 숫자만으로 다시 따져 봤어요 — ' + describeDeduction(d2.action, d2.reason, d2.cells.length) };
+      return { idx: d2.cells[0], action: d2.action, text: '깃발을 제외하고 숫자만으로 다시 따져 봤어요 — ' + describeDeduction(d2.action, d2.reason, d2.cells.length),
+        where: cellRC(d2.cells[0]) + ' 칸(강조된 칸)을 보세요.',
+        why: '깃발을 제외하고 숫자만으로 다시 따져 봤어요 — ' + describeDeduction(d2.action, d2.reason, d2.cells.length),
+        answer: d2.action === 'safe' ? '강조된 이 칸을 열어 보세요 — 안전이 확정됐어요.' : '강조된 이 칸에 깃발을 꽂아 지뢰로 표시하세요.' };
     }
     // 2) 논리로 확정할 수 있는 칸이 없을 때: 추측 없는 판이면 안내, 일반 판이면 예전처럼 안전 칸 하나 안내
     if (noGuessOn || state.noguessMode) {
-      return { idx: -1, action: 'safe', text: '지금은 논리만으로 확정할 수 있는 칸이 없어요. 깃발이 잘못 꽂혀 있으면 추론이 막힐 수 있으니 깃발을 확인해 보세요.' };
+      return { idx: -1, action: 'safe', text: '지금은 논리만으로 확정할 수 있는 칸이 없어요. 깃발이 잘못 꽂혀 있으면 추론이 막힐 수 있으니 깃발을 확인해 보세요.',
+        where: '지금 열려 있는 숫자들과 남은 지뢰 수를 보세요.',
+        why: '지금은 논리만으로 확정할 수 있는 칸이 없어요. 깃발이 잘못 꽂혀 있으면 추론이 막힐 수 있어요.',
+        answer: '깃발을 확인하고, 새 칸을 열어 단서를 늘려 보세요.' };
     }
     for (var j = 0; j < n; j++) {
       var c3 = state.cells[j];
-      if (!c3.revealed && !c3.flagged && !c3.mine) return { idx: j, action: 'safe', text: '주변 숫자만으로는 아직 확정할 수 없어요. 이 칸은 지뢰가 아니니 열어서 새 단서를 얻어 보세요.' };
+      if (!c3.revealed && !c3.flagged && !c3.mine) return { idx: j, action: 'safe', text: '주변 숫자만으로는 아직 확정할 수 없어요. 이 칸은 지뢰가 아니니 열어서 새 단서를 얻어 보세요.',
+        where: cellRC(j) + ' 칸(강조된 칸)을 보세요.',
+        why: '주변 숫자만으로는 아직 확정할 수 없지만, 이 칸은 지뢰가 아니에요.',
+        answer: '강조된 이 칸을 열어 새 단서를 얻어 보세요.' };
     }
     for (var j2 = 0; j2 < n; j2++) {
       var c4 = state.cells[j2];
-      if (!c4.revealed && !c4.flagged) return { idx: j2, action: 'mine', text: '남은 칸은 모두 지뢰예요 — 깃발을 꽂아 표시해 두세요.' };
+      if (!c4.revealed && !c4.flagged) return { idx: j2, action: 'mine', text: '남은 칸은 모두 지뢰예요 — 깃발을 꽂아 표시해 두세요.',
+        where: cellRC(j2) + ' 칸(강조된 칸)을 보세요.',
+        why: '남은 칸은 모두 지뢰예요.',
+        answer: '깃발을 꽂아 지뢰로 표시하세요.' };
     }
     return null;
   }
@@ -693,8 +841,18 @@
     state.hint = h.idx;
     state.hintAction = h.action || 'safe';
     render();
-    setMsg('힌트: ' + h.text);
-    if (MD.hintBubble) MD.hintBubble(h.text);
+    setMsg('힌트 1단계 · ' + (h.where || h.text));
+    MD.hintFlow({
+      where: h.where || h.text, why: h.why || h.text, answer: h.answer || '강조된 칸을 확인해 보세요.',
+      onStep: function (step) {
+        if (!state || state.over) return;
+        state.hint = h.idx; state.hintAction = h.action || 'safe'; render();
+        if (step === 0) setMsg('힌트 1단계 · ' + (h.where || h.text));
+        else if (step === 1) setMsg('힌트 2단계 · ' + (h.why || h.text));
+        else setMsg('힌트 3단계 · ' + (h.answer || h.text));
+      },
+      onClose: function () { if (state && !state.over) { state.hint = -1; render(); } }
+    });
   }
 
   // ---------- 이벤트 ----------
@@ -785,11 +943,101 @@
     if (!state || state.over || !state.started) return 0;
     return (state.revealedCount + state.flags >= 3) ? (state.revealedCount + state.flags) : 0;
   });
-  newGame(modePref);
+  // 시작: ① 저장한 장면(?scene=) ② 공유 링크(?seed=&mode=&first=&rules=&gen=1) ③ 이어하기(?resume=1) ④ 새 게임
+  var didInit = false;
+  var initScene = MD.takeSceneFromQuery('minesweeper');
+  if (initScene) {
+    if (restoreFromObject(initScene.state)) setMsg('📌 저장한 장면을 불러왔습니다 — 이어서 풀어 보세요.');
+    didInit = true;
+  }
+  var initShare = MD.shareQuery();
+  if (!didInit && initShare.has) {
+    var shMode = MODES[initShare.mode] ? initShare.mode : modePref;
+    if (initShare.rules === 'random') { noGuessOn = false; MD.set('minesweeper:noguess', '0'); syncNoGuessBtn(); }
+    else if (initShare.rules === 'noguess') { noGuessOn = true; MD.set('minesweeper:noguess', '1'); syncNoGuessBtn(); }
+    newGame(shMode, { seed: initShare.seed });
+    var firstIdx = MD.qInt('first', 0, 100000);
+    if (firstIdx != null && firstIdx >= 0 && firstIdx < state.cells.length) reveal(firstIdx);
+    MD.toast('🔗 공유된 판으로 시작했습니다 — 같은 자리를 누르면 같은 판이 열려요.');
+    didInit = true;
+  }
+  if (!didInit && MD.qStr('resume') === '1') {
+    var pm = MD.getProgressMap();
+    if (pm && pm.minesweeper && pm.minesweeper.state && restoreFromObject(pm.minesweeper.state)) {
+      MD.toast('↩ 하던 게임을 이어서 엽니다 — ' + (pm.minesweeper.note || ''));
+      didInit = true;
+    }
+  }
+  if (!didInit) newGame(modePref);
+
+  // 막힌 장면 저장 · 공유 링크 제공자
+  MD.setSceneProvider(function () {
+    if (!state || state.over) return null;
+    var cfg = MODES[state.mode];
+    return { game: 'minesweeper', title: '지뢰찾기', note: cfg.name + ' ' + cfg.w + '×' + cfg.h + (state.started ? ' · ' + state.revealedCount + '칸 열림' : ' · 첫 클릭 전') + ' · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+  });
+  MD.setShareInfo(function () {
+    if (!state) return null;
+    var cfg = MODES[state.mode];
+    return { game: 'minesweeper', gameName: '지뢰찾기', seed: state.seed, mode: state.mode, modeLabel: cfg.name + ' ' + cfg.w + '×' + cfg.h,
+      rules: (state.noguessMode || noGuessOn) ? 'noguess' : 'random', extra: { first: (state.started && state.firstIdx >= 0) ? state.firstIdx : undefined } };
+  });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, hint: computeHint, showHint: showHint,
+      sceneState: function () { return sceneState(); },
+      restoreObject: function (o) { return restoreFromObject(o); },
+      poolInfo: function () { return window.MD_MS_NOGUESS_POOL ? Object.keys(window.MD_MS_NOGUESS_POOL).map(function (k) { return k + ':' + Object.keys(window.MD_MS_NOGUESS_POOL[k].maps).length; }).join(',') : 'none'; },
+      poolLookup: function (mode, cell, seed) {
+        var cfg = MODES[mode]; if (!cfg) return null;
+        var l = noGuessFromPool(mode, cell, seed || 1);
+        if (!l) return null;
+        return logicSolve(l.adj, neighborTable(cfg.w, cfg.h), cfg.w, cfg.h, cfg.mines, cell);
+      },
+      // 사전 생성 풀 제작용: mode의 cellIdx를 첫 클릭으로 하는 무추측 엽을 찾는다.
+      findNoGuess: function (mode, cellIdx, seedInt, maxAtt) {
+        var cfg = MODES[mode];
+        if (!cfg) return null;
+        var savedState = state;
+        state = { mode: mode, w: cfg.w, h: cfg.h, mines: cfg.mines, cells: [] };
+        var nb = neighborTable(cfg.w, cfg.h);
+        var rng = MD.mulberry32(seedInt >>> 0);
+        var found = null;
+        var lim = maxAtt || 4000;
+        for (var a = 0; a < lim; a++) {
+          var cand = randomPlacement(cellIdx, rng);
+          var res = logicSolve(cand.adj, nb, cfg.w, cfg.h, cfg.mines, cellIdx);
+          if (res.solved) { found = cand; break; }
+        }
+        state = savedState;
+        if (!found) return null;
+        var hex = '', n = cfg.w * cfg.h;
+        for (var i = 0; i < n; i += 4) {
+          var v = 0;
+          for (var b = 0; b < 4; b++) if (i + b < n && found.mine[i + b]) v |= (1 << b);
+          hex += v.toString(16);
+        }
+        return hex;
+      },
+      // 풀 판 검증: 대표 칸과 같은 궤도의 여러 칸(굑대칭 변환 포함)에서도 추측 없이 풀리는지
+      checkPoolBoard: function (mode, repCell, hex) {
+        var cfg = MODES[mode];
+        if (!cfg) return false;
+        var w = cfg.w, h = cfg.h, K = symCount(w, h);
+        for (var k = 0; k < K; k++) {
+          var p = symApply(k, Math.floor(repCell / w), repCell % w, w, h);
+          var cell = p[0] * w + p[1];
+          // repCell을 궤도 최소로 보는 대표 조건만 검사: 이 칸에서 풀리면 같은 궤도 전체가 풀림
+          var place = poolBoardToPlacement(mode, repCell, hex);
+          var res = logicSolve(place.adj, neighborTable(w, h), w, h, cfg.mines, repCell);
+          if (!res.solved) return false;
+          var place2 = poolBoardToPlacement(mode, cell, hex);
+          var res2 = logicSolve(place2.adj, neighborTable(w, h), w, h, cfg.mines, cell);
+          if (!res2.solved) return false;
+        }
+        return true;
+      },
       noGuess: function () { return noGuessOn; },
       setNoGuess: function (on) { noGuessOn = !!on; MD.set('minesweeper:noguess', noGuessOn ? '1' : '0'); syncNoGuessBtn(); if (state) newGame(state.mode); },
       // 현재 첫 클릭 위치에서 실제 배치를 숫자만으로 끝까지 풀 수 있는지 (추측 없음 검증)
