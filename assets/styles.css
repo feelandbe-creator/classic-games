@@ -951,6 +951,7 @@ a { color: inherit; }
 .toggle-btn:hover { border-color: var(--brand); color: var(--brand-text); }
 .toggle-btn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 3px 10px rgba(21, 128, 61, 0.25); }
 .toggle-btn.gold[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #fff; }
+:root[data-theme="dark"] .toggle-btn.gold[aria-pressed="true"] { color: #3b1f00; }
 .toggle-btn:focus-visible { outline: 3px solid rgba(21, 128, 61, 0.4); outline-offset: 2px; }
 .sudoku-info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .sudoku-info { background: var(--surface-2); border-radius: 12px; padding: 9px 11px; }
@@ -1013,6 +1014,7 @@ a { color: inherit; }
 }
 .ms-face:hover { background: var(--brand-hover-bg); border-color: var(--brand); }
 .ms-flag-toggle[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #fff; }
+:root[data-theme="dark"] .ms-flag-toggle[aria-pressed="true"] { color: #3b1f00; }
 .ms-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
 
 /* =========================================================================
@@ -2577,13 +2579,13 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 .dp-prompt { font-size: 14.5px; line-height: 1.6; color: var(--ink-2); word-break: keep-all; margin-bottom: 10px; }
 .dp-prompt b { color: var(--ink-strong); }
 .dp-sudoku-wrap, .dp-gomoku-wrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
-.dp-sudoku { display: grid; grid-template-columns: repeat(9, 1fr); width: min(460px, 100%); aspect-ratio: 1; border: 2px solid var(--ink-2); border-radius: 10px; overflow: hidden; background: #fff; flex: 1 1 320px; max-width: 460px; }
-.dp-s-cell { display: grid; place-items: center; font-size: clamp(13px, 2.6vw, 21px); font-weight: 800; color: var(--brand-text); background: #fff; border: 0; border-right: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; cursor: pointer; padding: 0; }
+.dp-sudoku { display: grid; grid-template-columns: repeat(9, 1fr); width: min(460px, 100%); aspect-ratio: 1; border: 2px solid var(--ink-2); border-radius: 10px; overflow: hidden; background: var(--surface); flex: 1 1 320px; max-width: 460px; }
+.dp-s-cell { display: grid; place-items: center; font-size: clamp(13px, 2.6vw, 21px); font-weight: 800; color: var(--brand-text); background: var(--surface); border: 0; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); cursor: pointer; padding: 0; }
 .dp-s-cell:nth-child(9n) { border-right: 0; }
 .dp-s-cell.b-right { border-right: 2px solid var(--ink-2); }
 .dp-s-cell.b-bottom { border-bottom: 2px solid var(--ink-2); }
-.dp-s-cell.given { color: var(--ink-strong); cursor: default; background: #f8fafc; }
-.dp-s-cell.empty:hover { background: var(--brand-soft); }
+.dp-s-cell.given { color: var(--ink-strong); cursor: default; background: var(--surface-2); }
+.dp-s-cell.empty:not(.wrong):hover { background: var(--brand-soft); }
 .dp-s-cell.ok { background: var(--brand-soft); color: var(--brand-text); box-shadow: inset 0 0 0 2.5px var(--brand); }
 .dp-s-cell.wrong { background: var(--danger-soft); color: var(--danger); animation: dp-shake 0.3s; }
 @keyframes dp-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
@@ -2656,8 +2658,8 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 
 /* ② 스도쿠 · ④ 오목 데모 공용 그리드 */
 .gd-sd, .gd-go { display: flex; flex-direction: column; gap: 10px; }
-.gd-sd-grid { display: grid; grid-template-columns: repeat(9, 1fr); width: min(400px, 100%); aspect-ratio: 1; border: 2px solid var(--ink-2); border-radius: 8px; overflow: hidden; background: #fff; }
-.gd-s-cell { display: grid; place-items: center; border: 0; border-right: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; background: #fff; font-size: clamp(11px, 2.2vw, 17px); font-weight: 800; color: var(--ink-strong); padding: 0; }
+.gd-sd-grid { display: grid; grid-template-columns: repeat(9, 1fr); width: min(400px, 100%); aspect-ratio: 1; border: 2px solid var(--ink-2); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.gd-s-cell { display: grid; place-items: center; border: 0; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); background: var(--surface); font-size: clamp(11px, 2.2vw, 17px); font-weight: 800; color: var(--ink-strong); padding: 0; }
 .gd-s-cell:nth-child(9n) { border-right: 0; }
 .gd-s-cell.b-right { border-right: 2px solid var(--ink-2); }
 .gd-s-cell.b-bottom { border-bottom: 2px solid var(--ink-2); }
@@ -3130,6 +3132,7 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 }
 .game-bar-learn:hover { border-color: var(--gold); }
 .game-bar-learn.on { background: var(--gold); color: #fff7e6; border-color: var(--gold); }
+:root[data-theme="dark"] .game-bar-learn.on { color: #3b1f00; }
 .game-bar-learn .ui-svg { flex: none; }
 
 .tut-card {
@@ -3148,6 +3151,9 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 .tut-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tut-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--gold); letter-spacing: .01em; }
 .tut-count { font-size: 12px; font-weight: 800; padding: 1px 9px; border-radius: 999px; background: var(--gold); color: #fff; }
+:root[data-theme="dark"] .tut-count { color: #3b1f00; }
+:root[data-theme="dark"] .tut-dots i { background: rgba(253, 230, 138, 0.22); }
+:root[data-theme="dark"] .tut-dots i.on { background: rgba(251, 191, 36, 0.7); }
 .tut-dots { display: inline-flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 40px; }
 .tut-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(120, 90, 30, 0.22); display: inline-block; }
 .tut-dots i.on { background: rgba(180, 83, 9, 0.65); }

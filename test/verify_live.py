@@ -300,7 +300,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261224g 배포 반영", "v=20261224g" in up["css"] and "v=20261224g" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261224h 배포 반영", "v=20261224h" in up["css"] and "v=20261224h" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -1832,8 +1832,8 @@ def main():
             return { wrap: !!document.querySelector('.game-toolbar .tb-main') && !!document.querySelector('.game-toolbar .tb-extra-panel'), nowrap: cs ? cs.flexWrap : null, minH: cs ? cs.minHeight : null,
               tabular: cb ? cb.fontVariantNumeric : null, timeMin: cb ? parseFloat(cb.minWidth) : 0, cssRule: css.indexOf('flex-wrap: nowrap') >= 0 && css.indexOf('tabular-nums') >= 0,
               vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ') }; }""")
-        check(g_cat, "라이브 CSS·구조: v=20261224g · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
-              ("v=20261224g" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
+        check(g_cat, "라이브 CSS·구조: v=20261224h · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
+              ("v=20261224h" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
               and g_live["tabular"] == "tabular-nums" and g_live["timeMin"] > 20 and g_live["cssRule"], str(g_live))
         for gg in ("freecell", "sudoku", "minesweeper", "mahjong", "gomoku"):
             gp.goto(LIVE + gg + ".html?test=1", wait_until="load"); gp.wait_for_timeout(460)
@@ -1880,6 +1880,65 @@ def main():
         check(g_cat, "라이브 1024×768 freecell: 수 진행·최대 자리수(59:59·999) — 시간 줄·보드 top 변화 0px · 가로 넘침 0",
               (not db01) and (not db12) and b2["sw"] <= 1025 and b2["statsSW"] <= b2["statsCW"] + 1, str((db01, db12)))
         g2_ctx.close()
+
+        # ---- 라이브 20261224h: 다크 모드 스도쿠 숫자/배경 대비 + 라이브 다크 스크린샷 ----
+        h_cat = "라이브 20261224h 다크 모드 가시성"
+        HCELL = """() => {
+          const parse = c => { const m = c.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(',').map(parseFloat); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+          const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+          const cr = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+          const cells = Array.from(document.querySelectorAll('#dpSudokuBoard .dp-s-cell'));
+          const givens = cells.filter(c => c.classList.contains('given'));
+          const info = givens.map(c => { const cs = getComputedStyle(c); return { cr: +cr(parse(cs.color), parse(cs.backgroundColor)).toFixed(2), bg: cs.backgroundColor, fg: cs.color }; });
+          const g0 = givens[0], e0 = cells.find(c => c.classList.contains('empty'));
+          const gcs = g0 ? getComputedStyle(g0) : null, ecs = e0 ? getComputedStyle(e0) : null;
+          const boardCs = getComputedStyle(document.querySelector('.dp-sudoku'));
+          const vers = Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ');
+          return { theme: document.documentElement.dataset.theme, body: getComputedStyle(document.body).backgroundColor, boardBg: boardCs.backgroundColor,
+                   n: cells.length, givens: givens.length, minG: info.length ? Math.min.apply(null, info.map(x => x.cr)) : 0,
+                   gBg: gcs ? gcs.backgroundColor : null, gFg: gcs ? gcs.color : null, gBorder: gcs ? gcs.borderRightColor : null,
+                   eBg: ecs ? ecs.backgroundColor : null, eFg: ecs ? ecs.color : null, eCr: (ecs && e0) ? +cr(parse(ecs.color), parse(ecs.backgroundColor)).toFixed(2) : 0,
+                   sw: document.documentElement.scrollWidth, vers: vers };
+        }"""
+        hctx = browser.new_context(viewport={"width": 1440, "height": 900}, color_scheme="dark")
+        hp = hctx.new_page(); attach(hp, "live-h24"); hp.set_default_timeout(9000)
+        hp.goto(LIVE + "index.html", wait_until="load"); hp.wait_for_timeout(480)
+        hp.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
+        hp.goto(LIVE + "daily-puzzle.html", wait_until="load"); hp.wait_for_timeout(600)
+        hdp = hp.evaluate(HCELL)
+        check(h_cat, "라이브 daily-puzzle 다크: v=20261224h 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
+              ("v=20261224h" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
+              and hdp["n"] == 81 and hdp["givens"] >= 22 and hdp["minG"] >= 7.0 and hdp["gBg"] == "rgb(24, 35, 58)" and hdp["gFg"] == "rgb(241, 245, 249)"
+              and hdp["eBg"] == "rgb(19, 28, 46)" and hdp["eCr"] >= 7.0 and hdp["gBorder"] in ("rgb(51, 69, 106)", "rgb(203, 213, 225)") and hdp["sw"] <= 1441,
+              str(hdp)[:420])
+        hp.evaluate("() => window.scrollTo(0, 0)"); hp.wait_for_timeout(120)
+        hp.screenshot(path=str(PROJECT / "preview-live-20261224h-daily-sudoku-dark.png"))
+        hp.goto(LIVE + "guides.html", wait_until="load"); hp.wait_for_timeout(560)
+        hgd = hp.evaluate("""() => {
+          const parse = c => { const m = c.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(',').map(parseFloat); return { r: p[0], g: p[1], b: p[2] }; };
+          const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+          const cr = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+          const cells = Array.from(document.querySelectorAll('#gdSudokuGrid .gd-s-cell'));
+          const info = cells.map(c => { const cs = getComputedStyle(c); return { cr: +cr(parse(cs.color), parse(cs.backgroundColor)).toFixed(2), bg: cs.backgroundColor }; });
+          const m = document.getElementById('gdSudokuMemo'); const ms = getComputedStyle(m);
+          return { theme: document.documentElement.dataset.theme, n: cells.length, min: info.length ? Math.min.apply(null, info.map(x => x.cr)) : 0,
+                   darkBgs: info.filter(x => x.bg === 'rgb(19, 28, 46)').length, pressed: m.getAttribute('aria-pressed'), hasSvg: !!m.querySelector('svg'),
+                   memoFg: ms.color, memoBg: ms.backgroundColor, memoCr: +cr(parse(ms.color), parse(ms.backgroundColor)).toFixed(2), memoTxt: m.textContent.trim() };
+        }""")
+        check(h_cat, "라이브 guides 다크: 스도쿠 데모 81칸 어두운 칸(rgb(19,28,46)) 위 밝은 숫자 최소 대비 ≥7:1 · 메모 버튼 금색 위 어두운 글자 ≥4.5:1 · 연필 SVG",
+              hgd["theme"] == "dark" and hgd["n"] == 81 and hgd["min"] >= 7.0 and hgd["darkBgs"] == 80 and hgd["pressed"] == "true" and hgd["hasSvg"]
+              and hgd["memoBg"] == "rgb(251, 191, 36)" and hgd["memoCr"] >= 4.5 and "{ui(" not in hgd["memoTxt"], str(hgd)[:360])
+        hctx.close()
+
+        hmctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme="dark")
+        hmp = hmctx.new_page(); attach(hmp, "live-h24-mobile"); hmp.set_default_timeout(9000)
+        hmp.goto(LIVE + "daily-puzzle.html", wait_until="load"); hmp.wait_for_timeout(620)
+        hm = hmp.evaluate(HCELL)
+        check(h_cat, "라이브 모바일 390 다크 daily-puzzle(기기 설정 다크로 시작): 주어진 숫자 최소 대비 ≥7:1 · 빈칸 배경 rgb(19,28,46) · 가로 넘침 0",
+              hm["theme"] == "dark" and hm["n"] == 81 and hm["givens"] >= 22 and hm["minG"] >= 7.0 and hm["gBg"] == "rgb(24, 35, 58)" and hm["eBg"] == "rgb(19, 28, 46)"
+              and hm["eCr"] >= 7.0 and hm["sw"] <= 391, str(hm)[:360])
+        hmp.screenshot(path=str(PROJECT / "preview-live-20261224h-daily-sudoku-dark-mobile.png"))
+        hmctx.close()
 
         mctx.close()
         browser.close()

@@ -1,20 +1,22 @@
 {
-  "passed": 1217,
+  "passed": 1235,
   "failed": 0,
-  "total": 1217,
+  "total": 1235,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-24 18:16:38",
+  "timestamp": "2026-12-24 20:29:25",
   "batches": {
     "A-desktop": 275,
     "B-dark-static": 40,
-    "C1-mobile-core": 276,
-    "C2-cards-stage": 203,
-    "C3a-upgrades": 124,
+    "C1-mobile-core": 163,
+    "C1b-onetap-upgrades": 88,
+    "C2-cards-stage": 160,
+    "C3a-upgrades": 192,
     "C3b1-block-autosave": 94,
     "C3b2-dopamine-tutorial": 139,
-    "G-toolbar-stable": 66
+    "G-toolbar-stable": 66,
+    "H-dark-contrast": 18
   }
 }

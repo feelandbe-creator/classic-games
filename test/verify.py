@@ -2510,12 +2510,12 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261224g",
+    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261224h",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "block-puzzle.html" in sitemap and "daily-puzzle.html" in sitemap and "guides.html" in sitemap
           and "사천성" in man and "오목" in man and "블록 퍼즐" in man and "2026-12-24" in sitemap
           and "shisensho.html" in sw and "gomoku.html" in sw and "block-puzzle.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "js/block-puzzle.js" in sw
           and "daily-puzzle.html" in sw and "guides.html" in sw and "js/daily-puzzle.js" in sw and "js/guides.js" in sw
-          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261224g" in sw)
+          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261224h" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2535,14 +2535,14 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 9 and "v=20261224g" in home_txt)
+          and home_txt.count('data-card-stat=') == 9 and "v=20261224h" in home_txt)
     check(cat, "홈 HTML 개편 요소: 태그라인·큰 버튼·재방문자 영역·차별점·접힌 전적·업데이트",
           "잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다." in home_txt and 'id="btn-3min"' in home_txt and 'href="daily-puzzle.html"' in home_txt
           and 'id="continueArea"' in home_txt and 'id="sceneGrid"' in home_txt and 'class="diff-line"' in home_txt and 'id="statsDetails"' in home_txt
           and 'id="quickPlay"' in home_txt and 'id="quickGo"' in home_txt and 'id="homeStreak"' in home_txt and 'id="homeBadges"' in home_txt
           and 'id="updates"' in home_txt and 'class="gc-preview-svg"' in home_txt and "큰 글씨" in home_txt and "가입 없이 바로" in home_txt)
-    ver_bad = [f.name for f in html_files if "v=20261224g" not in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261224g", not ver_bad, str(ver_bad))
+    ver_bad = [f.name for f in html_files if "v=20261224h" not in f.read_text(encoding="utf-8") or "v=20261224g" in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261224h", not ver_bad, str(ver_bad))
     canon_bad, og_bad = [], []
     for f in html_files:
         tx = f.read_text(encoding="utf-8")
@@ -7449,6 +7449,251 @@ def test_20261224g_toolbar_stable(browser):
               m0["main"] == "contents" and m0["panel"] == "contents" and m0["h"] <= 44 and m0["sw"] <= 391 and m1["exp"] and m1["seed"] and m1["sw"] <= 391, str((m0, m1)))
     mc.close()
 
+# ---------------------------------------------------------------------------
+# 20261224h · 다크 모드 가시성 수정 — 오늘의 3분 한 수 스도쿠 · 공략 스도쿠 데모 ·
+#   전체 15개 페이지 다크 대비(저대비 0건) + 라이트·모바일 회귀 점검
+# ---------------------------------------------------------------------------
+_DC_CELL_JS = r"""(sel) => {
+  function parse(c){ const m = c.match(/rgba?\(([^)]+)\)/); if(!m) return null; const p = m[1].split(',').map(x=>parseFloat(x)); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; }
+  function lum(c){ const f = v => { v/=255; return v<=0.03928? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }; return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b); }
+  function ratio(a,b){ const l1=lum(a), l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
+  function blend(top, bot){ const a = top.a; return {r: top.r*a + bot.r*(1-a), g: top.g*a + bot.g*(1-a), b: top.b*a + bot.b*(1-a), a:1}; }
+  function bgOf(el){ let stack=[]; let e=el; while(e && e.nodeType===1){ const cs=getComputedStyle(e); const c=parse(cs.backgroundColor); if(c && c.a>0){ stack.push(c); if(c.a>=0.999) break; } e=e.parentElement; } let base={r:255,g:255,b:255,a:1}; for(let i=stack.length-1;i>=0;i--) base=blend(stack[i],base); return base; }
+  const rgb = c => 'rgb(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ')';
+  return Array.from(document.querySelectorAll(sel)).map(el => { const cs = getComputedStyle(el); const fg = parse(cs.color); const bg = bgOf(el); const fgc = fg.a < 1 ? blend(fg, bg) : fg;
+    return { i: el.dataset.i === undefined ? null : +el.dataset.i, txt: el.textContent.trim().slice(0, 4), fg: rgb(fg), bg: rgb(bg), cr: +ratio(fgc, bg).toFixed(2), lumFg: +lum(fg).toFixed(3), lumBg: +lum(bg).toFixed(3), borderRight: cs.borderRightColor, borderRightW: cs.borderRightWidth }; });
+}"""
+
+_DC_AUDIT_JS = r"""() => {
+  function parse(c){ const m = c.match(/rgba?\(([^)]+)\)/); if(!m) return null; const p = m[1].split(',').map(x=>parseFloat(x)); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; }
+  function lum(c){ const f = v => { v/=255; return v<=0.03928? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }; return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b); }
+  function ratio(a,b){ const l1=lum(a), l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
+  function blend(top, bot){ const a = top.a; return {r: top.r*a + bot.r*(1-a), g: top.g*a + bot.g*(1-a), b: top.b*a + bot.b*(1-a), a:1}; }
+  function bgOf(el){ let stack=[]; let e=el; while(e && e.nodeType===1){ const cs=getComputedStyle(e); const c=parse(cs.backgroundColor); if(c && c.a>0){ stack.push(c); if(c.a>=0.999) break; } e=e.parentElement; } let base={r:255,g:255,b:255,a:1}; for(let i=stack.length-1;i>=0;i--) base=blend(stack[i],base); return base; }
+  function imgInChain(el){ let e=el; while(e && e.nodeType===1){ const cs=getComputedStyle(e); if(cs.backgroundImage && cs.backgroundImage!=='none') return true; e=e.parentElement; } return false; }
+  const rgb = c => 'rgb(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ')';
+  const low = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('svg')) continue;
+    let txt = ''; for (const n of el.childNodes) if (n.nodeType === 3) txt += n.textContent;
+    txt = txt.trim(); if (!txt) continue;
+    if (el.classList.contains('theme-switch-btn') || el.classList.contains('sep')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 1) continue;
+    if (el.closest('[hidden]') || el.disabled) continue;
+    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+    if (imgInChain(el)) continue;
+    const fg = parse(cs.color); if (!fg) continue;
+    const bg = bgOf(el); const fgc = fg.a < 1 ? blend(fg, bg) : fg;
+    const cr = ratio(fgc, bg);
+    if (cr < 3.0) low.push({ tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 40), txt: txt.slice(0, 16), fg: cs.color, bg: rgb(bg), cr: +cr.toFixed(2) });
+  }
+  return { theme: document.documentElement.dataset.theme, bodyBg: getComputedStyle(document.body).backgroundColor, low };
+}"""
+
+_DC_PAGES = ["index.html", "about.html", "privacy.html", "contact.html", "daily-puzzle.html", "guides.html",
+             "freecell.html", "klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "mahjong.html",
+             "shisensho.html", "gomoku.html", "block-puzzle.html"]
+
+
+def _dc_rgb(s):
+    try:
+        p = (s or "").split("(")[1].split(")")[0].split(",")
+        return (float(p[0]), float(p[1]), float(p[2]))
+    except Exception:
+        return None
+
+
+def _dc_lum(c):
+    def f(v):
+        v = v / 255.0
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+
+
+def _dc_ratio(fg_s, bg_s):
+    a, b = _dc_rgb(fg_s), _dc_rgb(bg_s)
+    if a is None or b is None:
+        return 0.0
+    la, lb = _dc_lum(a), _dc_lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def test_20261224h_dark_contrast(browser):
+    """2026-12-24h 🌙 다크 모드 가시성 수정
+    · 오늘의 3분 한 수 스도쿠(.dp-sudoku/.dp-s-cell/.dp-s-cell.given)와 공략 스도쿠 데모(.gd-sd-grid/.gd-s-cell)가
+      하드코딩 #fff/#f8fafc 대신 테마 변수(--surface/--surface-2/--line-strong)를 써서 다크 모드에서 어두운 판 위 밝은 숫자가 보임.
+    · 다크 모드에서 밝은 금색 위 흰 글자가 안 되는 버튼(메모 토글·깃발 모드·배우기·단계 배지)은 어두운 글자(#3b1f00)로.
+    · 15개 페이지 전수 + 상호작용 상태(오목 탭·메모 토글·깃발·배우기)에서 단색 배경 기준 저대비(3:1 미만) 0건.
+    · 라이트 모드·모바일 390 회귀 없음."""
+    cat = "20261224h 다크 모드 가시성"
+    css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
+
+    def rule(sel):
+        i = css.find("\n" + sel + " {")
+        return css[i:css.find("}", i) + 1] if i >= 0 else ""
+
+    dp_board, dp_cell, dp_given = rule(".dp-sudoku"), rule(".dp-s-cell"), rule(".dp-s-cell.given")
+    gd_board, gd_cell = rule(".gd-sd-grid"), rule(".gd-s-cell")
+    check(cat, "CSS: .dp-sudoku·.dp-s-cell·.dp-s-cell.given — 하드코딩 #fff/#f8fafc/#cbd5e1 제거 · var(--surface)/var(--surface-2)/var(--line-strong)",
+          "background: var(--surface)" in dp_board and "#fff" not in dp_board
+          and "background: var(--surface)" in dp_cell and "border-right: 1px solid var(--line-strong)" in dp_cell and "border-bottom: 1px solid var(--line-strong)" in dp_cell
+          and "#fff" not in dp_cell and "#cbd5e1" not in dp_cell
+          and "background: var(--surface-2)" in dp_given and "#f8fafc" not in dp_given,
+          " / ".join(x[:48] for x in (dp_board, dp_cell, dp_given)))
+    check(cat, "CSS: 공략 스도쿠 데모 .gd-sd-grid·.gd-s-cell 도 테마 변수 사용(하드코딩 #fff/#cbd5e1 제거)",
+          "background: var(--surface)" in gd_board and "#fff" not in gd_board
+          and "background: var(--surface)" in gd_cell and "border-right: 1px solid var(--line-strong)" in gd_cell and "#fff" not in gd_cell and "#cbd5e1" not in gd_cell,
+          gd_cell[:80])
+    check(cat, "CSS: 다크 모드 금색 버튼·배지 — 밝은 금색(var(--gold) #fbbf24) 위 어두운 글자 #3b1f00 (메모 토글·깃발 모드·배우기·단계 배지)",
+          all(x in css for x in [':root[data-theme="dark"] .toggle-btn.gold[aria-pressed="true"] { color: #3b1f00; }',
+                                 ':root[data-theme="dark"] .ms-flag-toggle[aria-pressed="true"] { color: #3b1f00; }',
+                                 ':root[data-theme="dark"] .game-bar-learn.on { color: #3b1f00; }',
+                                 ':root[data-theme="dark"] .tut-count { color: #3b1f00; }']))
+    guides_html = (PROJECT / "guides.html").read_text(encoding="utf-8")
+    gseg = guides_html[guides_html.index('id="gdSudokuMemo"'):]
+    gseg = gseg[:gseg.index("</button>")]
+    check(cat, "guides.html: 스도쿠 데모 메모 버튼의 {ui('pencil', 14)} 미치환 토큰 제거 · 연필 SVG 아이콘 렌더",
+          "{ui(" not in guides_html and "<svg" in gseg and "메모(연필) 모드" in gseg, gseg[:100])
+
+    # ---- 데스크톱 다크 ----
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, color_scheme="dark")
+    page = ctx.new_page(); attach_listeners(page, "dark20261224h"); page.set_default_timeout(9000)
+    goto(page, "index.html", "h-dark-seed")
+    page.evaluate("() => { try { localStorage.clear(); localStorage.setItem('md:theme','dark'); } catch (e) {} }")
+    goto(page, "daily-puzzle.html?test=1", "h-dark-dp"); page.wait_for_timeout(350)
+    dp = page.evaluate("() => { const t = window.__dpTest.sudoku(); return { theme: document.documentElement.dataset.theme, body: getComputedStyle(document.body).backgroundColor, target: t.target, digit: t.digit, clues: t.clues }; }")
+    board_cs = page.evaluate("() => { const cs = getComputedStyle(document.querySelector('.dp-sudoku')); return { bg: cs.backgroundColor, border: cs.borderTopColor }; }")
+    givens = page.evaluate(_DC_CELL_JS, "#dpSudokuBoard .dp-s-cell.given")
+    empties = page.evaluate(_DC_CELL_JS, "#dpSudokuBoard .dp-s-cell.empty")
+    min_g = min(c["cr"] for c in givens) if givens else 0
+    max_g_lum = max(c["lumBg"] for c in givens) if givens else 9
+    min_e = min(c["cr"] for c in empties) if empties else 0
+    check(cat, f"다크 daily-puzzle 스도쿠: 판 배경 rgb(19,28,46) · 주어진 숫자 {len(givens)}칸 흰 글자 대비 최소 {min_g}:1 (≥7) · 칸 배경 휘도 {max_g_lum} (≤0.1)",
+          dp["theme"] == "dark" and dp["body"] == "rgb(11, 18, 32)" and board_cs["bg"] == "rgb(19, 28, 46)"
+          and len(givens) == dp["clues"] and len(givens) >= 22 and len(givens) + len(empties) == 81
+          and min_g >= 7.0 and max_g_lum <= 0.1 and all(c["bg"] == "rgb(24, 35, 58)" for c in givens),
+          f"theme={dp['theme']} board={board_cs} clues={dp['clues']} givens={len(givens)} minG={min_g} maxLum={max_g_lum}")
+    line_bad = [c for c in givens + empties if c["i"] is not None and (c["i"] % 9) != 8 and (c["i"] % 3) != 2 and c["borderRight"] != "rgb(51, 69, 106)"]
+    bright = page.evaluate("""() => { const cs = getComputedStyle(document.querySelector('#dpSudokuBoard .dp-s-cell[data-i="2"]')); return { c: cs.borderRightColor, w: cs.borderRightWidth }; }""")
+    check(cat, f"다크 daily-puzzle 스도쿠 칸 구분선: 1px 칸 테두리 rgb(51,69,106)(var(--line-strong)) · 3×3 굵은 선 rgb(203,213,225) 2px · 빈칸 글자색 대비 최소 {min_e}:1 (≥7)",
+          not line_bad and bright["c"] == "rgb(203, 213, 225)" and bright["w"] == "2px" and min_e >= 7.0 and all(c["bg"] == "rgb(19, 28, 46)" for c in empties),
+          f"lineBad={line_bad[:2]} bright={bright} minE={min_e}")
+    # 틀린 칸 → 어두운 붉은 배경·밝은 붉은 글자
+    wrong_i = page.evaluate("() => { const s = window.__dpTest.sudoku(); return s.given.findIndex((v, i) => v === 0 && i !== s.target); }")
+    page.locator(f"#dpSudokuBoard .dp-s-cell[data-i='{wrong_i}']").click(); page.wait_for_timeout(60)
+    wr = page.evaluate("() => { const w = document.querySelector('.dp-s-cell.wrong'); if (!w) return null; const cs = getComputedStyle(w); return { fg: cs.color, bg: cs.backgroundColor }; }")
+    wr_cr = _dc_ratio(wr["fg"], wr["bg"]) if wr else 0
+    check(cat, f"다크 daily-puzzle 오답 칸(.wrong): 어두운 붉은 배경 위 밝은 글자 대비 {wr_cr:.1f}:1 (≥4.5)",
+          bool(wr) and wr["bg"] == "rgb(59, 21, 21)" and wr["fg"] == "rgb(248, 113, 113)" and wr_cr >= 4.5, str(wr))
+    page.wait_for_timeout(600)
+    # 정답 칸 → 어두운 민트 배경 + 밝은 민트 글자 + 결과 상자
+    page.locator(f"#dpSudokuBoard .dp-s-cell[data-i='{dp['target']}']").click(); page.wait_for_timeout(320)
+    okc = page.evaluate("""() => { const o = document.querySelector('.dp-s-cell.ok'); const r = document.getElementById('dpSudokuResult');
+      if (!o || !r || r.hidden) return null; const a = getComputedStyle(o), b = getComputedStyle(r);
+      return { cell: { fg: a.color, bg: a.backgroundColor, txt: o.textContent.trim() }, res: { fg: b.color, bg: b.backgroundColor } }; }""")
+    ok_cell_cr = _dc_ratio(okc["cell"]["fg"], okc["cell"]["bg"]) if okc else 0
+    ok_res_cr = _dc_ratio(okc["res"]["fg"], okc["res"]["bg"]) if okc else 0
+    check(cat, f"다크 daily-puzzle 정답 칸(.ok) · 결과 상자(.dp-result.ok): 대비 {ok_cell_cr:.1f}:1 · {ok_res_cr:.1f}:1 (≥7) · 정답 숫자 표시",
+          bool(okc) and okc["cell"]["bg"] == "rgb(20, 55, 40)" and okc["cell"]["txt"] == str(dp["digit"]) and ok_cell_cr >= 7.0 and ok_res_cr >= 7.0,
+          f"cellCr={ok_cell_cr:.2f} resCr={ok_res_cr:.2f} " + (f"{okc['cell']['fg']}/{okc['cell']['bg']}" if okc else "None"))
+    shot(page, "daily-sudoku-dark")
+    # 오목 탭 다크: 저대비 0건
+    page.locator("#dpTabGomoku").click(); page.wait_for_timeout(260)
+    gaud = page.evaluate(_DC_AUDIT_JS)
+    check(cat, "다크 daily-puzzle 오목 탭: 보이는 글자 저대비(<3:1) 0건 · 테마 dark",
+          gaud["theme"] == "dark" and gaud["bodyBg"] == "rgb(11, 18, 32)" and not gaud["low"], str(gaud["low"][:2]))
+
+    # ---- 공략 스도쿠 데모 다크 ----
+    goto(page, "guides.html", "h-dark-guides"); page.wait_for_timeout(350)
+    gcells = page.evaluate(_DC_CELL_JS, "#gdSudokuGrid .gd-s-cell")
+    gmin = min(c["cr"] for c in gcells) if gcells else 0
+    gmaxlum = max(c["lumBg"] for c in gcells) if gcells else 9
+    gmemo = page.evaluate("() => { const m = document.getElementById('gdSudokuMemo'); const cs = getComputedStyle(m); return { pressed: m.getAttribute('aria-pressed'), fg: cs.color, bg: cs.backgroundColor, hasSvg: !!m.querySelector('svg'), txt: m.textContent.trim() }; }")
+    gmemo_cr = _dc_ratio(gmemo["fg"], gmemo["bg"])
+    check(cat, f"다크 guides 스도쿠 데모 {len(gcells)}칸: 어두운 칸(rgb(19,28,46)) 위 밝은 숫자 대비 최소 {gmin}:1 (≥7) · 칸 배경 휘도 {gmaxlum} (≤0.1)",
+          len(gcells) == 81 and gmin >= 7.0 and gmaxlum <= 0.1 and all(c["bg"] in ("rgb(19, 28, 46)", "rgb(20, 55, 40)") for c in gcells)
+          and sum(1 for c in gcells if c["bg"] == "rgb(20, 55, 40)") == 1, f"min={gmin} maxLum={gmaxlum}")
+    check(cat, f"다크 guides 메모(연필) 모드 버튼: 금색 배경 위 어두운 글자 대비 {gmemo_cr:.1f}:1 (≥4.5) · 연필 SVG · 글자에 토큰 없음",
+          gmemo["pressed"] == "true" and gmemo["hasSvg"] and gmemo["bg"] == "rgb(251, 191, 36)" and gmemo_cr >= 4.5 and "{ui(" not in gmemo["txt"], str(gmemo))
+    shot(page, "guides-sudoku-dark")
+    ga = page.evaluate(_DC_AUDIT_JS)
+    page.locator("#gdSudokuMemo").click(); page.wait_for_timeout(140)
+    ga2 = page.evaluate(_DC_AUDIT_JS)
+    page.locator("#gdSudokuMemo").click(); page.wait_for_timeout(140)
+    check(cat, "다크 guides 전체: 보이는 글자 저대비(<3:1) 0건 (메모 모드 켜짐·꺼짐 모두)", not ga["low"] and not ga2["low"], str((ga["low"][:2], ga2["low"][:2])))
+
+    # ---- 스도쿠 게임 메모 버튼 다크 ----
+    goto(page, "sudoku.html?test=1", "h-dark-sudoku"); page.wait_for_timeout(350)
+    scells = page.evaluate(_DC_CELL_JS, ".s-cell.given")
+    smin = min(c["cr"] for c in scells) if scells else 0
+    page.locator("#btn-memo").click(); page.wait_for_timeout(140)
+    smemo = page.evaluate("() => { const m = document.getElementById('btn-memo'); const cs = getComputedStyle(m); return { pressed: m.getAttribute('aria-pressed'), fg: cs.color, bg: cs.backgroundColor }; }")
+    smemo_cr = _dc_ratio(smemo["fg"], smemo["bg"])
+    page.locator("#btn-memo").click(); page.wait_for_timeout(100)
+    smemo_off = page.evaluate("() => document.getElementById('btn-memo').getAttribute('aria-pressed')")
+    check(cat, f"다크 sudoku 게임: 주어진 숫자 최소 대비 {smin}:1 (≥7) · 메모 버튼 눌림 상태 대비 {smemo_cr:.1f}:1 (≥4.5) · 다시 누르면 해제",
+          smin >= 7.0 and smemo["pressed"] == "true" and smemo["bg"] == "rgb(251, 191, 36)" and smemo_cr >= 4.5 and smemo_off == "false",
+          f"smin={smin} memo={smemo} cr={smemo_cr:.2f} off={smemo_off}")
+
+    # ---- 전체 15개 페이지 다크 전수 ----
+    low_bad = {}
+    for pg_name in _DC_PAGES:
+        goto(page, pg_name, "h-dark-audit-" + pg_name); page.wait_for_timeout(140)
+        r = page.evaluate(_DC_AUDIT_JS)
+        if r["theme"] != "dark" or r["bodyBg"] != "rgb(11, 18, 32)" or r["low"]:
+            low_bad[pg_name] = r["low"][:2] if r["low"] else (r["theme"], r["bodyBg"])
+    check(cat, "다크 모드 15개 페이지 전수: 보이는 글자(단색 배경 기준) 저대비(<3:1) 0건 · 테마 dark · 본문 배경 rgb(11,18,32)",
+          not low_bad, str(low_bad)[:400])
+
+    # ---- 상호작용 상태 다크: 깃발 모드 · 배우기 카드 ----
+    state_bad = []
+    goto(page, "minesweeper.html", "h-dark-ms"); page.wait_for_timeout(220)
+    page.locator("#btn-flag").click(); page.wait_for_timeout(140)
+    r = page.evaluate(_DC_AUDIT_JS)
+    if r["low"]:
+        state_bad.append(("minesweeper-flag", r["low"][:2]))
+    goto(page, "freecell.html", "h-dark-tut"); page.wait_for_timeout(220)
+    page.locator("#btn-learn").click(); page.wait_for_timeout(380)
+    r = page.evaluate(_DC_AUDIT_JS)
+    if r["low"]:
+        state_bad.append(("tutorial", r["low"][:2]))
+    page.locator("#tutExit").click(); page.wait_for_timeout(140)
+    check(cat, "다크 모드 상호작용 상태(지뢰찾기 깃발 모드 · 프리셀 배우기 카드): 저대비(<3:1) 0건", not state_bad, str(state_bad)[:300])
+    ctx.close()
+
+    # ---- 라이트 모드 회귀: 밝은 칸 위 어두운 숫자 ----
+    lctx = browser.new_context(viewport={"width": 1440, "height": 900}, color_scheme="light")
+    lp = lctx.new_page(); attach_listeners(lp, "light20261224h"); lp.set_default_timeout(9000)
+    goto(lp, "index.html", "h-light-seed")
+    lp.evaluate("() => { try { localStorage.clear(); localStorage.setItem('md:theme','light'); } catch (e) {} }")
+    goto(lp, "daily-puzzle.html?test=1", "h-light-dp"); lp.wait_for_timeout(320)
+    lg = lp.evaluate(_DC_CELL_JS, "#dpSudokuBoard .dp-s-cell.given")
+    lmin = min(c["cr"] for c in lg) if lg else 0
+    check(cat, f"라이트 daily-puzzle 스도쿠 회귀 없음: 밝은 칸(rgb(247,250,248)) 위 어두운 숫자 대비 최소 {lmin}:1 (≥10)",
+          lp.evaluate("() => document.documentElement.dataset.theme") == "light" and len(lg) >= 22 and lmin >= 10.0 and all(c["bg"] == "rgb(247, 250, 248)" for c in lg), f"min={lmin}")
+    goto(lp, "guides.html", "h-light-guides"); lp.wait_for_timeout(300)
+    lgc = lp.evaluate(_DC_CELL_JS, "#gdSudokuGrid .gd-s-cell")
+    lgmin = min(c["cr"] for c in lgc) if lgc else 0
+    check(cat, f"라이트 guides 스도쿠 데모 회귀 없음: 흰 칸(rgb(255,255,255)) 위 어두운 숫자 대비 최소 {lgmin}:1 (≥10)",
+          len(lgc) == 81 and lgmin >= 10.0 and all(c["bg"] in ("rgb(255, 255, 255)", "rgb(220, 252, 231)") for c in lgc)
+          and sum(1 for c in lgc if c["bg"] == "rgb(220, 252, 231)") == 1, f"min={lgmin}")
+    lctx.close()
+
+    # ---- 모바일 390 다크 ----
+    mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme="dark")
+    mp = mctx.new_page(); attach_listeners(mp, "dark20261224h-m"); mp.set_default_timeout(9000)
+    goto(mp, "index.html", "h-dark-m-seed")
+    mp.evaluate("() => { try { localStorage.clear(); localStorage.setItem('md:theme','dark'); } catch (e) {} }")
+    goto(mp, "daily-puzzle.html?test=1", "h-dark-m-dp"); mp.wait_for_timeout(320)
+    mg = mp.evaluate(_DC_CELL_JS, "#dpSudokuBoard .dp-s-cell.given")
+    mm = mp.evaluate("() => ({ theme: document.documentElement.dataset.theme, sw: document.documentElement.scrollWidth, vw: window.innerWidth, cells: document.querySelectorAll('#dpSudokuBoard .dp-s-cell').length })")
+    mgmin = min(c["cr"] for c in mg) if mg else 0
+    check(cat, f"모바일 390 다크 daily-puzzle: 주어진 숫자 최소 대비 {mgmin}:1 (≥7) · 81칸 · 가로 넘침 0 (scrollWidth {mm['sw']} ≤ 391)",
+          mm["theme"] == "dark" and mm["cells"] == 81 and mgmin >= 7.0 and mm["sw"] <= 391, f"min={mgmin} {mm}")
+    mctx.close()
+
+
 def main():
     global BASE
     # 개발 중 부분 실행: MD_ONLY=test_freecell,test_klondike 처럼 쉼표로 구분해 지정(비우면 전수 검증)
@@ -7483,7 +7728,7 @@ def main():
                 ctx2.close()
 
             # ---- 모바일 390×844 ----
-            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive", "test_landscape_cards", "test_new_features_20261224", "test_20261224b_icons_motion", "test_block_puzzle", "test_block_puzzle_mobile", "test_20261224d_autosave_modal_motion", "test_20261224e_dopamine", "test_20261224f_tutorial", "test_20261224g_toolbar_stable"):
+            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive", "test_landscape_cards", "test_new_features_20261224", "test_20261224b_icons_motion", "test_block_puzzle", "test_block_puzzle_mobile", "test_20261224d_autosave_modal_motion", "test_20261224e_dopamine", "test_20261224f_tutorial", "test_20261224g_toolbar_stable", "test_20261224h_dark_contrast"):
                 if want(n): globals()[n](browser)
 
             browser.close()
