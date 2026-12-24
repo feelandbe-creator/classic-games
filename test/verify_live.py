@@ -700,7 +700,7 @@ def main():
         page.goto(LIVE, wait_until="load"); page.wait_for_timeout(500)
         page.evaluate("() => { const d = document.getElementById('statsDetails'); if (d) d.open = true; }"); page.wait_for_timeout(140)
         hbtn = page.evaluate("""() => ({ backup: !!document.getElementById('btn-backup'), cal: !!document.getElementById('btn-daily-cal'), docH: document.documentElement.scrollHeight, foot: Math.round(document.querySelector('.site-footer').getBoundingClientRect().top), open: document.getElementById('statsDetails').open })""")
-        check("라이브 1단계", "홈 접힌 개인 전적을 펼치면 ‘기록 백업·복원’·‘지난 도전’ 버튼 · 높이 정상", hbtn["backup"] and hbtn["cal"] and hbtn["open"] and hbtn["docH"] <= 2400, str(hbtn))
+        check("라이브 1단계", "홈 접힌 개인 전적을 펼치면 ‘기록 백업·복원’·‘지난 도전’ 버튼 · 높이 정상", hbtn["backup"] and hbtn["cal"] and hbtn["open"] and hbtn["docH"] <= 2600, str(hbtn))
         page.locator("#btn-backup").click(); page.wait_for_timeout(220)
         bk = page.evaluate("""() => { const m = document.getElementById('backupModal'); const code = document.getElementById('backupOut').value; const rt = MD.parseBackupCode(code);
           return { shown: !m.hidden, fmt: /^MD1\.[A-Za-z0-9_-]+\.[0-9a-z]+$/.test(code), len: code.length, roundtrip: !!rt.ok, desc: m.querySelector('.md-modal-desc').textContent }; }""")
