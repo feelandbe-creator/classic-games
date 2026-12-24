@@ -2934,3 +2934,184 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 @media (prefers-reduced-motion: reduce) {
   .bp-cell.pop, .bp-cell.clearing, .bp-cell.bp-hint, .bp-piece.hint-piece { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* =========================================================================
+   도파민 업그레이드 (2026-12-24e)
+   — 콤보 플로팅 배지 · 배지 토스트/모달 · 챌린지 시계 · 홈 ‘3초 만에 바로 한 판’ · 최고 기록 배너
+   ========================================================================= */
+.md-float-layer { position: fixed; inset: 0; z-index: 65; pointer-events: none; overflow: hidden; }
+.md-float {
+  position: absolute; transform: translate(-50%, -50%);
+  padding: 6px 13px; border-radius: 999px;
+  font-size: 15px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
+  color: #fff; background: linear-gradient(180deg, rgba(21, 128, 61, 0.94), rgba(20, 83, 45, 0.94));
+  box-shadow: 0 8px 20px rgba(2, 20, 12, 0.26), 0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+  animation: mdFloatUp 1.15s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+.md-float.combo {
+  color: #3b1f00; background: linear-gradient(180deg, #fde68a, #f59e0b);
+  box-shadow: 0 10px 24px rgba(180, 83, 9, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.42) inset;
+}
+@keyframes mdFloatUp {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.72); }
+  16% { opacity: 1; transform: translate(-50%, -60%) scale(1.08); }
+  30% { transform: translate(-50%, -72%) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -150%) scale(0.96); }
+}
+.md-float.no-motion { animation: mdFloatFade 0.9s ease forwards; }
+@keyframes mdFloatFade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 결과 모달: 새 최고 기록 배너 · ‘아깝다’ 격려 한 줄 */
+.overlay-card .ov-best {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 10px; padding: 8px 14px; border-radius: 12px;
+  background: linear-gradient(180deg, #fff7dc, #fde68a); color: #7c2d12;
+  font-size: 13px; font-weight: 700; line-height: 1.45; word-break: keep-all; text-align: left;
+  box-shadow: 0 6px 16px rgba(180, 83, 9, 0.22), 0 0 0 1px rgba(180, 83, 9, 0.2) inset;
+  animation: ovBestIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.overlay-card .ov-best b { font-weight: 800; color: #7c2d12; }
+.overlay-card .ov-best svg { flex: none; }
+:root[data-theme="dark"] .overlay-card .ov-best {
+  background: linear-gradient(180deg, #4a3410, #3a280c); color: #fde68a;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(253, 230, 138, 0.25) inset;
+}
+:root[data-theme="dark"] .overlay-card .ov-best b { color: #fef3c7; }
+@keyframes ovBestIn { 0% { opacity: 0; transform: translateY(6px) scale(0.92); } 100% { opacity: 1; transform: none; } }
+.overlay-card p.ov-encourage { margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--gold); line-height: 1.5; word-break: keep-all; }
+
+/* 배지 획득 토스트 */
+.badge-toast {
+  position: fixed; top: 64px; left: 50%; transform: translate(-50%, -14px); z-index: 95;
+  display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 11px; border-radius: 16px;
+  background: var(--surface); color: var(--ink-strong); border: 1px solid rgba(180, 83, 9, 0.38);
+  box-shadow: 0 16px 40px rgba(2, 20, 12, 0.28), 0 0 0 1px rgba(253, 224, 71, 0.16) inset;
+  opacity: 0; pointer-events: none; max-width: calc(100vw - 24px);
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.badge-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.badge-toast .bt-ico { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold); }
+.badge-toast .bt-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.badge-toast .bt-text b { font-size: 11.5px; font-weight: 800; color: var(--gold); letter-spacing: 0.02em; }
+.badge-toast .bt-text span { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 내 배지 모달 */
+.badge-card { max-width: 520px; }
+.badge-card h3 { display: flex; align-items: center; gap: 6px; }
+.badge-card .bm-count { margin-left: auto; font-size: 12.5px; font-weight: 800; color: var(--gold); background: var(--gold-soft); padding: 3px 10px; border-radius: 999px; }
+.bm-streak { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--gold-soft); color: var(--gold); }
+.bm-streak .bms-ico { display: inline-flex; }
+.bm-streak b { font-size: 15px; font-weight: 800; }
+.bm-streak .bms-sub { font-size: 12px; font-weight: 700; opacity: 0.9; margin-left: auto; }
+.bm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.bm-item { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); opacity: 0.72; min-width: 0; }
+.bm-item.earned { opacity: 1; background: var(--surface); border-color: rgba(180, 83, 9, 0.35); box-shadow: 0 4px 12px rgba(180, 83, 9, 0.12); }
+.bm-ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--surface); color: var(--muted); }
+.bm-item.earned .bm-ico { background: var(--gold-soft); color: var(--gold); }
+.bm-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.bm-body b { font-size: 13px; font-weight: 800; color: var(--ink-strong); }
+.bm-body span { font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.4; word-break: keep-all; }
+.bm-on { flex: none; color: var(--brand); display: inline-flex; }
+
+/* 챌린지: 3분 타임어택 시계 · 무힌트 잠금 */
+.challenge-clock {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
+  background: var(--gold-soft); color: var(--gold); font-size: 12.5px; font-weight: 800; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.challenge-clock[hidden] { display: none; }
+.challenge-clock .cc-time { font-size: 14px; letter-spacing: 0.01em; }
+.challenge-clock.urgent { background: var(--danger-soft); color: var(--danger); animation: ccPulse 0.9s ease-in-out infinite; }
+@keyframes ccPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.btn.challenge-locked, .toggle-btn.challenge-locked { opacity: 0.55; cursor: not-allowed; }
+
+/* 3분 타임어택 종료 모달 */
+.challenge-card { max-width: 400px; text-align: center; }
+.challenge-card .cm-ico { color: var(--gold); display: inline-flex; }
+.challenge-card h3 { padding-right: 0; font-size: 21px; margin-top: 4px; }
+.challenge-card .cm-text { margin-top: 6px; font-size: 13.5px; line-height: 1.6; font-weight: 700; color: var(--ink-2); word-break: keep-all; }
+.challenge-card .cm-sub { margin-top: 6px; font-size: 12px; line-height: 1.55; color: var(--muted); font-weight: 600; word-break: keep-all; }
+.challenge-card .cm-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.challenge-card .cm-actions .btn { min-height: 44px; }
+@media (max-width: 720px) {
+  .badge-toast { top: 58px; }
+  .bm-grid { grid-template-columns: 1fr; }
+  .bm-streak .bms-sub { margin-left: 0; width: 100%; }
+  .badge-card { padding: 16px 12px 14px; }
+}
+
+/* 가로 몰입 뷰에서도 타임어택 시계는 상단 가운데 작은 칩으로 보여 줍니다 */
+@media (orientation: landscape) and (max-height: 540px) {
+  body.challenge-running .status-line {
+    display: flex !important; position: fixed; top: 4px; left: 50%; transform: translateX(-50%);
+    z-index: 30; margin: 0; padding: 0; min-height: 0; gap: 0; pointer-events: none;
+  }
+  body.challenge-running .status-line .hint-msg,
+  body.challenge-running .status-line .mj-live,
+  body.challenge-running .status-line .ss-live { display: none !important; }
+}
+
+/* ---- 홈 최상단: ‘3초 만에 바로 한 판’ 히어로 액션 배너 ---- */
+.home-quick { padding: 12px 0 2px; }
+.home-quick .wrap { display: flex; flex-direction: column; gap: 8px; }
+.quick-card {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px;
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+  color: #fff; box-shadow: 0 12px 28px rgba(20, 83, 45, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  min-width: 0;
+}
+.quick-card.is-continue { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); box-shadow: 0 12px 28px rgba(15, 118, 110, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.08) inset; }
+.quick-ico { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.16); color: #fff; }
+.quick-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.quick-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.82); }
+.quick-title { font-size: clamp(17px, 1.9vw, 21px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-note { font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, 0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-go { flex: none; min-height: 46px; padding: 9px 20px; border-radius: 13px; background: #fff; color: var(--brand-dark); font-size: 15px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
+.quick-go:hover { background: #f0fdf4; }
+.quick-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.quick-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 800; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.quick-chip:hover { border-color: var(--brand); color: var(--brand-text); }
+.quick-chip.streak { background: var(--gold-soft); border-color: transparent; color: var(--gold); }
+.quick-chip.badges { background: var(--surface); }
+.quick-chip.badges .qc-n { color: var(--gold); }
+@media (max-width: 720px) {
+  .home-quick { padding: 8px 0 2px; }
+  .quick-card { padding: 11px 12px; gap: 10px; border-radius: 15px; }
+  .quick-ico { width: 40px; height: 40px; border-radius: 12px; }
+  .quick-title { font-size: 16px; }
+  .quick-note { font-size: 11.5px; }
+  .quick-go { min-height: 44px; padding: 8px 14px; font-size: 13.5px; }
+  .quick-chip { font-size: 11.5px; padding: 4px 10px; min-height: 32px; }
+}
+
+/* 홈 전적(통계) 영역: 배지·연속 달성 요약 줄 */
+.stats-badges-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 4px 8px; }
+.stats-badges-row .sb-streak { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 12px; font-weight: 800; }
+.stats-badges-row .sb-count { font-size: 12px; font-weight: 700; color: var(--muted); }
+.stats-badges-row .btn { margin-left: auto; }
+
+/* ---- 스도쿠 숫자 완성(9칸) 반짝임·파동 (2026-12-24e) ---- */
+.md-float.has-ico { display: inline-flex; align-items: center; gap: 5px; }
+.md-float .mf-ico { display: inline-flex; }
+.s-cell.digit-done {
+  animation: sDigitDone 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.12) both;
+  animation-delay: var(--done-delay, 0ms);
+  z-index: 2;
+}
+@keyframes sDigitDone {
+  0% { transform: scale(1); box-shadow: inset 0 0 0 0 rgba(245, 158, 11, 0); }
+  25% { transform: scale(1.07); background: var(--gold-soft); box-shadow: inset 0 0 0 3px #f59e0b, 0 0 0 2px rgba(245, 158, 11, 0.35); }
+  60% { transform: scale(1); background: var(--gold-soft); box-shadow: inset 0 0 0 2px #f59e0b, 0 0 12px rgba(245, 158, 11, 0.45); }
+  100% { transform: scale(1); box-shadow: inset 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+.numpad-btn.digit-done { animation: nDigitDone 1.05s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; z-index: 2; }
+@keyframes nDigitDone {
+  0% { transform: scale(1); }
+  22% { transform: scale(1.16); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.55), 0 8px 18px rgba(245, 158, 11, 0.35); }
+  55% { transform: scale(0.97); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s-cell.digit-done, .numpad-btn.digit-done { animation: none; box-shadow: inset 0 0 0 2px #f59e0b; background: var(--gold-soft); }
+}

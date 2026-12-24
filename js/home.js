@@ -206,6 +206,70 @@
     renderStats();
     renderSummary(stats);
     renderContinue();
+    renderQuick();
+  }
+
+  // ---- 3초 만에 바로 한 판 (최상단 히어로 액션 배너) · 연속 달성(스트릭) · 배지 ----
+  var QUICK_GAMES = [
+    { id: 'freecell', file: 'freecell.html', name: '프리셀', line: '빈칸을 활용해 카드를 정리하는 클래식 카드 게임', icon: 'freecell' },
+    { id: 'klondike', file: 'klondike.html', name: '클론다이크', line: '가장 익숙한 7줄 카드 배열 — 1장·3장 뽑기', icon: 'klondike' },
+    { id: 'spider', file: 'spider.html', name: '스파이더', line: '1수트부터 4수트까지, 8세트를 완성해요', icon: 'spider' },
+    { id: 'sudoku', file: 'sudoku.html', name: '스도쿠', line: '쉬움·보통·어려움 — 이유까지 알려주는 힌트', icon: 'sudoku' },
+    { id: 'minesweeper', file: 'minesweeper.html', name: '지뢰찾기', line: '추측 없는 판으로 논리만으로 끝까지', icon: 'minesweeper' },
+    { id: 'mahjong', file: 'mahjong.html', name: '마작 솔리테어', line: '거북이·성·피라미드 — 짝을 이어 144패 정리', icon: 'mahjong' },
+    { id: 'shisensho', file: 'shisensho.html', name: '사천성', line: '같은 패를 세 번 이하로 꺾어 이어 없애기', icon: 'shisensho' },
+    { id: 'gomoku', file: 'gomoku.html', name: '오목', line: 'AI 초급·중급·고급과 한 판, 2인 대전도', icon: 'gomoku' },
+    { id: 'block-puzzle', file: 'block-puzzle.html', name: '블록 퍼즐', line: '3조각을 놓아 줄을 지우는 10×10 퍼즐', icon: 'blockpuzzle' }
+  ];
+  function quickPick() {
+    var dk = MD.dateKey();
+    var n = MD.dailySeedInt('quick', dk) % QUICK_GAMES.length;
+    return QUICK_GAMES[n];
+  }
+  function renderQuick() {
+    var card = document.getElementById('quickCard');
+    if (!card) return;
+    var ico = document.getElementById('quickIco'), kicker = document.getElementById('quickKicker'), title = document.getElementById('quickTitle');
+    var note = document.getElementById('quickNote'), go = document.getElementById('quickGo'), goText = document.getElementById('quickGoText');
+    var daily = document.getElementById('quickDaily'), dailyText = document.getElementById('quickDailyText');
+    var pick = quickPick();
+    var dk = MD.dateKey();
+    // 이어서 하던 게임이 있으면 가장 최근 것 하나를 가장 크게
+    var pm = (MD.getProgressMap && MD.getProgressMap()) || {};
+    var latest = null;
+    for (var g in pm) { var p = pm[g]; if (p && (!latest || (p.at || 0) > (latest.at || 0))) latest = p; }
+    if (latest) {
+      var file = latest.file || (latest.game + '.html');
+      card.classList.add('is-continue');
+      if (kicker) kicker.textContent = '이어서 하던 게임 — 한 번 누르면 바로 이어집니다';
+      if (title) title.textContent = latest.title || (MD.GAME_NAMES[latest.game] || '하던 게임');
+      if (note) note.textContent = latest.note ? (latest.note + ' · 멈춘 자리에서 계속') : '멈춘 자리에서 바로 이어서';
+      if (go) go.setAttribute('href', file + '?resume=1');
+      if (goText) goText.textContent = '이어하기';
+      if (ico) ico.innerHTML = MD.icon(GAME_ICON[latest.game] || 'play', 24);
+    } else {
+      card.classList.remove('is-continue');
+      if (kicker) kicker.textContent = '3초 만에 바로 한 판 — 오늘의 추천';
+      if (title) title.textContent = pick.name;
+      if (note) note.textContent = pick.line;
+      if (go) go.setAttribute('href', pick.file);
+      if (goText) goText.textContent = '바로 시작';
+      if (ico) ico.innerHTML = MD.icon(pick.icon || 'bolt', 24);
+    }
+    if (daily) daily.setAttribute('href', pick.file + '?daily=' + encodeURIComponent(dk));
+    if (dailyText) dailyText.textContent = pick.name + ' 오늘의 도전';
+    renderStreakBadges();
+  }
+  function renderStreakBadges() {
+    var cur = MD.currentStreak ? MD.currentStreak() : 0;
+    var best = MD.bestStreak ? MD.bestStreak() : 0;
+    var earned = MD.earnedBadgeCount ? MD.earnedBadgeCount() : 0;
+    var total = (MD.BADGES && MD.BADGES.length) || 12;
+    var hs = document.getElementById('homeStreakText'); if (hs) hs.textContent = cur + '일 연속';
+    var hb = document.getElementById('homeBadgesText'); if (hb) hb.textContent = earned + ' / ' + total;
+    var hsc = document.getElementById('homeStreak'); if (hsc) hsc.title = '오늘의 도전 · 오늘의 3분 한 수 연속 달성 (최고 ' + best + '일)';
+    var ss = document.querySelector('#statsStreak span'); if (ss) ss.textContent = cur + '일 연속 (최고 ' + best + '일)';
+    var sb = document.getElementById('statsBadgeCount'); if (sb) sb.textContent = '배지 ' + earned + ' / ' + total;
   }
 
   // ---- 내 전적 요약 (접힌 details 안의 한 줄 요약) ----
@@ -321,8 +385,10 @@
     renderContinue();
     renderSummary(MD.getStats());
   });
-  window.addEventListener('md:progress-changed', function () { renderContinue(); });
+  window.addEventListener('md:progress-changed', function () { renderContinue(); renderQuick(); });
   window.addEventListener('md:scenes-changed', function () { renderContinue(); });
+  window.addEventListener('md:streak-changed', function () { renderStreakBadges(); });
+  window.addEventListener('md:badges-changed', function () { renderStreakBadges(); });
 
   renderAll();
 
@@ -331,7 +397,7 @@
   window.addEventListener('md:stats-changed', renderAll);
   window.addEventListener('md:stats-restored', renderAll);
   window.addEventListener('storage', function (e) {
-    if (e.key === 'md:stats' || e.key === 'md:progress' || e.key === 'md:scenes' || e.key === null) renderAll();
+    if (e.key === 'md:stats' || e.key === 'md:progress' || e.key === 'md:scenes' || e.key === 'md:streak' || e.key === 'md:badges' || e.key === null) renderAll();
   });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) renderAll();

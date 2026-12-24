@@ -419,13 +419,25 @@
       var cc = linesCells(fl.rows, fl.cols, n);
       state.pending = { L: L, base: basePts, comboBonus: comboBonus, points: total };
       state.clearing = { cells: cc, rows: fl.rows, cols: fl.cols };
-      if (L >= 2) {
-        setMsg(L + '줄 동시 클리어! 콤보 보너스 포함 +' + MD.commaNum(total) + '점');
-        MD.sound('combo');
-      } else {
-        setMsg('줄을 완성했습니다! +' + MD.commaNum(total) + '점' + (comboBonus ? ' (연속 콤보 +' + comboBonus + ')' : ''));
-        MD.sound('clear');
+      // 콤보 연출(2026-12-24e): 연속 콤보일수록 음정이 올라가고, 보드 위에 '+300 · 3콤보!' 배지가 떠오릅니다.
+      var comboPos = null;
+      if (MD.centerOfEl && cc.length) {
+        var midCell = document.querySelector('#bpCells .bp-cell[data-i="' + cc[Math.floor(cc.length / 2)] + '"]');
+        comboPos = MD.centerOfEl(midCell);
       }
+      var clearMsg;
+      if (L >= 2) clearMsg = L + '줄 동시 클리어! 콤보 보너스 포함 +' + MD.commaNum(total) + '점';
+      else clearMsg = '줄을 완성했습니다! +' + MD.commaNum(total) + '점' + (comboBonus ? ' (연속 콤보 +' + comboBonus + ')' : '');
+      if (state.combo >= 2) clearMsg += ' · ' + state.combo + '콤보!';
+      setMsg(clearMsg);
+      if (state.combo >= 2) {
+        if (MD.comboFx) MD.comboFx({ chain: state.combo, points: total, x: comboPos && comboPos.x, y: comboPos && comboPos.y, always: true });
+        else MD.sound('combo');
+      } else {
+        MD.sound(L >= 2 ? 'combo' : 'clear');
+        if (MD.comboFx) MD.comboFx({ chain: 1, points: total, x: comboPos && comboPos.x, y: comboPos && comboPos.y, always: true });
+      }
+      if (L >= 4 && MD.awardBadge) MD.awardBadge('quad-line');
       renderAll();
       clearTimer = setTimeout(finishClear, CLEAR_MS);
       return true;
@@ -493,15 +505,25 @@
     });
     renderAll();
     setMsg((isNewBest ? '신기록! ' : '게임 종료 — ') + modeLabel(state) + ' · ' + MD.commaNum(score) + '점 · ' + state.lines + '줄');
+    var prevBestScore = prevBest;
     var overState = state;
     var wasDaily = !!state.daily;
     var dailyKey = state.dailyKey;
     var againNew = function () { newGame({ mode: modePref, seed: newSeed() }); };
     var againReplay = function () { if (state === overState) replaySame(overState); };
+    var bestBanner = null;
+    if (isNewBest) {
+      bestBanner = { label: '새 최고 기록!', text: prevBestScore > 0 ? ('기존보다 +' + MD.commaNum(score - prevBestScore) + '점') : '점수 첫 기록' };
+    }
+    var encourage = isNewBest
+      ? '아깝다! 이 기세로 이 게임 한 번 더 도전해 보세요 — 최고 기록을 또 넘길 수 있어요.'
+      : '아깝다! 조금만 더 하면 더 높은 점수를 낼 수 있었어요 — 이 게임 한 번 더로 같은 판에 다시 도전해 보세요.';
     MD.showOverlay(overlay, {
       icon: isNewBest ? 'trophy' : 'flag',
       title: isNewBest ? '신기록!' : '게임 종료',
       text: modeLabel(state) + ' · ' + (isNewBest ? '최고 점수 ' + MD.commaNum(score) + '점을 새로 세웠습니다.' : '더 놓을 수 있는 조각이 없어 한 판이 끝났습니다.'),
+      best: bestBanner,
+      encourage: encourage,
       stats: [
         { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
         { label: '지운 줄', value: state.lines + '줄' },
@@ -620,6 +642,8 @@
     if (!state) return;
     if (state.over) { MD.toast('게임이 끝났습니다 — 새 게임을 시작해 주세요.'); return; }
     if (state.clearing) { MD.toast('줄이 지워진 뒤에 힌트를 볼 수 있습니다.'); return; }
+    if (MD.hintBlocked && MD.hintBlocked()) { MD.toast('무힌트 챌린지 중에는 힌트를 쓸 수 없어요 — 챌린지를 끄면 다시 사용할 수 있어요.'); return; }
+    state.hintUsed = true;
     var h = computeHint();
     if (!h) {
       var noMsg = '지금은 어느 조각도 놓을 수 없어요.';
@@ -1032,6 +1056,19 @@
       state.selected = -1; state.hint = null; preview = null;
       renderAll();
     }
+  });
+
+  // 선택형 챌린지(2026-12-24e): 3분 타임어택 종료·새 게임·이 판 다시
+  MD.setChallengeHooks && MD.setChallengeHooks({
+    freeze: function () {
+      if (!state || state.over) return false;
+      stopTimer(); state.over = true; state.selected = -1; state.hint = null; preview = null;
+      if (MD.cancelHintFlow && MD.hintStep && MD.hintStep() > 0) MD.cancelHintFlow();
+      clearSave(); renderAll();
+      return true;
+    },
+    onNew: function () { newGame({ mode: modePref, seed: newSeed() }); },
+    onReplay: function () { if (state) replaySame(state); }
   });
 
   // 오터치 방지: 3조각 이상 놓은 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인

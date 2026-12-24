@@ -357,7 +357,7 @@
     if (MD.cancelHintFlow) MD.cancelHintFlow();
     MD.sound('place');
     if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) win();
-    else { render(); setDefaultMsg(); afterMove(); }
+    else { render(); if (dst.z === 'b' && MD.autoFoundComboFx) MD.autoFoundComboFx(cards[0].s); setDefaultMsg(); afterMove(); }
     persistSave();
     return true;
   }
@@ -547,6 +547,8 @@
 
   function showHint() {
     if (!state || state.won) return;
+    if (MD.hintBlocked && MD.hintBlocked()) { MD.toast('무힌트 챌린지 중에는 힌트를 쓸 수 없어요 — 챌린지를 끄면 다시 사용할 수 있어요.'); return; }
+    state.hintUsed = true;
     hint = findHint();
     if (!hint) { var noMsg = '지금 가능한 이동이 없어요. 되돌리거나 새 게임을 시작해 보세요.'; setMsg(noMsg); MD.hintBubble(noMsg); MD.toast('가능한 이동을 찾지 못했습니다.'); render(); return; }
     var h = hint;
@@ -641,6 +643,7 @@
       if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) { clearInterval(autoTimer); autoTimer = null; win(); return; }
       render();
       setMsg('🪄 ' + MD.cardText(best.card) + ' 카드를 파운데이션으로 자동으로 올렸습니다.');
+      if (MD.autoFoundComboFx) MD.autoFoundComboFx(best.card.s);
       persistSave();
     }, MD.AUTO_STEP_MS || 180);
   }
@@ -735,7 +738,7 @@
         state.moves++; startTimer(); moved++; idle = 0; sel = null; hint = null;
         if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) {
           clearInterval(autoTimer); autoTimer = null; win();
-        } else { MD.sound('place'); render(); setMsg('자동 완성 중… (' + moved + '장 정리)'); persistSave(); }
+        } else { MD.sound('place'); render(); if (MD.autoFoundComboFx) MD.autoFoundComboFx(best.card.s); setMsg('자동 완성 중… (' + moved + '장 정리)'); persistSave(); }
         return;
       }
       // 2) 올릴 카드가 없으면, 모든 타블로 카드가 앞면일 때만 덱을 넘겨 다음 카드를 찾습니다
@@ -762,9 +765,10 @@
     render();
     var wonState = state;
     var t = Math.round(state.elapsed);
-    MD.recordWin('klondike', { time: t, mode: String(state.drawMode), daily: state.daily, dateKey: state.dailyKey || undefined, label: state.daily ? '클론다이크 · ' + MD.dailyTag(state.dailyKey) : '클론다이크 #' + state.seed });
+    var winInfo = MD.recordWin('klondike', { time: t, mode: String(state.drawMode), daily: state.daily, dateKey: state.dailyKey || undefined, label: state.daily ? '클론다이크 · ' + MD.dailyTag(state.dailyKey) : '클론다이크 #' + state.seed, score: MD.calcScore(t, state.moves), moves: state.moves, noHint: !state.hintUsed });
     var st = MD.getStats().klondike;
     var score = MD.calcScore(t, state.moves);
+    var best = MD.bestSummary(winInfo);
     setMsg('축하합니다! 게임 #' + state.seed + ' 클리어 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
     stats();
     var showModal = function () {
@@ -772,6 +776,7 @@
       MD.showOverlay(overlay, {
         icon: 'trophy', title: '클리어!',
         text: (state.daily ? MD.dailyTag(state.dailyKey) : '게임 #' + state.seed) + '을 해결했습니다.',
+        best: best,
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
           { label: '시간', value: MD.fmtTime(t) },
@@ -1090,6 +1095,7 @@
 
   var DROP_SEL = '#tabRow .col, .foundation-pile';
   inner.addEventListener('pointerdown', function (e) {
+    if (!state || state.won) return; // 끝난 판(승리·시간 초과)은 카드 조작을 받지 않습니다
     if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
     var zoneEl = e.target.closest ? e.target.closest('[data-z]') : null;
@@ -1229,6 +1235,19 @@
   setInterval(function () { if (state && !state.won) stats(); }, 500);
 
   // 오터치 방지: 이동 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
+  // 선택형 챌린지(2026-12-24e): 3분 타임어택 종료·새 게임·이 판 다시
+  MD.setChallengeHooks && MD.setChallengeHooks({
+    freeze: function () {
+      if (!state || state.won) return false;
+      stopAuto(); stopTimer(); state.won = true; sel = null; hint = null;
+      MD.cancelHintFlow && MD.cancelHintFlow();
+      clearSave(); render();
+      return true;
+    },
+    onNew: function () { newRandom(); },
+    onReplay: function () { replaySame(); }
+  });
+
   MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
   // 시작: ① 저장한 장면(?scene=) ② 공유 링크(?seed=&mode=&gen=1) ③ 이어하기(?resume=1) ④ 오늘의 도전
   var didInit = false;

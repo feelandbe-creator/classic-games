@@ -553,7 +553,7 @@
     'block-puzzle': [ { id: 'classic', name: '일반 10×10' }, { id: 'wide', name: '넓은 판 12×12' }, { id: 'challenge', name: '도전' }, { id: 'daily', name: '오늘의 도전' } ]
   };
   var LEGACY_MODE = 'legacy';
-  function blankModeEntry() { return { wins: 0, losses: 0, bestTime: null }; }
+  function blankModeEntry() { return { wins: 0, losses: 0, bestTime: null, bestScore: null, bestMoves: null }; }
   // opts.mode/daily를 게임별 난이도(모드) 키 하나로 정규화한다.
   function normalizeMode(game, opts) {
     opts = opts || {};
@@ -582,10 +582,13 @@
     if (!container[game][mode]) container[game][mode] = blankModeEntry();
     return container[game][mode];
   }
-  function bumpMode(entry, result, time) {
+  // 2026-12-24e: 모드별 최고 기록에 점수(최고점) · 이동 수(최소 이동)도 함께 남깁니다.
+  function bumpMode(entry, result, time, score, moves) {
     if (result === 'lose') { entry.losses = (entry.losses || 0) + 1; return; }
     entry.wins = (entry.wins || 0) + 1;
     if (typeof time === 'number' && time >= 0 && (entry.bestTime == null || time < entry.bestTime)) entry.bestTime = time;
+    if (typeof score === 'number' && score >= 0 && (entry.bestScore == null || score > entry.bestScore)) entry.bestScore = score;
+    if (typeof moves === 'number' && moves > 0 && (entry.bestMoves == null || moves < entry.bestMoves)) entry.bestMoves = moves;
   }
   function pruneByDay(s) {
     if (!s.byDay) return;
@@ -669,7 +672,8 @@
   }
   function saveStats(s) { writeJSON(STATS_KEY, s); }
 
-  // 승리 기록. opts: { time(초), mode(문자열), daily(불리언), dateKey, label }
+  // 승리 기록. opts: { time(초), score(점), moves(이동), noHint(불리언), mode(문자열), daily(불리언), dateKey, label }
+  //  · 돌려주는 값: 이번 판이 직전 기록보다 얼마나 나아졌는지(info) — 결과 모달의 ‘새 최고 기록!’ 강조에 씁니다.
   function recordWin(game, opts) {
     opts = opts || {};
     var s = getStats();
@@ -693,10 +697,16 @@
         if (g.bestTime == null || opts.time < g.bestTime) g.bestTime = opts.time;
       }
     }
-    // 난이도(모드)별 누적 · 오늘 전적
-    bumpMode(touchMode(s.byMode, game, mode), 'win', opts.time);
+    // 난이도(모드)별 누적 · 오늘 전적 (갱신 직전의 모드별 최고 기록을 먼저 기억)
+    var prevEntry = (s.byMode && s.byMode[game] && s.byMode[game][mode]) || null;
+    var prevBest = {
+      time: prevEntry && typeof prevEntry.bestTime === 'number' ? prevEntry.bestTime : null,
+      score: prevEntry && typeof prevEntry.bestScore === 'number' ? prevEntry.bestScore : null,
+      moves: prevEntry && typeof prevEntry.bestMoves === 'number' ? prevEntry.bestMoves : null
+    };
+    bumpMode(touchMode(s.byMode, game, mode), 'win', opts.time, opts.score, opts.moves);
     if (!s.byDay[dk]) s.byDay[dk] = {};
-    bumpMode(touchMode(s.byDay[dk], game, mode), 'win', opts.time);
+    bumpMode(touchMode(s.byDay[dk], game, mode), 'win', opts.time, opts.score, opts.moves);
     pruneByDay(s);
     if (opts.daily) {
       if (!s.daily) s.daily = {};
@@ -705,7 +715,40 @@
     }
     saveStats(s);
     addRecent({ game: game, mode: mode, label: opts.label || GAME_NAMES[game] || game, result: 'win', time: opts.time, date: dk, daily: !!opts.daily });
+    // 새 최고 기록 비교
+    var info = {
+      newTime: false, timeDelta: 0, firstTime: false,
+      newScore: false, scoreDelta: 0, firstScore: false,
+      newMoves: false, movesDelta: 0, firstMoves: false,
+      prevBestTime: prevBest.time
+    };
+    if (typeof opts.time === 'number' && opts.time >= 0) {
+      if (prevBest.time == null) { info.newTime = true; info.firstTime = true; }
+      else if (opts.time < prevBest.time) { info.newTime = true; info.timeDelta = prevBest.time - opts.time; }
+    }
+    if (typeof opts.score === 'number' && opts.score >= 0) {
+      if (prevBest.score == null) { info.newScore = true; info.firstScore = true; }
+      else if (opts.score > prevBest.score) { info.newScore = true; info.scoreDelta = opts.score - prevBest.score; }
+    }
+    if (typeof opts.moves === 'number' && opts.moves > 0) {
+      if (prevBest.moves == null) { info.newMoves = true; info.firstMoves = true; }
+      else if (opts.moves < prevBest.moves) { info.newMoves = true; info.movesDelta = prevBest.moves - opts.moves; }
+    }
+    // 배지 · 연속 달성(도파민 업그레이드 2026-12-24e)
+    try {
+      var totalWins = 0, clearedGames = 0;
+      GAME_IDS.forEach(function (gid) { var w = (s[gid] && s[gid].wins) || 0; totalWins += w; if (w > 0) clearedGames++; });
+      if (totalWins >= 1) awardBadge('first-win');
+      if (opts.noHint) awardBadge('no-hint');
+      if (game === 'gomoku' && totalWins > 0 && ((s.gomoku && s.gomoku.wins) || 0) >= 3) awardBadge('gomoku3');
+      if (opts.daily) { awardBadge('daily-first'); markStreak('daily', dk); }
+      if ((game === 'freecell' || game === 'klondike' || game === 'spider') && typeof opts.time === 'number' && opts.time <= 180) awardBadge('speedster');
+      if (clearedGames >= 5) awardBadge('explorer');
+      if (totalWins >= 10) awardBadge('veteran');
+    } catch (eBadge) { /* 배지 실패는 기록에 영향 없음 */ }
+    challengeStop(true);
     notifyStatsChanged();
+    return info;
   }
   function recordLose(game, opts) {
     opts = opts || {};
@@ -721,6 +764,7 @@
     pruneByDay(s);
     saveStats(s);
     addRecent({ game: game, mode: mode, label: opts.label || GAME_NAMES[game] || game, result: 'lose', time: opts.time, date: dk, daily: !!opts.daily });
+    challengeStop(true);
     notifyStatsChanged();
   }
   // 진행 중인 판을 버리고 새 게임을 시작할 때 연승 초기화
@@ -1083,6 +1127,7 @@
   }
   function setAutoComplete(on) { set('autocomplete', !!on); }
   function syncSettingsUI() {
+    try { applyChallengeUI(); } catch (eCh) { /* noop */ }
     var bf = document.getElementById('opt-bigfont');
     if (bf) { bf.setAttribute('aria-pressed', bigFontOn() ? 'true' : 'false'); bf.classList.toggle('on', bigFontOn()); }
     var af = document.getElementById('opt-autofound');
@@ -1137,6 +1182,20 @@
       });
       document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !pop.hidden) closePop(); });
     }
+    var optNh = document.getElementById('opt-nohint');
+    if (optNh) optNh.addEventListener('click', function () {
+      var next = !challengeNoHint();
+      setChallengeNoHint(next);
+      syncSettingsUI();
+      toast(next ? '무힌트 챌린지 켜짐 — 힌트 없이 끝내면 ‘무힌트 클리어’ 배지에 도전합니다.' : '무힌트 챌린지 꺼짐 — 힌트를 다시 쓸 수 있습니다.');
+    });
+    var optTm = document.getElementById('opt-timer');
+    if (optTm) optTm.addEventListener('click', function () {
+      var next = !challengeTimerOn();
+      setChallengeTimer(next);
+      syncSettingsUI();
+      toast(next ? '3분 타임어택 켜짐 — 지금부터 3:00 카운트다운이 시작됩니다. 새 게임을 시작하면 다시 3:00으로 돌아갑니다.' : '3분 타임어택 꺼짐 — 느긋한 기본 플레이로 돌아갑니다.');
+    });
     var bf = document.getElementById('opt-bigfont');
     if (bf) bf.addEventListener('click', function () {
       var next = !bigFontOn();
@@ -1202,6 +1261,10 @@
     html += '<div class="ov-ico" aria-hidden="true">' + icon(ovIcoName, 34) + '</div>';
     html += '<h3>' + (opts.title || '') + '</h3>';
     if (opts.text) html += '<p>' + opts.text + '</p>';
+    if (opts.encourage) html += '<p class="ov-encourage">' + escHtml(opts.encourage) + '</p>';
+    if (opts.best && opts.best.text) {
+      html += '<div class="ov-best" role="status">' + icon('trophy', 16) + '<span><b>' + escHtml(opts.best.label || '새 최고 기록!') + '</b> ' + escHtml(opts.best.text) + '</span></div>';
+    }
     if (opts.stats && opts.stats.length) {
       html += '<div class="overlay-stats">';
       opts.stats.forEach(function (st) {
@@ -1335,18 +1398,20 @@
   function markEnded(opts) {
     endedOpts = opts || {};
     endedFlag = true;
+    challengeStop(true);
     syncEndedUi();
     var ov = document.getElementById('overlay');
     if (ov && !ov.hidden) { endPending = true; }
     else { endPending = false; renderEndBanner(); }
   }
-  // 새 게임 시작 시 호출 — 배너·강조·대기 상태를 모두 해제
+  // 새 게임 시작 시 호출 — 배너·강조·대기 상태를 모두 해제 (+ 3분 타임어택이 켜져 있으면 3:00 다시 시작)
   function clearEnded() {
     endedFlag = false;
     endPending = false;
     endedOpts = null;
     hideEndBanner();
     syncEndedUi();
+    if (challengeTimerOn()) challengeStart();
   }
   function isEnded() { return !!endedFlag; }
   // 복기 패널을 닫은 뒤 게임이 끝난 상태라면 종료 배너를 다시 보여 준다
@@ -1698,6 +1763,7 @@
     if (o.body !== false) partial(0.5, 'sine', vol * 0.22, dur * 0.85, 1); // 따뜻한 몸통 공명
   }
   function playSound(name) {
+    logSound({ name: name });
     if (!soundEnabled() || !soundUnlocked) return;
     var ctx = getSoundCtx();
     if (!ctx) return;
@@ -1754,6 +1820,17 @@
         [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach(function (f, i) {
           woodTone(ctx, { f: f, vol: 0.062, dur: 0.24, t0: t + i * 0.058, h2: 0.09, h4: 0.03, body: i % 2 === 0 });
           woodTone(ctx, { f: f / 2, vol: 0.03, dur: 0.26, t0: t + i * 0.058, h2: 0.04, body: false });
+        });
+      } else if (name === 'fanfare') {
+        // 승리 팡파레 (2026-12-24e) — 경쾌한 트럼펫풍 상행 4음 + 밝은 마림바 아르페지오 화음
+        var fanNotes = [523.25, 659.25, 783.99, 1046.5];
+        fanNotes.forEach(function (f, i) {
+          tone(ctx, { type: 'triangle', f: f, vol: 0.05, dur: 0.2, t0: t + i * 0.09, attack: 0.012 });
+          woodTone(ctx, { f: f, vol: 0.05, dur: 0.2, t0: t + i * 0.09, h2: 0.1, h4: 0.03, body: i === 0 });
+        });
+        [1046.5, 1318.51, 1567.98].forEach(function (f, i) {
+          tone(ctx, { type: 'triangle', f: f, vol: 0.04, dur: 0.42, t0: t + 0.42 + i * 0.02, attack: 0.012 });
+          woodTone(ctx, { f: f, vol: 0.045, dur: 0.44, t0: t + 0.42 + i * 0.02, h2: 0.08, body: false });
         });
       } else if (name === 'win') {
         // 승리 — 포근한 마림바 화음 (고주파 노이즈 없음)
@@ -2236,7 +2313,7 @@
       if (t > endAt + (winDur > 0 ? 700 : 2200)) { finishFx(); return; }
       fxState.raf = requestAnimationFrame(frame);
     }
-    if (opts.winSound !== false) playSound('win');
+    if (opts.winSound !== false) playSound(opts.cascade ? 'fanfare' : 'win');
     fxState.raf = requestAnimationFrame(frame);
     return true;
   }
@@ -2522,7 +2599,7 @@
   try {
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      ['backupModal', 'dailyCalModal'].forEach(function (id) {
+      ['backupModal', 'dailyCalModal', 'badgeModal', 'challengeModal'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el && !el.hidden) closeModal(el);
       });
@@ -2641,7 +2718,7 @@
       var v = readRawSetting(k);
       if (v != null) cfg[k] = v;
     });
-    return { v: 1, t: dateKey(), s: sanitizeStats(getStats()), c: cfg };
+    return { v: 1, t: dateKey(), s: sanitizeStats(getStats()), c: cfg, k: sanitizeStreak(getStreakData()), b: sanitizeBadges(getBadgeMap()) };
   }
   function buildBackupCode() {
     var payload = b64urlEncode(JSON.stringify(collectBackup()));
@@ -2664,7 +2741,7 @@
         if (Object.prototype.hasOwnProperty.call(snap.c, k) && typeof snap.c[k] === 'string') cfg[k] = snap.c[k];
       });
     }
-    return { ok: true, snap: { v: 1, t: snap.t, s: stats, c: cfg } };
+    return { ok: true, snap: { v: 1, t: snap.t, s: stats, c: cfg, k: sanitizeStreak(snap.k), b: sanitizeBadges(snap.b) } };
   }
   function mergeStats(a, b) {
     var out = sanitizeStats(a) || blankStats();
@@ -2788,7 +2865,7 @@
       var sum = summarizeStats(r.snap.s);
       var cur = summarizeStats(getStats());
       var lines = [];
-      lines.push('백업 코드 확인 완료 — 총 ' + sum.totalWins + '승' + (sum.games.length ? ' (' + sum.games.join(' · ') + ')' : '') + ' · 오늘의 도전 완료 ' + sum.dailyDays + '일 · 설정 ' + Object.keys(r.snap.c).length + '개');
+      lines.push('백업 코드 확인 완료 — 총 ' + sum.totalWins + '승' + (sum.games.length ? ' (' + sum.games.join(' · ') + ')' : '') + ' · 오늘의 도전 완료 ' + sum.dailyDays + '일 · 연속 ' + streakCountFrom(r.snap.k, dateKey()) + '일 · 배지 ' + earnedIn(r.snap.b) + '종 · 설정 ' + Object.keys(r.snap.c).length + '개');
       lines.push('이 기기 현재 기록: 총 ' + cur.totalWins + '승 · 오늘의 도전 완료 ' + cur.dailyDays + '일. ‘합치기’는 겹치는 기록에서 더 많은 승수·더 빠른 최고 기록·더 많은 도전 완료 날짜를 남깁니다.');
       prev.hidden = false; prev.classList.remove('error'); prev.classList.add('ok');
       prev.textContent = lines.join('\n');
@@ -2800,6 +2877,13 @@
       var next = mode === 'merge' ? mergeStats(getStats(), snap.s) : sanitizeStats(snap.s);
       if (!next) return;
       saveStats(next);
+      // 연속 달성(스트릭) · 배지도 함께 복원
+      var nextStreak = mode === 'merge' ? mergeStreak(getStreakData(), snap.k) : sanitizeStreak(snap.k);
+      var nextBadges = mode === 'merge' ? mergeBadges(getBadgeMap(), snap.b) : sanitizeBadges(snap.b);
+      set(STREAK_KEY, nextStreak);
+      set(BADGES_KEY, nextBadges);
+      try { window.dispatchEvent(new CustomEvent('md:streak-changed')); } catch (eSt) { /* noop */ }
+      try { window.dispatchEvent(new CustomEvent('md:badges-changed')); } catch (eBg) { /* noop */ }
       BACKUP_SETTING_KEYS.forEach(function (k) {
         if (Object.prototype.hasOwnProperty.call(snap.c, k)) writeRawSetting(k, snap.c[k]);
       });
@@ -2827,6 +2911,11 @@
   function ambientModeNameFromStore() {
     var v = get('ambient', 'off');
     return AMBIENT_MODES.indexOf(v) !== -1 ? v : 'off';
+  }
+  function earnedIn(map) {
+    var m = map || {}, n = 0;
+    BADGES.forEach(function (b) { if (m[b.id]) n++; });
+    return n;
   }
   function openBackupModal() {
     var el = ensureBackupModal();
@@ -3230,6 +3319,490 @@
   window.addEventListener('pagehide', function () { for (var g in _progPending) if (Object.prototype.hasOwnProperty.call(_progPending, g) && _progPending[g]) flushProgress(g); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { for (var g in _progPending) if (Object.prototype.hasOwnProperty.call(_progPending, g) && _progPending[g]) flushProgress(g); } });
 
+  // =========================================================================
+  // 도파민 업그레이드 (2026-12-24e) — 콤보 음정 상승 · 플로팅 점수 · 스트릭 · 배지 · 챌린지
+  // =========================================================================
+
+  // ---- 콤보 사운드(음정 상승) · 플로팅 점수 배지 · 미세 진동 ----
+  //  · 연속 콤보/연속 제거/연속 올림 시 도→레→미→솔→라… 한 단계씩 올라가는 마림바 음
+  //  · 보드 위에 떠올랐다 사라지는 '+300 · 3콤보!' 배지 · 짧은 미세 진동(10~20ms)
+  var COMBO_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0]; // 도 레 미 솔 라 도 레 미 솔 라
+  var COMBO_SCALE_NAMES = ['도', '레', '미', '솔', '라', '높은 도', '높은 레', '높은 미', '높은 솔', '높은 라'];
+  var soundLog = [];
+  function logSound(entry) {
+    entry.t = Date.now();
+    soundLog.push(entry);
+    if (soundLog.length > 60) soundLog.shift();
+  }
+  function getSoundLog() { return soundLog.slice(); }
+  function comboNote(chain) {
+    var i = Math.max(0, Math.min(COMBO_SCALE.length - 1, ((chain | 0) || 1) - 1));
+    return { index: i, freq: COMBO_SCALE[i], name: COMBO_SCALE_NAMES[i] };
+  }
+  function playComboSound(chain) {
+    var note = comboNote(chain);
+    logSound({ name: 'combo', chain: chain, freq: note.freq, note: note.name });
+    if (!soundEnabled() || !soundUnlocked) return;
+    var ctx = getSoundCtx();
+    if (!ctx) return;
+    try {
+      var t = ctx.currentTime + 0.005;
+      woodTone(ctx, { f: note.freq, vol: 0.078, dur: 0.22, t0: t, h2: 0.1, h4: 0.045 });
+      woodTone(ctx, { f: note.freq * 2, vol: 0.03, dur: 0.16, t0: t + 0.02, h2: 0.05, body: false });
+      woodTone(ctx, { f: note.freq / 2, vol: 0.036, dur: 0.24, t0: t, h2: 0.04, body: false });
+      // 바로 아래 음을 아주 짧게 겹쳐 '한 단계 올라가는' 느낌을 살립니다.
+      if (note.index > 0) woodTone(ctx, { f: COMBO_SCALE[note.index - 1], vol: 0.03, dur: 0.09, t0: t + 0.03, h2: 0.04, body: false });
+    } catch (e) { /* 오디오 실패는 조용히 무시 */ }
+  }
+  function vibrate(ms) {
+    if (!soundEnabled()) return false; // 설정에서 소리를 끄면 진동도 함께 조용히
+    var n = (ms == null) ? 12 : ms;
+    try { if (navigator.vibrate) { navigator.vibrate(n); return true; } } catch (e) { /* noop */ }
+    return false;
+  }
+  var floatLayer = null;
+  function floatLayerEl() {
+    if (floatLayer && floatLayer.parentNode) return floatLayer;
+    floatLayer = document.createElement('div');
+    floatLayer.className = 'md-float-layer';
+    floatLayer.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(floatLayer);
+    return floatLayer;
+  }
+  // 보드 위 좌표(뷰포트 기준 x·y)에 떠올랐다 사라지는 플로팅 배지
+  function floatBadge(text, x, y, opts) {
+    opts = opts || {};
+    var txt = String(text == null ? '' : text);
+    if (!txt) return null;
+    var layer = floatLayerEl();
+    var el = document.createElement('div');
+    el.className = 'md-float' + (opts.chain && opts.chain >= 2 ? ' combo' : '') + (opts.icon ? ' has-ico' : '');
+    el.dataset.chain = String(opts.chain || 1);
+    if (opts.icon) el.innerHTML = '<span class="mf-ico" aria-hidden="true">' + icon(opts.icon, 14) + '</span>' + escHtml(txt);
+    else el.textContent = txt;
+    var vw = window.innerWidth || 1024, vh = window.innerHeight || 768;
+    var px = (typeof x === 'number') ? x : vw / 2;
+    var py = (typeof y === 'number') ? y : vh / 2;
+    px = Math.max(70, Math.min(vw - 70, px));
+    py = Math.max(80, Math.min(vh - 90, py));
+    el.style.left = Math.round(px) + 'px';
+    el.style.top = Math.round(py) + 'px';
+    if (prefersReducedMotion()) el.classList.add('no-motion');
+    layer.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, opts.ttl || 1200);
+    return el;
+  }
+  // 콤보 연출: chain>=2 이면 음정 상승 사운드 + 진동 + 플로팅 배지.
+  //  opts: { chain, points, text, x, y, always, ttl } · always=true 면 chain 1도 배지 표시
+  function comboFx(opts) {
+    opts = opts || {};
+    var chain = Math.max(1, opts.chain | 0 || 1);
+    var show = chain >= 2 || !!opts.always;
+    var txt = opts.text;
+    if (!txt) {
+      if (opts.points != null) txt = '+' + commaNum(opts.points) + (chain >= 2 ? ' · ' + chain + '콤보!' : '점');
+      else txt = chain + '콤보!';
+    }
+    if (chain >= 2) {
+      playComboSound(chain);
+      vibrate(chain >= 3 ? 20 : 12);
+    }
+    var el = show ? floatBadge(txt, opts.x, opts.y, { chain: chain, ttl: opts.ttl }) : null;
+    if (chain >= 3) awardBadge('combo3');
+    return { chain: chain, text: txt, el: el };
+  }
+  // 연속 동작 간격 판정(마작·사천성 연속 제거, 카드 연속 올림 등): windowMs 안에 이어지면 chain+1
+  var chainState = {};
+  function nextChain(key, windowMs) {
+    var now = Date.now();
+    var s = chainState[key] || (chainState[key] = { t: 0, n: 0 });
+    if (now - s.t <= (windowMs || 2400)) s.n += 1; else s.n = 1;
+    s.t = now;
+    return s.n;
+  }
+  function resetChain(key) { if (chainState[key]) { chainState[key].t = 0; chainState[key].n = 0; } }
+  function centerOfEl(el) {
+    if (!el || !el.getBoundingClientRect) return null;
+    var r = el.getBoundingClientRect();
+    if (r.width <= 0 && r.height <= 0) return null;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  function centerOfSelector(sel) {
+    var list = document.querySelectorAll(sel);
+    if (!list || !list.length) return null;
+    for (var i = list.length - 1; i >= 0; i--) { var c = centerOfEl(list[i]); if (c) return c; }
+    return null;
+  }
+  // 카드 게임(프리셀·클론다이크) 연속 올림: 파운데이션에 카드가 연달아 올라가면 2콤보·3콤보…
+  function autoFoundComboFx(suit) {
+    var chain = nextChain('autofound', 1400);
+    if (chain < 2) return chain;
+    var c = centerOfSelector('#topRow .foundation-pile');
+    if (suit != null) {
+      var piles = document.querySelectorAll('#topRow .foundation-pile');
+      if (piles && piles[suit]) { var cc = centerOfEl(piles[suit]); if (cc) c = cc; }
+    }
+    comboFx({ chain: chain, x: c && c.x, y: c && c.y, text: chain + '콤보!' });
+    return chain;
+  }
+
+  // ---- 최고 기록 갱신 안내 문구 ----
+  function fmtDelta(delta) {
+    delta = Math.max(0, Math.round(delta));
+    if (delta < 60) return delta + '초';
+    var m = Math.floor(delta / 60), s = delta % 60;
+    return m + '분' + (s ? ' ' + s + '초' : '');
+  }
+  // recordWin() 이 돌려준 info → 결과 모달의 '새 최고 기록!' 배너 { label, text }
+  function bestSummary(info) {
+    if (!info) return null;
+    var parts = [];
+    if (info.newTime && info.timeDelta > 0) parts.push('기존보다 ' + fmtDelta(info.timeDelta) + ' 빠름');
+    if (info.newScore && info.scoreDelta > 0) parts.push('+' + commaNum(info.scoreDelta) + '점');
+    if (info.newMoves && info.movesDelta > 0) parts.push(info.movesDelta + '수 적음');
+    if (info.newTime && info.firstTime && !(info.timeDelta > 0)) parts.push('최단 시간 첫 기록');
+    if (info.newScore && info.firstScore && !(info.scoreDelta > 0)) parts.push('점수 첫 기록');
+    if (info.newMoves && info.firstMoves && !(info.movesDelta > 0)) parts.push('이동 수 첫 기록');
+    if (!parts.length) return null;
+    return { label: '새 최고 기록!', text: parts.join(' · ') };
+  }
+
+  // ---- 연속 달성(스트릭) ----
+  //  · md:streak = { days: { 'YYYY-MM-DD': 'daily' | '3min' | 'both' }, best: N }
+  //  · 오늘의 도전 클리어(recordWin opts.daily) · 오늘의 3분 한 수 완료(daily3)가 하루를 채웁니다.
+  var STREAK_KEY = 'streak';
+  var BADGES_KEY = 'badges';
+  var STREAK_KEEP = 120;
+  function getStreakData() {
+    var m = get(STREAK_KEY, null);
+    if (!m || typeof m !== 'object' || Array.isArray(m)) m = {};
+    if (!m.days || typeof m.days !== 'object' || Array.isArray(m.days)) m.days = {};
+    if (typeof m.best !== 'number') m.best = 0;
+    return m;
+  }
+  function streakHas(m, dk) { return !!(m.days && m.days[dk]); }
+  function streakCountFrom(m, todayK) {
+    todayK = todayK || dateKey();
+    var d = new Date(todayK + 'T12:00:00');
+    if (!streakHas(m, dateKey(d))) d.setDate(d.getDate() - 1);
+    var n = 0;
+    for (var i = 0; i < 400; i++) {
+      var k = dateKey(d);
+      if (streakHas(m, k)) { n++; d.setDate(d.getDate() - 1); } else break;
+    }
+    return n;
+  }
+  function currentStreak() { return streakCountFrom(getStreakData(), dateKey()); }
+  function bestStreak() { var m = getStreakData(); return Math.max(m.best || 0, streakCountFrom(m, dateKey())); }
+  function streakDoneToday() { var m = getStreakData(); return streakHas(m, dateKey()); }
+  // kind: 'daily'(오늘의 도전) · '3min'(오늘의 3분 한 수) — 그날 처음 채워지면 스트릭·배지 갱신
+  function markStreak(kind, dk) {
+    if (dk == null) dk = dateKey();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) dk = dateKey();
+    var m = getStreakData();
+    var prev = m.days[dk] || '';
+    var nextVal = (prev && prev !== kind) ? 'both' : (kind === '3min' ? '3min' : 'daily');
+    m.days[dk] = nextVal;
+    var keys = Object.keys(m.days).sort();
+    while (keys.length > STREAK_KEEP) delete m.days[keys.shift()];
+    var cur = streakCountFrom(m, dateKey());
+    var isNewBest = cur > (m.best || 0);
+    if (isNewBest) m.best = cur;
+    set(STREAK_KEY, m);
+    try { window.dispatchEvent(new CustomEvent('md:streak-changed', { detail: { count: cur, kind: kind, date: dk } })); } catch (e) { /* noop */ }
+    if (cur >= 3) awardBadge('streak3');
+    if (cur >= 7) awardBadge('streak7');
+    return { count: cur, best: m.best, isNewBest: isNewBest, date: dk };
+  }
+  function sanitizeStreak(src) {
+    var out = { days: {}, best: 0 };
+    if (!src || typeof src !== 'object') return out;
+    var days = (src.days && typeof src.days === 'object' && !Array.isArray(src.days)) ? src.days : {};
+    var keys = Object.keys(days).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && (days[k] === 'daily' || days[k] === '3min' || days[k] === 'both'); }).sort();
+    while (keys.length > STREAK_KEEP) keys.shift();
+    keys.forEach(function (k) { out.days[k] = days[k]; });
+    out.best = numOr0(src.best);
+    return out;
+  }
+  function mergeStreak(a, b) {
+    var out = sanitizeStreak(a), inc = sanitizeStreak(b);
+    for (var k in inc.days) {
+      if (!out.days[k]) out.days[k] = inc.days[k];
+      else if (out.days[k] !== inc.days[k]) out.days[k] = 'both';
+    }
+    var keys = Object.keys(out.days).sort();
+    while (keys.length > STREAK_KEEP) delete out.days[keys.shift()];
+    out.best = Math.max(out.best, inc.best, streakCountFrom(out, dateKey()));
+    return out;
+  }
+
+  // ---- 달성 배지 12종 (9종 공통 + 게임별) ----
+  var BADGES = [
+    { id: 'first-win', name: '첫 승리', desc: '아무 게임이나 처음으로 한 판을 클리어', icon: 'trophy' },
+    { id: 'no-hint', name: '무힌트 클리어', desc: '힌트를 한 번도 쓰지 않고 한 판을 클리어', icon: 'sparkle' },
+    { id: 'combo3', name: '3콤보 달성', desc: '연속 콤보·연속 제거·연속 올림 3단계 달성', icon: 'bolt' },
+    { id: 'quad-line', name: '4줄 동시 제거', desc: '블록 퍼즐에서 한 번에 4줄 이상 지우기', icon: 'blockpuzzle' },
+    { id: 'gomoku3', name: '오목 3승', desc: '오목 AI 대전에서 3승 달성', icon: 'gomoku' },
+    { id: 'daily-first', name: '오늘의 도전 클리어', desc: '오늘의 도전 판을 처음으로 클리어', icon: 'calendarCheck' },
+    { id: 'daily3', name: '3분 한 수 완료', desc: '오늘의 3분 한 수 문제를 풀기', icon: 'target' },
+    { id: 'streak3', name: '3일 연속', desc: '오늘의 도전·3분 한 수를 3일 연속 클리어', icon: 'flame' },
+    { id: 'streak7', name: '7일 연속', desc: '오늘의 도전·3분 한 수를 7일 연속 클리어', icon: 'flame' },
+    { id: 'speedster', name: '번개 승리', desc: '카드 게임을 3분 이내에 클리어', icon: 'bolt' },
+    { id: 'explorer', name: '5종 클리어', desc: '서로 다른 5가지 게임을 한 번씩 클리어', icon: 'gamepad' },
+    { id: 'veteran', name: '10승 달성', desc: '모든 게임을 합쳐 10승 달성', icon: 'chart' }
+  ];
+  var BADGE_BY_ID = {};
+  BADGES.forEach(function (b) { BADGE_BY_ID[b.id] = b; });
+  function badgeDef(id) { return BADGE_BY_ID[id] || null; }
+  function getBadgeMap() { var m = get(BADGES_KEY, {}); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; }
+  function hasBadge(id) { return !!getBadgeMap()[id]; }
+  function earnedBadgeCount() {
+    var m = getBadgeMap(), n = 0;
+    BADGES.forEach(function (b) { if (m[b.id]) n++; });
+    return n;
+  }
+  function sanitizeBadges(src) {
+    var out = {};
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
+    Object.keys(src).forEach(function (k) { if (BADGE_BY_ID[k]) out[k] = numOr0(src[k]) || Date.now(); });
+    return out;
+  }
+  function mergeBadges(a, b) {
+    var out = sanitizeBadges(a), inc = sanitizeBadges(b);
+    for (var k in inc) if (!out[k]) out[k] = inc[k];
+    return out;
+  }
+  var badgeToastQueue = [], badgeToastBusy = false;
+  function showBadgeToast(def) {
+    badgeToastQueue.push(def);
+    if (badgeToastBusy) return;
+    badgeToastBusy = true;
+    (function next() {
+      var d = badgeToastQueue.shift();
+      if (!d) { badgeToastBusy = false; return; }
+      var el = document.getElementById('badgeToast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'badgeToast';
+        el.className = 'badge-toast';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        document.body.appendChild(el);
+      }
+      el.innerHTML = '<span class="bt-ico" aria-hidden="true">' + icon(d.icon || 'trophy', 22) + '</span>' +
+        '<span class="bt-text"><b>배지 획득!</b><span>' + escHtml(d.name) + '</span></span>';
+      el.dataset.badge = d.id;
+      el.classList.remove('show');
+      void el.offsetWidth;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(function () { el.classList.remove('show'); setTimeout(next, 280); }, 2400);
+    })();
+  }
+  // opts.silent=true 면 토스트 없이 기록만(복원 등)
+  function awardBadge(id, opts) {
+    var def = badgeDef(id);
+    if (!def) return false;
+    var owned = getBadgeMap();
+    if (owned[id]) return false;
+    owned[id] = Date.now();
+    set(BADGES_KEY, owned);
+    try { window.dispatchEvent(new CustomEvent('md:badges-changed', { detail: { id: id } })); } catch (e) { /* noop */ }
+    if (!(opts && opts.silent)) showBadgeToast(def);
+    return true;
+  }
+  function ensureBadgeModal() {
+    var el = document.getElementById('badgeModal');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'badgeModal';
+    el.className = 'md-modal badge-modal';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'badgeTitle');
+    el.innerHTML =
+      '<div class="md-modal-card badge-card">' +
+        '<button type="button" class="md-modal-close" id="badgeClose" aria-label="닫기">' + icon('close', 14) + '</button>' +
+        '<h3 id="badgeTitle">' + icon('trophy', 18) + ' 내 배지 <span class="bm-count" id="badgeCount">0 / 12</span></h3>' +
+        '<p class="md-modal-desc">한 판 끝내고, 콤보를 잇고, 오늘의 도전·3분 한 수를 이어 가면 배지가 하나씩 모입니다. 기록은 이 기기에만 저장됩니다.</p>' +
+        '<div class="bm-streak" id="badgeStreak"></div>' +
+        '<div class="bm-grid" id="badgeGrid"></div>' +
+      '</div>';
+    document.body.appendChild(el);
+    wireModal(el, ['badgeClose']);
+    return el;
+  }
+  function renderBadgeModal() {
+    var el = ensureBadgeModal();
+    var owned = getBadgeMap();
+    var cnt = el.querySelector('#badgeCount');
+    if (cnt) cnt.textContent = earnedBadgeCount() + ' / ' + BADGES.length;
+    var st = el.querySelector('#badgeStreak');
+    if (st) {
+      var cur = currentStreak(), best = bestStreak();
+      st.innerHTML = '<span class="bms-ico" aria-hidden="true">' + icon('flame', 18) + '</span>' +
+        '<b id="badgeStreakCount">' + (cur > 0 ? cur + '일 연속' : '아직 연속 기록 없음') + '</b>' +
+        '<span class="bms-sub">오늘의 도전 · 오늘의 3분 한 수 · 최고 ' + best + '일</span>';
+    }
+    var grid = el.querySelector('#badgeGrid');
+    if (grid) {
+      grid.innerHTML = BADGES.map(function (b) {
+        var on = !!owned[b.id];
+        return '<div class="bm-item' + (on ? ' earned' : '') + '" data-badge="' + b.id + '" data-earned="' + (on ? '1' : '0') + '">' +
+          '<span class="bm-ico" aria-hidden="true">' + icon(on ? b.icon : 'lock', 19) + '</span>' +
+          '<span class="bm-body"><b>' + escHtml(b.name) + '</b><span>' + escHtml(b.desc) + '</span></span>' +
+          (on ? '<span class="bm-on">' + icon('check', 13) + '</span>' : '') +
+          '</div>';
+      }).join('');
+    }
+  }
+  function openBadgeModal() {
+    var el = ensureBadgeModal();
+    renderBadgeModal();
+    openModal(el);
+  }
+
+  // ---- 선택형 챌린지 모드: 무힌트 챌린지 · 3분 타임어택 ----
+  //  · 기본 플레이는 그대로. 설정(md:challenge-nohint · md:challenge-timer)을 켰을 때만 동작합니다.
+  var CHALLENGE_LIMIT = 180;
+  var challengeHooks = null;
+  var challengeEnd = 0, challengeLeftMs = 0, challengeTicking = null, challengeRunning = false;
+  function flagOn(key) {
+    var v = get(key, null);
+    return v === true || v === 1 || v === '1' || v === 'on' || v === 'true';
+  }
+  function challengeNoHint() { return flagOn('challenge-nohint'); }
+  function challengeTimerOn() { return flagOn('challenge-timer'); }
+  function hintBlocked() { return challengeNoHint(); }
+  function applyChallengeUI() {
+    var noh = challengeNoHint(), tm = challengeTimerOn();
+    var hb = document.getElementById('btn-hint');
+    if (hb) {
+      hb.disabled = noh;
+      hb.classList.toggle('challenge-locked', noh);
+      hb.title = noh ? '무힌트 챌린지 중에는 힌트를 쓸 수 없어요' : '';
+      hb.setAttribute('aria-label', noh ? '힌트 (무힌트 챌린지 중에는 사용할 수 없음)' : '힌트');
+    }
+    var tb = document.getElementById('tb-hint');
+    if (tb) { tb.disabled = noh; tb.classList.toggle('challenge-locked', noh); }
+    var on = document.getElementById('opt-nohint');
+    if (on) { on.setAttribute('aria-pressed', noh ? 'true' : 'false'); on.classList.toggle('on', noh); }
+    var ot = document.getElementById('opt-timer');
+    if (ot) { ot.setAttribute('aria-pressed', tm ? 'true' : 'false'); ot.classList.toggle('on', tm); }
+    var clock = document.getElementById('challengeClock');
+    if (clock) clock.hidden = !(tm && challengeRunning);
+  }
+  function setChallengeNoHint(on) {
+    set('challenge-nohint', !!on);
+    applyChallengeUI();
+    try { window.dispatchEvent(new CustomEvent('md:challenge-changed')); } catch (e) { /* noop */ }
+  }
+  function ensureChallengeClock() {
+    var el = document.getElementById('challengeClock');
+    if (el) return el;
+    var host = document.querySelector('.status-line');
+    if (!host) return null;
+    el = document.createElement('span');
+    el.id = 'challengeClock';
+    el.className = 'challenge-clock';
+    el.hidden = true;
+    el.setAttribute('role', 'timer');
+    el.setAttribute('aria-label', '3분 타임어택 남은 시간');
+    host.appendChild(el);
+    return el;
+  }
+  function paintChallengeClock() {
+    var el = ensureChallengeClock();
+    if (document.body) document.body.classList.toggle('challenge-running', !!challengeRunning);
+    if (!el) return;
+    if (!challengeRunning) { el.hidden = true; return; }
+    var left = Math.max(0, Math.ceil(challengeLeftMs / 1000));
+    el.hidden = false;
+    el.dataset.left = String(left);
+    el.innerHTML = icon('bolt', 13) + '<b>3분 타임어택</b><span class="cc-time">' + fmtTime(left) + '</span>';
+    el.classList.toggle('urgent', left <= 30);
+  }
+  function challengeTick() {
+    if (!challengeRunning) return;
+    challengeLeftMs = Math.max(0, challengeEnd - Date.now());
+    paintChallengeClock();
+    if (challengeLeftMs <= 0) challengeTimeUp();
+  }
+  function challengeStart() {
+    if (!challengeTimerOn()) return;
+    if (document.body && document.body.dataset && document.body.dataset.tab !== 'play') return;
+    challengeEnd = Date.now() + CHALLENGE_LIMIT * 1000;
+    challengeLeftMs = CHALLENGE_LIMIT * 1000;
+    challengeRunning = true;
+    if (challengeTicking) clearInterval(challengeTicking);
+    challengeTicking = setInterval(challengeTick, 250);
+    paintChallengeClock();
+  }
+  function challengeStop(hide) {
+    challengeRunning = false;
+    if (document.body) document.body.classList.remove('challenge-running');
+    if (challengeTicking) { clearInterval(challengeTicking); challengeTicking = null; }
+    if (hide !== false) { var el = document.getElementById('challengeClock'); if (el) el.hidden = true; }
+  }
+  function setChallengeTimer(on) {
+    set('challenge-timer', !!on);
+    if (on) challengeStart(); else challengeStop(true);
+    applyChallengeUI();
+    try { window.dispatchEvent(new CustomEvent('md:challenge-changed')); } catch (e2) { /* noop */ }
+  }
+  function challengeRemaining() { return challengeRunning ? Math.max(0, Math.ceil(challengeLeftMs / 1000)) : 0; }
+  function challengeSkip(sec) {
+    if (!challengeRunning) return 0;
+    challengeEnd -= (sec || 0) * 1000;
+    challengeTick();
+    return challengeRemaining();
+  }
+  function setChallengeHooks(h) { challengeHooks = h || null; }
+  function ensureChallengeModal() {
+    var el = document.getElementById('challengeModal');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'challengeModal';
+    el.className = 'md-modal challenge-modal';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'challengeTitle');
+    el.innerHTML =
+      '<div class="md-modal-card challenge-card">' +
+        '<div class="cm-ico" aria-hidden="true">' + icon('bolt', 34) + '</div>' +
+        '<h3 id="challengeTitle">시간 초과!</h3>' +
+        '<p class="cm-text">3분 타임어택이 끝났습니다.<br>아깝다! 조금만 더 하면 풀 수 있었어요 — 이 판 한 번 더 도전해 보세요.</p>' +
+        '<p class="cm-sub">챌린지 기록은 일반 전적과 따로 셉니다. 타임어택을 끄면 느긋한 기본 플레이로 돌아갑니다.</p>' +
+        '<div class="cm-actions">' +
+          '<button type="button" class="btn primary" id="cm-new">' + icon('refresh', 15) + '<span>새 게임</span></button>' +
+          '<button type="button" class="btn" id="cm-replay">' + icon('undo', 15) + '<span>이 게임 한 번 더</span></button>' +
+          '<button type="button" class="btn ghost" id="cm-cancel">취소</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(el);
+    el.querySelector('#cm-new').addEventListener('click', function () {
+      closeModal(el);
+      if (challengeHooks && typeof challengeHooks.onNew === 'function') challengeHooks.onNew();
+    });
+    el.querySelector('#cm-replay').addEventListener('click', function () {
+      closeModal(el);
+      if (challengeHooks && typeof challengeHooks.onReplay === 'function') challengeHooks.onReplay();
+    });
+    el.querySelector('#cm-cancel').addEventListener('click', function () { closeModal(el); });
+    el.addEventListener('click', function (e) { if (e.target === el) closeModal(el); });
+    return el;
+  }
+  function challengeTimeUp() {
+    challengeStop(true);
+    var froze = true;
+    try { if (challengeHooks && typeof challengeHooks.freeze === 'function') froze = challengeHooks.freeze() !== false; } catch (e) { froze = true; }
+    if (!froze) return;
+    var el = ensureChallengeModal();
+    openModal(el);
+  }
+
   // ---- 초기 연결: 홈(#btn-backup · #btn-daily-cal) · 게임 툴바(#btn-cal · #btn-share · #btn-save-scene) 버튼 ----
   try {
     var btnBackup = document.getElementById('btn-backup');
@@ -3246,11 +3819,23 @@
     });
     var btnSaveScene = document.getElementById('btn-save-scene');
     if (btnSaveScene) btnSaveScene.addEventListener('click', saveSceneNow);
+    var btnBadgeOpen = document.getElementById('btn-badge-open');
+    if (btnBadgeOpen) btnBadgeOpen.addEventListener('click', function () {
+      var pop = document.getElementById('settingsPop'), sb = document.getElementById('btn-settings');
+      if (pop) pop.hidden = true;
+      if (sb) sb.setAttribute('aria-expanded', 'false');
+      openBadgeModal();
+    });
+    var btnBadgesStats = document.getElementById('btn-badges-stats');
+    if (btnBadgesStats) btnBadgesStats.addEventListener('click', openBadgeModal);
+    var btnHomeBadges = document.getElementById('homeBadges');
+    if (btnHomeBadges) btnHomeBadges.addEventListener('click', openBadgeModal);
   } catch (eBind) { /* noop */ }
 
-  // 초기 적용: 큰 글씨 모드 · 테이블 테마 · 4색 카드 · 엄지 조작 바
+  // 초기 적용: 큰 글씨 모드 · 테이블 테마 · 4색 카드 · 엄지 조작 바 · 챌린지 UI
   try { applyBigFont(); document.documentElement.dataset.tableTheme = tableTheme(); } catch (e) { /* noop */ }
   try { applyFourColor(); applyThumbBar(); buildThumbBar(); buildLandscapeChips(); } catch (eFc) { /* noop */ }
+  try { applyChallengeUI(); if (challengeTimerOn() && document.body && document.body.dataset && document.body.dataset.tab === 'play') challengeStart(); } catch (eCh0) { /* noop */ }
   // 게임 페이지 전적 블록 첫 렌더 + 뒤로 가기 복귀 시 갱신
   try { renderGameStats(); } catch (eGs) { /* noop */ }
   window.addEventListener('pageshow', function () { try { renderGameStats(); } catch (eGs2) { /* noop */ } });
@@ -3294,6 +3879,18 @@
     renderGameStats: renderGameStats,
     fmtTime: fmtTime, commaNum: commaNum, calcScore: calcScore,
     toast: toast, showOverlay: showOverlay, hideOverlay: hideOverlay,
+    // 도파민 업그레이드 (2026-12-24e)
+    comboFx: comboFx, floatBadge: floatBadge, playComboSound: playComboSound, comboNote: comboNote,
+    nextChain: nextChain, resetChain: resetChain, autoFoundComboFx: autoFoundComboFx, vibrate: vibrate,
+    centerOfEl: centerOfEl, centerOfSelector: centerOfSelector, bestSummary: bestSummary, fmtDelta: fmtDelta,
+    getSoundLog: getSoundLog, clearSoundLog: function () { soundLog.length = 0; },
+    BADGES: BADGES, badgeDef: badgeDef, getBadges: getBadgeMap, hasBadge: hasBadge, awardBadge: awardBadge, earnedBadgeCount: earnedBadgeCount,
+    openBadgeModal: openBadgeModal, renderBadgeModal: renderBadgeModal, summarizeBadges: earnedIn,
+    getStreakData: getStreakData, currentStreak: currentStreak, bestStreak: bestStreak, streakDoneToday: streakDoneToday, markStreak: markStreak,
+    challengeNoHint: challengeNoHint, challengeTimerOn: challengeTimerOn, hintBlocked: hintBlocked,
+    setChallengeNoHint: setChallengeNoHint, setChallengeTimer: setChallengeTimer, setChallengeHooks: setChallengeHooks,
+    applyChallengeUI: applyChallengeUI, challengeStart: challengeStart, challengeStop: challengeStop,
+    challengeRemaining: challengeRemaining, challengeSkip: challengeSkip, CHALLENGE_LIMIT: CHALLENGE_LIMIT,
     createCardEl: createCardEl, calcCardWidth: calcCardWidth, calcLandscapeCardWidth: calcLandscapeCardWidth,
     cardHeadH: cardHeadH, cardHeadFactor: cardHeadFactor, landscapeHeadH: landscapeHeadH,
     mountLandscapeChips: mountLandscapeChips,

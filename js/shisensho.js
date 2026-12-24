@@ -710,10 +710,16 @@
     MD.sound('match');
     refresh();
     persistSave();
+    // 연속 제거 콤보(2026-12-24e): 2.4초 안에 연달아 짝을 없애면 2콤보·3콤보… 음정 상승 + 플로팅 배지
+    var chain = (MD.nextChain && state.remaining > 0) ? MD.nextChain('shisensho-combo', 2400) : 1;
+    if (chain >= 2 && MD.comboFx) {
+      var ctr = MD.centerOfEl ? MD.centerOfEl(tileEls[a] || tileEls[b]) : null;
+      MD.comboFx({ chain: chain, x: ctr && ctr.x, y: ctr && ctr.y, text: chain + '콤보!' });
+    }
     if (state.remaining === 0) { win(); return; }
     if (state.pairs.length === 0) {
-      setMsg('막혔습니다! 💡 힌트로 확인하거나 🔀 섞기로 남은 패를 다시 풀 수 있는 배치로 바꿔 보세요.');
-      MD.toast('지금 이을 수 있는 쌍이 없습니다 — 🔀 섞기 또는 ↶ 되돌리기를 사용해 보세요.');
+      setMsg('아깝다! 막혔습니다 — 💡 힌트로 확인하거나 🔀 섞기로 남은 패를 다시 풀 수 있는 배치로 바꿔 보세요.');
+      MD.toast('아깝다! 지금 이을 수 있는 쌍이 없습니다 — 🔀 섞기 또는 ↶ 되돌리기로 다시 도전해 보세요.');
       if (reviewCta) reviewCta.hidden = false;
     } else {
       if (reviewCta) reviewCta.hidden = true;
@@ -754,6 +760,8 @@
   // ---------- 힌트 (연결 꺾임 수 + 전략 이유 말풍선) ----------
   function showHint() {
     if (!state || state.won) return;
+    if (MD.hintBlocked && MD.hintBlocked()) { MD.toast('무힌트 챌린지 중에는 힌트를 쓸 수 없어요 — 챌린지를 끄면 다시 사용할 수 있어요.'); return; }
+    state.hintUsed = true;
     if (!state.pairs.length) {
       MD.sound('invalid');
       var noMsg = '지금 바로 이을 수 있는 쌍이 없어요 — 🔀 섞기로 남은 패를 다시 배치해 보세요.';
@@ -1069,12 +1077,14 @@
     var wonState = state;
     var t = Math.round(state.elapsed);
     var wasDaily = state.daily;
-    MD.recordWin('shisensho', {
+    var winInfo = MD.recordWin('shisensho', {
       time: t, mode: state.daily ? 'daily' : 'standard', daily: state.daily, dateKey: state.dailyKey || undefined,
-      label: state.daily ? '사천성 · ' + MD.dailyTag(state.dailyKey) : '사천성 #' + state.seed + ' · ' + SHAPES[state.shape].name
+      label: state.daily ? '사천성 · ' + MD.dailyTag(state.dailyKey) : '사천성 #' + state.seed + ' · ' + SHAPES[state.shape].name,
+      score: MD.calcScore(t, state.moves), moves: state.moves, noHint: !state.hintUsed
     });
     var st = MD.getStats().shisensho;
     var score = MD.calcScore(t, state.moves);
+    var best = MD.bestSummary(winInfo);
     setMsg('축하합니다! ' + SHAPES[state.shape].name + ' 판 144패를 모두 제거했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '회');
     stats();
     var showModal = function () {
@@ -1084,6 +1094,7 @@
         title: '클리어!',
         text: (wasDaily ? MD.dailyTag(state.dailyKey) + ' #' + state.seed : '게임 #' + state.seed) + ' · ' + SHAPES[state.shape].name +
           ' 판의 144패를 모두 이어 없앴습니다.',
+        best: best,
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
           { label: '시간', value: MD.fmtTime(t) },
@@ -1231,6 +1242,20 @@
   });
 
   tickTimer = setInterval(function () { if (state && state._t0 && !state.won && elTime) elTime.textContent = MD.fmtTime(getElapsed()); }, 500);
+
+  // 선택형 챌린지(2026-12-24e): 3분 타임어택 종료·새 게임·이 판 다시
+  MD.setChallengeHooks && MD.setChallengeHooks({
+    freeze: function () {
+      if (!state || state.won) return false;
+      stopTimer(); state.won = true; state.selected = null; state.hint = null;
+      MD.cancelHintFlow && MD.cancelHintFlow();
+      if (reviewCta) reviewCta.hidden = true;
+      clearSave(); clearPreview(); refresh();
+      return true;
+    },
+    onNew: function () { newRandom(); },
+    onReplay: function () { replaySame(); }
+  });
 
   // 오터치 방지: 패 제거 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });

@@ -649,14 +649,16 @@
     var wonState = state;
     var t = Math.round(state.elapsed);
     var cfg = MODES[state.mode];
-    MD.recordWin('minesweeper', { time: t, mode: state.mode, label: '지뢰찾기 · ' + cfg.name });
+    var winInfo = MD.recordWin('minesweeper', { time: t, mode: state.mode, label: '지뢰찾기 · ' + cfg.name, noHint: !state.hintUsed });
     var st = MD.getStats().minesweeper;
+    var best = MD.bestSummary(winInfo);
     setMsg('축하합니다! ' + cfg.name + ' 지뢰찾기를 클리어했습니다 — ' + MD.fmtTime(t));
     var showModal = function () {
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
         icon: 'trophy', title: '클리어!',
         text: cfg.name + ' (' + cfg.w + '×' + cfg.h + ' · 지뢰 ' + cfg.mines + '개)를 모두 찾았습니다.',
+        best: best,
         stats: [
           { label: '시간', value: MD.fmtTime(t) },
           { label: '난이도', value: cfg.name },
@@ -689,6 +691,7 @@
     MD.showOverlay(overlay, {
       icon: 'mine', title: '지뢰를 밟았습니다',
       text: cfg.name + ' · ' + MD.fmtTime(t) + ' 만에 폭발했습니다.',
+      encourage: '아깝다! 조금만 더 하면 찾을 수 있었어요 — 이 판 한 번 더로 같은 지뢰 배치에 다시 도전해 보세요.',
       stats: [
         { label: '시간', value: MD.fmtTime(t) },
         { label: '연 칸', value: state.revealedCount + '칸' }
@@ -866,6 +869,8 @@
   }
   function showHint() {
     if (!state) return;
+    if (MD.hintBlocked && MD.hintBlocked()) { MD.toast('무힌트 챌린지 중에는 힌트를 쓸 수 없어요 — 챌린지를 끄면 다시 사용할 수 있어요.'); return; }
+    state.hintUsed = true;
     var h = computeHint();
     if (!h) { var noMsg = '지금은 알려드릴 수 있는 칸이 없어요.'; setMsg(noMsg); if (MD.hintBubble) MD.hintBubble(noMsg); return; }
     state.hint = h.idx;
@@ -967,6 +972,19 @@
 
   window.addEventListener('resize', function () { if (state) render(); });
   tickTimer = setInterval(function () { if (state && state.started && !state.over) stats(); }, 500);
+
+  // 선택형 챌린지(2026-12-24e): 3분 타임어택 종료·새 게임·이 판 다시
+  MD.setChallengeHooks && MD.setChallengeHooks({
+    freeze: function () {
+      if (!state || state.over) return false;
+      stopTimer(); state.over = true; state.won = false;
+      MD.cancelHintFlow && MD.cancelHintFlow();
+      clearSave(); render(); stats();
+      return true;
+    },
+    onNew: function () { newGame(state ? state.mode : modePref); },
+    onReplay: function () { replaySame(); }
+  });
 
   // 오터치 방지: 3회 이상 진행 중인 판에서 새 게임(🙂/난이도)으로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () {

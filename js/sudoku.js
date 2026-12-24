@@ -166,7 +166,7 @@
       puzzle: gen.puzzle, solution: gen.solution, grid: gen.puzzle.slice(),
       notes: new Array(81).fill(0), wrong: new Array(81).fill(false),
       selected: -1, memo: false, mistakeCheck: true, mistakes: 0,
-      moves: 0, elapsed: 0, won: false, _t0: null, hint: null
+      moves: 0, elapsed: 0, won: false, _t0: null, hint: null, digitDone: {}, lastDigitFx: null
     };
     history = [];
     MD.clearEnded();
@@ -188,7 +188,7 @@
       puzzle: state.puzzle.slice(), solution: state.solution.slice(), grid: state.grid.slice(),
       notes: state.notes.slice(), wrong: state.wrong.slice(),
       mistakes: state.mistakes, moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10,
-      memo: !!state.memo, mistakeCheck: state.mistakeCheck !== false,
+      memo: !!state.memo, mistakeCheck: state.mistakeCheck !== false, digitDone: state.digitDone || {},
       hist: history.slice(-40), savedAt: Date.now()
     };
   }
@@ -223,7 +223,8 @@
       puzzle: puzzle, solution: solution, grid: grid, notes: notes, wrong: wrong,
       selected: -1, memo: !!sv.memo, mistakeCheck: sv.mistakeCheck !== false,
       mistakes: sv.mistakes || 0, moves: sv.moves || 0, elapsed: (typeof sv.elapsed === 'number' && sv.elapsed >= 0) ? sv.elapsed : 0,
-      won: false, _t0: (sv.elapsed > 0 ? Date.now() : null), hint: null
+      won: false, _t0: (sv.elapsed > 0 ? Date.now() : null), hint: null,
+      digitDone: (sv.digitDone && typeof sv.digitDone === 'object') ? sv.digitDone : {}, lastDigitFx: null
     };
     history = Array.isArray(sv.hist) ? sv.hist.slice() : [];
     MD.clearEnded();
@@ -253,6 +254,57 @@
   }
 
   function isGiven(i) { return state.puzzle[i] !== 0; }
+
+  // ---------- 숫자 1~9 완성(9칸 · 남은 개수 0) 피드백 (2026-12-24e) ----------
+  //  · 정답으로 9칸을 모두 채운 순간 단 한 번만 — 지웠다 다시 채워도 반복하지 않습니다(state.digitDone).
+  function checkDigitComplete(n) {
+    if (!state) return 0;
+    if (!state.digitDone) state.digitDone = {};
+    if (state.digitDone[n]) return 0;
+    var placed = 0;
+    for (var i = 0; i < 81; i++) {
+      if (state.grid[i] !== n) continue;
+      if (state.solution[i] !== n) return 0; // 잘못 놓인 n이 섞여 있으면 완성이 아님
+      placed++;
+    }
+    if (placed !== 9) return 0;
+    state.digitDone[n] = true;
+    return n;
+  }
+  function digitCompleteFx(n, lastIdx) {
+    // ① 보드 위 해당 숫자 9칸 + 숫자 패드 버튼에 짧은 완료 반짝임/파동 (칸마다 살짝 시차)
+    var k = 0;
+    for (var i = 0; i < 81; i++) {
+      if (state.grid[i] !== n) continue;
+      var el = gridEl.querySelector('.s-cell[data-i="' + i + '"]');
+      if (!el) continue;
+      (function (node, order) {
+        node.classList.remove('digit-done');
+        void node.offsetWidth;
+        node.style.setProperty('--done-delay', (order * 40) + 'ms');
+        node.classList.add('digit-done');
+        setTimeout(function () { node.classList.remove('digit-done'); node.style.removeProperty('--done-delay'); }, 1000 + order * 40);
+      })(el, k++);
+    }
+    var btn = numpadEl ? numpadEl.querySelector('[data-n="' + n + '"]') : null;
+    if (btn) {
+      btn.classList.remove('digit-done');
+      void btn.offsetWidth;
+      btn.classList.add('digit-done');
+      setTimeout(function () { btn.classList.remove('digit-done'); }, 1100);
+    }
+    // ② 상승 콤보 완료 음 + 미세 진동 (연달아 완성하면 음정이 한 단계씩 더 올라갑니다: 첫 완성 솔 → 라 → 높은 도…)
+    var streak = MD.nextChain ? MD.nextChain('sudoku-digit', 6000) : 1;
+    var level = Math.min(10, 3 + streak);
+    if (MD.playComboSound) MD.playComboSound(level);
+    if (MD.vibrate) MD.vibrate(14);
+    // ③ ‘숫자 N 완성!’ 작은 플로팅 배지
+    var cellEl = (lastIdx != null) ? gridEl.querySelector('.s-cell[data-i="' + lastIdx + '"]') : null;
+    var ctr = (MD.centerOfEl ? (MD.centerOfEl(cellEl) || MD.centerOfEl(gridEl)) : null);
+    if (MD.floatBadge) MD.floatBadge('숫자 ' + n + ' 완성!', ctr && ctr.x, ctr && ctr.y, { chain: 2, icon: 'sparkle', ttl: 1400 });
+    var note = MD.comboNote ? MD.comboNote(level) : null;
+    state.lastDigitFx = { n: n, streak: streak, level: level, freq: note ? note.freq : 0, at: Date.now() };
+  }
 
   function inputNumber(n) {
     if (!state || state.won) return;
@@ -289,8 +341,10 @@
       }
     }
     state.moves++; startTimer();
+    var completedDigit = (!state.wrong[i] && state.grid[i] === n) ? checkDigitComplete(n) : 0;
     if (isSolved()) { win(); return; }
     render(); stats();
+    if (completedDigit) digitCompleteFx(completedDigit, i);
     persistSave();
   }
 
@@ -334,15 +388,17 @@
     var wonState = state;
     var t = Math.round(state.elapsed);
     var levelName = DIFFS[state.mode].name;
-    MD.recordWin('sudoku', { time: t, mode: state.daily ? 'daily' : state.mode, daily: state.daily, dateKey: state.dailyKey || undefined, label: '스도쿠 · ' + levelName + (state.daily ? '' : ' (' + state.mode + ')') });
+    var winInfo = MD.recordWin('sudoku', { time: t, mode: state.daily ? 'daily' : state.mode, daily: state.daily, dateKey: state.dailyKey || undefined, label: '스도쿠 · ' + levelName + (state.daily ? '' : ' (' + state.mode + ')'), noHint: !state.hintUsed });
     var st = MD.getStats().sudoku;
     var bestKey = state.daily ? 'daily' : state.mode;
+    var best = MD.bestSummary(winInfo);
     setMsg('축하합니다! 스도쿠를 완성했습니다 — ' + MD.fmtTime(t) + ' · 실수 ' + state.mistakes + '회');
     var showModal = function () {
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
         icon: 'sparkle', title: '스도쿠 완성!',
         text: (state.daily ? MD.dailyTag(state.dailyKey) + ' 퍼즐' : levelName + ' 퍼즐') + '을 모두 채웠습니다.',
+        best: best,
         stats: [
           { label: '시간', value: MD.fmtTime(t) },
           { label: '난이도', value: levelName },
@@ -630,6 +686,8 @@
   var hintExecuting = false;
   function showHint() {
     if (!state || state.won) return;
+    if (MD.hintBlocked && MD.hintBlocked()) { MD.toast('무힌트 챌린지 중에는 힌트를 쓸 수 없어요 — 챌린지를 끄면 다시 사용할 수 있어요.'); return; }
+    state.hintUsed = true;
     var h = computeHint();
     if (!h) { var noMsg = '지금은 힌트로 채울 빈칸이 없어요.'; setMsg(noMsg); if (MD.hintBubble) MD.hintBubble(noMsg); return; }
     state.hint = { i: h.i, num: (h.kind === 'naked' || h.kind === 'hidden') ? h.num : 0 };
@@ -730,6 +788,19 @@
   });
   tickTimer = setInterval(function () { if (state && !state.won) stats(); }, 500);
 
+  // 선택형 챌린지(2026-12-24e): 3분 타임어택 종료·새 퍼즐·이 퍼즐 다시
+  MD.setChallengeHooks && MD.setChallengeHooks({
+    freeze: function () {
+      if (!state || state.won) return false;
+      stopTimer(); state.won = true; state.selected = -1;
+      MD.cancelHintFlow && MD.cancelHintFlow();
+      clearSave(); render(); stats();
+      return true;
+    },
+    onNew: function () { startGame(diffPref, newSeed()); },
+    onReplay: function () { replaySame(); }
+  });
+
   // 오터치 방지: 입력 3회 이상 진행 중인 판에서 새 퍼즐·오늘의 퍼즐로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });
 
@@ -789,6 +860,8 @@
       saved: function () { return MD.get(SAVE_KEY, null); },
       sceneState: function () { return serializeSave(); },
       replaySame: function () { replaySame(); },
-      restoreSave: function (sv) { return restoreFromSave(sv); } };
+      restoreSave: function (sv) { return restoreFromSave(sv); },
+      digitDone: function () { return state ? JSON.parse(JSON.stringify(state.digitDone || {})) : {}; },
+      lastDigitFx: function () { return state ? state.lastDigitFx || null : null; } };
   }
 })();

@@ -358,6 +358,19 @@
     return true;
   }
   function checkCompleteSets() {
+    return removeCompleteSets();
+  }
+  // 세트 완성 콤보(2026-12-24e): 세트를 연달아 완성하면 2콤보·3콤보… 음정 상승 + 플로팅 배지
+  function setComboFx(removed) {
+    var chain = MD.nextChain ? MD.nextChain('spider-set', 6000) : 1;
+    var p = MD.centerOfSelector ? MD.centerOfSelector('.sp-sets .set-slot.filled') : null;
+    if (chain >= 2) {
+      MD.comboFx({ chain: chain, x: p && p.x, y: p && p.y, text: chain + '세트 콤보!' });
+    } else if (MD.floatBadge) {
+      MD.floatBadge(removed > 1 ? removed + '세트 완성!' : '세트 완성!', p && p.x, p && p.y, { chain: 1, ttl: 1100 });
+    }
+  }
+  function removeCompleteSets() {
     var removed = 0;
     for (var pass = 0; pass < 10; pass++) {
       var any = false;
@@ -399,6 +412,7 @@
     if (state.completed.length >= 8) { win(); return true; }
     if (removed) { MD.sound('complete'); MD.confetti({ count: 90 }); }
     render();
+    if (removed) setComboFx(removed);
     if (!removed) setDefaultMsg();
     persistSave();
     return true;
@@ -563,6 +577,7 @@
     if (state.completed.length >= 8) { win(); return; }
     if (removed) { MD.sound('complete'); MD.confetti({ count: 90 }); }
     render(); stats();
+    if (removed) setComboFx(removed);
     setMsg(removed ? removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)' : '10줄에 새 카드를 1장씩 나눴습니다. 덱에 ' + state.stock.length + '장 남았습니다.');
     if (state.stock.length === 0) MD.toast('마지막 덱까지 나눴습니다.');
     if (animate) startDealAnimation(dealt, stockRect);
@@ -670,6 +685,8 @@
   function showHint() {
     if (dealing) return;
     if (!state || state.won) return;
+    if (MD.hintBlocked && MD.hintBlocked()) { MD.toast('무힌트 챌린지 중에는 힌트를 쓸 수 없어요 — 챌린지를 끄면 다시 사용할 수 있어요.'); return; }
+    state.hintUsed = true;
     hint = findHint();
     if (!hint) { var noMsg = '지금 바로 옮길 수 있는 이동이 없어요. 한 수 되돌리거나 새 게임을 시도해 보세요.'; setMsg(noMsg); MD.hintBubble(noMsg); MD.toast('가능한 이동을 찾지 못했습니다.'); render(); return; }
     var h = hint;
@@ -713,9 +730,10 @@
     render();
     var wonState = state;
     var t = Math.round(state.elapsed);
-    MD.recordWin('spider', { time: t, daily: state.daily, dateKey: state.dailyKey || undefined, mode: String(state.suits), label: '스파이더 ' + state.suits + '수트' + (state.daily ? ' · ' + MD.dailyTag(state.dailyKey) : ' #' + state.seed) });
+    var winInfo = MD.recordWin('spider', { time: t, daily: state.daily, dateKey: state.dailyKey || undefined, mode: String(state.suits), label: '스파이더 ' + state.suits + '수트' + (state.daily ? ' · ' + MD.dailyTag(state.dailyKey) : ' #' + state.seed), score: MD.calcScore(t, state.moves), moves: state.moves, noHint: !state.hintUsed });
     var st = MD.getStats().spider;
     var score = MD.calcScore(t, state.moves);
+    var best = MD.bestSummary(winInfo);
     setMsg('축하합니다! 8세트를 모두 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
     stats();
     var showModal = function () {
@@ -723,6 +741,7 @@
       MD.showOverlay(overlay, {
         icon: 'spider', title: '8세트 완성!',
         text: (state.daily ? MD.dailyTag(state.dailyKey) + ' ' : '') + SUIT_NAMES[state.suits] + ' 게임을 클리어했습니다.',
+        best: best,
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
           { label: '시간', value: MD.fmtTime(t) },
@@ -1057,6 +1076,7 @@
   var DROP_SEL = '#tabRow .col';
   inner.addEventListener('pointerdown', function (e) {
     if (dealing) return; // 덱 나누기 촤라락 애니메이션 중에는 카드 조작을 잠시 잠급니다.
+    if (!state || state.won) return; // 끝난 판(승리·시간 초과)은 카드 조작을 받지 않습니다
     if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
     var zoneEl = e.target.closest ? e.target.closest('[data-z]') : null;
@@ -1174,6 +1194,19 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
   });
   setInterval(function () { if (state && !state.won) stats(); }, 500);
+
+  // 선택형 챌린지(2026-12-24e): 3분 타임어택 종료·새 게임·이 판 다시
+  MD.setChallengeHooks && MD.setChallengeHooks({
+    freeze: function () {
+      if (!state || state.won) return false;
+      clearDealAnimation(); stopTimer(); state.won = true; sel = null; hint = null;
+      MD.cancelHintFlow && MD.cancelHintFlow();
+      clearSave(); render();
+      return true;
+    },
+    onNew: function () { newRandom(); },
+    onReplay: function () { replaySame(); }
+  });
 
   // 오터치 방지: 이동 3회 이상 진행 중인 판에서 새 게임·오늘의 도전으로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () { return (state && !state.won && state.moves >= 3) ? state.moves : 0; });

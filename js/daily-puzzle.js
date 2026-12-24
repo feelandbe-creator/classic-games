@@ -399,9 +399,15 @@
   function getRecords() { var r = MD.get(REC_KEY, {}); return (r && typeof r === 'object') ? r : {}; }
   function saveRecord(tab, payload) {
     var rec = getRecords();
+    var dayBefore = rec[DK] && ((rec[DK].sudoku && rec[DK].sudoku.done) || (rec[DK].gomoku && rec[DK].gomoku.done));
     if (!rec[DK]) rec[DK] = {};
     rec[DK][tab] = payload;
     MD.set(REC_KEY, rec);
+    // 연속 달성(스트릭) · 배지 (2026-12-24e) — 그날 처음 문제를 풀었을 때만
+    if (!dayBefore) {
+      if (MD.markStreak) MD.markStreak('3min', DK);
+      if (MD.awardBadge) MD.awardBadge('daily3');
+    }
     updateRecordText();
     return rec;
   }
@@ -425,7 +431,7 @@
     var gDone = !!(rec.gomoku && rec.gomoku.done);
     var sTxt = sDone ? MD.icon('check', 13) : '—';
     var gTxt = gDone ? MD.icon('check', 13) : '—';
-    var st = streakDays();
+    var st = (MD.currentStreak ? MD.currentStreak() : 0) || streakDays();
     el.innerHTML = '<span class="dp-rec-label">' + (IS_TODAY ? '오늘의 완료' : MD.dateLabel(DK) + ' 완료') + '</span>' +
       '<span class="dp-rec-chip' + (sDone ? ' done' : '') + '">' + MD.icon('sudoku', 13) + ' 스도쿠 ' + sTxt + '</span>' +
       '<span class="dp-rec-chip' + (gDone ? ' done' : '') + '">' + MD.icon('stoneBlack', 13) + ' 오목 ' + gTxt + '</span>' +

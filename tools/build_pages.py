@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261224d"
+VERSION = "20261224e"
 MAIL = "j2doc@naver.com"
 OG_IMAGE = SITE + "assets/og-cover.png"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목, 블록 퍼즐 9종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
@@ -1052,6 +1052,17 @@ SETTINGS_POP = f"""<div class="settings-pop" id="settingsPop" hidden role="dialo
           <button type="button" class="toggle-btn sp-noguess" id="opt-noguess" aria-pressed="true">{ui('compass', 14)} 추측 없는 판</button>
           <p class="sp-desc">첫 클릭 안전 구역 뒤로는 운에 맡겨 찍어야 하는 50:50 구역 없이, 논리만으로 끝까지 풀 수 있는 지뢰 배치만 냅니다. 끄면 일반 무작위 배치로 진행합니다.</p>
         </div>
+        <div class="sp-row sp-challenge">
+          <div class="sp-label">{ui('flame', 14)} 챌린지 모드 (선택 — 끄면 느긋한 기본 플레이)</div>
+          <button type="button" class="toggle-btn sp-nohint" id="opt-nohint" aria-pressed="false">{ui('shield', 14)} 무힌트 챌린지</button>
+          <button type="button" class="toggle-btn sp-timer" id="opt-timer" aria-pressed="false">{ui('bolt', 14)} 3분 타임어택</button>
+          <p class="sp-desc">켜면 힌트 버튼이 잠기거나 3:00 카운트다운이 시작됩니다. 기본 플레이는 그대로이고, 새 게임을 시작하면 타이머도 3:00으로 돌아갑니다.</p>
+        </div>
+        <div class="sp-row sp-badge-row">
+          <div class="sp-label">{ui('trophy', 14)} 달성 배지 · 연속 달성</div>
+          <button type="button" class="btn small" id="btn-badge-open">{ui('trophy', 14)} 내 배지 보기</button>
+          <p class="sp-desc">한 판 클리어·콤보·오늘의 도전을 이어 가면 배지가 모입니다. 획득 현황과 연속 일수를 확인해 보세요.</p>
+        </div>
         <div class="sp-row">
           <div class="sp-label">{ui('shield', 14)} 큰 글씨 모드 (시니어·눈 편한 모드)</div>
           <button type="button" class="toggle-btn sp-bigfont" id="opt-bigfont" aria-pressed="false">{ui('bigText', 14)} 큰 글씨 모드</button>
@@ -1770,6 +1781,25 @@ def build_home():
         "description": DESC_SITE,
     }
     main = f"""<main id="main">
+    <section class="home-quick" id="quickPlay" aria-label="3초 만에 바로 한 판">
+      <div class="wrap">
+        <div class="quick-card" id="quickCard">
+          <span class="quick-ico" id="quickIco" aria-hidden="true">{ui('bolt', 24)}</span>
+          <div class="quick-copy">
+            <span class="quick-kicker" id="quickKicker">3초 만에 바로 한 판</span>
+            <b class="quick-title" id="quickTitle">오늘의 추천 한 판</b>
+            <span class="quick-note" id="quickNote">한 번 누르면 바로 판이 깔립니다</span>
+          </div>
+          <a class="quick-go" id="quickGo" href="daily-puzzle.html">{ui('play', 14)}<span id="quickGoText">바로 시작</span></a>
+        </div>
+        <div class="quick-meta">
+          <a class="quick-chip" id="quick3min" href="daily-puzzle.html">{ui('bolt', 13)} 오늘의 3분 한 수</a>
+          <a class="quick-chip" id="quickDaily" href="freecell.html?daily=TODAY">{ui('calendar', 13)} <span id="quickDailyText">오늘의 도전</span></a>
+          <span class="quick-chip streak" id="homeStreak">{ui('flame', 13)} <span id="homeStreakText">0일 연속</span></span>
+          <button type="button" class="quick-chip badges" id="homeBadges" aria-haspopup="dialog">{ui('trophy', 13)} 배지 <span class="qc-n" id="homeBadgesText">0 / 12</span></button>
+        </div>
+      </div>
+    </section>
     <section class="home-hero" aria-label="{BRAND} 시작">
       <div class="wrap">
         <h1 class="home-title">{BRAND} <span aria-hidden="true">·</span> <em>고전 카드·두뇌 게임</em></h1>
@@ -1831,6 +1861,11 @@ def build_home():
                 <button type="button" class="btn small" id="btn-backup" aria-haspopup="dialog">{ui('save', 14)} 기록 백업·복원</button>
               </span>
             </div>
+            <div class="stats-badges-row" id="statsBadgesRow">
+              <span class="sb-streak" id="statsStreak">{ui('flame', 13)} <span>0일 연속</span></span>
+              <span class="sb-count" id="statsBadgeCount">배지 0 / 12</span>
+              <button type="button" class="btn small" id="btn-badges-stats">{ui('trophy', 13)} 배지 보기</button>
+            </div>
             <div class="stats-grid">
             {stat_cards_html}
             </div>
@@ -1840,6 +1875,7 @@ def build_home():
         <section class="home-updates" id="updates" aria-label="업데이트 소식">
           <h2>업데이트 소식</h2>
           <ul class="update-list">
+            <li><b>2026-12-24</b><span>도파민 업그레이드 — 승리 카드 폭포·팡파레, 콤보 음정 상승·플로팅 점수(+스도쿠 숫자 9칸 완성 반짝임·‘숫자 N 완성!’ 배지), 연속 달성(스트릭)·배지 12종, 새 최고 기록 강조·‘아깝다’ 격려, 홈 ‘3초 만에 바로 한 판’, 선택형 무힌트 챌린지·3분 타임어택.</span></li>
             <li><b>2026-12-24</b><span>새 게임 — 9번째 게임 ‘블록 퍼즐(10×10)’: 3조각 세트·줄 지우기·동시 콤보 보너스, 일반 10×10·넓은 판 12×12·도전·오늘의 도전, 드래그·누르기 배치, 3단계 힌트.</span></li>
             <li><b>2026-12-24</b><span>새 기능 — 오늘의 3분 한 수, 이유를 보여주는 단계별 힌트, 막힌 장면 저장 · 같은 판 공유 링크, 스도쿠 자동 저장.</span></li>
             <li><b>2026-12-23</b><span>실감 트럼프 카드 아트, 모바일 가로 꽉 채우기, 열별 간격 압축, 스파이더 촤라락 배분.</span></li>

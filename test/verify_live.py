@@ -300,7 +300,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261224d 배포 반영", "v=20261224d" in up["css"] and "v=20261224d" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261224e 배포 반영", "v=20261224e" in up["css"] and "v=20261224e" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -1490,6 +1490,200 @@ def main():
               dms["moves"] == 1 and dms["stock"] == 40 and dms["cards"] == 64 and "이어서" in dms["msg"] and dms["sw"] <= 391, str(dms))
         dmp.screenshot(path=str(PROJECT / "preview-live-mobile-autosave-restored-spider.png"))
         dmctx.close()
+
+        # ---- 라이브 20261224e: 도파민 업그레이드 5종 + 스도쿠 숫자 완성 피드백 ----
+        ectx = browser.new_context(viewport={"width": 1440, "height": 900})
+        ep = ectx.new_page(); attach(ep, "live-e24")
+
+        # 1) 홈 최상단 '3초 만에 바로 한 판' · 스트릭/배지 칩
+        ep.goto(LIVE + "index.html", wait_until="load"); ep.wait_for_timeout(650)
+        e_home = ep.evaluate("""() => { const secs = document.querySelectorAll('main > section'); const go = document.getElementById('quickGo'); const r = go.getBoundingClientRect();
+            return { first: secs[0] && secs[0].id, kicker: document.getElementById('quickKicker').textContent, title: document.getElementById('quickTitle').textContent,
+                     href: go.getAttribute('href'), goText: document.getElementById('quickGoText').textContent, goVis: r.width > 0 && r.bottom <= 900,
+                     streak: document.getElementById('homeStreakText').textContent, badges: document.getElementById('homeBadgesText').textContent,
+                     chips: document.querySelectorAll('.quick-meta .quick-chip').length, sw: document.documentElement.scrollWidth, ver: MD.challengeTimerOn() }; }""")
+        check("라이브 20261224e", "홈 최상단 ‘3초 만에 바로 한 판’ 히어로 배너(추천 1탭 시작) · 연속/배지 칩 · 첫 방문 0일 연속 · 0 / 12",
+              e_home["first"] == "quickPlay" and "3초 만에 바로 한 판" in e_home["kicker"] and e_home["href"].endswith(".html") and e_home["href"] != "daily-puzzle.html"
+              and e_home["goText"] == "바로 시작" and e_home["goVis"] and e_home["streak"] == "0일 연속" and e_home["badges"] == "0 / 12" and e_home["chips"] == 4 and e_home["sw"] <= 1441, str(e_home))
+        ep.screenshot(path=str(PROJECT / "preview-live-20261224e-home-quick.png"))
+        ep.locator("#homeBadges").click(); ep.wait_for_timeout(300)
+        e_bm = ep.evaluate("() => ({ open: !document.getElementById('badgeModal').hidden, items: document.querySelectorAll('#badgeGrid .bm-item').length, count: document.getElementById('badgeCount').textContent })")
+        check("라이브 20261224e", "홈 배지 칩 → ‘내 배지’ 모달(12종 · 획득 0 · 0 / 12)", e_bm["open"] and e_bm["items"] == 12 and e_bm["count"] == "0 / 12", str(e_bm))
+        ep.screenshot(path=str(PROJECT / "preview-live-20261224e-badge-modal.png"))
+        ep.keyboard.press("Escape"); ep.wait_for_timeout(150)
+        e_pick = e_home["href"]
+        ep.locator("#quickGo").click(); ep.wait_for_timeout(650)
+        e_land = ep.evaluate("() => ({ path: location.pathname, tab: document.body.dataset.tab, board: document.querySelectorAll('.game-board, #sudokuGrid, #msBoard, #mjBoard, #ssBoard, #goBoard, #bpBoard').length })")
+        check("라이브 20261224e", "홈 배너 ‘바로 시작’ 1탭 → 추천 게임 페이지로 이동해 판이 바로 깔림",
+              e_pick in e_land["path"] and e_land["tab"] == "play" and e_land["board"] >= 1, str(e_land) + " pick=" + e_pick)
+
+        # 2) 프리셀 승리 폭포·팡파레·첫 기록 배너 → 같은 판 더 빠르게 → 최고 기록 갱신 배너
+        ep.goto(LIVE + "freecell.html?test=1", wait_until="load"); ep.wait_for_timeout(600)
+        e_fx = ep.evaluate("""() => { MD.clearSoundLog(); const s = window.__mdTest.state(); s.elapsed = 30; s.moves = 40; window.__mdTest.win();
+            const cv = document.querySelector('.fx-canvas'); const cs = cv ? getComputedStyle(cv) : null;
+            return { active: MD.fxActive(), canvas: !!cv, pe: cs ? cs.pointerEvents : '', log: MD.getSoundLog().map(x => x.name), ov: !document.getElementById('overlay').hidden }; }""")
+        check("라이브 20261224e", "프리셀 승리 → 카드 폭포 캔버스(pointer-events:none · 팡파레 'fanfare') · 모달은 뒤에",
+              e_fx["active"] and e_fx["canvas"] and e_fx["pe"] == "none" and "fanfare" in e_fx["log"] and (not e_fx["ov"]), str(e_fx))
+        ep.wait_for_timeout(520)
+        ep.screenshot(path=str(PROJECT / "preview-live-20261224e-victory-cascade.png"))
+        ep.wait_for_timeout(1850)
+        e_b1 = ep.evaluate("""() => ({ ov: !document.getElementById('overlay').hidden, best: document.querySelector('#overlay .ov-best') ? document.querySelector('#overlay .ov-best').textContent : '',
+            btns: Array.from(document.querySelectorAll('#overlay button')).map(b => b.textContent.trim()) })""")
+        check("라이브 20261224e", "승리 모달: ‘새 최고 기록!’ 배너(첫 기록) · 3버튼 구조 유지 · 배지 획득(first-win 등) + 연속 기록",
+              e_b1["ov"] and "새 최고 기록!" in e_b1["best"] and "첫 기록" in e_b1["best"] and e_b1["btns"][:2] == ["새 게임", "이 게임 한 번 더"] and e_b1["btns"][-1] == "취소", str(e_b1))
+        ep.screenshot(path=str(PROJECT / "preview-live-20261224e-win-modal-newbest.png"))
+        e_bad = ep.evaluate("() => ({ badges: Object.keys(MD.getBadges()), streak: MD.getStreakData(), cur: MD.currentStreak() })")
+        check("라이브 20261224e", "첫 승리·오늘의 도전·무힌트·3분 이내 클리어 배지 + 오늘의 도전 스트릭 기록",
+              {"first-win", "daily-first", "no-hint", "speedster"} <= set(e_bad["badges"]) and e_bad["cur"] >= 1, str(e_bad))
+        ep.locator("#overlay button", has_text="이 게임 한 번 더").click(); ep.wait_for_timeout(520)
+        ep.evaluate("() => { const s = window.__mdTest.state(); s.elapsed = 12; s.moves = 30; window.__mdTest.win(); }")
+        ep.wait_for_timeout(2350)
+        e_b2 = ep.evaluate("() => document.querySelector('#overlay .ov-best') ? document.querySelector('#overlay .ov-best').textContent : ''")
+        check("라이브 20261224e", "같은 판을 더 빠르게(30초→12초) → ‘새 최고 기록! 기존보다 18초 빠름 · +272점 · 10수 적음’",
+              "기존보다 18초 빠름" in e_b2 and "+272점" in e_b2 and "10수 적음" in e_b2, e_b2)
+        ep.locator("#overlay button", has_text="취소").click(); ep.wait_for_timeout(200)
+
+        # 3) 블록 퍼즐 콤보 음정 상승·플로팅 점수·배지 토스트
+        ep.goto(LIVE + "block-puzzle.html?test=1", wait_until="load"); ep.wait_for_timeout(600)
+        ep.evaluate("""() => { const b = new Array(100).fill(0); for (let c = 0; c < 8; c++) b[c] = 1;
+            window.__mdTest.setBoard(b, [{shapeId:'h2_0', color: 2}, {shapeId:'h2_0', color: 3}, {shapeId:'h2_0', color: 4}], {mode:'classic', score: 0, combo: 1}); }"""); ep.wait_for_timeout(160)
+        ep.evaluate("() => { MD.clearSoundLog(); window.__mdTest.place(0, 0, 8); }"); ep.wait_for_timeout(150)
+        e_bp2 = ep.evaluate("""() => ({ floats: Array.from(document.querySelectorAll('.md-float.combo')).map(e => e.textContent), combo: MD.getSoundLog().filter(x => x.name === 'combo').slice(-1),
+            layerPe: document.querySelector('.md-float-layer') ? getComputedStyle(document.querySelector('.md-float-layer')).pointerEvents : '' })""")
+        check("라이브 20261224e", "블록 퍼즐 2콤보 → ‘+150 · 2콤보!’ 플로팅 배지 + 음정 상승 ‘레’(587.33Hz) · 레이어 pointer-events:none",
+              e_bp2["floats"] == ["+150 · 2콤보!"] and e_bp2["combo"] and e_bp2["combo"][0]["freq"] == 587.33 and e_bp2["layerPe"] == "none", str(e_bp2))
+        ep.screenshot(path=str(PROJECT / "preview-live-20261224e-combo-float.png"))
+        ep.wait_for_timeout(620)
+        ep.evaluate("""() => { const b = new Array(100).fill(0); for (let c = 0; c < 8; c++) b[c] = 1;
+            window.__mdTest.setBoard(b, [{shapeId:'h2_0', color: 2}, {shapeId:'h2_0', color: 3}, {shapeId:'h2_0', color: 4}], {mode:'classic', score: 0, combo: 2}); }"""); ep.wait_for_timeout(140)
+        ep.evaluate("() => { MD.clearSoundLog(); window.__mdTest.place(0, 0, 8); }"); ep.wait_for_timeout(180)
+        e_bp3 = ep.evaluate("""() => ({ floats: Array.from(document.querySelectorAll('.md-float.combo')).map(e => e.textContent), combo: MD.getSoundLog().filter(x => x.name === 'combo').slice(-1),
+            toast: document.getElementById('badgeToast') ? { id: document.getElementById('badgeToast').dataset.badge, show: document.getElementById('badgeToast').classList.contains('show') } : null, badges: Object.keys(MD.getBadges()) })""")
+        check("라이브 20261224e", "블록 퍼즐 3콤보 → ‘+200 · 3콤보!’ · 음정 ‘미’(659.25Hz) · ‘3콤보 달성’ 배지 토스트",
+              e_bp3["floats"] and e_bp3["floats"][-1] == "+200 · 3콤보!" and e_bp3["combo"] and e_bp3["combo"][0]["freq"] == 659.25 and "combo3" in e_bp3["badges"]
+              and e_bp3["toast"] and e_bp3["toast"]["id"] == "combo3" and e_bp3["toast"]["show"], str(e_bp3))
+        ep.wait_for_timeout(520)
+
+        # 4) 스도쿠 숫자 9칸 완성 순간 피드백 (반짝임 · 상승 완료 음 · '숫자 N 완성!' 배지 · 중복 방지)
+        ep.goto(LIVE + "sudoku.html?test=1", wait_until="load"); ep.wait_for_timeout(650)
+        ep.locator("#btn-easy").click(); ep.wait_for_timeout(600)
+        e_dig = ep.evaluate("""() => { const st = window.__mdTest.state(); let best = null;
+            for (let d = 1; d <= 9; d++) { const todo = []; for (let i = 0; i < 81; i++) if (st.solution[i] === d && st.puzzle[i] === 0) todo.push(i); if (!best || todo.length < best.todo.length) best = { d: d, todo: todo }; }
+            return best; }""")
+        ed, etodo = e_dig["d"], e_dig["todo"]
+        ep.evaluate("() => MD.clearSoundLog()")
+        for idx in etodo[:-1]:
+            ep.locator(f".s-cell[data-i='{idx}']").click(); ep.wait_for_timeout(35)
+            ep.keyboard.press(str(ed)); ep.wait_for_timeout(45)
+        ep.locator(f".s-cell[data-i='{etodo[-1]}']").click(); ep.wait_for_timeout(35)
+        ep.keyboard.press(str(ed)); ep.wait_for_timeout(140)
+        e_sd = ep.evaluate("""(d) => ({ cells: document.querySelectorAll('.s-cell.digit-done').length, btnDone: !!document.querySelector('#numpad [data-n="' + d + '"].digit-done'),
+            pad: document.querySelector('#numpad [data-n="' + d + '"] small').textContent, floats: Array.from(document.querySelectorAll('.md-float')).map(e => e.textContent),
+            svg: !!document.querySelector('.md-float.has-ico svg'), log: MD.getSoundLog().filter(x => x.name === 'combo').slice(-1), fx: window.__mdTest.lastDigitFx(), done: window.__mdTest.digitDone() })""", ed)
+        check("라이브 20261224e", "스도쿠 숫자 9칸 완성 → 보드 9칸·숫자 패드 버튼 완료 반짝임(.digit-done · '완료')",
+              e_sd["cells"] == 9 and e_sd["btnDone"] and e_sd["pad"] == "완료", str({"cells": e_sd["cells"], "btn": e_sd["btnDone"], "pad": e_sd["pad"]}))
+        check("라이브 20261224e", "스도쿠 숫자 완성 순간 → 상승 완료 음(첫 완성 ‘솔’ 783.99Hz) + ‘숫자 N 완성!’ 플로팅 배지(반짝임 아이콘) · digitDone 기록",
+              e_sd["log"] and e_sd["log"][0]["freq"] == 783.99 and e_sd["floats"] and e_sd["floats"][-1] == ("숫자 %d 완성!" % ed) and e_sd["svg"]
+              and e_sd["fx"] and e_sd["fx"]["n"] == ed and e_sd["done"].get(str(ed)) is True, str({"log": e_sd["log"], "floats": e_sd["floats"], "fx": e_sd["fx"]}))
+        ep.screenshot(path=str(PROJECT / "preview-live-20261224e-sudoku-digit-done.png"))
+        ep.wait_for_timeout(1300)
+        ep.evaluate("() => MD.clearSoundLog()")
+        ep.locator(f".s-cell[data-i='{etodo[-1]}']").click(); ep.wait_for_timeout(40)
+        ep.keyboard.press("Delete"); ep.wait_for_timeout(120)
+        ep.keyboard.press(str(ed)); ep.wait_for_timeout(160)
+        e_sd2 = ep.evaluate("() => ({ cells: document.querySelectorAll('.s-cell.digit-done').length, floats: document.querySelectorAll('.md-float').length, log: MD.getSoundLog().filter(x => x.name === 'combo').length })")
+        check("라이브 20261224e", "완성된 숫자를 지웠다 다시 채워도 완료 연출·음이 반복되지 않음(중복 방지)",
+              e_sd2["cells"] == 0 and e_sd2["floats"] == 0 and e_sd2["log"] == 0, str(e_sd2))
+
+        # 5) 선택형 챌린지: 무힌트 챌린지 · 3분 타임어택
+        ep.goto(LIVE + "freecell.html?test=1", wait_until="load"); ep.wait_for_timeout(600)
+        ep.locator("#btn-settings").click(); ep.wait_for_timeout(180)
+        ep.locator("#opt-nohint").click(); ep.wait_for_timeout(180)
+        e_nh = ep.evaluate("() => ({ pressed: document.getElementById('opt-nohint').getAttribute('aria-pressed'), store: localStorage.getItem('md:challenge-nohint'), hintDisabled: document.getElementById('btn-hint').disabled, blocked: MD.hintBlocked() })")
+        check("라이브 20261224e", "‘무힌트 챌린지’ 켜기 → 힌트 버튼 잠금 · 저장 · hintBlocked",
+              e_nh["pressed"] == "true" and e_nh["store"] == "true" and e_nh["hintDisabled"] and e_nh["blocked"], str(e_nh))
+        ep.locator("#opt-nohint").click(); ep.wait_for_timeout(140)
+        ep.locator("#opt-timer").click(); ep.wait_for_timeout(450)
+        ep.keyboard.press("Escape"); ep.wait_for_timeout(100)
+        e_tm = ep.evaluate("""() => { const c = document.getElementById('challengeClock'); const r = c.getBoundingClientRect();
+            return { store: localStorage.getItem('md:challenge-timer'), hidden: c.hidden, text: c.textContent, left: +c.dataset.left, rem: MD.challengeRemaining(), vis: r.width > 0, running: document.body.classList.contains('challenge-running') }; }""")
+        check("라이브 20261224e", "‘3분 타임어택’ 켜기 → 3:00 카운트다운 · 상태줄 시계 표시",
+              e_tm["store"] == "true" and (not e_tm["hidden"]) and "3분 타임어택" in e_tm["text"] and e_tm["left"] == 180 and 175 <= e_tm["rem"] <= 180 and e_tm["vis"] and e_tm["running"], str(e_tm))
+        ep.screenshot(path=str(PROJECT / "preview-live-20261224e-challenge-timer.png"))
+        ep.evaluate("() => MD.challengeSkip(200)"); ep.wait_for_timeout(300)
+        e_to = ep.evaluate("""() => ({ open: !document.getElementById('challengeModal').hidden, title: document.getElementById('challengeTitle').textContent, text: document.querySelector('#challengeModal .cm-text').textContent,
+            btns: Array.from(document.querySelectorAll('#challengeModal button')).map(b => b.textContent.trim()), won: window.__mdTest.state().won, rem: MD.challengeRemaining() })""")
+        check("라이브 20261224e", "시간 초과 → ‘시간 초과!’ 모달(‘아깝다’ 격려 + 새 게임·이 게임 한 번 더·취소) · 판 멈춤",
+              e_to["open"] and e_to["title"] == "시간 초과!" and "아깝다" in e_to["text"] and e_to["btns"] == ["새 게임", "이 게임 한 번 더", "취소"] and e_to["won"] and e_to["rem"] == 0, str(e_to))
+        ep.screenshot(path=str(PROJECT / "preview-live-20261224e-challenge-timeout.png"))
+        ep.locator("#cm-replay").click(); ep.wait_for_timeout(500)
+        e_rp = ep.evaluate("() => ({ open: !document.getElementById('challengeModal').hidden, won: window.__mdTest.state().won, moves: window.__mdTest.state().moves, rem: MD.challengeRemaining(), clockHidden: document.getElementById('challengeClock').hidden })")
+        check("라이브 20261224e", "타임어택 모달 ‘이 게임 한 번 더’ → 같은 판 다시 · 3:00 타이머 재시작",
+              (not e_rp["open"]) and (not e_rp["won"]) and e_rp["moves"] == 0 and 175 <= e_rp["rem"] <= 180 and (not e_rp["clockHidden"]), str(e_rp))
+        ep.evaluate("() => MD.setChallengeTimer(false)"); ep.wait_for_timeout(160)
+        e_off = ep.evaluate("() => ({ timer: MD.challengeTimerOn(), clock: document.getElementById('challengeClock') ? !document.getElementById('challengeClock').hidden : false })")
+        check("라이브 20261224e", "타임어택 끄기 → 시계 사라짐 · 기본 플레이 복귀", (not e_off["timer"]) and (not e_off["clock"]), str(e_off))
+
+        # 6) 하던 게임 → 홈 배너 '이어서 하기' · 스트릭/배지 반영 화면
+        ep.evaluate("() => { const st = window.__mdTest.state(); for (let c = 0; c < 8; c++) for (let d = 0; d < 8; d++) if (c !== d) { const i = st.tab[c].length - 1; if (i >= 0 && window.__mdTest.move({ z: 't', c: c, i: i }, { z: 't', c: d })) return true; } return false; }")
+        ep.wait_for_timeout(700)
+        ep.goto(LIVE + "index.html", wait_until="load"); ep.wait_for_timeout(650)
+        e_q1 = ep.evaluate("""() => ({ cont: document.getElementById('quickCard').classList.contains('is-continue'), kicker: document.getElementById('quickKicker').textContent, title: document.getElementById('quickTitle').textContent,
+            href: document.getElementById('quickGo').getAttribute('href'), goText: document.getElementById('quickGoText').textContent,
+            streak: document.getElementById('homeStreakText').textContent, badges: document.getElementById('homeBadgesText').textContent,
+            code: (() => { const c = MD.buildBackupCode(); const r = MD.parseBackupCode(c); return { ok: r.ok, days: Object.keys(r.snap.k.days).length, badges: Object.keys(r.snap.b).length }; })() })""")
+        check("라이브 20261224e", "하던 게임이 있으면 홈 배너가 ‘이어서 하던 게임 — 프리셀’(1탭 이어하기 ?resume=1) · 스트릭 ‘1일 연속’ · 배지 획득 반영",
+              e_q1["cont"] and "이어서 하던 게임" in e_q1["kicker"] and e_q1["title"] == "프리셀" and e_q1["href"] == "freecell.html?resume=1" and e_q1["goText"] == "이어하기"
+              and e_q1["streak"] == "1일 연속" and e_q1["badges"] != "0 / 12", str({k: e_q1[k] for k in ("cont", "title", "href", "streak", "badges")}))
+        check("라이브 20261224e", "기록 백업 코드(MD1…)에 연속 달성 일수·배지 포함",
+              e_q1["code"]["ok"] and e_q1["code"]["days"] >= 1 and e_q1["code"]["badges"] >= 4, str(e_q1["code"]))
+        ep.evaluate("() => { const d = document.getElementById('statsDetails'); if (d) d.open = true; }"); ep.wait_for_timeout(200)
+        ep.screenshot(path=str(PROJECT / "preview-live-20261224e-home-streak-badges.png"), full_page=True)
+        ep.locator("#homeBadges").click(); ep.wait_for_timeout(300)
+        e_bm2 = ep.evaluate("() => ({ earned: document.querySelectorAll('#badgeGrid .bm-item.earned').length, streak: document.getElementById('badgeStreakCount').textContent, count: document.getElementById('badgeCount').textContent })")
+        check("라이브 20261224e", "홈 ‘내 배지’ 모달에 획득 배지·연속 일수 표시", e_bm2["earned"] >= 4 and e_bm2["streak"] == "1일 연속" and e_bm2["count"] == ("%d / 12" % e_bm2["earned"]), str(e_bm2))
+        ep.screenshot(path=str(PROJECT / "preview-live-20261224e-badge-modal-earned.png"))
+        ep.keyboard.press("Escape"); ep.wait_for_timeout(150)
+        ep.locator("#quickGo").click(); ep.wait_for_timeout(700)
+        e_rs = ep.evaluate("() => ({ moves: document.getElementById('stat-moves').textContent, url: location.href })")
+        check("라이브 20261224e", "홈 배너 ‘이어하기’ → 하던 프리셀 판 그대로 이어서(이동 수 유지)", "resume=1" in e_rs["url"] and e_rs["moves"] not in ("0", "", None), str(e_rs))
+        ectx.close()
+
+        # 7) 모바일 390×844: 홈 배너 · 배지 모달 · 콤보 플로팅/배지 토스트 · 타임어택 모달
+        emctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        emp = emctx.new_page(); attach(emp, "live-e24-mobile")
+        emp.goto(LIVE + "index.html", wait_until="load"); emp.wait_for_timeout(650)
+        e_mh = emp.evaluate("""() => { const go = document.getElementById('quickGo').getBoundingClientRect(); const cr = document.getElementById('quickCard').getBoundingClientRect();
+            return { sw: document.documentElement.scrollWidth, top: Math.round(document.getElementById('quickPlay').getBoundingClientRect().top), goL: Math.round(go.left), goR: Math.round(go.right), goH: Math.round(go.height), cardR: Math.round(cr.right), chips: document.querySelectorAll('.quick-meta .quick-chip').length }; }""")
+        check("라이브 20261224e(모바일)", "390px 홈 최상단 ‘3초 바로 한 판’ 배너 화면 안 · 버튼 44px+ · 보조 칩 4개 · 넘침 0",
+              e_mh["sw"] <= 391 and e_mh["top"] < 200 and e_mh["goL"] >= 0 and e_mh["goR"] <= 390 and e_mh["cardR"] <= 390 and e_mh["goH"] >= 44 and e_mh["chips"] == 4, str(e_mh))
+        emp.screenshot(path=str(PROJECT / "preview-live-20261224e-mobile-home.png"))
+        emp.locator("#homeBadges").tap(); emp.wait_for_timeout(300)
+        e_mb = emp.evaluate("""() => { const r = document.querySelector('#badgeModal .md-modal-card').getBoundingClientRect(); return { open: !document.getElementById('badgeModal').hidden, left: Math.round(r.left), right: Math.round(r.right), sw: document.documentElement.scrollWidth }; }""")
+        check("라이브 20261224e(모바일)", "390px 배지 모달 화면 안 · 넘침 0", e_mb["open"] and e_mb["left"] >= 0 and e_mb["right"] <= 390 and e_mb["sw"] <= 391, str(e_mb))
+        emp.screenshot(path=str(PROJECT / "preview-live-20261224e-mobile-badges.png"))
+        emp.locator("#badgeClose").tap(); emp.wait_for_timeout(200)
+        emp.goto(LIVE + "block-puzzle.html?test=1", wait_until="load"); emp.wait_for_timeout(650)
+        emp.evaluate("""() => { const b = new Array(100).fill(0); for (let c = 0; c < 8; c++) b[c] = 1;
+            window.__mdTest.setBoard(b, [{shapeId:'h2_0', color: 2}, {shapeId:'h2_0', color: 3}, {shapeId:'h2_0', color: 4}], {mode:'classic', score: 0, combo: 2}); }"""); emp.wait_for_timeout(150)
+        emp.evaluate("() => window.__mdTest.place(0, 0, 8)"); emp.wait_for_timeout(180)
+        e_mc = emp.evaluate("""() => { const f = document.querySelector('.md-float'); const r = f ? f.getBoundingClientRect() : null; const t = document.getElementById('badgeToast');
+            const tr = t ? t.getBoundingClientRect() : null;
+            return { text: f ? f.textContent : '', left: r ? Math.round(r.left) : -1, right: r ? Math.round(r.right) : 999, sw: document.documentElement.scrollWidth, toast: t ? t.dataset.badge : null, tl: tr ? Math.round(tr.left) : -1, tr: tr ? Math.round(tr.right) : 999 }; }""")
+        check("라이브 20261224e(모바일)", "390px 블록 퍼즐 3콤보 → ‘+200 · 3콤보!’ 플로팅·‘3콤보 달성’ 배지 토스트 화면 안 · 넘침 0",
+              e_mc["text"] == "+200 · 3콤보!" and e_mc["left"] >= 0 and e_mc["right"] <= 390 and e_mc["toast"] == "combo3" and e_mc["tl"] >= 0 and e_mc["tr"] <= 390 and e_mc["sw"] <= 391, str(e_mc))
+        emp.screenshot(path=str(PROJECT / "preview-live-mobile-20261224e-combo.png"))
+        emp.wait_for_timeout(600)
+        emp.evaluate("() => { MD.setChallengeTimer(true); MD.challengeSkip(200); }"); emp.wait_for_timeout(300)
+        e_mt = emp.evaluate("""() => { const r = document.querySelector('#challengeModal .md-modal-card').getBoundingClientRect(); const btns = Array.from(document.querySelectorAll('#challengeModal button')).map(b => ({ t: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) }));
+            return { open: !document.getElementById('challengeModal').hidden, left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), btns: btns, sw: document.documentElement.scrollWidth }; }""")
+        check("라이브 20261224e(모바일)", "390px 3분 타임어택 종료 모달 화면 안 · 버튼 3개(40px+) · 넘침 0",
+              e_mt["open"] and e_mt["left"] >= 0 and e_mt["right"] <= 390 and e_mt["top"] >= 0 and e_mt["bottom"] <= 844
+              and [b["t"] for b in e_mt["btns"]] == ["새 게임", "이 게임 한 번 더", "취소"] and all(b["h"] >= 40 for b in e_mt["btns"]) and e_mt["sw"] <= 391, str(e_mt))
+        emp.screenshot(path=str(PROJECT / "preview-live-mobile-20261224e-challenge.png"))
+        emp.locator("#cm-cancel").tap(); emp.wait_for_timeout(200)
+        emp.evaluate("() => MD.setChallengeTimer(false)"); emp.wait_for_timeout(120)
+        emctx.close()
 
         mctx.close()
         browser.close()

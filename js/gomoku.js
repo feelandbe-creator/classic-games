@@ -918,6 +918,8 @@
       if (state && state.over) MD.toast('대국이 끝났습니다 — 새 게임을 시작해 주세요.');
       return;
     }
+    if (MD.hintBlocked && MD.hintBlocked()) { MD.toast('무힌트 챌린지 중에는 힌트를 쓸 수 없어요 — 챌린지를 끄면 다시 사용할 수 있어요.'); return; }
+    state.hintUsed = true;
     if (state.thinking || (state.mode === 'ai' && state.turn !== state.playerColor)) {
       MD.sound('invalid');
       MD.toast('AI가 응수한 뒤에 힌트를 볼 수 있습니다.');
@@ -986,13 +988,15 @@
     var humanWin = winner !== 0 && (!isAi || winner === p);
     render();
     // 기록
+    var winInfo = null;
     if (isAi && winner !== 0) {
-      if (humanWin) MD.recordWin('gomoku', { time: t, mode: state.level, daily: wasDaily, dateKey: wasDaily ? (state.dailyKey || undefined) : undefined, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · ' + MD.dailyTag(state.dailyKey) : '') });
+      if (humanWin) winInfo = MD.recordWin('gomoku', { time: t, mode: state.level, daily: wasDaily, dateKey: wasDaily ? (state.dailyKey || undefined) : undefined, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · ' + MD.dailyTag(state.dailyKey) : ''), score: MD.calcScore(t, state.moves), moves: state.moves, noHint: !state.hintUsed });
       else MD.recordLose('gomoku', { time: t, mode: state.level, label: '오목 · AI ' + LEVELS[state.level].name + (wasDaily ? ' · 오늘의 대결' : '') });
     }
     var st = MD.getStats().gomoku || {};
     var score = winner === 0 ? 0 : MD.calcScore(t, state.moves);
-    var icon, title, text;
+    var best = MD.bestSummary(winInfo);
+    var icon, title, text, encourage = '';
     if (winner === 0) {
       icon = 'draw'; title = '무승부'; text = '225칸을 모두 채웠지만 5목이 나오지 않았습니다.';
       setMsg('무승부 — 판이 가득 찼습니다.');
@@ -1007,6 +1011,7 @@
     } else {
       icon = 'faceSad'; title = '아쉽게 패배';
       text = 'AI ' + LEVELS[state.level].name + '이(가) 5목을 먼저 완성했습니다. 무르기·힌트로 다시 도전해 보세요.';
+      encourage = '아깝다! 조금만 더 하면 이길 수 있었어요 — 이 게임 한 번 더로 같은 판에 다시 도전해 보세요.';
       setMsg('아쉽게 패배했습니다 — AI가 5목을 먼저 완성했습니다. 무르기·힌트로 다시 도전해 보세요.');
     }
     stats();
@@ -1014,6 +1019,8 @@
       if (!state || state.over !== true || state.winner !== winner) return;
       MD.showOverlay(overlay, {
         icon: icon, title: title, text: text,
+        best: best,
+        encourage: encourage || undefined,
         stats: [
           { label: '수', value: state.moves + '수' },
           { label: '시간', value: MD.fmtTime(t) },
@@ -1127,6 +1134,20 @@
   buildCoords();
   buildLines();
   buildPoints();
+  // 선택형 챌린지(2026-12-24e): 3분 타임어택 종료·새 대국·이 판 다시
+  MD.setChallengeHooks && MD.setChallengeHooks({
+    freeze: function () {
+      if (!state || state.over) return false;
+      stopTimer(); state.over = true; state.winner = 0; state.winLine = [];
+      state.hint = null; state.preview = null; state.thinking = false;
+      MD.cancelHintFlow && MD.cancelHintFlow();
+      clearSave(); render();
+      return true;
+    },
+    onNew: function () { newRandom(); },
+    onReplay: function () { replaySame(); }
+  });
+
   // 오터치 방지: 3수 이상 진행 중인 대국에서 새 게임·오늘의 대결로 넘어갈 때 1회 확인
   MD.setRestartGuard(function () { return (state && !state.over && state.moves >= 3) ? state.moves : 0; });
   // 시작: ① 저장한 장면(?scene=) ② 공유 링크(?seed=&mode=&rules=&moves=&gen=1) ③ 이어하기(?resume=1) ④ 오늘의 대결·새 대국
