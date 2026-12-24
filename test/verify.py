@@ -309,11 +309,11 @@ def test_freecell(page):
           and page.locator(".game-head, #mobileHeadToggle, .tabs-bar, .hero, .chip-row, #solvable-badge, .play-section .note-text").count() == 0
           and not page.locator("#panel-guide").is_visible() and not page.locator("#panel-faq").is_visible())
     tb0 = page.evaluate("""() => { const vis = id => { const e = document.getElementById(id); if (!e) return false; const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).display !== 'none'; };
-        const bar = document.querySelector('.game-toolbar').getBoundingClientRect();
-        return { h: Math.round(bar.height), new: vis('btn-new'), undo: vis('btn-undo'), hint: vis('btn-hint'), daily: vis('btn-daily'), settings: vis('btn-settings'), more: vis('btn-tb-more'),
+        const bar = document.querySelector('.game-toolbar').getBoundingClientRect(); const main = document.querySelector('.game-toolbar .tb-main').getBoundingClientRect(); const stats = document.querySelector('.game-toolbar .tb-stats').getBoundingClientRect();
+        return { h: Math.round(bar.height), twoRow: stats.top >= main.bottom - 1 && Math.round(main.height) <= 40 && Math.round(stats.height) <= 40, new: vis('btn-new'), undo: vis('btn-undo'), hint: vis('btn-hint'), daily: vis('btn-daily'), settings: vis('btn-settings'), more: vis('btn-tb-more'),
                  moves: vis('stat-moves'), time: vis('stat-time'), auto: vis('btn-auto'), seed: vis('seed-input'), onetap: vis('btn-onetap'), sound: vis('btn-sound'), streak: vis('stat-streak') }; }""")
-    check(cat, "데스크톱 툴바 1줄: 핵심 버튼·스탯만(새 게임·되돌리기·힌트·오늘의 도전·화면·테마·⋯ / 이동·시간) · 부가 조작 기본 숨김",
-          tb0["h"] <= 44 and tb0["new"] and tb0["undo"] and tb0["hint"] and tb0["daily"] and tb0["settings"] and tb0["more"] and tb0["moves"] and tb0["time"]
+    check(cat, "데스크톱 툴바 2줄 고정: 1행 핵심 버튼(새 게임·되돌리기·힌트·오늘의 도전·화면·테마·⋯) / 2행 통계(이동·시간) · 부가 조작 기본 숨김",
+          tb0["h"] <= 84 and tb0["twoRow"] and tb0["new"] and tb0["undo"] and tb0["hint"] and tb0["daily"] and tb0["settings"] and tb0["more"] and tb0["moves"] and tb0["time"]
           and not tb0["auto"] and not tb0["seed"] and not tb0["onetap"] and not tb0["sound"] and not tb0["streak"], str(tb0))
     open_more(page)
     tb1 = page.evaluate("""() => { const vis = id => { const e = document.getElementById(id); if (!e) return false; const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).display !== 'none'; };
@@ -2510,12 +2510,12 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261224f",
+    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261224g",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "block-puzzle.html" in sitemap and "daily-puzzle.html" in sitemap and "guides.html" in sitemap
           and "사천성" in man and "오목" in man and "블록 퍼즐" in man and "2026-12-24" in sitemap
           and "shisensho.html" in sw and "gomoku.html" in sw and "block-puzzle.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "js/block-puzzle.js" in sw
           and "daily-puzzle.html" in sw and "guides.html" in sw and "js/daily-puzzle.js" in sw and "js/guides.js" in sw
-          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261224f" in sw)
+          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261224g" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2535,14 +2535,14 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 9 and "v=20261224f" in home_txt)
+          and home_txt.count('data-card-stat=') == 9 and "v=20261224g" in home_txt)
     check(cat, "홈 HTML 개편 요소: 태그라인·큰 버튼·재방문자 영역·차별점·접힌 전적·업데이트",
           "잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다." in home_txt and 'id="btn-3min"' in home_txt and 'href="daily-puzzle.html"' in home_txt
           and 'id="continueArea"' in home_txt and 'id="sceneGrid"' in home_txt and 'class="diff-line"' in home_txt and 'id="statsDetails"' in home_txt
           and 'id="quickPlay"' in home_txt and 'id="quickGo"' in home_txt and 'id="homeStreak"' in home_txt and 'id="homeBadges"' in home_txt
           and 'id="updates"' in home_txt and 'class="gc-preview-svg"' in home_txt and "큰 글씨" in home_txt and "가입 없이 바로" in home_txt)
-    ver_bad = [f.name for f in html_files if "v=20261224f" not in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261224f", not ver_bad, str(ver_bad))
+    ver_bad = [f.name for f in html_files if "v=20261224g" not in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261224g", not ver_bad, str(ver_bad))
     canon_bad, og_bad = [], []
     for f in html_files:
         tx = f.read_text(encoding="utf-8")
@@ -7208,6 +7208,247 @@ def test_20261224f_tutorial(browser):
     mp.screenshot(path=str(PROJECT / "preview-20261224f-tut-mobile-sudoku.png"))
     mc.close()
 
+# ---------------------------------------------------------------------------
+# 20261224g · PC 화면 시간 줄·보드 상하 흔들림 수정 — 플레이 중 .tb-stats 와 게임판 top 변화 0px 검증
+# ---------------------------------------------------------------------------
+PC_STABLE_GAMES_20261224G = ["freecell", "klondike", "spider", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle"]
+
+_PC_SNAP_JS = """() => {
+  const q = s => document.querySelector(s);
+  const R = el => { const r = el.getBoundingClientRect(); return { top: +(r.top + window.scrollY).toFixed(2), left: +r.left.toFixed(2), right: +r.right.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) }; };
+  const tb = q('.game-toolbar'); const stats = q('.tb-stats'); const main = q('.game-toolbar .tb-main');
+  let board = q('.game-board') || q('.ms-board-shell') || q('.mj-board') || q('.ss-board') || q('.go-frame') || q('.sudoku-grid') || q('.bp-board') || q('.sudoku-board-card');
+  const core = stats ? Array.from(stats.querySelectorAll('.stat-pill.tb-core')).filter(e => getComputedStyle(e).display !== 'none').map(e => { const b = e.querySelector('b'); const rr = R(e); return { id: b ? b.id : e.textContent.trim().slice(0, 4), top: rr.top, left: rr.left, right: rr.right, w: rr.w }; }) : [];
+  const panel = q('.tb-extra-panel');
+  return {
+    tbH: tb ? R(tb).h : null, mainH: main ? R(main).h : null,
+    statsTop: stats ? R(stats).top : null, statsH: stats ? R(stats).h : null,
+    statsSW: stats ? stats.scrollWidth : null, statsCW: stats ? stats.clientWidth : null,
+    boardTop: board ? R(board).top : null, boardCls: board ? board.className : null, core: core,
+    timeTxt: (q('#stat-time') || {}).textContent || null,
+    clock: !!q('#challengeClock') && q('#challengeClock').hidden === false, clockTxt: (q('#challengeClock') || {}).textContent || '',
+    sw: document.documentElement.scrollWidth, vw: window.innerWidth,
+    expanded: tb ? tb.classList.contains('expanded') : false,
+    panelShown: !!panel && getComputedStyle(panel).display !== 'none' && panel.getBoundingClientRect().height > 0
+  };
+}"""
+
+_PC_LONG_JS = """() => {
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  set('stat-time', '59:59'); set('stat-moves', '999'); set('stat-mines', '99'); set('stat-lines', '99'); set('stat-left', '144'); set('stat-pairs', '72'); set('stat-sets', '8 / 8');
+  set('stat-score', '12,345');
+  const g = document.getElementById('stat-game'); if (g) g.textContent = '게임 #1000000';
+  const sbt = document.getElementById('stat-best'); if (sbt) sbt.textContent = '최고 123,456점';
+  const sm = document.getElementById('stat-mode'); if (sm && sm.textContent.indexOf('차례') >= 0) sm.textContent = 'AI 고급 · 백 후공 · AI 생각 중…';
+  const sl = document.getElementById('stat-layout'); if (sl) sl.textContent = '피라미드 · 144패';
+}"""
+
+
+def _pc_snap(page):
+    return page.evaluate(_PC_SNAP_JS)
+
+
+def _pc_delta(a, b, horizontal=True):
+    """두 스냅샷 사이의 시간 줄(.tb-stats)·보드 top/높이 변화(px). horizontal=True 면 핵심 수치 알약 위치·폭 변화도 포함."""
+    out = {}
+    for k in ("tbH", "statsTop", "statsH", "boardTop"):
+        va, vb = a.get(k), b.get(k)
+        if va is None and vb is None:
+            continue
+        if va is None or vb is None:
+            out[k] = (va, vb)
+        elif round(vb - va, 2) != 0:
+            out[k] = (va, vb)
+    if horizontal:
+        ca, cb = a.get("core") or [], b.get("core") or []
+        if len(ca) != len(cb):
+            out["coreCount"] = (len(ca), len(cb))
+        else:
+            for x, y in zip(ca, cb):
+                for kk in ("top", "left", "right", "w"):
+                    if round(y[kk] - x[kk], 2) != 0:
+                        out["core:%s:%s" % (x["id"], kk)] = (x[kk], y[kk])
+    return out
+
+
+def _pc_do_moves(page, g):
+    """게임별로 실제 수를 몇 번 둡니다(이동·점수·남은 패 등 동적 수치가 바뀌도록)."""
+    try:
+        if g in ("freecell", "klondike"):
+            if g == "klondike":
+                for _ in range(2):
+                    if page.locator(".stock-pile").count():
+                        page.locator(".stock-pile").click(); page.wait_for_timeout(170)
+            for _ in range(2):
+                page.locator("#btn-hint").click(); page.wait_for_timeout(150)
+                if page.locator(".hint-to").count():
+                    page.locator(".hint-to").first.click(); page.wait_for_timeout(240)
+        elif g == "spider":
+            page.locator(".sp-stock").click(); page.wait_for_timeout(980)
+            page.locator("#btn-hint").click(); page.wait_for_timeout(150)
+            if page.locator(".hint-to").count():
+                page.locator(".hint-to").first.click(); page.wait_for_timeout(240)
+        elif g == "sudoku":
+            idxs = page.evaluate("() => Array.from(document.querySelectorAll('.s-cell')).filter(e => !e.classList.contains('given')).slice(0, 3).map(e => e.dataset.i)")
+            for k, ix in enumerate(idxs):
+                page.locator(f".s-cell[data-i='{ix}']").click(); page.wait_for_timeout(90)
+                page.locator(".numpad-btn").nth((k * 2) % 9).click(); page.wait_for_timeout(150)
+        elif g == "minesweeper":
+            page.locator(".ms-cell").nth(40).click(); page.wait_for_timeout(180)
+            for _ in range(2):
+                page.locator("#btn-hint").click(); page.wait_for_timeout(170)
+                if page.locator(".ms-cell.hint").count():
+                    page.locator(".ms-cell.hint").first.click(); page.wait_for_timeout(180)
+        elif g == "mahjong":
+            for _ in range(2):
+                p = page.evaluate("() => { const ps = window.__mdTest.pairs(); return ps && ps.length ? ps[0] : null; }")
+                if not p:
+                    break
+                page.locator(f".mj-tile[data-i='{p[0]}']").click(); page.wait_for_timeout(90)
+                page.locator(f".mj-tile[data-i='{p[1]}']").click(); page.wait_for_timeout(380)
+        elif g == "shisensho":
+            for _ in range(2):
+                pr = page.evaluate("() => { const ps = window.__mdTest.pairs(); return ps && ps.length ? ps[0] : null; }")
+                if not pr:
+                    break
+                page.locator(f".ss-tile[data-i='{pr['a']}']").click(); page.wait_for_timeout(90)
+                page.locator(f".ss-tile[data-i='{pr['b']}']").click(); page.wait_for_timeout(440)
+        elif g == "gomoku":
+            for _ in range(2):
+                rc = page.evaluate("() => { const els = Array.from(document.querySelectorAll('.go-pt')).filter(e => !e.querySelector('.go-stone')); const e = els[Math.floor(els.length / 2)]; return e ? [e.dataset.r, e.dataset.c] : null; }")
+                if not rc:
+                    break
+                page.locator(f".go-pt[data-r='{rc[0]}'][data-c='{rc[1]}']").click(); page.wait_for_timeout(420)
+        elif g == "block-puzzle":
+            for i in (44, 45):
+                if page.locator('#bpTray .bp-piece[data-slot="0"]').count() == 0:
+                    break
+                page.locator('#bpTray .bp-piece[data-slot="0"]').click(); page.wait_for_timeout(130)
+                cell = page.locator(f'#bpCells .bp-cell[data-i="{i}"]')
+                if cell.count():
+                    cell.click(); page.wait_for_timeout(280)
+    except Exception:
+        pass
+
+
+def test_20261224g_toolbar_stable(browser):
+    """2026-12-24g 📐 PC 화면 시간 줄·보드 상하 흔들림 수정
+    · 데스크톱 1440×900 · 1280×800 · 1024×768 × 9종 게임에서 플레이 시작 → 여러 수 진행 → 3초 이상 경과 →
+      3분 타임어택 ON → ⋯ 더 보기 펼침 → 최대 자리수 수치까지, 시간 줄(.tb-stats)과 게임판 top 변화가 정확히 0px.
+    · 동적 수치 .stat-pill b 는 tabular-nums + 자리수 최소 폭 → 매초·매수 좌우 폭 고정.
+    · 배우기(튜토리얼) 단계·완료 화면을 거쳐도 안내 카드 높이·게임판 top 불변. 모바일 390 은 기존 1줄 툴바 그대로."""
+    cat = "20261224g PC 툴바·보드 상하 고정"
+    css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
+    gcom = (PROJECT / "assets" / "games-common.js").read_text(encoding="utf-8")
+    bp = (PROJECT / "tools" / "build_pages.py").read_text(encoding="utf-8")
+    html_bad = []
+    for g in PC_STABLE_GAMES_20261224G:
+        t = (PROJECT / f"{g}.html").read_text(encoding="utf-8")
+        i = t.index('<div class="game-toolbar">'); seg = t[i:i + 12000]
+        if not ('<div class="tb-main">' in seg and '<div class="tb-extra-panel">' in seg and seg.index('<div class="tb-main">') < seg.index('<div class="tb-extra-panel">')):
+            html_bad.append(g)
+    check(cat, "9종 게임 툴바 구조: .tb-main(조작) · .tb-extra-panel(⋯ 부가) 래퍼 분리",
+          not html_bad and all(('class="tb-main"' in (PROJECT / f"{g}.html").read_text(encoding="utf-8")) for g in PC_STABLE_GAMES_20261224G), str(html_bad))
+    check(cat, "CSS: 데스크톱(>720px) 2행 그리드 · .tb-stats 줄바꿈 없음(nowrap)+고정 min-height · ⋯ 는 겹침 팝오버 · 모바일은 display:contents",
+          ".tb-main, .tb-extra-panel { display: contents; }" in css and "@media (min-width: 721px)" in css
+          and ".game-toolbar .tb-stats {\n    display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end;" in css
+          and ".game-toolbar.expanded .tb-extra-panel {" in css and "position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 8600;" in css
+          and ".game-toolbar .tb-stats .stat-pill.tb-core { order: 2; }" in css)
+    check(cat, "CSS: 동적 수치 .stat-pill b — tabular-nums + 자리수 최소 폭(min-width: Nch) · 챌린지 시계 cc-time 고정폭",
+          all(x in css for x in [".game-toolbar .stat-pill b { display: inline-block; text-align: right; font-variant-numeric: tabular-nums; }",
+                                 "b#stat-time { min-width: 5ch; }", "b#stat-moves { min-width: 3ch; }", "b#stat-mines { min-width: 2ch; }",
+                                 "b#stat-score { min-width: 6ch; }", "b#stat-left { min-width: 3ch; }", "b#stat-pairs { min-width: 2ch; }",
+                                 ".challenge-clock .cc-time { display: inline-block; min-width: 4ch; text-align: right; }"]))
+    check(cat, "빌드 스크립트: 툴바 재구성(_restructure_toolbar) · PC 튜토리얼 카드 높이 고정(tutStabilizeHeight)",
+          "_restructure_toolbar" in bp and "tutStabilizeHeight" in gcom)
+
+    for vw, vh in ((1440, 900), (1280, 800), (1024, 768)):
+        c = browser.new_context(viewport={"width": vw, "height": vh})
+        page = c.new_page(); attach_listeners(page, "pc-stable-%d" % vw)
+        for g in PC_STABLE_GAMES_20261224G:
+            page.set_default_timeout(9000)
+            goto(page, g + ".html?test=1", "pc-stable-%d-%s" % (vw, g)); page.wait_for_timeout(60)
+            try:
+                if page.locator(".deal-fly").count() > 0:
+                    page.wait_for_function("() => document.querySelectorAll('.deal-fly').length === 0", timeout=4000)
+                    page.wait_for_timeout(60)
+            except Exception:
+                pass
+            t0 = time.time()
+            a0 = _pc_snap(page)
+            _pc_do_moves(page, g)
+            a1 = _pc_snap(page)
+            rem = 3.1 - (time.time() - t0)
+            if rem > 0:
+                page.wait_for_timeout(int(rem * 1000))
+            a2 = _pc_snap(page)
+            d01 = _pc_delta(a0, a1); d12 = _pc_delta(a1, a2)
+            time_ok = (a0["timeTxt"] is None) or (a2["timeTxt"] != a0["timeTxt"])
+            stats_fit = (a2["statsSW"] is None) or (a2["statsSW"] <= a2["statsCW"] + 1)
+            check(cat, f"{vw}×{vh} {g}: 수 진행 + 3초 경과 — 시간 줄·보드 top 변화 0px · 시간 값 갱신({a0['timeTxt']}→{a2['timeTxt']}) · 가로 넘침 0",
+                  (not d01) and (not d12) and time_ok and stats_fit and a2["sw"] <= vw + 1,
+                  str((d01, d12, a0["timeTxt"], a2["timeTxt"], a2["statsSW"], a2["statsCW"])))
+            page.evaluate("() => MD.setChallengeTimer(true)"); page.wait_for_timeout(700)
+            a3 = _pc_snap(page)
+            d23 = _pc_delta(a2, a3)
+            page.evaluate("() => MD.setChallengeTimer(false)"); page.wait_for_timeout(70)
+            a4 = _pc_snap(page)
+            page.locator("#btn-tb-more").click(); page.wait_for_timeout(110)
+            a5 = _pc_snap(page)
+            d45 = _pc_delta(a4, a5)
+            page.locator("#btn-tb-more").click(); page.wait_for_timeout(80)
+            page.evaluate(_PC_LONG_JS); page.wait_for_timeout(50)
+            a6 = _pc_snap(page)
+            d46 = _pc_delta(a4, a6, horizontal=False)
+            check(cat, f"{vw}×{vh} {g}: 3분 타임어택 ON · ⋯ 더 보기 펼침 · 최대 자리수(59:59·999·12,345) — 시간 줄·보드 top 변화 0px",
+                  a3["clock"] and ("3분 타임어택" in (a3["clockTxt"] or "")) and (not d23)
+                  and a5["expanded"] and a5["panelShown"] and (not d45) and a5["sw"] <= vw + 1
+                  and (not d46) and a6["sw"] <= vw + 1,
+                  str({"clock": (a3["clock"], a3["clockTxt"]), "d23": d23, "exp": (a5["expanded"], a5["panelShown"]), "d45": d45, "d46": d46}))
+        c.close()
+
+    # ---- 배우기: 단계·완료 화면을 거쳐도 안내 카드 높이와 게임판 top 이 그대로 (PC) ----
+    for vw, vh, tgames in ((1440, 900, ["freecell", "sudoku", "minesweeper", "mahjong", "block-puzzle"]), (1024, 768, ["minesweeper"])):
+        tc = browser.new_context(viewport={"width": vw, "height": vh})
+        tp = tc.new_page(); attach_listeners(tp, "tut-stable-%d" % vw); tp.set_default_timeout(9000)
+        for g in tgames:
+            goto(tp, g + ".html?test=1", "tut-stable-%d-%s" % (vw, g)); tp.wait_for_timeout(200)
+            tp.locator("#btn-learn").click(); tp.wait_for_timeout(280)
+            snaps = []
+            for _ in range(16):
+                snaps.append(tp.evaluate("""() => { const c = document.getElementById('tutCard'); const r = c.getBoundingClientRect();
+                  let board = document.querySelector('.game-board') || document.querySelector('.ms-board-shell') || document.querySelector('.mj-board') || document.querySelector('.ss-board') || document.querySelector('.go-frame') || document.querySelector('.sudoku-grid') || document.querySelector('.bp-board') || document.querySelector('.sudoku-board-card');
+                  const st = MD.tutorial.state();
+                  return { h: +r.height.toFixed(2), top: +(r.top + window.scrollY).toFixed(2), btop: +(board.getBoundingClientRect().top + window.scrollY).toFixed(2), idx: st.idx, done: st.done }; }"""))
+                if snaps[-1]["done"]:
+                    break
+                if not _tut_click_target(tp, g):
+                    break
+                tp.wait_for_timeout(520)
+                s2 = tp.evaluate("() => MD.tutorial.state()")
+                if s2["idx"] == snaps[-1]["idx"] and g == "minesweeper":
+                    tp.locator("#btn-flag").click(); tp.wait_for_timeout(190)
+                    _tut_click_target(tp, g); tp.wait_for_timeout(520)
+            hs = sorted(set(x["h"] for x in snaps)); ts = sorted(set(x["top"] for x in snaps)); bs = sorted(set(x["btop"] for x in snaps))
+            check(cat, f"{vw}×{vh} {g}: 배우기 단계·완료 화면 {len(snaps)}개를 거쳐도 안내 카드 높이·게임판 top 불변",
+                  len(snaps) >= 3 and snaps[-1]["done"] and len(hs) == 1 and len(ts) == 1 and len(bs) == 1, str((hs, ts, bs, snaps[-1])))
+            tp.locator("#tutExit").click(); tp.wait_for_timeout(160)
+        tc.close()
+
+    # ---- 모바일 390: 래퍼가 display:contents 로 풀려 기존 1줄 컴팩트 툴바 그대로 ----
+    mc = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    mp = mc.new_page(); attach_listeners(mp, "pc-stable-mobile"); mp.set_default_timeout(9000)
+    for g in ("freecell", "mahjong"):
+        goto(mp, g + ".html?test=1", "pc-stable-m-" + g); mp.wait_for_timeout(260)
+        m0 = mp.evaluate("""() => { const tb = document.querySelector('.game-toolbar'); const r = tb.getBoundingClientRect();
+            return { h: Math.round(r.height), main: getComputedStyle(document.querySelector('.tb-main')).display, panel: getComputedStyle(document.querySelector('.tb-extra-panel')).display, sw: document.documentElement.scrollWidth }; }""")
+        mp.locator("#btn-tb-more").tap(); mp.wait_for_timeout(160)
+        m1 = mp.evaluate("""() => ({ exp: document.querySelector('.game-toolbar').classList.contains('expanded'), sw: document.documentElement.scrollWidth, seed: !!document.getElementById('seed-input') && document.getElementById('seed-input').getBoundingClientRect().width > 0 })""")
+        mp.locator("#btn-tb-more").tap(); mp.wait_for_timeout(120)
+        check(cat, f"모바일 390 {g}: 래퍼는 display:contents — 기존 1줄 툴바 그대로(높이 {m0['h']}px) · ⋯ 펼침 정상 · 가로 넘침 0",
+              m0["main"] == "contents" and m0["panel"] == "contents" and m0["h"] <= 44 and m0["sw"] <= 391 and m1["exp"] and m1["seed"] and m1["sw"] <= 391, str((m0, m1)))
+    mc.close()
+
 def main():
     global BASE
     # 개발 중 부분 실행: MD_ONLY=test_freecell,test_klondike 처럼 쉼표로 구분해 지정(비우면 전수 검증)
@@ -7242,7 +7483,7 @@ def main():
                 ctx2.close()
 
             # ---- 모바일 390×844 ----
-            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive", "test_landscape_cards", "test_new_features_20261224", "test_20261224b_icons_motion", "test_block_puzzle", "test_block_puzzle_mobile", "test_20261224d_autosave_modal_motion", "test_20261224e_dopamine", "test_20261224f_tutorial"):
+            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive", "test_landscape_cards", "test_new_features_20261224", "test_20261224b_icons_motion", "test_block_puzzle", "test_block_puzzle_mobile", "test_20261224d_autosave_modal_motion", "test_20261224e_dopamine", "test_20261224f_tutorial", "test_20261224g_toolbar_stable"):
                 if want(n): globals()[n](browser)
 
             browser.close()

@@ -7,12 +7,12 @@
   <meta name="description" content="스도쿠를 무료로 즐기세요. 쉬움·보통·어려움 난이도와 유일해가 보장되는 오늘의 퍼즐, 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.">
   <link rel="canonical" href="https://feelandbe-creator.github.io/classic-games/sudoku.html">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261224f">
+  <link rel="manifest" href="manifest.json?v=20261224g">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224f">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224g">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="스도쿠 (Sudoku) | MindDeck">
@@ -27,9 +27,9 @@
   <meta name="twitter:title" content="스도쿠 (Sudoku) | MindDeck">
   <meta name="twitter:description" content="스도쿠를 무료로 즐기세요. 쉬움·보통·어려움 난이도와 유일해가 보장되는 오늘의 퍼즐, 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.">
   <meta name="twitter:image" content="https://feelandbe-creator.github.io/classic-games/assets/og-cover.png">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261224f">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261224g">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='"1"'||fv==='"true"');var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='"0"'||tv==='"false"');}catch(e3){}document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261224f">
+  <link rel="stylesheet" href="assets/styles.css?v=20261224g">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -185,7 +185,8 @@
     <section class="play-section" id="panel-play" aria-label="스도쿠 (Sudoku) 게임 플레이">
       <div class="wrap">
       <div class="game-toolbar">
-        <div class="toolbar-group tb-primary">
+        <div class="tb-main">
+          <div class="toolbar-group tb-primary">
           <div class="seg" role="group" aria-label="난이도">
             <button type="button" class="seg-btn" id="btn-easy" aria-pressed="true">쉬움</button>
             <button type="button" class="seg-btn" id="btn-medium" aria-pressed="false">보통</button>
@@ -194,19 +195,22 @@
           <button type="button" class="btn small" id="btn-hint"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 18.2h5.6"/><path d="M10.2 21h3.6"/><path d="M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.5.4.8 1 .9 1.6l.1.4h5.4l.1-.4c.1-.6.4-1.2.9-1.6A6.2 6.2 0 0 0 12 3.2Z"/></svg><span class="tb-hide"> 힌트</span></button>
           <button type="button" class="btn small primary" id="btn-new"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.6 12a7.6 7.6 0 1 1-2.2-5.4"/><path d="M19.6 4.2v4.2h-4.2"/></svg> 새 퍼즐</button>
         </div>
-        <div class="toolbar-group tb-desk">
+          <div class="toolbar-group tb-desk">
           <button type="button" class="btn small" id="btn-daily"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/></svg> 오늘의 퍼즐</button>
           <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/><path d="M12 12.2v5.6M9.4 15l2.6 2.8 2.6-2.8"/></svg> <span class="tb-cal-label">지난 도전</span></button>
         </div>
-        <div class="toolbar-group tb-desk tb-settings-group">
+          <div class="toolbar-group tb-desk tb-settings-group">
           <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.4 3.4h3.2l.5 2.1 1.2.7 1.9-.7 1.6 2.8-1.5 1.4v1.4l1.5 1.4-1.6 2.8-1.9-.7-1.2.7-.5 2.1h-3.2l-.5-2.1-1.2-.7-1.9.7-1.6-2.8 1.5-1.4v-1.4L4.1 11.8l1.6-2.8 1.9.7 1.2-.7.6-2.1Z"/></svg><span class="tb-hide"> 화면·테마</span></button>
         </div>
-        <div class="toolbar-group tb-more-group">
+          <div class="toolbar-group tb-more-group">
           <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작"><svg class="ui-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.2" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.8" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button>
         </div>
-        <div class="toolbar-group tb-extra">
+        </div>
+        <div class="tb-extra-panel">
+          <div class="toolbar-group tb-extra">
           <button type="button" class="btn small" id="btn-save-scene" title="지금 장면을 저장해 홈에서 다시 도전"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 3.8h5.6l-.9 5.1 2.8 2.6H7.3l2.8-2.6-.9-5.1Z"/><path d="M12 11.5v8"/></svg> 이 장면 저장</button>
           <button type="button" class="btn small" id="btn-share" title="같은 판 링크 복사"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 13.8a4.2 4.2 0 0 0 5.9 0l2.4-2.4a4.2 4.2 0 0 0-5.9-5.9l-1.2 1.2"/><path d="M13.8 10.2a4.2 4.2 0 0 0-5.9 0l-2.4 2.4a4.2 4.2 0 0 0 5.9 5.9l1.2-1.2"/></svg> 이 판 공유하기</button>
+        </div>
         </div>
       </div>
       <div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
@@ -396,8 +400,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261224f" defer></script>
-  <script src="assets/games-common.js?v=20261224f" defer></script>
-  <script src="js/sudoku.js?v=20261224f" defer></script>
+  <script src="assets/site.js?v=20261224g" defer></script>
+  <script src="assets/games-common.js?v=20261224g" defer></script>
+  <script src="js/sudoku.js?v=20261224g" defer></script>
 </body>
 </html>

@@ -300,7 +300,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261224f 배포 반영", "v=20261224f" in up["css"] and "v=20261224f" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261224g 배포 반영", "v=20261224g" in up["css"] and "v=20261224g" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -1769,6 +1769,156 @@ def main():
         fmt = fmp.evaluate("() => ({ active: MD.tutorial.state().active, card: !!document.getElementById('tutCard') })")
         check("라이브 20261224f 배우기(모바일)", "390px 마작: [배우기 종료] 탭 → 카드 닫힘 · 원래 판 복귀", (not fmt["active"]) and (not fmt["card"]), str(fmt))
         fmc.close()
+
+        # ---- 라이브 20261224g: PC 툴바 두 줄 고정 — 시간 줄·보드 상하 흔들림 0 ----
+        g_cat = "라이브 20261224g PC 툴바·보드 상하 고정"
+        GAMES24G = ["freecell", "klondike", "spider", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle"]
+        GSNAP = """() => { const q = s => document.querySelector(s); const R = el => { const r = el.getBoundingClientRect(); return { top: +(r.top + window.scrollY).toFixed(2), left: +r.left.toFixed(2), right: +r.right.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) }; };
+          const tb = q('.game-toolbar'); const stats = q('.tb-stats'); let board = q('.game-board') || q('.ms-board-shell') || q('.mj-board') || q('.ss-board') || q('.go-frame') || q('.sudoku-grid') || q('.bp-board') || q('.sudoku-board-card');
+          return { tbH: tb ? R(tb).h : null, statsTop: stats ? R(stats).top : null, statsH: stats ? R(stats).h : null, boardTop: board ? R(board).top : null,
+                   core: stats ? Array.from(stats.querySelectorAll('.stat-pill.tb-core')).filter(e => getComputedStyle(e).display !== 'none').map(e => { const rr = R(e); return { id: e.querySelector('b') ? e.querySelector('b').id : '', top: rr.top, left: rr.left, right: rr.right, w: rr.w }; }) : [],
+                   timeTxt: (q('#stat-time') || {}).textContent || null, clock: !!q('#challengeClock') && q('#challengeClock').hidden === false,
+                   expanded: tb ? tb.classList.contains('expanded') : false, panelShown: (() => { const p = q('.tb-extra-panel'); return !!p && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().height > 0; })(),
+                   statsSW: stats ? stats.scrollWidth : null, statsCW: stats ? stats.clientWidth : null, sw: document.documentElement.scrollWidth }; }"""
+
+        def _g_delta(a, b, horizontal=True):
+            out = {}
+            for k in ("tbH", "statsTop", "statsH", "boardTop"):
+                va, vb = a.get(k), b.get(k)
+                if va is None and vb is None:
+                    continue
+                if va is None or vb is None or round(vb - va, 2) != 0:
+                    out[k] = (va, vb)
+            if horizontal:
+                ca, cb = a.get("core") or [], b.get("core") or []
+                if len(ca) != len(cb):
+                    out["coreCount"] = (len(ca), len(cb))
+                else:
+                    for x, y in zip(ca, cb):
+                        for kk in ("top", "left", "right", "w"):
+                            if round(y[kk] - x[kk], 2) != 0:
+                                out["core:%s:%s" % (x["id"], kk)] = (x[kk], y[kk])
+            return out
+
+        def _g_moves(page, g):
+            try:
+                if g in ("freecell", "klondike"):
+                    for _ in range(2):
+                        page.locator("#btn-hint").click(); page.wait_for_timeout(150)
+                        if page.locator(".hint-to").count():
+                            page.locator(".hint-to").first.click(); page.wait_for_timeout(230)
+                elif g == "spider":
+                    page.locator(".sp-stock").click(); page.wait_for_timeout(950)
+                    page.locator("#btn-hint").click(); page.wait_for_timeout(150)
+                    if page.locator(".hint-to").count():
+                        page.locator(".hint-to").first.click(); page.wait_for_timeout(230)
+                elif g == "sudoku":
+                    ix = page.evaluate("() => { const e = Array.from(document.querySelectorAll('.s-cell')).filter(x => !x.classList.contains('given'))[0]; return e ? e.dataset.i : null; }")
+                    if ix is not None:
+                        page.locator(f".s-cell[data-i='{ix}']").click(); page.wait_for_timeout(90)
+                        page.locator(".numpad-btn").nth(0).click(); page.wait_for_timeout(150)
+                elif g == "minesweeper":
+                    page.locator(".ms-cell").nth(40).click(); page.wait_for_timeout(180)
+                    page.locator("#btn-hint").click(); page.wait_for_timeout(170)
+                    if page.locator(".ms-cell.hint").count():
+                        page.locator(".ms-cell.hint").first.click(); page.wait_for_timeout(180)
+                elif g == "mahjong":
+                    p = page.evaluate("() => { const ps = window.__mdTest.pairs(); return ps && ps.length ? ps[0] : null; }")
+                    if p:
+                        page.locator(f".mj-tile[data-i='{p[0]}']").click(); page.wait_for_timeout(90)
+                        page.locator(f".mj-tile[data-i='{p[1]}']").click(); page.wait_for_timeout(380)
+                elif g == "shisensho":
+                    pr = page.evaluate("() => { const ps = window.__mdTest.pairs(); return ps && ps.length ? ps[0] : null; }")
+                    if pr:
+                        page.locator(f".ss-tile[data-i='{pr['a']}']").click(); page.wait_for_timeout(90)
+                        page.locator(f".ss-tile[data-i='{pr['b']}']").click(); page.wait_for_timeout(440)
+                elif g == "gomoku":
+                    rc = page.evaluate("() => { const els = Array.from(document.querySelectorAll('.go-pt')).filter(e => !e.querySelector('.go-stone')); const e = els[Math.floor(els.length / 2)]; return e ? [e.dataset.r, e.dataset.c] : null; }")
+                    if rc:
+                        page.locator(f".go-pt[data-r='{rc[0]}'][data-c='{rc[1]}']").click(); page.wait_for_timeout(420)
+                elif g == "block-puzzle":
+                    if page.locator('#bpTray .bp-piece[data-slot="0"]').count():
+                        page.locator('#bpTray .bp-piece[data-slot="0"]').click(); page.wait_for_timeout(130)
+                        cell = page.locator('#bpCells .bp-cell[data-i="44"]')
+                        if cell.count():
+                            cell.click(); page.wait_for_timeout(280)
+            except Exception:
+                pass
+
+        g_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        gp = g_ctx.new_page(); attach(gp, "live-g24"); gp.set_default_timeout(9000)
+        gp.goto(LIVE + "freecell.html", wait_until="load"); gp.wait_for_timeout(620)
+        g_live = gp.evaluate("""() => { let css = ''; try { for (const s of document.styleSheets) { try { if (s.href && s.href.indexOf('styles.css') >= 0) css = Array.from(s.cssRules).map(r => r.cssText).join('\\n'); } catch (e) {} } } catch (e) {}
+            const stats = document.querySelector('.tb-stats'); const cs = stats ? getComputedStyle(stats) : null; const bt = document.getElementById('stat-time'); const cb = bt ? getComputedStyle(bt) : null;
+            return { wrap: !!document.querySelector('.game-toolbar .tb-main') && !!document.querySelector('.game-toolbar .tb-extra-panel'), nowrap: cs ? cs.flexWrap : null, minH: cs ? cs.minHeight : null,
+              tabular: cb ? cb.fontVariantNumeric : null, timeMin: cb ? cb.minWidth : null, cssRule: css.indexOf('flex-wrap: nowrap') >= 0 && css.indexOf('stat-time { min-width: 5ch') >= 0,
+              vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ') }; }""")
+        check(g_cat, "라이브 CSS·구조: v=20261224g · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height · stat-time tabular-nums·5ch 고정폭",
+              ("v=20261224g" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
+              and g_live["tabular"] == "tabular-nums" and g_live["timeMin"] == "38.75px" or (g_live["tabular"] == "tabular-nums" and g_live["timeMin"].endswith("px") and float(g_live["timeMin"].replace("px", "")) > 20),
+              str(g_live))
+        for gg in GAMES24G:
+            gp.goto(LIVE + gg + ".html", wait_until="load"); gp.wait_for_timeout(520 if gg != "spider" else 420)
+            try:
+                if gp.locator(".deal-fly").count() > 0:
+                    gp.wait_for_function("() => document.querySelectorAll('.deal-fly').length === 0", timeout=4000)
+                    gp.wait_for_timeout(60)
+            except Exception:
+                pass
+            t0 = time.time()
+            a0 = gp.evaluate(GSNAP)
+            _g_moves(gp, gg)
+            a1 = gp.evaluate(GSNAP)
+            rem = 3.1 - (time.time() - t0)
+            if rem > 0:
+                gp.wait_for_timeout(int(rem * 1000))
+            a2 = gp.evaluate(GSNAP)
+            d01 = _g_delta(a0, a1); d12 = _g_delta(a1, a2)
+            gp.evaluate("() => MD.setChallengeTimer(true)"); gp.wait_for_timeout(650)
+            a3 = gp.evaluate(GSNAP)
+            d23 = _g_delta(a2, a3)
+            gp.evaluate("() => MD.setChallengeTimer(false)"); gp.wait_for_timeout(70)
+            a4 = gp.evaluate(GSNAP)
+            gp.locator("#btn-tb-more").click(); gp.wait_for_timeout(110)
+            a5 = gp.evaluate(GSNAP)
+            d45 = _g_delta(a4, a5)
+            gp.locator("#btn-tb-more").click(); gp.wait_for_timeout(80)
+            time_ok = (a0["timeTxt"] is None) or (a2["timeTxt"] != a0["timeTxt"])
+            fit_ok = (a2["statsSW"] is None) or (a2["statsSW"] <= a2["statsCW"] + 1)
+            check(g_cat, f"라이브 1440×900 {gg}: 수 진행 + 3초 경과 + 3분 타임어택 ON + ⋯ 더 보기 — 시간 줄·보드 top 변화 0px",
+                  (not d01) and (not d12) and time_ok and fit_ok and (not d23) and a3["clock"] and a5["expanded"] and a5["panelShown"] and (not d45)
+                  and a5["sw"] <= 1441 and a0["sw"] <= 1441,
+                  str({"d01": d01, "d12": d12, "time": (a0["timeTxt"], a2["timeTxt"]), "d23": d23, "clock": a3["clock"], "d45": d45, "exp": (a5["expanded"], a5["panelShown"])}))
+            if gg == "freecell":
+                gp.evaluate("() => window.scrollTo(0, 0)"); gp.wait_for_timeout(120)
+                gp.screenshot(path=str(PROJECT / "preview-live-20261224g-freecell-desktop.png"))
+            if gg == "mahjong":
+                gp.evaluate("() => window.scrollTo(0, 0)"); gp.wait_for_timeout(120)
+                gp.screenshot(path=str(PROJECT / "preview-live-20261224g-mahjong-desktop.png"))
+        g_ctx.close()
+
+        # 라이브 1024×768: 대표 3종 — 최대 자리수 수치까지 상하 흔들림 0
+        g2_ctx = browser.new_context(viewport={"width": 1024, "height": 768})
+        g2 = g2_ctx.new_page(); attach(g2, "live-g24-1024"); g2.set_default_timeout(9000)
+        LONG_JS = """() => { const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; }; set('stat-time', '59:59'); set('stat-moves', '999'); set('stat-mines', '99'); set('stat-left', '144'); set('stat-score', '12,345'); set('stat-lines', '99'); }"""
+        for gg in ("freecell", "minesweeper", "mahjong"):
+            g2.goto(LIVE + gg + ".html", wait_until="load"); g2.wait_for_timeout(520)
+            try:
+                if g2.locator(".deal-fly").count() > 0:
+                    g2.wait_for_function("() => document.querySelectorAll('.deal-fly').length === 0", timeout=4000)
+                    g2.wait_for_timeout(60)
+            except Exception:
+                pass
+            b0 = g2.evaluate(GSNAP)
+            _g_moves(g2, gg)
+            g2.wait_for_timeout(1200)
+            b1 = g2.evaluate(GSNAP)
+            g2.evaluate(LONG_JS); g2.wait_for_timeout(70)
+            b2 = g2.evaluate(GSNAP)
+            db01 = _g_delta(b0, b1); db12 = _g_delta(b1, b2, horizontal=False)
+            check(g_cat, f"라이브 1024×768 {gg}: 수 진행·최대 자리수(59:59·999·12,345) — 시간 줄·보드 top 변화 0px · 가로 넘침 0",
+                  (not db01) and (not db12) and b2["sw"] <= 1025 and ((b2["statsSW"] is None) or b2["statsSW"] <= b2["statsCW"] + 1), str((db01, db12)))
+        g2_ctx.close()
 
         mctx.close()
         browser.close()

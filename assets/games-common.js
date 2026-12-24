@@ -4169,6 +4169,50 @@
     return el;
   }
 
+  // 2026-12-24g · PC(>720px)에서 단계가 바뀌어도 안내 카드 높이가 변하지 않도록,
+  //  모든 단계(+오답 안내 한 줄·완료 화면)의 높이를 미리 재어 카드 min-height 로 고정합니다.
+  //  → 배우기 중 게임판이 위아래로 밀리지 않습니다. (모바일 ≤720px 는 그대로)
+  function tutStabilizeHeight() {
+    var card = TUT.card;
+    if (!card || !TUT.def || !TUT.def.steps) return;
+    try {
+      if (!window.matchMedia || !window.matchMedia('(min-width: 721px)').matches) { card.style.minHeight = ''; return; }
+    } catch (e) { return; }
+    var steps = TUT.def.steps || [];
+    var cMain = document.getElementById('tutMain'), cDone = document.getElementById('tutDone');
+    var cWhat = document.getElementById('tutWhat'), cWhy = document.getElementById('tutWhy');
+    var cCount = document.getElementById('tutCount'), cDoneText = document.getElementById('tutDoneText');
+    var fb = document.getElementById('tutFeedback');
+    if (!cMain || !cDone || !cWhat || !cWhy || !fb) return;
+    var before = { pWhat: cWhat.textContent, pWhy: cWhy.textContent, pCount: cCount ? cCount.textContent : '',
+                   pDoneText: cDoneText ? cDoneText.textContent : '', pFb: fb.textContent, pFbOn: fb.classList.contains('on'),
+                   mainHidden: cMain.hidden, doneHidden: cDone.hidden };
+    card.style.minHeight = '';
+    var maxH = 0;
+    function measure() { var h = card.getBoundingClientRect().height; if (h > maxH) maxH = h; }
+    cDone.hidden = true; cMain.hidden = false; fb.textContent = ''; fb.classList.remove('on');
+    for (var i = 0; i < steps.length; i++) {
+      var st = steps[i];
+      if (!st || st.final) continue;
+      cWhat.textContent = st.what || '';
+      cWhy.textContent = st.why || '';
+      measure();
+      fb.textContent = '지금은 반짝이는 곳을 눌러 보세요. 배우기 중에는 아래 안내 카드의 [배우기 종료]를 누른 뒤 이용해 주세요.'; fb.classList.add('on');
+      measure();
+    }
+    fb.textContent = ''; fb.classList.remove('on');
+    cMain.hidden = true; cDone.hidden = false;
+    if (cCount) cCount.textContent = '완료';
+    if (cDoneText) cDoneText.textContent = (steps[steps.length - 1] && steps[steps.length - 1].doneText) || '이제 실제 게임판에서 한 판 시작해 볼까요?';
+    measure();
+    cWhat.textContent = before.pWhat; cWhy.textContent = before.pWhy;
+    if (cCount) cCount.textContent = before.pCount;
+    if (cDoneText) cDoneText.textContent = before.pDoneText;
+    fb.textContent = before.pFb; fb.classList.toggle('on', before.pFbOn);
+    cMain.hidden = before.mainHidden; cDone.hidden = before.doneHidden;
+    card.style.minHeight = Math.ceil(maxH) + 'px';
+  }
+
   function tutStart() {
     if (!TUT.def) return false;
     if (TUT.active) return true;
@@ -4191,6 +4235,7 @@
     var st = tutStep();
     if (st && st.final) { TUT.done = true; tutPaint(); }
     else tutEnterStep();
+    tutStabilizeHeight();
     tutScheduleCheck();
     return true;
   }

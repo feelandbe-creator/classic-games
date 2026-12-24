@@ -3234,3 +3234,57 @@ body.tut-active #thumbBar, body.tut-active .game-toolbar { opacity: .6; }
   .tut-what { font-size: 12.5px; }
   .tut-why { font-size: 11px; }
 }
+
+/* =========================================================================
+   2026-12-24g · PC 툴바 두 줄 고정 — 시간·통계 줄(.tb-stats)이 버튼 줄과 줄바꿈을
+   오가며 게임판이 위아래로 밀리던 문제를 막습니다.
+   · 데스크톱(>720px): 1행 = 조작 버튼(.tb-main) / 2행 = 통계(.tb-stats, 줄바꿈 없음 · 오른쪽 정렬)
+   · '⋯ 더 보기'(.tb-extra-panel)는 툴바 아래에 겹쳐 뜨는 팝오버 → 펼쳐도 보드가 밀리지 않음
+   · 모바일(≤720px): 래퍼 두 개가 display:contents 로 풀려 기존 1줄 컴팩트 툴바 그대로
+   ========================================================================= */
+.tb-main, .tb-extra-panel { display: contents; }
+
+@media (min-width: 721px) {
+  .game-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    row-gap: 8px;
+  }
+  .game-toolbar .tb-main {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0;
+  }
+  .game-toolbar .tb-extra-panel { display: none; }
+  .game-toolbar.expanded .tb-extra-panel {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+    position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 8600;
+    padding: 10px 12px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--line);
+    box-shadow: var(--shadow-lg);
+  }
+  .game-toolbar.expanded .tb-extra-panel .tb-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .game-toolbar .tb-stats {
+    display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end;
+    gap: 8px; min-width: 0; min-height: 34px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .game-toolbar .tb-stats::-webkit-scrollbar { display: none; }
+  /* 핵심 수치(이동·시간·남은 패 등 .tb-core)는 오른쪽 끝에 고정, 맥락·부가 통계는 왼쪽에 */
+  .game-toolbar .tb-stats .stat-pill { flex: 0 0 auto; order: 1; }
+  .game-toolbar .tb-stats .stat-pill.tb-core { order: 2; }
+  :root[data-bigfont="on"] .game-toolbar .tb-stats { min-height: 38px; }
+  /* 숫자 값: 고정폭 숫자(tabular-nums) + 자리수 최소 폭 → 매초·매수마다 폭이 흔들리지 않음 */
+  .game-toolbar .stat-pill b { display: inline-block; text-align: right; font-variant-numeric: tabular-nums; }
+  .game-toolbar .stat-pill b#stat-time { min-width: 5ch; }
+  .game-toolbar .stat-pill b#stat-moves { min-width: 3ch; }
+  .game-toolbar .stat-pill b#stat-mines { min-width: 2ch; }
+  .game-toolbar .stat-pill b#stat-score { min-width: 6ch; }
+  .game-toolbar .stat-pill b#stat-lines { min-width: 2ch; }
+  .game-toolbar .stat-pill b#stat-left { min-width: 3ch; }
+  .game-toolbar .stat-pill b#stat-pairs { min-width: 2ch; }
+  .game-toolbar .stat-pill b#stat-sets { min-width: 5ch; }
+  /* 스도쿠 오른쪽 정보 칸 숫자도 고정폭 */
+  .sudoku-info b { font-variant-numeric: tabular-nums; }
+}
+/* 3분 타임어택 남은 시간(상태 줄) 숫자 폭 고정 */
+.challenge-clock .cc-time { display: inline-block; min-width: 4ch; text-align: right; }

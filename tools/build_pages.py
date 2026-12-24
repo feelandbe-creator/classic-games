@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261224f"
+VERSION = "20261224g"
 MAIL = "j2doc@naver.com"
 OG_IMAGE = SITE + "assets/og-cover.png"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목, 블록 퍼즐 9종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
@@ -1526,6 +1526,70 @@ for _k in list(PLAY.keys()):
                 .replace(MORE_BTN, MORE_BTN + "\n        " + SHARE_SCENE_GROUP)
                 .replace("{MORE_BTN}", MORE_BTN + "\n        " + SHARE_SCENE_GROUP)
                 .replace("{SHARE_SCENE_GROUP}", SHARE_SCENE_GROUP))
+
+
+# 2026-12-24g · PC 툴바 두 줄 고정 구조
+#  `.game-toolbar` 안의 직계 자식을 세 무리로 나눕니다.
+#   · .tb-main         — 핵심 조작 버튼(새 게임·되돌리기·힌트·오늘의 도전·화면·테마·⋯·여백)
+#   · .tb-extra-panel  — '⋯ 더 보기' 부가 조작(자동 완성·원탭·효과음·게임 번호·레이아웃 등)
+#   · .tb-stats        — 시간·이동·점수 등 동적 통계 줄(그대로 직계 자식)
+#  데스크톱(>720px)에서는 1행 = .tb-main / 2행 = .tb-stats 로 고정해 숫자가 바뀌어도 줄바꿈이
+#  오가지 않게 하고, .tb-extra-panel 은 툴바 아래에 겹쳐 뜨는 팝오버로 띄웁니다.
+#  모바일(≤720px)에서는 두 래퍼가 display:contents 로 풀려 기존 1줄 컴팩트 툴바 배치가 그대로 유지됩니다.
+def _split_top_level_divs(inner):
+    out = []
+    k, n = 0, len(inner)
+    tag_re = re.compile(r"<div\b|</div>")
+    while k < n:
+        if inner.startswith("<div", k):
+            depth = 0
+            for m in tag_re.finditer(inner, k):
+                depth += -1 if m.group(0).startswith("</") else 1
+                if depth == 0:
+                    out.append(inner[k:m.end()])
+                    k = m.end()
+                    break
+            else:
+                raise ValueError("game-toolbar: 닫히지 않은 <div>")
+        else:
+            k += 1
+    return out
+
+
+def _restructure_toolbar(html):
+    marker = '<div class="game-toolbar">'
+    i = html.index(marker)
+    start = i + len(marker)
+    depth = 1
+    end = None
+    for m in re.finditer(r"<div\b|</div>", html[start:]):
+        depth += -1 if m.group(0).startswith("</") else 1
+        if depth == 0:
+            end = start + m.start()
+            break
+    if end is None:
+        raise ValueError("game-toolbar: 끝을 찾지 못했습니다")
+    inner = html[start:end]
+    main_parts, extra_parts, stats_parts = [], [], []
+    for child in _split_top_level_divs(inner):
+        cm = re.match(r'<div[^>]*class="([^"]*)"', child)
+        cls = (cm.group(1) if cm else "").split()
+        if "tb-extra" in cls:
+            extra_parts.append(child)
+        elif "tb-stats" in cls:
+            stats_parts.append(child)
+        else:
+            main_parts.append(child)
+    pad = "\n          "
+    blocks = ['<div class="tb-main">' + pad + pad.join(main_parts) + "\n        </div>"]
+    blocks.append('<div class="tb-extra-panel">' + pad + pad.join(extra_parts) + "\n        </div>")
+    blocks.extend(stats_parts)
+    new_inner = "\n        " + "\n        ".join(blocks) + "\n      "
+    return html[:start] + new_inner + html[end:]
+
+
+for _k in list(PLAY.keys()):
+    PLAY[_k] = _restructure_toolbar(PLAY[_k])
 
 
 def game_stats_block(gid):
