@@ -421,13 +421,15 @@
     var el = document.getElementById('dpRecord');
     if (!el) return;
     var rec = getRecords()[DK] || {};
-    var sTxt = rec.sudoku && rec.sudoku.done ? '✓' : '—';
-    var gTxt = rec.gomoku && rec.gomoku.done ? '✓' : '—';
+    var sDone = !!(rec.sudoku && rec.sudoku.done);
+    var gDone = !!(rec.gomoku && rec.gomoku.done);
+    var sTxt = sDone ? MD.icon('check', 13) : '—';
+    var gTxt = gDone ? MD.icon('check', 13) : '—';
     var st = streakDays();
     el.innerHTML = '<span class="dp-rec-label">' + (IS_TODAY ? '오늘의 완료' : MD.dateLabel(DK) + ' 완료') + '</span>' +
-      '<span class="dp-rec-chip' + (sTxt === '✓' ? ' done' : '') + '">🔢 스도쿠 ' + sTxt + '</span>' +
-      '<span class="dp-rec-chip' + (gTxt === '✓' ? ' done' : '') + '">⚫ 오목 ' + gTxt + '</span>' +
-      '<span class="dp-rec-chip streak' + (st > 0 ? ' done' : '') + '">🔥 연속 ' + st + '일</span>';
+      '<span class="dp-rec-chip' + (sDone ? ' done' : '') + '">' + MD.icon('sudoku', 13) + ' 스도쿠 ' + sTxt + '</span>' +
+      '<span class="dp-rec-chip' + (gDone ? ' done' : '') + '">' + MD.icon('stoneBlack', 13) + ' 오목 ' + gTxt + '</span>' +
+      '<span class="dp-rec-chip streak' + (st > 0 ? ' done' : '') + '">' + MD.icon('flame', 13) + ' 연속 ' + st + '일</span>';
   }
 
   // =========================================================================

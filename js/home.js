@@ -208,7 +208,7 @@
   }
 
   // ---- 하던 게임 이어하기 · 막힌 장면 다시 풀기 ----
-  var GAME_EMOJI = { freecell: '🃏', klondike: '🃏', spider: '🕷️', sudoku: '🔢', minesweeper: '💣', mahjong: '🀄', shisensho: '🀄', gomoku: '⚫' };
+  var GAME_ICON = { freecell: 'freecell', klondike: 'klondike', spider: 'spider', sudoku: 'sudoku', minesweeper: 'minesweeper', mahjong: 'mahjong', shisensho: 'shisensho', gomoku: 'gomoku' };
   function escHtml(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -238,10 +238,10 @@
       if (!p) return;
       var file = p.file || (g + '.html');
       cards.push('<article class="continue-card" data-continue-game="' + escHtml(g) + '">' +
-        '<span class="cc-ico" aria-hidden="true">' + (GAME_EMOJI[g] || '🎮') + '</span>' +
+        '<span class="cc-ico" aria-hidden="true">' + MD.icon(GAME_ICON[g] || 'gamepad', 20) + '</span>' +
         '<div class="cc-body"><b>' + escHtml(p.title || g) + '</b><span class="cc-note">' + escHtml(p.note || '') + '</span></div>' +
-        '<a class="btn small primary cc-go" href="' + escHtml(file) + '?resume=1">▶ 이어하기</a>' +
-        '<button type="button" class="cc-x" data-drop-progress="' + escHtml(g) + '" aria-label="이어하기 지우기">✕</button></article>');
+        '<a class="btn small primary cc-go" href="' + escHtml(file) + '?resume=1">' + MD.icon('play', 13) + ' 이어하기</a>' +
+        '<button type="button" class="cc-x" data-drop-progress="' + escHtml(g) + '" aria-label="이어하기 지우기">' + MD.icon('close', 13) + '</button></article>');
     });
     grid.innerHTML = cards.join('');
     if (head) head.hidden = cards.length === 0;
@@ -251,10 +251,10 @@
       sceneGrid.innerHTML = scenes.map(function (s) {
         var file = s.file || (s.game ? s.game + '.html' : 'index.html');
         return '<article class="continue-card scene-card" data-scene-id="' + escHtml(s.id) + '">' +
-          '<span class="cc-ico" aria-hidden="true">📌</span>' +
+          '<span class="cc-ico" aria-hidden="true">' + MD.icon('pin', 20) + '</span>' +
           '<div class="cc-body"><b>' + escHtml(s.title || '') + ' · 막힌 장면</b><span class="cc-note">' + escHtml(s.note || '') + ' · ' + escHtml(fmtAgo(s.at)) + '</span></div>' +
-          '<a class="btn small primary cc-go" href="' + escHtml(file) + '?scene=' + encodeURIComponent(s.id) + '">↻ 다시 도전</a>' +
-          '<button type="button" class="cc-x" data-del-scene="' + escHtml(s.id) + '" aria-label="저장한 장면 삭제">✕</button></article>';
+          '<a class="btn small primary cc-go" href="' + escHtml(file) + '?scene=' + encodeURIComponent(s.id) + '">' + MD.icon('refresh', 13) + ' 다시 도전</a>' +
+          '<button type="button" class="cc-x" data-del-scene="' + escHtml(s.id) + '" aria-label="저장한 장면 삭제">' + MD.icon('close', 13) + '</button></article>';
       }).join('');
     }
     if (sceneHead) sceneHead.hidden = scenes.length === 0;

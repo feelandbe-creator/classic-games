@@ -740,7 +740,7 @@
     if (!state) return '';
     if (state.over) return '대국 종료';
     if (state.thinking) return 'AI 생각 중…';
-    return (state.turn === BLACK ? '⚫ 흑' : '⚪ 백') + ' 차례';
+    return (state.turn === BLACK ? '흑' : '백') + ' 차례';
   }
   function stats() {
     if (!state) return;
@@ -972,18 +972,18 @@
     var score = winner === 0 ? 0 : MD.calcScore(t, state.moves);
     var icon, title, text;
     if (winner === 0) {
-      icon = '🤝'; title = '무승부'; text = '225칸을 모두 채웠지만 5목이 나오지 않았습니다.';
+      icon = 'draw'; title = '무승부'; text = '225칸을 모두 채웠지만 5목이 나오지 않았습니다.';
       setMsg('무승부 — 판이 가득 찼습니다.');
     } else if (!isAi) {
-      icon = winner === BLACK ? '⚫' : '⚪'; title = stoneName(winner) + ' 승리!';
+      icon = winner === BLACK ? 'stoneBlack' : 'stoneWhite'; title = stoneName(winner) + ' 승리!';
       text = '5목을 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수';
       setMsg('축하합니다! ' + stoneName(winner) + '이(가) 5목을 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
     } else if (humanWin) {
-      icon = '🏆'; title = '승리!';
+      icon = 'trophy'; title = '승리!';
       text = 'AI ' + LEVELS[state.level].name + '을(를) 상대로 5목을 완성했습니다.';
       setMsg('축하합니다! AI ' + LEVELS[state.level].name + '을(를) 이겼습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
     } else {
-      icon = '😢'; title = '아쉽게 패배';
+      icon = 'faceSad'; title = '아쉽게 패배';
       text = 'AI ' + LEVELS[state.level].name + '이(가) 5목을 먼저 완성했습니다. 무르기·힌트로 다시 도전해 보세요.';
       setMsg('아쉽게 패배했습니다 — AI가 5목을 먼저 완성했습니다. 무르기·힌트로 다시 도전해 보세요.');
     }

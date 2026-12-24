@@ -625,7 +625,7 @@
     var showModal = function () {
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
-        icon: '🎉', title: '클리어!',
+        icon: 'trophy', title: '클리어!',
         text: cfg.name + ' (' + cfg.w + '×' + cfg.h + ' · 지뢰 ' + cfg.mines + '개)를 모두 찾았습니다.',
         stats: [
           { label: '시간', value: MD.fmtTime(t) },
@@ -657,7 +657,7 @@
     MD.recordLose('minesweeper', { time: t, mode: state.mode, label: '지뢰찾기 · ' + cfg.name });
     setMsg('펑! 지뢰를 밟았습니다. 다시 도전해 보세요.');
     MD.showOverlay(overlay, {
-      icon: '💥', title: '지뢰를 밟았습니다',
+      icon: 'mine', title: '지뢰를 밟았습니다',
       text: cfg.name + ' · ' + MD.fmtTime(t) + ' 만에 폭발했습니다.',
       stats: [
         { label: '시간', value: MD.fmtTime(t) },
@@ -741,7 +741,7 @@
       html += '<button type="button" class="' + cls.join(' ') + '" data-i="' + i + '" aria-label="' + aria + '">' + content + '</button>';
     }
     msBoard.innerHTML = html;
-    if (faceBtn) faceBtn.textContent = state.over ? (state.won ? '😎' : '😵') : '🙂';
+    if (faceBtn) { faceBtn.innerHTML = MD.icon(state.over ? (state.won ? 'trophy' : 'faceSad') : 'faceHappy', 20); faceBtn.dataset.face = state.over ? (state.won ? 'win' : 'lose') : 'idle'; }
   }
 
   function stats() {

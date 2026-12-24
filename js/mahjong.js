@@ -1026,7 +1026,7 @@
     var showModal = function () {
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
-        icon: '🏆',
+        icon: 'trophy',
         title: '클리어!',
         text: (state.daily ? MD.dailyTag(state.dailyKey) + ' #' + state.seed : '게임 #' + state.seed) + ' · ' + LAYOUTS[state.layout].name +
           ' 판의 144패를 모두 제거했습니다.',

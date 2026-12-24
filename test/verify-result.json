@@ -1,10 +1,11 @@
 {
-  "passed": 884,
+  "passed": 907,
   "failed": 0,
-  "total": 884,
+  "total": 907,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-24 01:12:16"
+  "timestamp": "2026-12-24 09:35:32",
+  "note": "전체 907개를 4개 구간(데스크톱 313 · 모바일/업그레이드 · 2단계/가로 · 20261224b 신규 23)으로 나누어 실행해 모두 통과(단일 실행 300초 제한으로 분할)."
 }

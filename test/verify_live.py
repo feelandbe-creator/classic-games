@@ -4,7 +4,7 @@
 
 https://feelandbe-creator.github.io/classic-games/ 에 실제로 배포된 사이트를
 Playwright(Chromium)로 열어 12개 페이지 HTTP 200 · 콘솔 에러 0 · 외부 요청 0과
-8종 게임 렌더링·핵심 조작·‘🔄 한 게임 더’ 배너·PWA(manifest/sw)를 확인하고 라이브 스크린샷을 저장합니다.
+8종 게임 렌더링·핵심 조작·‘한 게임 더’ 배너·PWA(manifest/sw)를 확인하고 라이브 스크린샷을 저장합니다.
 
 실행 예:
   LD_LIBRARY_PATH=/workspace/.build-tools/sysroot/usr/lib/x86_64-linux-gnu \
@@ -179,7 +179,7 @@ def main():
                      first: document.getElementById('firstVisit') ? !document.getElementById('firstVisit').hidden : false,
                      cont: document.getElementById('continueArea') ? !document.getElementById('continueArea').hidden : null,
                      docW: document.documentElement.scrollWidth }; }""")
-        check("라이브 홈", "개편 히어로: 태그라인 · ‘⚡ 오늘의 3분 한 수 시작’(→daily-puzzle.html) · ‘📅 오늘의 도전’ · 게임판 미리보기 SVG 8 · 한 줄 요약 8",
+        check("라이브 홈", "개편 히어로: 태그라인 · ‘오늘의 3분 한 수 시작’(→daily-puzzle.html) · ‘오늘의 도전’ · 게임판 미리보기 SVG 8 · 한 줄 요약 8",
               h0["tag"] == "잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다." and h0["ctaHref"] == "daily-puzzle.html" and "오늘의 3분 한 수 시작" in h0["ctaText"]
               and "오늘의 도전" in h0["subText"] and "고전 카드·두뇌 게임" in h0["h1"] and h0["svgs"] == 8 and h0["lines"] == 8, str({k: h0[k] for k in ("tag", "ctaHref", "svgs", "lines")}))
         check("라이브 홈", "차별점 ‘큰 글씨 · 설명하는 힌트 · 가입 없이 바로’ · 접힌 개인 전적(요약 ‘첫 한 판을 시작해 보세요’) · 공략·업데이트 · 초슬림 2줄 푸터 · 가로 넘침 0",
@@ -268,7 +268,7 @@ def main():
         page.locator("#btn-settings").click(); page.wait_for_timeout(120)
         tog = page.evaluate("() => ({ af: document.getElementById('opt-autofound') ? document.getElementById('opt-autofound').getAttribute('aria-pressed') : null, ac: document.getElementById('opt-autocomplete') ? document.getElementById('opt-autocomplete').getAttribute('aria-pressed') : null })")
         page.keyboard.press("Escape"); page.wait_for_timeout(80)
-        check("라이브 자동 도우미", "⚙️ 화면·테마에 두 토글 존재(기본 ON)", tog == {"af": "true", "ac": "true"}, str(tog))
+        check("라이브 자동 도우미", "화면·테마에 두 토글 존재(기본 ON)", tog == {"af": "true", "ac": "true"}, str(tog))
         # 아래 이동 수 기반 검사는 자동 도우미를 잠시 끄고 진행(같은 컨텍스트에서 유지)
         page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
         page.locator("#btn-hint").click(); page.wait_for_timeout(200)
@@ -294,14 +294,14 @@ def main():
           return { css, js, bg: bs.backgroundImage, felt: bs.getPropertyValue('--felt-1').trim(),
                    tl: document.querySelectorAll('#board .playing-card .c-tl').length, br: document.querySelectorAll('#board .playing-card .c-br').length,
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
-                   pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), txt: (document.getElementById('btn-sound').textContent || '').trim() };
+                   pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261224a 배포 반영", "v=20261224a" in up["css"] and "v=20261224a" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261224b 배포 반영", "v=20261224b" in up["css"] and "v=20261224b" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
-        check("라이브 업그레이드", "⋯ 안 효과음 토글 🔊 기본 켜짐", up["sound"] and up["pressed"] == "true" and up["txt"] == "🔊")
+        check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
         page.locator("#btn-sound").click(); page.wait_for_timeout(100)
-        check("라이브 업그레이드", "효과음 토글 → 🔇", page.locator("#btn-sound").get_attribute("aria-pressed") == "false" and (page.locator("#btn-sound").text_content() or "").strip() == "🔇")
+        check("라이브 업그레이드", "효과음 토글 → 끔(SVG 아이콘 유지 · muted)", page.locator("#btn-sound").get_attribute("aria-pressed") == "false" and page.locator("#btn-sound svg").count() == 1 and "muted" in (page.locator("#btn-sound").get_attribute("class") or ""))
         page.locator("#btn-sound").click(); page.wait_for_timeout(80)
         page.locator("#seed-input").fill("12345"); page.locator("#btn-seed").click(); page.wait_for_timeout(260)
         collapse_more(page)
@@ -336,19 +336,19 @@ def main():
         w1 = page.evaluate("() => ({ overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '' })")
         check("라이브 업그레이드", "승리: 콘페티·카드 폭포 캔버스 → 결과 모달(점수·새 게임)",
               w0["fx"] and w0["canvas"] and not w0["overlay"] and w1["overlay"] and "점수" in w1["text"] and "새 게임" in w1["text"], f"{w0} / {w1['text'][:30]}")
-        # 모달 닫기 → 보드 위 '🔄 한 게임 더' 배너 → 클릭으로 새 판
+        # 모달 닫기 → 보드 위 '한 게임 더' 배너 → 클릭으로 새 판
         page.locator("#overlay button", has_text="닫기").click(); page.wait_for_timeout(400)
         b0 = page.evaluate("""() => { const el = document.getElementById('endBanner'); if (!el) return null; const btn = document.getElementById('btn-again'); const br = btn.getBoundingClientRect(); const nb = document.getElementById('btn-again-normal');
             return { hidden: el.hidden, text: btn.textContent.trim(), w: Math.round(br.width), h: Math.round(br.height), normal: !nb.hidden, pulse: document.getElementById('btn-new').classList.contains('ended-pulse') }; }""")
-        check("라이브 업그레이드", "모달 닫기 → '🔄 한 게임 더' 배너 + '일반 새 게임' · 새 게임 버튼 강조",
-              b0 is not None and not b0["hidden"] and b0["text"] == "🔄 한 게임 더" and b0["w"] >= 190 and b0["h"] >= 50 and b0["normal"] and b0["pulse"], str(b0))
+        check("라이브 업그레이드", "모달 닫기 → '한 게임 더' 배너 + '일반 새 게임' · 새 게임 버튼 강조",
+              b0 is not None and not b0["hidden"] and b0["text"] == "한 게임 더" and b0["w"] >= 190 and b0["h"] >= 50 and b0["normal"] and b0["pulse"], str(b0))
         page.locator("#btn-again-normal").click(); page.wait_for_timeout(350)
         b1 = page.evaluate("() => ({ hidden: document.getElementById('endBanner').hidden, moves: document.getElementById('stat-moves').textContent, game: document.getElementById('stat-game').textContent, pulse: document.getElementById('btn-new').classList.contains('ended-pulse') })")
         check("라이브 업그레이드", "'일반 새 게임' 클릭 → 새 판 시작 · 배너 숨김", b1["hidden"] and b1["moves"] == "0" and "오늘의 도전" not in b1["game"] and not b1["pulse"], str(b1))
 
         # ---- 라이브 차별화 기능: 큰 글씨 · 테마 4종 · 집중 사운드 · 전략 힌트 · 풀리는 판 보장 ----
         resp = page.goto(LIVE + "freecell.html", wait_until="load"); page.wait_for_timeout(600)
-        check("라이브 차별화", "풀리는 판 배지 제거(문구는 규칙·FAQ에 유지) · 1줄 툴바의 ⚙️ 화면·테마 버튼",
+        check("라이브 차별화", "풀리는 판 배지 제거(문구는 규칙·FAQ에 유지) · 1줄 툴바의 화면·테마 버튼",
               page.locator("#solvable-badge, .solvable-badge").count() == 0 and page.locator("#btn-settings").is_visible()
               and "모든 판이 정말 풀 수 있나요?" in page.evaluate("() => document.getElementById('guideFaq').textContent"))
         b0 = page.evaluate("() => parseFloat(getComputedStyle(document.querySelector('#board .playing-card')).fontSize)")
@@ -497,7 +497,7 @@ def main():
               wm["overlay"] and "클리어" in wm["text"] and "점수" in wm["text"] and "연승" in wm["text"] and "새 게임" in wm["text"], wm["text"][:40])
         page.locator("#overlay button", has_text="닫기").click(); page.wait_for_timeout(400)
         sbn = page.evaluate("() => { const el = document.getElementById('endBanner'); return el ? { hidden: el.hidden, text: document.getElementById('btn-again').textContent.trim() } : null; }")
-        check("라이브 사천성", "모달 닫기 → '🔄 한 게임 더' 배너", sbn is not None and not sbn["hidden"] and sbn["text"] == "🔄 한 게임 더", str(sbn))
+        check("라이브 사천성", "모달 닫기 → '한 게임 더' 배너", sbn is not None and not sbn["hidden"] and sbn["text"] == "한 게임 더", str(sbn))
         page.locator("#btn-again").click(); page.wait_for_timeout(400)
         check("라이브 사천성", "'한 게임 더' → 새 판 144패 · 배너 숨김", page.locator("#stat-left").text_content() == "144" and page.locator("#endBanner").is_hidden())
 
@@ -573,7 +573,7 @@ def main():
         page.locator("#opt-fourcolor").click(); page.wait_for_timeout(200)
         c4 = page.evaluate("""() => ({ four: document.documentElement.dataset.fourcolor, d: getComputedStyle(document.querySelector('.playing-card.suit-d')).color, c: getComputedStyle(document.querySelector('.playing-card.suit-c')).color, h: getComputedStyle(document.querySelector('.playing-card.suit-h')).color, store: localStorage.getItem('md:fourcolor') })""")
         page.keyboard.press("Escape"); page.wait_for_timeout(100)
-        check("라이브 1단계", "4색 카드 토글(⚙️ 화면·테마) → ♦ 파랑(#1d4ed8)·♣ 초록(#15803d) 적용·저장",
+        check("라이브 1단계", "4색 카드 토글(화면·테마) → ♦ 파랑(#1d4ed8)·♣ 초록(#15803d) 적용·저장",
               fc4["exists"] and fc4["pressed"] == "false" and fc4["row"] != "none" and c4["four"] == "on" and c4["d"] == "rgb(29, 78, 216)"
               and c4["c"] == "rgb(21, 128, 61)" and c4["h"] == "rgb(200, 30, 58)" and c4["store"] == "true", str(c4))
         c4b = page.evaluate("""() => { const dPip = document.querySelector('.playing-card.suit-d.rank-pip .pip path');
@@ -643,7 +643,7 @@ def main():
               and dp0["kind"] in ("naked", "hidden") and dp0["go"] and dp0["go"]["type"] in ("block_open3", "block4", "make_four", "win_five"), str({k: (dp0 or {}).get(k) for k in ("date", "kind", "dedN", "clues")}))
         page.evaluate("(t) => document.querySelector('#dpSudokuBoard .dp-s-cell[data-i=\"' + t + '\"]').click()", dp0["target"]); page.wait_for_timeout(300)
         dres = page.evaluate("""() => ({ ok: !document.getElementById('dpSudokuResult').hidden, res: document.getElementById('dpSudokuResult').textContent,
-            rec: JSON.parse(localStorage.getItem('md:daily3') || '{}'), chip: document.getElementById('dpRecord').textContent })""")
+            rec: JSON.parse(localStorage.getItem('md:daily3') || '{}'), chip: Array.from(document.querySelectorAll('#dpRecord .dp-rec-chip')).map(e => e.textContent.trim() + (e.classList.contains('done') ? ' ✓' : '')).join(' | ') })""")
         want = "‘단독 후보’를 발견했습니다!" if dp0["kind"] == "naked" else "‘숨은 단독 후보’를 발견했습니다!"
         check("라이브 3분 한 수", "스도쿠 정답 → 학습 피드백(발견한 논리) + 완료 기록 저장(localStorage md:daily3)",
               dres["ok"] and want in dres["res"] and dp0["date"] in dres["rec"] and dres["rec"][dp0["date"]].get("sudoku", {}).get("done") and "스도쿠 ✓" in dres["chip"], dres["res"][:70])
@@ -705,7 +705,7 @@ def main():
         page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(160)
         lms2 = page.evaluate("() => { const hb = document.getElementById('hintBubble'); const hl = document.querySelector('#msBoard .ms-cell.hint, #msBoard .ms-cell.hint-mine'); return { bubbleText: hb ? hb.textContent : '', step: hb ? Number(hb.dataset.step || 0) : 0, hl: hl ? +hl.dataset.i : -1 }; }")
         lms["bubbleText"] = lms2["bubbleText"]; lms["step2"] = lms2["step"]; lms["hl2"] = lms2["hl"]
-        check("라이브 2단계", "지뢰찾기 '🧭 추측 없는 판' 설정 기본 ON · 첫 클릭에 제약 풀이 검증된 No-Guess 보드 생성 · 논리 풀이 완주 가능",
+        check("라이브 2단계", "지뢰찾기 '추측 없는 판' 설정 기본 ON · 첫 클릭에 제약 풀이 검증된 No-Guess 보드 생성 · 논리 풀이 완주 가능",
               ng0["exists"] and ng0["pressed"] == "true" and ng0["row"] != "none" and "추측 없는 판" in ng0["label"]
               and lms["ng"] and lms["solved"] and lms["revealed"] >= 9 and lms["genMs"] <= 2600 and lms["sw"] <= 1441, str({k: lms[k] for k in ("ng", "genMs", "attempts", "solved")}))
         check("라이브 2단계", "💡 단계별 확정 추론 힌트: 1단계 위치 강조 → 2단계 ‘왜 확정인지’ 이유 말풍선",
@@ -732,8 +732,8 @@ def main():
         grv = page.evaluate("""() => ({ hidden: document.getElementById('reviewPanel').hidden, summary: document.getElementById('reviewSummary').textContent, note: document.getElementById('reviewNote').textContent,
           chips: Array.from(document.querySelectorAll('.rp-chip')).map(b => b.textContent), bl: document.querySelectorAll('.go-pt.rev-blunder').length, alt: document.querySelectorAll('.go-pt.rev-alt').length,
           pos: document.getElementById('reviewPos').textContent, sw: document.documentElement.scrollWidth })""")
-        check("라이브 2단계", "오목: 종료 모달 '🔍 한 판 되짚기' → 패착 수 빨간 테두리 + 대안 자리 초록 표시 + 분기점 칩·이유 한 줄",
-              gov["over"] and "🔍 한 판 되짚기" in gov["btns"] and (not grv["hidden"]) and ("패착" in grv["summary"] or "놓친 승리" in grv["summary"])
+        check("라이브 2단계", "오목: 종료 모달 '한 판 되짚기' → 패착 수 빨간 테두리 + 대안 자리 초록 표시 + 분기점 칩·이유 한 줄",
+              gov["over"] and "한 판 되짚기" in gov["btns"] and (not grv["hidden"]) and ("패착" in grv["summary"] or "놓친 승리" in grv["summary"])
               and grv["bl"] == 1 and grv["alt"] == 1 and "대안" in grv["note"] and len(grv["chips"]) >= 1 and grv["sw"] <= 1441, f"{grv['summary']} | {grv['note'][:60]}")
         page.locator(".rp-chip").first.click(); page.wait_for_timeout(160)
         page.evaluate("() => { document.getElementById('toast').classList.remove('show'); window.scrollTo(0, 215); }"); page.wait_for_timeout(400)
@@ -750,7 +750,7 @@ def main():
         page.locator("#btn-review").click(); page.wait_for_timeout(320)
         mjv = page.evaluate("""() => ({ hidden: document.getElementById('reviewPanel').hidden, summary: document.getElementById('reviewSummary').textContent, note: document.getElementById('reviewNote').textContent,
           chips: Array.from(document.querySelectorAll('.rp-chip')).map(b => b.textContent), blVis: Array.from(document.querySelectorAll('.mj-tile.rev-blunder')).filter(e => getComputedStyle(e).display !== 'none').length, sw: document.documentElement.scrollWidth })""")
-        check("라이브 2단계", "마작: 막힘 → '🔍 한 판 되짚기' 버튼 → 고립 시작 수 요약·타임라인·고립 시작/막힘 칩·빨간 강조",
+        check("라이브 2단계", "마작: 막힘 → '한 판 되짚기' 버튼 → 고립 시작 수 요약·타임라인·고립 시작/막힘 칩·빨간 강조",
               mjc["cta"] and mjc["pairs"] == "0" and "한 판 되짚기" in mjc["btn"] and (not mjv["hidden"]) and "고립" in mjv["summary"] and "번째 수에서" in mjv["summary"]
               and len(mjv["chips"]) == 2 and mjv["blVis"] == 2 and "⚠" in mjv["note"] and mjv["sw"] <= 1441, f"{mjv['summary']} | {mjv['chips']}")
         page.evaluate("() => { document.getElementById('toast').classList.remove('show'); window.scrollTo(0, 215); }"); page.wait_for_timeout(420)
@@ -764,7 +764,7 @@ def main():
         page.locator("#btn-review").click(); page.wait_for_timeout(320)
         ssv = page.evaluate("""() => ({ hidden: document.getElementById('reviewPanel').hidden, summary: document.getElementById('reviewSummary').textContent, note: document.getElementById('reviewNote').textContent,
           chips: Array.from(document.querySelectorAll('.rp-chip')).map(b => b.textContent), blVis: Array.from(document.querySelectorAll('.ss-tile.rev-blunder')).filter(e => getComputedStyle(e).display !== 'none').length, sw: document.documentElement.scrollWidth })""")
-        check("라이브 2단계", "사천성: 막힘 → '🔍 한 판 되짚기' → 고립 시작 수·막고 있는 패 이유 요약·타임라인·빨간 강조",
+        check("라이브 2단계", "사천성: 막힘 → '한 판 되짚기' → 고립 시작 수·막고 있는 패 이유 요약·타임라인·빨간 강조",
               ssc["cta"] and ssc["pairs"] == "0" and (not ssv["hidden"]) and "고립" in ssv["summary"] and "번째 수에서" in ssv["summary"]
               and ("비웠어야" in ssv["summary"] or "열었어야" in ssv["summary"]) and len(ssv["chips"]) == 2 and ssv["blVis"] == 2 and "⚠" in ssv["note"] and ssv["sw"] <= 1441,
               f"{ssv['summary']} | {ssv['chips']}")
@@ -1161,6 +1161,79 @@ def main():
         mp.evaluate("() => { document.getElementById('toast').classList.remove('show'); window.scrollTo(0, 240); }"); mp.wait_for_timeout(420)
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-mahjong-review.png"))
         mp.locator("#reviewClose").tap(); mp.wait_for_timeout(200)
+
+        # ---- 라이브 20261224b: 자체 SVG 아이콘 · 되돌리기 앰버 강조 · 스파이더 초기/스톡 샤라락 배분 ----
+        mp.goto(LIVE + "freecell.html?test=1", wait_until="load"); mp.wait_for_timeout(650)
+        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
+        mb = mp.evaluate("""() => {
+          const emojiRe = /(?![\\u2660-\\u2667])[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{2190}-\\u{21FF}\\u{2B00}-\\u{2BFF}\\u{FE0F}]/u;
+          const th = Array.from(document.querySelectorAll('#thumbBar .tb-thumb-btn'));
+          const undo = document.getElementById('tb-undo'), hint = document.getElementById('tb-hint');
+          return { n: th.length, svgs: th.map(b => b.querySelectorAll('svg.ui-svg').length), emoji: th.filter(b => emojiRe.test(b.textContent)).length,
+                   uBg: getComputedStyle(undo).backgroundImage, uCol: getComputedStyle(undo).color, hBg: getComputedStyle(hint).backgroundImage };
+        }""")
+        check("라이브 20261224b", "모바일 엄지 바(라이브 390): 3버튼 자체 SVG 아이콘 · 이모지 0건 · 되돌리기 앰버 강조",
+              mb["n"] == 3 and mb["svgs"] == [1, 1, 1] and mb["emoji"] == 0 and "gradient" in mb["uBg"] and mb["hBg"] == "none" and mb["uCol"] == "rgb(59, 31, 0)", str(mb))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-thumb-undo.png"))
+        mp.locator("#thumbBar #tb-hint").tap(); mp.wait_for_timeout(260)
+        mhb = mp.evaluate("() => { const hb = document.getElementById('hintBubble'); return { show: !!hb && hb.classList.contains('show'), svg: hb ? hb.querySelectorAll('svg.ui-svg').length : 0 }; }")
+        check("라이브 20261224b", "힌트 말풍선(라이브 모바일): 자체 SVG 전구·닫기 아이콘 표시", mhb["show"] and mhb["svg"] >= 2, str(mhb))
+
+        bctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        bp = bctx.new_page(); attach(bp, "live-b")
+        bp.goto(LIVE + "freecell.html", wait_until="load"); bp.wait_for_timeout(650)
+        bd = bp.evaluate("""() => {
+          const emojiRe = /(?![\\u2660-\\u2667])[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{2190}-\\u{21FF}\\u{2B00}-\\u{2BFF}\\u{FE0F}]/u;
+          const ids = ['btn-new', 'btn-undo', 'btn-hint', 'btn-daily', 'btn-cal', 'btn-settings', 'btn-tb-more'];
+          const btns = ids.map(id => { const el = document.getElementById(id); return { id: id, svg: el ? el.querySelectorAll('svg.ui-svg').length : 0, emoji: el ? emojiRe.test(el.textContent) : true }; });
+          const all = Array.from(document.querySelectorAll('.game-toolbar button, .game-bar button'));
+          const undo = getComputedStyle(document.getElementById('btn-undo')), hint = getComputedStyle(document.getElementById('btn-hint'));
+          return { btns: btns, bad: all.filter(e => emojiRe.test(e.textContent)).length, uBg: undo.backgroundImage, uCol: undo.color, uBd: undo.borderTopColor, hBg: hint.backgroundImage };
+        }""")
+        check("라이브 20261224b", "프리셀 상단 툴바(라이브): 7버튼 자체 SVG 아이콘 · 이모지 0건 · 되돌리기 앰버 그라데이션(다른 버튼과 구분)",
+              all(x["svg"] == 1 and not x["emoji"] for x in bd["btns"]) and bd["bad"] == 0 and "gradient" in bd["uBg"] and bd["hBg"] == "none"
+              and bd["uCol"] == "rgb(59, 31, 0)" and bd["uBd"] == "rgb(180, 83, 9)", str(bd))
+        bp.screenshot(path=str(PROJECT / "preview-live-20261224b-freecell-topbar.png"))
+
+        bp.goto(LIVE + "index.html", wait_until="load"); bp.wait_for_timeout(500)
+        hb = bp.evaluate("""() => ({
+          a: document.querySelectorAll('#btn-3min svg.ui-svg').length, b: document.querySelectorAll('#btn-today-daily svg.ui-svg').length,
+          diff: document.querySelectorAll('.diff-line svg.ui-svg').length, guide: document.querySelectorAll('.home-guide-link b svg.ui-svg').length,
+          undo: 0 })""")
+        check("라이브 20261224b", "홈 주요 버튼(라이브): 오늘의 3분 한 수·오늘의 도전·차별점 3종·공략 링크 자체 SVG 아이콘",
+              hb["a"] == 1 and hb["b"] == 1 and hb["diff"] == 3 and hb["guide"] == 1, str(hb))
+
+        # 스파이더 초기 54장 배분 — 페이지 열자마자 관찰
+        bp.goto(LIVE + "spider.html?test=1", wait_until="load"); bp.wait_for_timeout(180)
+        INIT_JS_LIVE = """() => {
+          const els = Array.from(document.querySelectorAll('#tabRow .playing-card.deal-fly'));
+          const it = els.map(el => { const cs = getComputedStyle(el); const col = el.closest('.col'); const idx = Array.from(col.querySelectorAll('.playing-card')).indexOf(el);
+            const d = cs.transitionDelay.split(',').map(s => Math.round(parseFloat(s) * 1000)); const du = cs.transitionDuration.split(',').map(s => Math.round(parseFloat(s) * 1000));
+            return { c: +col.dataset.c, i: idx, delay: d[0], dur: du[0], face: !el.classList.contains('back'), z: +el.style.zIndex || 0 }; });
+          it.sort((a, b) => a.delay - b.delay);
+          return { n: els.length, dealing: window.__mdTest.dealing(), cards: document.querySelectorAll('#tabRow .playing-card').length,
+                   delays: it.map(x => x.delay), durs: Array.from(new Set(it.map(x => x.dur))), first: it.slice(0, 12).map(x => [x.c, x.i]), lastFace: it.slice(-10).filter(x => x.face).length };
+        }"""
+        li = bp.evaluate(INIT_JS_LIVE)
+        check("라이브 20261224b", "스파이더 새 게임(라이브): 초기 54장 .deal-fly · 16ms 시차(0→848ms) · 340ms 비행 · 1→10열 라운드 로빈 · 앞면 10장 마지막 라운드",
+              li["n"] == 54 and li["dealing"] and li["cards"] == 54 and li["durs"] == [340]
+              and li["delays"] == [i * 16 for i in range(54)] and li["first"] == [[c, 0] for c in range(10)] + [[0, 1], [1, 1]] and li["lastFace"] == 10,
+              str({k: li[k] for k in ("n", "dealing", "delays", "durs", "lastFace")})[:200])
+        bp.screenshot(path=str(PROJECT / "preview-live-20261224b-spider-initial.png"))
+        bp.wait_for_function("() => !window.__mdTest.dealing() && document.querySelectorAll('.deal-fly').length === 0", timeout=4500)
+        bp.wait_for_timeout(80)
+        bp.locator(".sp-stock").click(); bp.wait_for_timeout(70)
+        ls = bp.evaluate(INIT_JS_LIVE)
+        lsteps = [ls["delays"][i + 1] - ls["delays"][i] for i in range(len(ls["delays"]) - 1)]
+        check("라이브 20261224b", "스파이더 스톡 배분(라이브): 10장 60ms 시차(0→540ms) · 340ms 비행 · dealing 잠금",
+              ls["n"] == 10 and ls["dealing"] and ls["cards"] == 64 and ls["delays"] == [0, 60, 120, 180, 240, 300, 360, 420, 480, 540]
+              and ls["durs"] == [340] and all(55 <= x <= 75 for x in lsteps), str({k: ls[k] for k in ("n", "dealing", "delays", "durs")})[:200])
+        bp.wait_for_timeout(420)
+        bp.screenshot(path=str(PROJECT / "preview-live-20261224b-spider-stock-dealing.png"))
+        bp.wait_for_function("() => !window.__mdTest.dealing() && document.querySelectorAll('.deal-fly').length === 0", timeout=4000)
+        la = bp.evaluate("() => ({ dealing: window.__mdTest.dealing(), cards: document.querySelectorAll('#tabRow .playing-card').length, flying: document.querySelectorAll('.deal-fly').length })")
+        check("라이브 20261224b", "스파이더 스톡 배분 완료(라이브): .deal-fly 정리 · dealing 해제 · 64장", (not la["dealing"]) and la["flying"] == 0 and la["cards"] == 64, str(la))
+        bctx.close()
 
         mctx.close()
         browser.close()

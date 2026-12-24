@@ -618,7 +618,7 @@
       render();
       setMsg('🪄 ' + MD.cardText(best.card) + ' 카드를 파운데이션으로 자동으로 올렸습니다.');
       MD.touchProgress('klondike', progressInfo);
-    }, MD.AUTO_STEP_MS || 120);
+    }, MD.AUTO_STEP_MS || 180);
   }
 
   function noFaceDown() {
@@ -726,7 +726,7 @@
       }
       clearInterval(autoTimer); autoTimer = null;
       if (!moved) MD.toast('지금 바로 올릴 수 있는 카드가 없습니다.');
-    }, MD.AUTO_STEP_MS || 120);
+    }, MD.AUTO_STEP_MS || 180);
   }
 
   function win() {
@@ -745,7 +745,7 @@
     var showModal = function () {
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
-        icon: '🏆', title: '클리어!',
+        icon: 'trophy', title: '클리어!',
         text: (state.daily ? MD.dailyTag(state.dailyKey) : '게임 #' + state.seed) + '을 해결했습니다.',
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
@@ -883,7 +883,7 @@
       var sb = document.createElement('span'); sb.className = 'stock-badge'; sb.textContent = String(state.stock.length);
       stockPile.appendChild(sb);
     } else {
-      var se = document.createElement('span'); se.className = 'stock-empty'; se.textContent = '↻';
+      var se = document.createElement('span'); se.className = 'stock-empty'; se.innerHTML = MD.icon('refresh', 18);
       stockPile.appendChild(se);
     }
     if (hint && hint.src && hint.src.z === 'stock') stockPile.classList.add('hint-to');

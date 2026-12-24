@@ -23,6 +23,100 @@
     shisensho: '사천성', gomoku: '오목'
   };
 
+
+  // =========================================================================
+  // 자체 제작 UI 선형 SVG 아이콘 세트 (2026-12-24b)
+  //  · 24×24 · stroke 1.8 · round cap/join · currentColor → 라이트/다크 모드에서 모두 또렷
+  //  · 외부 아이콘 폰트·이모지·이미지에 의존하지 않습니다.
+  // =========================================================================
+  var ICON_PATHS = {
+    undo: '<path d="M9 14.5 4.5 10 9 5.5"/><path d="M4.5 10h9.8a5.2 5.2 0 0 1 0 10.4H10"/>',
+    redo: '<path d="m15 14.5 4.5-4.5L15 5.5"/><path d="M19.5 10h-9.8a5.2 5.2 0 0 0 0 10.4H14"/>',
+    bulb: '<path d="M9.2 18.2h5.6"/><path d="M10.2 21h3.6"/><path d="M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.5.4.8 1 .9 1.6l.1.4h5.4l.1-.4c.1-.6.4-1.2.9-1.6A6.2 6.2 0 0 0 12 3.2Z"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/>',
+    calendarCheck: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/><path d="m8.5 14.7 2.3 2.3 4.7-4.6"/>',
+    calendarBack: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/><path d="M12 12.2v5.6M9.4 15l2.6 2.8 2.6-2.8"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M10.4 3.4h3.2l.5 2.1 1.2.7 1.9-.7 1.6 2.8-1.5 1.4v1.4l1.5 1.4-1.6 2.8-1.9-.7-1.2.7-.5 2.1h-3.2l-.5-2.1-1.2-.7-1.9.7-1.6-2.8 1.5-1.4v-1.4L4.1 11.8l1.6-2.8 1.9.7 1.2-.7.6-2.1Z"/>',
+    refresh: '<path d="M19.6 12a7.6 7.6 0 1 1-2.2-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>',
+    pin: '<path d="M9.2 3.8h5.6l-.9 5.1 2.8 2.6H7.3l2.8-2.6-.9-5.1Z"/><path d="M12 11.5v8"/>',
+    bookmark: '<path d="M7 4.2h10a1 1 0 0 1 1 1v15l-6-4-6 4v-15a1 1 0 0 1 1-1Z"/>',
+    link: '<path d="M10.2 13.8a4.2 4.2 0 0 0 5.9 0l2.4-2.4a4.2 4.2 0 0 0-5.9-5.9l-1.2 1.2"/><path d="M13.8 10.2a4.2 4.2 0 0 0-5.9 0l-2.4 2.4a4.2 4.2 0 0 0 5.9 5.9l1.2-1.2"/>',
+    bolt: '<path d="M13.2 2.8 5.4 13.2h5.7L11 21.2l7.6-10.4h-5.6l.2-8Z"/>',
+    book: '<path d="M12 6.6C10.2 5.2 8 4.6 4.8 4.6v12.8c3.2 0 5.4.6 7.2 2 1.8-1.4 4-2 7.2-2V4.6c-3.2 0-5.4.6-7.2 2Z"/><path d="M12 6.6v12.8"/>',
+    soundOn: '<path d="M4 9.4v5.2h3.3L12 18.6V5.4L7.3 9.4H4Z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.9 6.6a7.7 7.7 0 0 1 0 10.8"/>',
+    soundOff: '<path d="M4 9.4v5.2h3.3L12 18.6V5.4L7.3 9.4H4Z"/><path d="m15.6 9.6 4.6 4.8M20.2 9.6l-4.6 4.8"/>',
+    close: '<path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8"/>',
+    more: '<circle cx="5.2" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.8" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+    flag: '<path d="M6.2 21V3.8"/><path d="M6.2 4.8c2.8-1.5 5.7 1.4 8.5 0v7.8c-2.8 1.4-5.7-1.5-8.5 0"/>',
+    tap: '<circle cx="12" cy="12" r="3"/><path d="M12 5.6V3.2M12 20.8v-2.4M5.6 12H3.2M20.8 12h-2.4M7.5 7.5 5.8 5.8M18.2 18.2l-1.7-1.7M16.5 7.5l1.7-1.7M5.8 18.2l1.7-1.7"/>',
+    wand: '<path d="m4.4 19.6 10.8-10.8"/><path d="m13.6 7.2 3.2 3.2"/><path d="M17.6 3.2v3M16.1 4.7h3M20.4 9v2.4M19.2 10.2h2.4M5.6 4.4v2M4.6 5.4h2"/>',
+    bigText: '<path d="m3.2 19.2 4.6-12.4h1l4.6 12.4"/><path d="M4.9 15h7"/><path d="M18.8 19.2v-5.4a2.6 2.6 0 0 0-5.2 0v.3"/><path d="M18.8 16.2a2.6 2.6 0 1 0-4.9-1.1"/>',
+    palette: '<path d="M12 3.2a8.8 8.8 0 1 0 0 17.6h1.1a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h1.5a4 4 0 0 0 4-4 8.8 8.8 0 0 0-9-7.8Z"/><circle cx="7.8" cy="11.6" r="1.05" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15" cy="8.2" r="1.05" fill="currentColor" stroke="none"/>',
+    phone: '<rect x="6.5" y="2.6" width="11" height="18.8" rx="2.4"/><path d="M10.6 18.4h2.8"/>',
+    compass: '<circle cx="12" cy="12" r="8.8"/><path d="m15.4 8.6-1.9 4.9-4.9 1.9 1.9-4.9 4.9-1.9Z"/>',
+    check: '<path d="m5 12.6 4.4 4.4L19 7.4"/>',
+    lock: '<rect x="5" y="10.4" width="14" height="10.2" rx="2.2"/><path d="M8.2 10.4V7.8a3.8 3.8 0 0 1 7.6 0v2.6"/>',
+    share: '<path d="M12 15.2V4"/><path d="m8 7.8 4-4 4 4"/><path d="M5 13v5.4A1.6 1.6 0 0 0 6.6 20h10.8a1.6 1.6 0 0 0 1.6-1.6V13"/>',
+    rain: '<path d="M7.2 15.4a4 4 0 0 1 .5-7.9 5.4 5.4 0 0 1 10.2 1.3 3.5 3.5 0 0 1-.6 6.6H7.2Z"/><path d="M8.4 18.4v1.8M12 18.4v1.8M15.6 18.4v1.8"/>',
+    flame: '<path d="M12 21a6 6 0 0 0 6-6c0-3.4-2.3-5.1-3.5-7.6C13.8 5.8 13.2 4.2 12 2.6c-.6 2.7-2.9 4.4-3.8 7-.7 1.8-2.2 3.3-2.2 5.4A6 6 0 0 0 12 21Z"/>',
+    trophy: '<path d="M8 4.4h8v5.1a4 4 0 0 1-8 0V4.4Z"/><path d="M8 6H4.8v1.6a3.2 3.2 0 0 0 3.2 3.2M16 6h3.2v1.6A3.2 3.2 0 0 1 16 10.8"/><path d="M12 13.5v3.6M8.4 20.4h7.2M10 17.1h4"/>',
+    search: '<circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.4 4.4"/>',
+    play: '<path d="M8 5.4 18.6 12 8 18.6Z"/>',
+    first: '<path d="M6.4 5.4v13.2"/><path d="m17.6 6.2-5.8 5.8 5.8 5.8"/>',
+    prev: '<path d="m14.8 6.2-5.8 5.8 5.8 5.8"/>',
+    next: '<path d="m9.2 6.2 5.8 5.8-5.8 5.8"/>',
+    last: '<path d="M17.6 5.4v13.2"/><path d="m6.4 6.2 5.8 5.8-5.8 5.8"/>',
+    pencil: '<path d="M4.6 19.4 5.5 15 15.8 4.7a1.7 1.7 0 0 1 2.4 0l1.1 1.1a1.7 1.7 0 0 1 0 2.4L9 18.5l-4.4.9Z"/><path d="m14.2 6.3 3.5 3.5"/>',
+    shuffle: '<path d="M4 7h3.2c1.4 0 2.5.7 3.2 1.9l3.2 6.2c.7 1.2 1.8 1.9 3.2 1.9H20"/><path d="m17.4 14.4 2.6 2.6-2.6 2.6"/><path d="M4 17h3.2c1.4 0 2.5-.7 3.2-1.9l3.2-6.2c.7-1.2 1.8-1.9 3.2-1.9H20"/><path d="m17.4 4.4 2.6 2.6-2.6 2.6"/>',
+    sparkle: '<path d="M12 3.2 13.8 9l5.8 1.8-5.8 1.8L12 18.4l-1.8-5.8L4.4 10.8 10.2 9 12 3.2Z"/><path d="M18.6 16.2v3.4M16.9 17.9h3.4"/>',
+    target: '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
+    faceHappy: '<circle cx="12" cy="12" r="8.8"/><path d="M8.2 14.2a4.6 4.6 0 0 0 7.6 0"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/>',
+    faceSad: '<circle cx="12" cy="12" r="8.8"/><path d="M8.4 16a4.5 4.5 0 0 1 7.2 0"/><circle cx="9" cy="9.8" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.8" r="1" fill="currentColor" stroke="none"/>',
+    mine: '<circle cx="12" cy="13.4" r="5.4"/><path d="M12 4.6V6M4.6 13.4H6M18 13.4h1.4M6.8 8l1.5 1.5M18.8 7l-1.4 1.4M12 5.6l4.6 4.6"/><circle cx="10.2" cy="11.8" r="1" fill="currentColor" stroke="none"/>',
+    draw: '<circle cx="8.4" cy="12" r="4"/><circle cx="15.6" cy="12" r="4"/>',
+    stoneBlack: '<circle cx="12" cy="12" r="7.6" fill="currentColor" stroke="none"/>',
+    stoneWhite: '<circle cx="12" cy="12" r="7.6" fill="#ffffff" stroke="currentColor" stroke-width="1.8"/>',
+    type: '<path d="M4.4 6.2h15.2M12 6.2v12.6M8.6 18.8h6.8"/>',
+    shield: '<path d="M12 3.4 19 6v5.4c0 4.2-2.9 7.5-7 9.2-4.1-1.7-7-5-7-9.2V6l7-2.6Z"/>',
+    user: '<circle cx="12" cy="8" r="3.6"/><path d="M5.2 20a6.8 6.8 0 0 1 13.6 0"/>',
+    chart: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-7"/>',
+    save: '<path d="M5 4.6h11l3 3V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5.6a1 1 0 0 1 1-1Z"/><path d="M8 4.6v5h7v-5M8 20v-5.6h8V20"/>',
+    copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+    warn: '<path d="M12 4 21 19.5H3L12 4Z"/><path d="M12 9.8v4.4"/><circle cx="12" cy="16.9" r=".9" fill="currentColor" stroke="none"/>',
+    gamepad: '<path d="M7.4 8.6h9.2a4 4 0 0 1 3.9 3.2l.8 4.4a2.4 2.4 0 0 1-4.2 2l-1.9-2H8.8l-1.9 2a2.4 2.4 0 0 1-4.2-2l.8-4.4a4 4 0 0 1 3.9-3.2Z"/><path d="M8 11.2v2.8M6.6 12.6h2.8"/><circle cx="15.6" cy="11.8" r=".9" fill="currentColor" stroke="none"/><circle cx="17.2" cy="13.6" r=".9" fill="currentColor" stroke="none"/>',
+    freecell: '<rect x="3" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="3" y="13.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="13.5" width="5.5" height="7" rx="1.2"/><path d="M10 7h4M10 17h4"/>',
+    klondike: '<rect x="4" y="4.5" width="11" height="15" rx="2"/><path d="M8 4.5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2h-1"/>',
+    spider: '<circle cx="12" cy="12" r="3.4"/><path d="M12 8.6V4.2M8.8 10 5 6.8M15.2 10 19 6.8M8.8 14 5 17.2M15.2 14 19 17.2M9 12H4.2M15 12h4.8M12 15.4v4.4"/>',
+    sudoku: '<rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><circle cx="6" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="currentColor" stroke="none"/>',
+    minesweeper: '<circle cx="12" cy="13" r="5.2"/><path d="M12 4.2V6M5 7l1.5 1.3M19 7l-1.5 1.3M3.5 13H5M19 13h1.5M12 5.5l5.5 5.5M12 5.5 6.5 11"/><circle cx="10.3" cy="11.3" r="1" fill="currentColor" stroke="none"/>',
+    mahjong: '<rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/>',
+    shisensho: '<rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/>',
+    gomoku: '<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>'
+  };
+  function icon(name, size) {
+    var p = ICON_PATHS[name];
+    if (!p) return '';
+    var s = size || 16;
+    return '<svg class="ui-svg" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  }
+  // 게임 결과 모달에 넘어오는 이모지 아이콘 → 자체 SVG 아이콘 이름
+  var EMOJI_ICON_MAP = {
+    '🏆': 'trophy', '🎉': 'sparkle', '🕷️': 'spider', '🕷': 'spider', '😎': 'trophy', '😵': 'mine', '🙂': 'faceHappy',
+    '🤝': 'draw', '⚫': 'stoneBlack', '⚪': 'stoneWhite', '😢': 'faceSad', '💥': 'mine', '📤': 'share', '🔍': 'search',
+    '🔄': 'refresh', '📌': 'pin', '🔗': 'link', '⚡': 'bolt', '📅': 'calendar', '📖': 'book', '💡': 'bulb', '↩': 'undo', '↶': 'undo'
+  };
+  // '📤 결과 공유' 처럼 이모지로 시작하는 버튼 라벨을 자체 SVG + 글자로 바꿉니다.
+  function iconLabelHtml(label) {
+    var s = String(label == null ? '' : label);
+    var chars = Array.from(s);
+    var first = chars.length ? chars[0] : '';
+    if (first && EMOJI_ICON_MAP[first]) {
+      var rest = chars.slice(1).join('').replace(/^\uFE0F?\s*/, '');
+      return '<span class="btn-ico" aria-hidden="true">' + icon(EMOJI_ICON_MAP[first], 15) + '</span><span class="btn-label">' + escHtml(rest) + '</span>';
+    }
+    return escHtml(s);
+  }
+
   var SUIT_PATHS = {
     S: 'M12 2.2C9.4 5.7 4 8.8 4 12.9c0 2.7 2.1 4.3 4.3 4.3 1.4 0 2.7-.7 3.3-1.8-.2 2.7-1.3 4.7-3 6.4h6.8c-1.7-1.7-2.8-3.7-3-6.4.6 1.1 1.9 1.8 3.3 1.8 2.2 0 4.3-1.6 4.3-4.3 0-4.1-5.4-7.2-8-10.7Z',
     H: 'M12 20.8S4.6 16.2 2.5 11.8C1 8.3 3.2 4.6 6.9 4.6c2 0 3.7 1 5.1 2.6 1.3-1.6 3.1-2.6 5.1-2.6 3.7 0 5.9 3.7 4.4 7.2-2.1 4.4-9.5 9-9.5 9Z',
@@ -786,9 +880,9 @@
       el.className = 'hint-bubble';
       el.setAttribute('role', 'status');
       el.setAttribute('aria-live', 'polite');
-      el.innerHTML = '<span class="hb-ico" aria-hidden="true">💡</span><span class="hb-text"></span>' +
+      el.innerHTML = '<span class="hb-ico" aria-hidden="true">' + icon('bulb', 16) + '</span><span class="hb-text"></span>' +
         '<span class="hb-actions"><button type="button" class="hb-next" aria-label="힌트 다음 단계"></button>' +
-        '<button type="button" class="hb-close" aria-label="힌트 닫기">✕</button></span>';
+        '<button type="button" class="hb-close" aria-label="힌트 닫기">' + icon('close', 12) + '</button></span>';
       document.body.appendChild(el);
       el.querySelector('.hb-next').addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); hintNext(); });
       el.querySelector('.hb-close').addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); cancelHintFlow(); });
@@ -1084,7 +1178,8 @@
   function showOverlay(el, opts) {
     if (!el) return;
     var html = '<div class="overlay-card" role="dialog" aria-modal="true" aria-label="' + (opts.title || '결과') + '">';
-    html += '<div class="ov-ico" aria-hidden="true">' + (opts.icon || '🎉') + '</div>';
+    var ovIcoName = EMOJI_ICON_MAP[opts.icon] || (ICON_PATHS[opts.icon] ? opts.icon : 'sparkle');
+    html += '<div class="ov-ico" aria-hidden="true">' + icon(ovIcoName, 34) + '</div>';
     html += '<h3>' + (opts.title || '') + '</h3>';
     if (opts.text) html += '<p>' + opts.text + '</p>';
     if (opts.stats && opts.stats.length) {
@@ -1102,7 +1197,7 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn ' + (b.cls || '');
-      btn.textContent = b.label;
+      btn.innerHTML = iconLabelHtml(b.label);
       btn.addEventListener('click', b.onClick);
       actions.appendChild(btn);
     });
@@ -1144,14 +1239,14 @@
     el.setAttribute('aria-label', '게임 종료 — 한 게임 더');
     el.innerHTML =
       '<div class="eb-card">' +
-        '<div class="eb-ico" aria-hidden="true">🏁</div>' +
+        '<div class="eb-ico" aria-hidden="true">' + icon('flag', 30) + '</div>' +
         '<p class="eb-kicker">게임 종료</p>' +
         '<p class="eb-text">새 판을 바로 시작할까요?</p>' +
         '<div class="eb-actions">' +
-          '<button type="button" class="btn primary eb-again" id="btn-again">🔄 한 게임 더</button>' +
+          '<button type="button" class="btn primary eb-again" id="btn-again">' + icon('refresh', 15) + '<span>한 게임 더</span></button>' +
           '<button type="button" class="btn eb-normal" id="btn-again-normal" hidden>일반 새 게임</button>' +
-          '<button type="button" class="btn eb-review" id="btn-again-review" hidden>🔍 한 판 되짚기</button>' +
-          '<button type="button" class="btn ghost eb-dismiss" id="btn-again-close" aria-label="배너 닫기">✕</button>' +
+          '<button type="button" class="btn eb-review" id="btn-again-review" hidden>' + icon('search', 15) + '<span>한 판 되짚기</span></button>' +
+          '<button type="button" class="btn ghost eb-dismiss" id="btn-again-close" aria-label="배너 닫기">' + icon('close', 14) + '</button>' +
         '</div>' +
       '</div>';
     endBannerHost().appendChild(el);
@@ -1283,14 +1378,14 @@
       el.setAttribute('role', 'region');
       el.setAttribute('aria-label', '한 판 되짚기');
       el.innerHTML =
-        '<div class="rp-head"><span class="rp-title">🔍 한 판 되짚기</span><button type="button" class="btn small ghost rp-close" id="reviewClose" aria-label="복기 닫기">✕ 닫기</button></div>' +
+        '<div class="rp-head"><span class="rp-title">' + icon('search', 16) + ' 한 판 되짚기</span><button type="button" class="btn small ghost rp-close" id="reviewClose" aria-label="복기 닫기">' + icon('close', 12) + ' 닫기</button></div>' +
         '<p class="rp-summary" id="reviewSummary"></p>' +
         '<div class="rp-controls">' +
-          '<button type="button" class="btn small rp-btn" id="reviewFirst" aria-label="처음으로">⏮</button>' +
-          '<button type="button" class="btn small rp-btn" id="reviewPrev">◀ 이전</button>' +
+          '<button type="button" class="btn small rp-btn" id="reviewFirst" aria-label="처음으로">' + icon('first', 14) + '</button>' +
+          '<button type="button" class="btn small rp-btn" id="reviewPrev">' + icon('prev', 14) + ' 이전</button>' +
           '<span class="rp-pos" id="reviewPos">0 / 0</span>' +
-          '<button type="button" class="btn small rp-btn" id="reviewNext">다음 ▶</button>' +
-          '<button type="button" class="btn small rp-btn" id="reviewLast" aria-label="끝으로">⏭</button>' +
+          '<button type="button" class="btn small rp-btn" id="reviewNext">다음 ' + icon('next', 14) + '</button>' +
+          '<button type="button" class="btn small rp-btn" id="reviewLast" aria-label="끝으로">' + icon('last', 14) + '</button>' +
         '</div>' +
         '<input type="range" class="rp-range" id="reviewRange" min="0" max="1" step="1" value="0" aria-label="수순 이동">' +
         '<div class="rp-points" id="reviewPoints"></div>' +
@@ -1537,6 +1632,33 @@
     src.start(o.t0);
     src.stop(o.t0 + a + o.dur + 0.08);
   }
+  // 둥글고 따뜻한 나무·마림바 '톡톡' 톤 (2026-12-24b)
+  //  · 날카로운 고주파·노이즈 버스트 대신 부드러운 sine 기본음 + 소량의 배음(sine/triangle) + 짧은 어택과 자연 감쇠.
+  function woodTone(ctx, o) {
+    var f = o.f, t0 = o.t0, vol = o.vol == null ? 0.07 : o.vol, dur = o.dur || 0.14;
+    var a = Math.max(0.004, o.attack == null ? 0.008 : o.attack);
+    var cut = o.cut || 2200;
+    function partial(mult, type, v, d, detune) {
+      var osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f * mult * (detune || 1), t0);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0004, v), t0 + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + Math.max(0.02, d));
+      var lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(cut, t0);
+      lp.Q.value = 0.35;
+      osc.connect(g); g.connect(lp); lp.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + a + d + 0.06);
+    }
+    partial(1, 'sine', vol, dur, 1);                                        // 부드러운 기본음
+    partial(2, 'triangle', vol * (o.h2 == null ? 0.11 : o.h2), dur * 0.5, 1.002); // 소량의 2배 triangle 배음
+    if (o.h4) partial(4, 'sine', vol * o.h4, dur * 0.24, 1.004);           // 은은한 마림바 4배음
+    if (o.body !== false) partial(0.5, 'sine', vol * 0.22, dur * 0.85, 1); // 따뜻한 몸통 공명
+  }
   function playSound(name) {
     if (!soundEnabled() || !soundUnlocked) return;
     var ctx = getSoundCtx();
@@ -1544,49 +1666,54 @@
     try {
       var t = ctx.currentTime + 0.005;
       if (name === 'select') {
-        tone(ctx, { f: 640, to: 820, dur: 0.04, type: 'triangle', vol: 0.045, t0: t });
+        // 카드 집기 — 가볍고 둥근 '톡'
+        woodTone(ctx, { f: 587.33, vol: 0.048, dur: 0.08, t0: t, h2: 0.08, body: false });
       } else if (name === 'place' || name === 'move') {
-        noiseHit(ctx, { f: 1900, to: 650, dur: 0.075, vol: 0.10, t0: t, q: 0.9 });
-        tone(ctx, { f: 185, to: 125, dur: 0.055, type: 'sine', vol: 0.08, t0: t });
+        // 카드 놓기/이동 — 나무판 위 '톡톡' 두 번의 둥근 울림
+        woodTone(ctx, { f: 392, vol: 0.082, dur: 0.17, t0: t, h2: 0.11, h4: 0.035 });
+        woodTone(ctx, { f: 523.25, vol: 0.05, dur: 0.13, t0: t + 0.028, h2: 0.07, body: false });
       } else if (name === 'flip' || name === 'draw') {
-        noiseHit(ctx, { f: 900, to: 3300, dur: 0.085, vol: 0.085, t0: t, q: 1.2 });
+        // 카드 뒤집기/뽑기 — 부드러운 '톡' 하나
+        woodTone(ctx, { f: 493.88, vol: 0.06, dur: 0.12, t0: t, h2: 0.1, body: false });
       } else if (name === 'deal') {
-        for (var i = 0; i < 4; i++) noiseHit(ctx, { f: 1100 + i * 260, to: 2700, dur: 0.055, vol: 0.05, t0: t + i * 0.045 });
+        // 게임 시작 — 왼쪽에서 오른쪽으로 톡톡톡톡
+        var seq = [392, 440, 493.88, 587.33];
+        for (var i = 0; i < seq.length; i++) woodTone(ctx, { f: seq[i], vol: 0.05, dur: 0.12, t0: t + i * 0.048, h2: 0.09, body: false });
       } else if (name === 'dealcard') {
-        // 스파이더 덱 나누기 — 카드 한 장이 촤라락 날아 안착하는 부드러운 '슥' 소리
-        noiseHit(ctx, { f: 1700, to: 3200, dur: 0.045, vol: 0.042, t0: t, q: 1.1 });
-        tone(ctx, { f: 520, to: 400, dur: 0.04, type: 'triangle', vol: 0.028, t0: t });
+        // 스파이더 카드 한 장 날아 안착 — 둥근 나무 '톡' (카드마다 미세하게 다른 높이)
+        var jf = 440 * (1 + (Math.random() - 0.5) * 0.05);
+        woodTone(ctx, { f: jf, vol: 0.05, dur: 0.13, t0: t, h2: 0.1, body: true });
       } else if (name === 'tile') {
-        // 마작패 집기 — 단단한 나무·상아 '딸깍'
-        noiseHit(ctx, { f: 2300, to: 900, dur: 0.045, vol: 0.085, t0: t, q: 1.3 });
-        tone(ctx, { f: 430, to: 270, dur: 0.05, type: 'sine', vol: 0.07, t0: t });
+        // 마작패 집기 — 단단하지만 둥근 나무·상아 '톡'
+        woodTone(ctx, { f: 349.23, vol: 0.078, dur: 0.11, t0: t, h2: 0.13, h4: 0.03, body: true });
       } else if (name === 'match') {
-        // 짝 맞춰 사라질 때 — 맑은 '톡' 팝
-        noiseHit(ctx, { f: 2600, to: 1200, dur: 0.05, vol: 0.07, t0: t, q: 1.1 });
-        tone(ctx, { f: 760, to: 1180, dur: 0.09, type: 'triangle', vol: 0.075, t0: t });
-        tone(ctx, { f: 1520, dur: 0.09, type: 'sine', vol: 0.03, t0: t + 0.03 });
+        // 짝 맞춰 사라질 때 — 맑고 둥근 '톡톡' 두 음
+        woodTone(ctx, { f: 659.25, vol: 0.064, dur: 0.17, t0: t, h2: 0.09 });
+        woodTone(ctx, { f: 987.77, vol: 0.034, dur: 0.16, t0: t + 0.04, h2: 0.05, body: false });
       } else if (name === 'stone') {
-        // 바둑알 놓는 소리 — 찰진 '딱' (나무 판 위 돌 부딪힘)
-        noiseHit(ctx, { f: 3400, to: 1300, dur: 0.03, vol: 0.10, t0: t, q: 1.6 });
-        tone(ctx, { f: 560, to: 290, dur: 0.055, type: 'triangle', vol: 0.085, t0: t });
-        tone(ctx, { f: 195, to: 130, dur: 0.07, type: 'sine', vol: 0.07, t0: t + 0.004 });
-        noiseHit(ctx, { f: 1200, to: 700, dur: 0.05, vol: 0.035, t0: t + 0.012, q: 0.8 });
+        // 바둑알 놓는 소리 — 나무 판 위 돌의 찰진 '톡' (노이즈 없이 둥글게)
+        woodTone(ctx, { f: 261.63, vol: 0.085, dur: 0.13, t0: t, attack: 0.005, h2: 0.16, h4: 0.05, body: true, cut: 1800 });
+        woodTone(ctx, { f: 523.25, vol: 0.032, dur: 0.07, t0: t + 0.004, h2: 0.04, body: false });
       } else if (name === 'undo') {
-        tone(ctx, { f: 540, to: 320, dur: 0.085, type: 'triangle', vol: 0.06, t0: t });
-        noiseHit(ctx, { f: 1500, to: 480, dur: 0.055, vol: 0.045, t0: t });
+        // 되돌리기 — 한 음 내려가는 부드러운 '톡톡'
+        woodTone(ctx, { f: 440, vol: 0.058, dur: 0.12, t0: t, h2: 0.09, body: false });
+        woodTone(ctx, { f: 329.63, vol: 0.046, dur: 0.13, t0: t + 0.055, h2: 0.07, body: false });
       } else if (name === 'invalid') {
-        tone(ctx, { f: 150, to: 105, dur: 0.1, type: 'square', vol: 0.035, t0: t });
+        // 잘못된 조작 — 낮고 둥근 짧은 '툭' (날카로운 square 제거)
+        woodTone(ctx, { f: 174.61, vol: 0.055, dur: 0.12, t0: t, h2: 0.05, body: false, cut: 900 });
       } else if (name === 'complete') {
-        [659.25, 783.99, 1046.5].forEach(function (f, i) {
-          tone(ctx, { f: f, dur: 0.16, type: 'triangle', vol: 0.075, t0: t + i * 0.07 });
+        // 세트 완성 — 따뜻한 마림바 아르페지오
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+          woodTone(ctx, { f: f, vol: 0.064, dur: 0.22, t0: t + i * 0.072, h2: 0.09 });
         });
       } else if (name === 'win') {
+        // 승리 — 포근한 마림바 화음 (고주파 노이즈 없음)
         var notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
         notes.forEach(function (f, i) {
-          tone(ctx, { f: f, dur: 0.26, type: 'triangle', vol: 0.085, t0: t + i * 0.085 });
-          tone(ctx, { f: f / 2, dur: 0.28, type: 'sine', vol: 0.04, t0: t + i * 0.085 });
+          woodTone(ctx, { f: f, vol: 0.072, dur: 0.32, t0: t + i * 0.085, h2: 0.09, body: i % 2 === 0 });
+          woodTone(ctx, { f: f / 2, vol: 0.038, dur: 0.34, t0: t + i * 0.085, h2: 0.04, body: false });
         });
-        noiseHit(ctx, { f: 6200, to: 9000, dur: 0.45, vol: 0.024, type: 'highpass', t0: t + 0.22 });
+        woodTone(ctx, { f: 2093, vol: 0.022, dur: 0.4, t0: t + 0.26, h2: 0.02, body: false, cut: 3200 });
       }
     } catch (e) { /* 오디오 실패는 조용히 무시 */ }
   }
@@ -1595,7 +1722,7 @@
     function sync() {
       var on = soundEnabled();
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.textContent = on ? '🔊' : '🔇';
+      btn.innerHTML = icon(on ? 'soundOn' : 'soundOff', 16);
       btn.setAttribute('aria-label', on ? '효과음 끄기' : '효과음 켜기');
       btn.title = on ? '효과음 끄기' : '효과음 켜기';
       btn.classList.toggle('muted', !on);
@@ -1721,7 +1848,10 @@
   }
 
   // =========================================================================
-  // FLIP — 카드가 끌려가듯 안착하는 이동 애니메이션 (기본 360ms · 묶음 이동도 모든 카드가 함께)
+  // FLIP — 카드가 궤적을 따라 부드럽게 날아 안착하는 이동 애니메이션 (2026-12-24b)
+  //  · 개별 비행 450ms · cubic-bezier(0.22, 1, 0.36, 1)
+  //  · 연속 자동 이동(안전 카드 자동 파운데이션·자동 완성)은 180ms 간격으로 다음 카드가 뒤따라 출발
+  //  · opts.stagger(ms) 를 주면 여러 장이 한 번에 움직일 때도 순차적으로 출발합니다.
   // =========================================================================
   function prefersReducedMotion() {
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -1740,13 +1870,15 @@
     return map;
   }
   // 렌더링 직후에 이전 위치 → 새 위치로 부드럽게 이동
-  var FLIP_MS = 360;
-  var FLIP_EASE = 'cubic-bezier(0.22, 0.85, 0.32, 1)';
+  var FLIP_MS = 450;
+  var FLIP_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  var AUTO_STEP_MS = 180;
   function playFlip(root, prev, opts) {
     if (!root || !prev || prefersReducedMotion()) return 0;
     opts = opts || {};
     var dur = opts.duration || FLIP_MS;
     var easing = opts.easing || FLIP_EASE;
+    var stagger = Math.max(0, opts.stagger || 0);
     var els = root.querySelectorAll('.playing-card[data-uid]');
     var moves = [];
     for (var i = 0; i < els.length; i++) {
@@ -1768,6 +1900,8 @@
       var node = moves[m].el;
       node._flipZ = node.style.zIndex;
       node.classList.add('flipping');
+      node.dataset.flipDur = String(dur);
+      if (stagger) node.dataset.flipDelay = String(m * stagger);
       node.style.transition = 'none';
       node.style.transform = 'translate3d(' + moves[m].dx.toFixed(2) + 'px,' + moves[m].dy.toFixed(2) + 'px,0)';
       // 이동 중인 카드는 최상단으로 — 다른 카드 위를 미끄러지듯 지나갑니다.
@@ -1778,10 +1912,12 @@
       for (var m2 = 0; m2 < moves.length; m2++) {
         var node2 = moves[m2].el;
         if (!node2.parentNode) continue;
-        node2.style.transition = 'transform ' + dur + 'ms ' + easing;
+        var delay2 = stagger ? m2 * stagger : 0;
+        node2.style.transition = 'transform ' + dur + 'ms ' + easing + (delay2 ? ' ' + delay2 + 'ms' : '');
         node2.style.transform = 'translate3d(0,0,0)';
       }
     });
+    var total = dur + (moves.length - 1) * stagger + 90;
     setTimeout(function () {
       for (var m3 = 0; m3 < moves.length; m3++) {
         var node3 = moves[m3].el;
@@ -1789,8 +1925,10 @@
         node3.style.transition = '';
         node3.style.transform = '';
         node3.style.zIndex = node3._flipZ || '';
+        delete node3.dataset.flipDur;
+        delete node3.dataset.flipDelay;
       }
-    }, dur + 70);
+    }, total);
     return moves.length;
   }
 
@@ -2117,10 +2255,10 @@
       if (!t) return;
       defs.push({ id: id, ico: ico, label: label, target: t });
     }
-    add('tb-undo', '↶', THUMB_UNDO_LABEL[page] || '되돌리기', 'btn-undo');
-    add('tb-hint', '💡', '힌트', 'btn-hint');
-    add('tb-flag', '🚩', '깃발', 'btn-flag');
-    add('tb-new', page === 'minesweeper' ? '🙂' : '🔄', page === 'sudoku' ? '새 퍼즐' : '새 게임', page === 'minesweeper' ? 'ms-face' : 'btn-new');
+    add('tb-undo', 'undo', THUMB_UNDO_LABEL[page] || '되돌리기', 'btn-undo');
+    add('tb-hint', 'bulb', '힌트', 'btn-hint');
+    add('tb-flag', 'flag', '깃발', 'btn-flag');
+    add('tb-new', page === 'minesweeper' ? 'faceHappy' : 'refresh', page === 'sudoku' ? '새 퍼즐' : '새 게임', page === 'minesweeper' ? 'ms-face' : 'btn-new');
     if (!defs.length) return;
     var bar = document.createElement('nav');
     bar.id = 'thumbBar';
@@ -2132,7 +2270,7 @@
       b.id = d.id;
       b.className = 'tb-thumb-btn' + (d.id === 'tb-new' ? ' tb-thumb-new' : '');
       b.dataset.target = d.target.id;
-      b.innerHTML = '<span class="tt-ico" aria-hidden="true">' + d.ico + '</span><span class="tt-label">' + d.label + '</span>';
+      b.innerHTML = '<span class="tt-ico" aria-hidden="true">' + icon(d.ico, 17) + '</span><span class="tt-label">' + d.label + '</span>';
       b.addEventListener('click', function () { d.target.click(); });
       bar.appendChild(b);
     });
@@ -2162,9 +2300,9 @@
     if (landChipsBox) return landChipsBox;
     var defs = [];
     var u = document.getElementById('btn-undo');
-    if (u) defs.push({ id: 'lc-undo', ico: '↶', label: '되돌리기', target: u });
+    if (u) defs.push({ id: 'lc-undo', ico: 'undo', label: '되돌리기', target: u });
     var n = document.getElementById('btn-new') || document.getElementById('ms-face');
-    if (n) defs.push({ id: 'lc-new', ico: '🔄', label: '새 게임', target: n });
+    if (n) defs.push({ id: 'lc-new', ico: 'refresh', label: '새 게임', target: n });
     if (!defs.length) return null;
     var box = document.createElement('div');
     box.id = 'landChips';
@@ -2174,7 +2312,7 @@
       var b = document.createElement('button');
       b.type = 'button'; b.id = d.id; b.className = 'land-chip';
       b.setAttribute('aria-label', d.label); b.title = d.label;
-      b.innerHTML = '<span class="lc-ico" aria-hidden="true">' + d.ico + '</span><span class="lc-txt">' + d.label + '</span>';
+      b.innerHTML = '<span class="lc-ico" aria-hidden="true">' + icon(d.ico, 13) + '</span><span class="lc-txt">' + d.label + '</span>';
       b.addEventListener('click', function () { d.target.click(); });
       box.appendChild(b);
       try {
@@ -2215,7 +2353,7 @@
     el.setAttribute('aria-labelledby', 'restartConfirmTitle');
     el.innerHTML =
       '<div class="confirm-card">' +
-        '<div class="confirm-ico" aria-hidden="true">⚠️</div>' +
+        '<div class="confirm-ico" aria-hidden="true">' + icon('warn', 26) + '</div>' +
         '<h3 id="restartConfirmTitle"></h3>' +
         '<p id="restartConfirmText"></p>' +
         '<div class="confirm-actions">' +
@@ -2557,18 +2695,18 @@
     el.setAttribute('aria-labelledby', 'backupTitle');
     el.innerHTML =
       '<div class="md-modal-card backup-card">' +
-        '<button type="button" class="md-modal-close" id="backupClose" aria-label="닫기">✕</button>' +
-        '<h3 id="backupTitle">💾 기록 백업·복원</h3>' +
+        '<button type="button" class="md-modal-close" id="backupClose" aria-label="닫기">' + icon('close', 14) + '</button>' +
+        '<h3 id="backupTitle">' + icon('save', 18) + ' 기록 백업·복원</h3>' +
         '<p class="md-modal-desc">기록은 지금처럼 이 브라우저에만 저장됩니다. 아래 백업 코드는 서버로 전송되지 않으며, 다른 기기·브라우저에 붙여넣어 옮길 수 있어요.</p>' +
         '<div class="backup-sec">' +
           '<label class="backup-label" for="backupOut">① 내 기록을 백업 코드로 내보내기</label>' +
           '<textarea id="backupOut" class="backup-text" readonly rows="3" aria-label="내 백업 코드"></textarea>' +
-          '<button type="button" class="btn primary small" id="backupCopy">📋 백업 코드 복사</button>' +
+          '<button type="button" class="btn primary small" id="backupCopy">' + icon('copy', 14) + ' 백업 코드 복사</button>' +
         '</div>' +
         '<div class="backup-sec">' +
           '<label class="backup-label" for="backupIn">② 다른 기기의 백업 코드로 복원하기</label>' +
           '<textarea id="backupIn" class="backup-text" rows="3" placeholder="다른 기기에서 복사한 MD1.… 코드를 붙여넣으세요" aria-label="복원할 백업 코드"></textarea>' +
-          '<button type="button" class="btn small" id="backupCheck">🔎 코드 확인</button>' +
+          '<button type="button" class="btn small" id="backupCheck">' + icon('search', 14) + ' 코드 확인</button>' +
           '<div id="backupPreview" class="backup-preview" role="status" hidden></div>' +
           '<div class="backup-restore-actions" id="backupRestoreActions" hidden>' +
             '<button type="button" class="btn primary small" id="backupMerge">현재 기록과 합치기</button>' +
@@ -2625,7 +2763,7 @@
         if (ambientMode === 'off') stopAmbient();
         syncSettingsUI();
         var sb = document.getElementById('btn-sound');
-        if (sb) { var on = soundEnabled(); sb.setAttribute('aria-pressed', on ? 'true' : 'false'); sb.textContent = on ? '🔊' : '🔇'; sb.classList.toggle('muted', !on); }
+        if (sb) { var on = soundEnabled(); sb.setAttribute('aria-pressed', on ? 'true' : 'false'); sb.innerHTML = icon(on ? 'soundOn' : 'soundOff', 16); sb.classList.toggle('muted', !on); }
       } catch (eApply) { /* noop */ }
       notifyStatsChanged();
       resetPreview();
@@ -2753,13 +2891,13 @@
     el.innerHTML =
       '<div class="md-modal-card cal-card">' +
         '<button type="button" class="md-modal-close" id="calClose" aria-label="닫기">✕</button>' +
-        '<h3 id="calTitle">📅 지난 도전</h3>' +
+        '<h3 id="calTitle">' + icon('calendarCheck', 18) + ' 지난 도전</h3>' +
         '<p class="md-modal-desc">날짜를 누르면 그날의 오늘의 도전 판이 바로 열립니다. 이미 클리어한 날짜에는 ✓가 표시돼요. 로그인 없이 이 기기 기록만으로 동작합니다.</p>' +
         '<div class="cal-games" id="calGames" role="group" aria-label="게임 선택"></div>' +
         '<div class="cal-nav">' +
-          '<button type="button" class="btn small ghost" id="calPrev" aria-label="이전 달">◀</button>' +
+          '<button type="button" class="btn small ghost" id="calPrev" aria-label="이전 달">' + icon('prev', 14) + '</button>' +
           '<b id="calMonthLabel"></b>' +
-          '<button type="button" class="btn small ghost" id="calNext" aria-label="다음 달">▶</button>' +
+          '<button type="button" class="btn small ghost" id="calNext" aria-label="다음 달">' + icon('next', 14) + '</button>' +
         '</div>' +
         '<div class="cal-week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>' +
         '<div class="cal-grid" id="calGrid"></div>' +
@@ -2824,7 +2962,7 @@
       b2.setAttribute('data-cal-date', dk);
       b2.disabled = future;
       b2.setAttribute('aria-label', (calMonth + 1) + '월 ' + d + '일 ' + (done ? '클리어' : (dk === todayK ? '오늘' : (future ? '아직 열리지 않음' : '도전 가능'))));
-      b2.innerHTML = '<span class="cal-day">' + d + '</span>' + (done ? '<span class="cal-check" aria-hidden="true">✓</span>' : (dk === todayK ? '<span class="cal-today" aria-hidden="true">오늘</span>' : ''));
+      b2.innerHTML = '<span class="cal-day">' + d + '</span>' + (done ? '<span class="cal-check" aria-hidden="true">' + icon('check', 12) + '</span>' : (dk === todayK ? '<span class="cal-today" aria-hidden="true">오늘</span>' : ''));
       if (!future) {
         (function (dateKeyVal) {
           b2.addEventListener('click', function () { goCalDate(dateKeyVal); });
@@ -3115,8 +3253,9 @@
     clearDropZones: clearDropZones, setDropHover: setDropHover,
     closestEl: closestEl,
     captureRects: captureRects, playFlip: playFlip, prefersReducedMotion: prefersReducedMotion,
-    FLIP_MS: FLIP_MS, FLIP_EASE: FLIP_EASE, AUTO_STEP_MS: 120,
+    FLIP_MS: FLIP_MS, FLIP_EASE: FLIP_EASE, AUTO_STEP_MS: AUTO_STEP_MS,
     sound: playSound, soundEnabled: soundEnabled, bindSoundToggle: bindSoundToggle,
+    icon: icon, iconLabelHtml: iconLabelHtml, ICON_PATHS: ICON_PATHS, EMOJI_ICON_MAP: EMOJI_ICON_MAP,
     celebrate: celebrate, confetti: confetti, stopCelebrate: stopCelebrate, fxActive: fxActive,
     markEnded: markEnded, clearEnded: clearEnded, isEnded: isEnded, hideEndBanner: hideEndBanner, showEndBanner: showEndBanner,
     openReview: openReview, closeReview: closeReview, isReviewOpen: isReviewOpen, setReviewStep: setReviewStep,

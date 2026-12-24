@@ -340,7 +340,7 @@
     var showModal = function () {
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
-        icon: '🎉', title: '스도쿠 완성!',
+        icon: 'sparkle', title: '스도쿠 완성!',
         text: (state.daily ? MD.dailyTag(state.dailyKey) + ' 퍼즐' : levelName + ' 퍼즐') + '을 모두 채웠습니다.',
         stats: [
           { label: '시간', value: MD.fmtTime(t) },

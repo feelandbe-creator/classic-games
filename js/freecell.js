@@ -360,6 +360,8 @@
 
   // ---------- 자동 이동(더블클릭 · 원탭) ----------
   // 우선순위: 1) 파운데이션 → 2) 이어 붙일 수 있는 캐스케이드 열 → 3) 빈 열 → 4) 빈 프리셀
+  //  · 2026-12-24b: 프리셀(빈칸) 카드는 파운데이션·합법적 카드 위가 아니어도 아래 빈 열이 있으면 그 빈 열로 바로 내려놓습니다.
+  //    (빈칸 ↔ 빈칸을 오가는 무의미한 이동은 하지 않습니다)
   function bestAutoDest(src) {
     var cards = sourceCards(src);
     if (!cards.length) return null;
@@ -379,7 +381,16 @@
       if (sc > bestScore) { bestScore = sc; best = d; }
     }
     if (best !== null) return { z: 't', c: best };
-    // 3) 빈 캐스케이드 열 (원래 열이 통째로 비게 되는 이동은 제외)
+    // 3) 빈 캐스케이드 열
+    //   · 프리셀의 카드: 아래 빈 열이 있으면 그곳으로 바로 이동
+    if (src.z === 'f') {
+      for (var ef = 0; ef < 8; ef++) {
+        if (state.tab[ef].length) continue;
+        return { z: 't', c: ef };
+      }
+      return null;
+    }
+    //   · 캐스케이드의 카드: 원래 열이 통째로 비게 되는 이동은 제외
     if (src.z === 't' && cards.length < state.tab[src.c].length) {
       for (var e = 0; e < 8; e++) {
         if (e === src.c || state.tab[e].length) continue;
@@ -588,7 +599,7 @@
       render();
       setMsg('🪄 ' + MD.cardText(best.card) + ' 카드를 파운데이션으로 자동으로 올렸습니다.');
       MD.touchProgress('freecell', progressInfo);
-    }, MD.AUTO_STEP_MS || 120);
+    }, MD.AUTO_STEP_MS || 180);
   }
 
   function isAutoCompletable() {
@@ -664,7 +675,7 @@
         setMsg('자동 완성 중… (' + moved + '장 정리)');
         MD.touchProgress('freecell', progressInfo);
       }
-    }, MD.AUTO_STEP_MS || 120);
+    }, MD.AUTO_STEP_MS || 180);
   }
 
   // ---------- 승리 ----------
@@ -686,7 +697,7 @@
     var showModal = function () {
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
-        icon: '🏆',
+        icon: 'trophy',
         title: '클리어!',
         text: (state.daily ? MD.dailyTag(state.dailyKey) : '게임 #' + state.seed) + '을 해결했습니다.',
         stats: [

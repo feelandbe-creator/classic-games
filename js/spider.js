@@ -39,8 +39,10 @@
   // 덱 나누기 '촤라락' 순차 배급 애니메이션 상태
   var dealing = false;
   var dealTimers = [];
-  var DEAL_FLY_MS = 290;      // 카드 한 장이 날아 안착하는 시간(260~320ms)
-  var DEAL_STAGGER_MS = 45;   // 1열→10열 순차 시차(40~55ms)
+  var DEAL_FLY_MS = 340;       // 카드 한 장이 날아 안착하는 시간(320~360ms)
+  var DEAL_STAGGER_MS = 60;    // 1열→10열 순차 시차(55~75ms)
+  var INITIAL_FLY_MS = 340;    // 새 게임 초기 54장 배분 — 카드 한 장 비행(320~360ms)
+  var INITIAL_STAGGER_MS = 16; // 초기 54장은 1→10열 라운드 로빈으로 16ms 간격 → 전체 약 1.2초에 시원하게 펼침
   var suitPref = [1, 2, 4].indexOf(MD.get('spider:suits', 1)) !== -1 ? MD.get('spider:suits', 1) : 1;
   var SUIT_NAMES = { 1: '1수트 (쉬움)', 2: '2수트 (보통)', 4: '4수트 (어려움)' };
 
@@ -245,6 +247,7 @@
     render();
     suppressFlip = false;
     MD.sound('deal');
+    startInitialDealAnimation();
     setDefaultMsg(); stats(); syncSuitButtons();
     if (seedInput) seedInput.value = String(seed);
     MD.touchProgress('spider', progressInfo);
@@ -400,6 +403,62 @@
     dealing = false;
   }
 
+  // 새 게임 시작: 54장이 상단 덱 위치에서 출발해 1→10열 라운드 로빈(왼쪽에서 오른쪽으로 행마다)으로 샤라락 날아 꽂힙니다.
+  //  · 각 카드 출발 지연 16ms(54장 전체 약 1.2초) · 비행 340ms · 앞면 10장은 안착 순서에 맞춰 '톡톡' 배분음
+  //  · 배분 중에는 dealing = true 로 카드 조작·덱 클릭을 잠급니다.
+  function startInitialDealAnimation() {
+    if (MD.prefersReducedMotion()) return;
+    var stockEl = inner.querySelector('.sp-stock');
+    if (!stockEl) return;
+    var stockRect = stockEl.getBoundingClientRect();
+    if (!stockRect || !stockRect.width) return;
+    var items = [];
+    for (var c = 0; c < 10; c++) {
+      var colEl = tabRow.querySelector('.col[data-c="' + c + '"]');
+      if (!colEl) continue;
+      var els = colEl.querySelectorAll('.playing-card');
+      for (var i = 0; i < els.length; i++) {
+        items.push({ el: els[i], order: i * 10 + c, c: c, i: i, faceUp: !els[i].classList.contains('back') });
+      }
+    }
+    if (!items.length) return;
+    items.sort(function (a, b) { return a.order - b.order; });
+    dealing = true;
+    var dur = INITIAL_FLY_MS, stagger = INITIAL_STAGGER_MS;
+    var ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    for (var k = 0; k < items.length; k++) {
+      var node = items[k].el;
+      var dr = node.getBoundingClientRect();
+      var dx = stockRect.left + stockRect.width * 0.08 - dr.left;
+      var dy = stockRect.top - dr.top;
+      var rot = -16 + items[k].c * 2.2;
+      node._dealZ = node.style.zIndex;
+      node.classList.add('deal-fly');
+      node.dataset.dealDelay = String(items[k].order * stagger);
+      node.dataset.dealDur = String(dur);
+      node.style.zIndex = String(200 + items[k].order);
+      node.style.transition = 'none';
+      node.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) rotate(' + rot.toFixed(1) + 'deg) scale(0.72)';
+      node.style.opacity = '0';
+    }
+    void inner.offsetWidth; // 강제 리플로우 — 출발 위치를 먼저 그린 뒤 전환을 겁니다.
+    for (var k2 = 0; k2 < items.length; k2++) {
+      var node2 = items[k2].el, it = items[k2];
+      var delay = it.order * stagger;
+      node2.style.transition = 'transform ' + dur + 'ms ' + ease + ' ' + delay + 'ms, opacity ' + Math.round(dur * 0.5) + 'ms ease ' + delay + 'ms';
+      node2.style.transform = 'translate3d(0,0,0) rotate(0deg) scale(1)';
+      node2.style.opacity = '1';
+    }
+    // 앞면 카드 10장(마지막 라운드)은 안착 순서대로 부드러운 '톡톡' 배분음
+    for (var k3 = 0; k3 < items.length; k3++) {
+      if (!items[k3].faceUp) continue;
+      (function (ord) {
+        dealTimers.push(setTimeout(function () { MD.sound('dealcard'); }, ord * stagger + 30));
+      })(items[k3].order);
+    }
+    dealTimers.push(setTimeout(function () { clearDealAnimation(); }, (items.length - 1) * stagger + dur + 100));
+  }
+
   function startDealAnimation(dealt, stockRect) {
     if (!dealt || !dealt.length || !stockRect || MD.prefersReducedMotion()) return;
     var items = [];
@@ -417,7 +476,7 @@
     if (!items.length) return;
     dealing = true;
     var dur = DEAL_FLY_MS, stagger = DEAL_STAGGER_MS;
-    var ease = 'cubic-bezier(0.2, 0.86, 0.28, 1)';
+    var ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
     // 1) 좌상단 덱 위치에서 각 열의 도착 위치로 출발점을 잡습니다(살짝 기울고 작게).
     for (var k = 0; k < items.length; k++) {
       var node = items[k].el, order = items[k].order;
@@ -430,22 +489,22 @@
       node.dataset.dealDur = String(dur);
       node.style.zIndex = String(200 + order);
       node.style.transition = 'none';
-      node.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) rotate(-14deg) scale(0.74)';
+      node.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) rotate(' + (-12 + (order * 2.2)).toFixed(1) + 'deg) scale(0.74)';
       node.style.opacity = '0';
     }
     void inner.offsetWidth; // 강제 리플로우 — 출발 위치를 먼저 그린 뒤 전환을 겁니다.
-    // 2) 40~55ms 시차를 두고 1열 → 10열 순서로 도착 위치까지 촤라락 날아갑니다.
+    // 2) 60ms 시차를 두고 1열 → 10열 순서로 도착 위치까지 촤라락 날아갑니다.
     for (var k2 = 0; k2 < items.length; k2++) {
       var node2 = items[k2].el, order2 = items[k2].order;
       var delay = order2 * stagger;
-      node2.style.transition = 'transform ' + dur + 'ms ' + ease + ' ' + delay + 'ms, opacity ' + Math.round(dur * 0.55) + 'ms ease ' + delay + 'ms';
+      node2.style.transition = 'transform ' + dur + 'ms ' + ease + ' ' + delay + 'ms, opacity ' + Math.round(dur * 0.5) + 'ms ease ' + delay + 'ms';
       node2.style.transform = 'translate3d(0,0,0) rotate(0deg) scale(1)';
       node2.style.opacity = '1';
       (function (idx) {
         dealTimers.push(setTimeout(function () { MD.sound('dealcard'); }, idx * stagger + 20));
       })(order2);
     }
-    dealTimers.push(setTimeout(function () { clearDealAnimation(); }, (items.length - 1) * stagger + dur + 90));
+    dealTimers.push(setTimeout(function () { clearDealAnimation(); }, (items.length - 1) * stagger + dur + 100));
   }
 
   function dealStock(opts) {
@@ -633,7 +692,7 @@
     var showModal = function () {
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
-        icon: '🕷️', title: '8세트 완성!',
+        icon: 'spider', title: '8세트 완성!',
         text: (state.daily ? MD.dailyTag(state.dailyKey) + ' ' : '') + SUIT_NAMES[state.suits] + ' 게임을 클리어했습니다.',
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },

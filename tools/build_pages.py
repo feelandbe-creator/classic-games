@@ -6,12 +6,13 @@
 출력: projects/classic-games/*.html
 """
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261224a"
+VERSION = "20261224b"
 MAIL = "j2doc@naver.com"
 OG_IMAGE = SITE + "assets/og-cover.png"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
@@ -40,6 +41,128 @@ ICONS = {
     "gomoku": svg('<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>', 28),
     "note": svg('<path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8 12h8M8 16h6"/>', 28),
 }
+
+
+# ---------------------------------------------------------------------------
+# 자체 제작 UI 선형 SVG 아이콘 세트 (2026-12-24b) · 24×24 · stroke 1.8 · round
+#  games-common.js 의 ICON_PATHS 와 같은 도형 데이터입니다.
+# ---------------------------------------------------------------------------
+UI_PATHS = {
+    "undo": '<path d="M9 14.5 4.5 10 9 5.5"/><path d="M4.5 10h9.8a5.2 5.2 0 0 1 0 10.4H10"/>',
+    "redo": '<path d="m15 14.5 4.5-4.5L15 5.5"/><path d="M19.5 10h-9.8a5.2 5.2 0 0 0 0 10.4H14"/>',
+    "bulb": '<path d="M9.2 18.2h5.6"/><path d="M10.2 21h3.6"/><path d="M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.5.4.8 1 .9 1.6l.1.4h5.4l.1-.4c.1-.6.4-1.2.9-1.6A6.2 6.2 0 0 0 12 3.2Z"/>',
+    "calendar": '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/>',
+    "calendarCheck": '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/><path d="m8.5 14.7 2.3 2.3 4.7-4.6"/>',
+    "calendarBack": '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/><path d="M12 12.2v5.6M9.4 15l2.6 2.8 2.6-2.8"/>',
+    "gear": '<circle cx="12" cy="12" r="3.2"/><path d="M10.4 3.4h3.2l.5 2.1 1.2.7 1.9-.7 1.6 2.8-1.5 1.4v1.4l1.5 1.4-1.6 2.8-1.9-.7-1.2.7-.5 2.1h-3.2l-.5-2.1-1.2-.7-1.9.7-1.6-2.8 1.5-1.4v-1.4L4.1 11.8l1.6-2.8 1.9.7 1.2-.7.6-2.1Z"/>',
+    "refresh": '<path d="M19.6 12a7.6 7.6 0 1 1-2.2-5.4"/><path d="M19.6 4.2v4.2h-4.2"/>',
+    "pin": '<path d="M9.2 3.8h5.6l-.9 5.1 2.8 2.6H7.3l2.8-2.6-.9-5.1Z"/><path d="M12 11.5v8"/>',
+    "bookmark": '<path d="M7 4.2h10a1 1 0 0 1 1 1v15l-6-4-6 4v-15a1 1 0 0 1 1-1Z"/>',
+    "link": '<path d="M10.2 13.8a4.2 4.2 0 0 0 5.9 0l2.4-2.4a4.2 4.2 0 0 0-5.9-5.9l-1.2 1.2"/><path d="M13.8 10.2a4.2 4.2 0 0 0-5.9 0l-2.4 2.4a4.2 4.2 0 0 0 5.9 5.9l1.2-1.2"/>',
+    "bolt": '<path d="M13.2 2.8 5.4 13.2h5.7L11 21.2l7.6-10.4h-5.6l.2-8Z"/>',
+    "book": '<path d="M12 6.6C10.2 5.2 8 4.6 4.8 4.6v12.8c3.2 0 5.4.6 7.2 2 1.8-1.4 4-2 7.2-2V4.6c-3.2 0-5.4.6-7.2 2Z"/><path d="M12 6.6v12.8"/>',
+    "soundOn": '<path d="M4 9.4v5.2h3.3L12 18.6V5.4L7.3 9.4H4Z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.9 6.6a7.7 7.7 0 0 1 0 10.8"/>',
+    "soundOff": '<path d="M4 9.4v5.2h3.3L12 18.6V5.4L7.3 9.4H4Z"/><path d="m15.6 9.6 4.6 4.8M20.2 9.6l-4.6 4.8"/>',
+    "close": '<path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8"/>',
+    "more": '<circle cx="5.2" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.8" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+    "flag": '<path d="M6.2 21V3.8"/><path d="M6.2 4.8c2.8-1.5 5.7 1.4 8.5 0v7.8c-2.8 1.4-5.7-1.5-8.5 0"/>',
+    "tap": '<circle cx="12" cy="12" r="3"/><path d="M12 5.6V3.2M12 20.8v-2.4M5.6 12H3.2M20.8 12h-2.4M7.5 7.5 5.8 5.8M18.2 18.2l-1.7-1.7M16.5 7.5l1.7-1.7M5.8 18.2l1.7-1.7"/>',
+    "wand": '<path d="m4.4 19.6 10.8-10.8"/><path d="m13.6 7.2 3.2 3.2"/><path d="M17.6 3.2v3M16.1 4.7h3M20.4 9v2.4M19.2 10.2h2.4M5.6 4.4v2M4.6 5.4h2"/>',
+    "bigText": '<path d="m3.2 19.2 4.6-12.4h1l4.6 12.4"/><path d="M4.9 15h7"/><path d="M18.8 19.2v-5.4a2.6 2.6 0 0 0-5.2 0v.3"/><path d="M18.8 16.2a2.6 2.6 0 1 0-4.9-1.1"/>',
+    "palette": '<path d="M12 3.2a8.8 8.8 0 1 0 0 17.6h1.1a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h1.5a4 4 0 0 0 4-4 8.8 8.8 0 0 0-9-7.8Z"/><circle cx="7.8" cy="11.6" r="1.05" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15" cy="8.2" r="1.05" fill="currentColor" stroke="none"/>',
+    "phone": '<rect x="6.5" y="2.6" width="11" height="18.8" rx="2.4"/><path d="M10.6 18.4h2.8"/>',
+    "compass": '<circle cx="12" cy="12" r="8.8"/><path d="m15.4 8.6-1.9 4.9-4.9 1.9 1.9-4.9 4.9-1.9Z"/>',
+    "check": '<path d="m5 12.6 4.4 4.4L19 7.4"/>',
+    "lock": '<rect x="5" y="10.4" width="14" height="10.2" rx="2.2"/><path d="M8.2 10.4V7.8a3.8 3.8 0 0 1 7.6 0v2.6"/>',
+    "share": '<path d="M12 15.2V4"/><path d="m8 7.8 4-4 4 4"/><path d="M5 13v5.4A1.6 1.6 0 0 0 6.6 20h10.8a1.6 1.6 0 0 0 1.6-1.6V13"/>',
+    "rain": '<path d="M7.2 15.4a4 4 0 0 1 .5-7.9 5.4 5.4 0 0 1 10.2 1.3 3.5 3.5 0 0 1-.6 6.6H7.2Z"/><path d="M8.4 18.4v1.8M12 18.4v1.8M15.6 18.4v1.8"/>',
+    "flame": '<path d="M12 21a6 6 0 0 0 6-6c0-3.4-2.3-5.1-3.5-7.6C13.8 5.8 13.2 4.2 12 2.6c-.6 2.7-2.9 4.4-3.8 7-.7 1.8-2.2 3.3-2.2 5.4A6 6 0 0 0 12 21Z"/>',
+    "trophy": '<path d="M8 4.4h8v5.1a4 4 0 0 1-8 0V4.4Z"/><path d="M8 6H4.8v1.6a3.2 3.2 0 0 0 3.2 3.2M16 6h3.2v1.6A3.2 3.2 0 0 1 16 10.8"/><path d="M12 13.5v3.6M8.4 20.4h7.2M10 17.1h4"/>',
+    "search": '<circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.4 4.4"/>',
+    "play": '<path d="M8 5.4 18.6 12 8 18.6Z"/>',
+    "first": '<path d="M6.4 5.4v13.2"/><path d="m17.6 6.2-5.8 5.8 5.8 5.8"/>',
+    "prev": '<path d="m14.8 6.2-5.8 5.8 5.8 5.8"/>',
+    "next": '<path d="m9.2 6.2 5.8 5.8-5.8 5.8"/>',
+    "last": '<path d="M17.6 5.4v13.2"/><path d="m6.4 6.2 5.8 5.8-5.8 5.8"/>',
+    "pencil": '<path d="M4.6 19.4 5.5 15 15.8 4.7a1.7 1.7 0 0 1 2.4 0l1.1 1.1a1.7 1.7 0 0 1 0 2.4L9 18.5l-4.4.9Z"/><path d="m14.2 6.3 3.5 3.5"/>',
+    "shuffle": '<path d="M4 7h3.2c1.4 0 2.5.7 3.2 1.9l3.2 6.2c.7 1.2 1.8 1.9 3.2 1.9H20"/><path d="m17.4 14.4 2.6 2.6-2.6 2.6"/><path d="M4 17h3.2c1.4 0 2.5-.7 3.2-1.9l3.2-6.2c.7-1.2 1.8-1.9 3.2-1.9H20"/><path d="m17.4 4.4 2.6 2.6-2.6 2.6"/>',
+    "sparkle": '<path d="M12 3.2 13.8 9l5.8 1.8-5.8 1.8L12 18.4l-1.8-5.8L4.4 10.8 10.2 9 12 3.2Z"/><path d="M18.6 16.2v3.4M16.9 17.9h3.4"/>',
+    "target": '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
+    "faceHappy": '<circle cx="12" cy="12" r="8.8"/><path d="M8.2 14.2a4.6 4.6 0 0 0 7.6 0"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/>',
+    "faceSad": '<circle cx="12" cy="12" r="8.8"/><path d="M8.4 16a4.5 4.5 0 0 1 7.2 0"/><circle cx="9" cy="9.8" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.8" r="1" fill="currentColor" stroke="none"/>',
+    "mine": '<circle cx="12" cy="13.4" r="5.4"/><path d="M12 4.6V6M4.6 13.4H6M18 13.4h1.4M6.8 8l1.5 1.5M18.8 7l-1.4 1.4M12 5.6l4.6 4.6"/><circle cx="10.2" cy="11.8" r="1" fill="currentColor" stroke="none"/>',
+    "draw": '<circle cx="8.4" cy="12" r="4"/><circle cx="15.6" cy="12" r="4"/>',
+    "stoneBlack": '<circle cx="12" cy="12" r="7.6" fill="currentColor" stroke="none"/>',
+    "stoneWhite": '<circle cx="12" cy="12" r="7.6" fill="#ffffff" stroke="currentColor" stroke-width="1.8"/>',
+    "type": '<path d="M4.4 6.2h15.2M12 6.2v12.6M8.6 18.8h6.8"/>',
+    "shield": '<path d="M12 3.4 19 6v5.4c0 4.2-2.9 7.5-7 9.2-4.1-1.7-7-5-7-9.2V6l7-2.6Z"/>',
+    "user": '<circle cx="12" cy="8" r="3.6"/><path d="M5.2 20a6.8 6.8 0 0 1 13.6 0"/>',
+    "chart": '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-7"/>',
+    "save": '<path d="M5 4.6h11l3 3V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5.6a1 1 0 0 1 1-1Z"/><path d="M8 4.6v5h7v-5M8 20v-5.6h8V20"/>',
+    "copy": '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+    "warn": '<path d="M12 4 21 19.5H3L12 4Z"/><path d="M12 9.8v4.4"/><circle cx="12" cy="16.9" r=".9" fill="currentColor" stroke="none"/>',
+    "gamepad": '<path d="M7.4 8.6h9.2a4 4 0 0 1 3.9 3.2l.8 4.4a2.4 2.4 0 0 1-4.2 2l-1.9-2H8.8l-1.9 2a2.4 2.4 0 0 1-4.2-2l.8-4.4a4 4 0 0 1 3.9-3.2Z"/><path d="M8 11.2v2.8M6.6 12.6h2.8"/><circle cx="15.6" cy="11.8" r=".9" fill="currentColor" stroke="none"/><circle cx="17.2" cy="13.6" r=".9" fill="currentColor" stroke="none"/>',
+    "help": '<circle cx="12" cy="12" r="8.8"/><path d="M9.4 9.4a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.1-2.6 3.8"/><circle cx="12" cy="17.2" r="1" fill="currentColor" stroke="none"/>',
+    "freecell": '<rect x="3" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="3" y="13.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="13.5" width="5.5" height="7" rx="1.2"/><path d="M10 7h4M10 17h4"/>',
+    "klondike": '<rect x="4" y="4.5" width="11" height="15" rx="2"/><path d="M8 4.5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2h-1"/>',
+    "spider": '<circle cx="12" cy="12" r="3.4"/><path d="M12 8.6V4.2M8.8 10 5 6.8M15.2 10 19 6.8M8.8 14 5 17.2M15.2 14 19 17.2M9 12H4.2M15 12h4.8M12 15.4v4.4"/>',
+    "sudoku": '<rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><circle cx="6" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="currentColor" stroke="none"/>',
+    "minesweeper": '<circle cx="12" cy="13" r="5.2"/><path d="M12 4.2V6M5 7l1.5 1.3M19 7l-1.5 1.3M3.5 13H5M19 13h1.5M12 5.5l5.5 5.5M12 5.5 6.5 11"/><circle cx="10.3" cy="11.3" r="1" fill="currentColor" stroke="none"/>',
+    "mahjong": '<rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/>',
+    "shisensho": '<rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/>',
+    "gomoku": '<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>'
+}
+
+
+def ui(name, size=15, cls="ui-svg"):
+    p = UI_PATHS.get(name, "")
+    return (f'<svg class="{cls}" viewBox="0 0 24 24" width="{size}" height="{size}" fill="none" stroke="currentColor" '
+            f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{p}</svg>')
+
+
+# UI 이모지 → 자체 아이콘 이름 (가이드 본문 아이콘·정리용)
+UI_EMOJI_TO_NAME = {
+    "🧭": "compass", "🎯": "target", "🖱️": "tap", "⚙️": "gear", "❓": "help", "🔢": "sudoku",
+    "⚫": "stoneBlack", "⚪": "stoneWhite", "📖": "book", "💡": "bulb", "📅": "calendar",
+    "🗓️": "calendar", "🔄": "refresh", "🔁": "refresh", "↩️": "undo", "↶": "undo", "🔗": "link",
+    "⚡": "bolt", "📌": "pin", "🔊": "soundOn", "🔇": "soundOff", "🚩": "flag", "🙂": "faceHappy",
+    "😎": "trophy", "😵": "mine", "🔀": "shuffle", "✨": "sparkle", "✏️": "pencil", "👆": "tap",
+    "🔤": "type", "📊": "chart", "💾": "save", "🔒": "lock", "🎨": "palette", "📱": "phone",
+    "🪄": "wand", "🔠": "bigText", "🛡️": "shield", "🌧️": "rain", "🔥": "flame", "🎧": "soundOn",
+    "🕊": "user", "🔍": "search", "📤": "share", "🎉": "sparkle", "🃏": "sparkle", "🏆": "trophy",
+    "🕷️": "spider", "🎮": "gamepad", "😢": "faceSad", "🤝": "draw",
+}
+
+
+def plain_ui(text):
+    """가이드·FAQ 본문에 남은 UI 이모지를 깔끔한 글자로 바꾸고 이모지 문자를 제거합니다(카드 무늬·화살표는 유지)."""
+    if not isinstance(text, str):
+        return text
+    t = text
+    for a, b in [
+        ("⚙️ 화면·테마", "화면·테마"), ("🪄 자동 도우미", "자동 도우미"), ("💡 힌트", "힌트"), ("💡 확정 추론 힌트", "확정 추론 힌트"),
+        ("🔀 섞기", "섞기"), ("↶ 되돌리기", "되돌리기"), ("↶ 무르기", "무르기"), ("🔍 한 판 되짚기", "한 판 되짚기"),
+        ("🔄 한 게임 더", "한 게임 더"), ("📌 이 장면 저장", "이 장면 저장"), ("🔗 이 판 공유하기", "이 판 공유하기"),
+        ("📖 규칙 · 공략 · FAQ", "규칙 · 공략 · FAQ"), ("💾 기록 백업·복원", "기록 백업·복원"), ("📅 지난 도전", "지난 도전"),
+        ("⚡ 자동 완성", "자동 완성"), ("⚡ 오늘의 3분 한 수 시작", "오늘의 3분 한 수 시작"), ("⚡ 오늘의 3분 한 수", "오늘의 3분 한 수"),
+        ("🚩 깃발 모드", "깃발 모드"), ("🔤 좌표", "좌표"), ("👆 두 번 탭 확인", "두 번 탭 확인"), ("✨ 열린 패 강조", "열린 패 강조"),
+        ("🎯 같은 패 표시", "같은 패 표시"), ("✏️ 메모(연필)", "메모(연필)"), ("📱 엄지 조작 바", "엄지 조작 바"),
+        ("🔢 스도쿠", "스도쿠"), ("⚫ 오목", "오목"), ("🎨 4색 카드", "4색 카드"), ("🧭 추측 없는 판", "추측 없는 판"),
+        ("🌧️ 빗소리", "빗소리"), ("🔥 화이트노이즈", "화이트노이즈"), ("🛡️ 큰 글씨 모드", "큰 글씨 모드"), ("🔠 큰 글씨", "큰 글씨"),
+        ("📌 저장해 둔 막힌 장면", "저장해 둔 막힌 장면"), ("📌 이 장면 저장 → 막힌 장면 다시 풀기", "이 장면 저장 → 막힌 장면 다시 풀기"),
+        ("🔗 이 판 공유하기", "이 판 공유하기"), ("😵 더 이상 맞출 수 있는 쌍이 없어 막혔어요", "더 이상 맞출 수 있는 쌍이 없어 막혔어요"),
+        ("😵 더 이상 이을 수 있는 쌍이 없어 막혔어요", "더 이상 이을 수 있는 쌍이 없어 막혔어요"),
+        ("🙂", "웃는 얼굴"), ("😵", "찡그린 얼굴"), ("🕊 ", ""), ("⋯", "⋯"),
+    ]:
+        t = t.replace(a, b)
+    # 카드 무늬·기본 화살표는 보존하고 나머지 이모지/특수 기호만 제거
+    keep = {"♠": "\uE001", "♥": "\uE002", "♦": "\uE003", "♣": "\uE004", "→": "\uE005", "←": "\uE006", "↑": "\uE007", "↓": "\uE008"}
+    for k, v in keep.items():
+        t = t.replace(k, v)
+    t = re.sub(r"[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u23FF\u25A0-\u25FF\u2600-\u27BF\u2B00-\u2BFF\uFE0E\uFE0F]", "", t)
+    for k, v in keep.items():
+        t = t.replace(v, k)
+    return t
 
 # ---------------------------------------------------------------------------
 # 홈 '게임 전적' — 게임별 난이도·모드 구분 (assets/games-common.js GAME_MODES와 동일)
@@ -252,14 +375,14 @@ def header(page):
   <aside class="sidebar" id="site-sidebar" aria-label="게임 메뉴">
     <div class="sidebar-head">
       <a class="sidebar-brand" href="index.html" aria-label="{BRAND} 홈"><span class="logo-mark">{ICONS['logo']}</span><strong>{BRAND}</strong></a>
-      <button type="button" class="sidebar-close" id="sidebar-close" aria-label="메뉴 닫기">✕</button>
+      <button type="button" class="sidebar-close" id="sidebar-close" aria-label="메뉴 닫기">{ui('close', 14)}</button>
     </div>
     <nav class="side-nav" aria-label="전체 메뉴">
       <a class="side-link side-home" href="index.html"{" aria-current=\"page\"" if page == "home" else ""}>{ICONS['home']}<span>홈 · 전체 게임</span></a>
       <div class="side-group">
         <div class="side-group-title gold">매일 · 공략</div>
-        <a class="side-link" href="daily-puzzle.html"{" aria-current=\"page\"" if page == "daily" else ""}>⚡ 오늘의 3분 한 수</a>
-        <a class="side-link" href="guides.html"{" aria-current=\"page\"" if page == "guides" else ""}>📖 인터랙티브 공략</a>
+        <a class="side-link" href="daily-puzzle.html"{" aria-current=\"page\"" if page == "daily" else ""}>{ui('bolt', 15)} 오늘의 3분 한 수</a>
+        <a class="side-link" href="guides.html"{" aria-current=\"page\"" if page == "guides" else ""}>{ui('book', 15)} 인터랙티브 공략</a>
       </div>
       {sidebar_groups(page)}
       <div class="side-group">
@@ -340,7 +463,7 @@ def game_bar(g):
           <span class="game-bar-ico {g['icoClass']}" aria-hidden="true">{ICONS[g['ico']]}</span>
           <h1>{g['title']}</h1>
         </div>
-        <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false"><span aria-hidden="true">📖</span> 규칙·FAQ</button>
+        <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false">{ui('book', 14)} 규칙·FAQ</button>
       </div>
     </section>"""
 
@@ -349,7 +472,7 @@ def guide_faq(gid, g):
     lead = f"<b>{g['title']}</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했습니다. 궁금할 때 펼쳐 보세요."
     return f"""<section class="guide-faq" aria-label="{g['short']} 규칙·공략·FAQ">
       <details class="guide-faq-box" id="guideFaq">
-        <summary><span class="gf-ico" aria-hidden="true">📖</span><span class="gf-title">규칙 · 공략 · FAQ</span><span class="gf-hint">펼쳐 보기</span></summary>
+        <summary><span class="gf-ico" aria-hidden="true">{ui('book', 16)}</span><span class="gf-title">규칙 · 공략 · FAQ</span><span class="gf-hint">펼쳐 보기</span></summary>
         <div class="gf-body">
           {guide_panel(GUIDE[gid], lead)}
           {faq_panel(FAQ[gid])}
@@ -363,8 +486,8 @@ def guide_panel(sections, lead):
     if lead:
         parts.append(f'<p class="lead-para">{lead}</p>')
     for icon_ch, title, body in sections:
-        parts.append(f'<section><h2><span class="h-ico" aria-hidden="true">{icon_ch}</span>{title}</h2>{body}</section>')
-    parts.append('<section><h2><span class="h-ico" aria-hidden="true">⚙️</span>화면·테마·힌트</h2>'
+        parts.append(f'<section><h2><span class="h-ico" aria-hidden="true">{ui(UI_EMOJI_TO_NAME.get(icon_ch, "book"), 18)}</span>{title}</h2>{body}</section>')
+    parts.append(f'<section><h2><span class="h-ico" aria-hidden="true">{ui("gear", 18)}</span>화면·테마·힌트</h2>'
                  '<ul class="tip-list"><li><b>⚙️ 화면·테마</b> — 툴바의 ‘⚙️ 화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), '
                  '<b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), '
                  '<b>집중 사운드</b>(100% Web Audio로 합성한 🌧️ 빗소리 · 🔥 화이트노이즈)를 켜고 끌 수 있습니다. 설정은 이 브라우저에 저장됩니다.</li>'
@@ -376,7 +499,7 @@ def guide_panel(sections, lead):
 
 def faq_panel(items):
     parts = ['<div class="tool-panel" id="panel-faq">',
-             '<section><h2><span class="h-ico" aria-hidden="true">❓</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">']
+             f'<section><h2><span class="h-ico" aria-hidden="true">{ui("help", 18)}</span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">']
     for q, a in items:
         parts.append(f'<details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>{q}</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>{a}</p></div></details>')
     parts.append("</div></section></div>")
@@ -854,49 +977,49 @@ BOARD_CARD = """
 # ---------------------------------------------------------------------------
 # 화면·테마 설정 (큰 글씨 모드 · 테이블 테마 4종 · 집중 사운드)
 # ---------------------------------------------------------------------------
-SETTINGS_BTN = """<div class="toolbar-group tb-desk tb-settings-group">
-          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><span aria-hidden="true">⚙️</span><span class="tb-hide"> 화면·테마</span></button>
+SETTINGS_BTN = f"""<div class="toolbar-group tb-desk tb-settings-group">
+          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정">{ui('gear', 14)}<span class="tb-hide"> 화면·테마</span></button>
         </div>"""
 
-MORE_BTN = """<div class="toolbar-group tb-more-group">
-          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">⋯</button>
+MORE_BTN = f"""<div class="toolbar-group tb-more-group">
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작">{ui('more', 16)}</button>
         </div>"""
 
 # 모든 게임 공통: 막힌 장면 저장 + 같은 판 공유 링크(?seed=&mode=&gen=1)
-SHARE_SCENE_GROUP = """<div class="toolbar-group tb-extra">
-          <button type="button" class="btn small" id="btn-save-scene" title="지금 장면을 저장해 홈에서 다시 도전"><span aria-hidden="true">📌</span> 이 장면 저장</button>
-          <button type="button" class="btn small" id="btn-share" title="같은 판 링크 복사"><span aria-hidden="true">🔗</span> 이 판 공유하기</button>
+SHARE_SCENE_GROUP = f"""<div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-save-scene" title="지금 장면을 저장해 홈에서 다시 도전">{ui('pin', 14)} 이 장면 저장</button>
+          <button type="button" class="btn small" id="btn-share" title="같은 판 링크 복사">{ui('link', 14)} 이 판 공유하기</button>
         </div>"""
 
-SETTINGS_POP = """<div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
+SETTINGS_POP = f"""<div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
         <div class="sp-row sp-mineonly">
-          <div class="sp-label">🧭 추측 없는 판 (No-Guess)</div>
-          <button type="button" class="toggle-btn sp-noguess" id="opt-noguess" aria-pressed="true">🧭 추측 없는 판</button>
+          <div class="sp-label">{ui('compass', 14)} 추측 없는 판 (No-Guess)</div>
+          <button type="button" class="toggle-btn sp-noguess" id="opt-noguess" aria-pressed="true">{ui('compass', 14)} 추측 없는 판</button>
           <p class="sp-desc">첫 클릭 안전 구역 뒤로는 운에 맡겨 찍어야 하는 50:50 구역 없이, 논리만으로 끝까지 풀 수 있는 지뢰 배치만 냅니다. 끄면 일반 무작위 배치로 진행합니다.</p>
         </div>
         <div class="sp-row">
-          <div class="sp-label">🛡️ 큰 글씨 모드 (시니어·눈 편한 모드)</div>
-          <button type="button" class="toggle-btn sp-bigfont" id="opt-bigfont" aria-pressed="false">🔠 큰 글씨 모드</button>
+          <div class="sp-label">{ui('shield', 14)} 큰 글씨 모드 (시니어·눈 편한 모드)</div>
+          <button type="button" class="toggle-btn sp-bigfont" id="opt-bigfont" aria-pressed="false">{ui('bigText', 14)} 큰 글씨 모드</button>
           <p class="sp-desc">카드 숫자·문양, 스도쿠·지뢰찾기 숫자, 마작패·사천성 패 문양, 오목 좌표를 더 크고 굵게 보여 줍니다.</p>
         </div>
         <div class="sp-row">
-          <div class="sp-label">🪄 자동 도우미 (프리셀·클론다이크)</div>
-          <button type="button" class="toggle-btn sp-autofound" id="opt-autofound" aria-pressed="true">🃏 안전한 카드 자동 올리기</button>
-          <button type="button" class="toggle-btn sp-autocomplete" id="opt-autocomplete" aria-pressed="true">⚡ 자동 완성 자동 시작</button>
+          <div class="sp-label">{ui('wand', 14)} 자동 도우미 (프리셀·클론다이크)</div>
+          <button type="button" class="toggle-btn sp-autofound" id="opt-autofound" aria-pressed="true">{ui('sparkle', 14)} 안전한 카드 자동 올리기</button>
+          <button type="button" class="toggle-btn sp-autocomplete" id="opt-autocomplete" aria-pressed="true">{ui('bolt', 14)} 자동 완성 자동 시작</button>
           <p class="sp-desc">A·2처럼 더 이상 받침으로 쓰이지 않는 안전한 카드는 파운데이션으로 자동으로 올라가고, 남은 카드를 모두 정리할 수 있게 되면 자동 완성이 시작됩니다.</p>
         </div>
         <div class="sp-row sp-cardonly">
-          <div class="sp-label">🎨 4색 카드 (♠검 ♥빨 ♦파 ♣초)</div>
-          <button type="button" class="toggle-btn sp-fourcolor" id="opt-fourcolor" aria-pressed="false">🎨 4색 카드</button>
+          <div class="sp-label">{ui('palette', 14)} 4색 카드 (♠검 ♥빨 ♦파 ♣초)</div>
+          <button type="button" class="toggle-btn sp-fourcolor" id="opt-fourcolor" aria-pressed="false">{ui('palette', 14)} 4색 카드</button>
           <p class="sp-desc">다이아몬드(♦)를 선명한 파랑, 클럽(♣)을 선명한 초록으로 표시해 무늬를 더 쉽게 구분합니다.</p>
         </div>
         <div class="sp-row sp-phoneonly">
-          <div class="sp-label">📱 모바일 엄지 조작 바</div>
-          <button type="button" class="toggle-btn sp-thumbbar" id="opt-thumbbar" aria-pressed="true">📱 엄지 조작 바</button>
+          <div class="sp-label">{ui('phone', 14)} 모바일 엄지 조작 바</div>
+          <button type="button" class="toggle-btn sp-thumbbar" id="opt-thumbbar" aria-pressed="true">{ui('phone', 14)} 엄지 조작 바</button>
           <p class="sp-desc">모바일(720px 이하) 화면 아래에 되돌리기·힌트·새 게임 버튼을 고정해 엄지로 바로 누를 수 있게 합니다.</p>
         </div>
         <div class="sp-row">
-          <div class="sp-label">🎨 테이블 테마</div>
+          <div class="sp-label">{ui('palette', 14)} 테이블 테마</div>
           <div class="theme-swatches" role="radiogroup" aria-label="테이블 테마">
             <button type="button" class="theme-swatch" data-table-theme="green" data-label="클래식 그린" role="radio" aria-checked="true"><span class="sw-dot green"></span>클래식 그린</button>
             <button type="button" class="theme-swatch" data-table-theme="navy" data-label="미드나잇 네이비" role="radio" aria-checked="false"><span class="sw-dot navy"></span>미드나잇 네이비</button>
@@ -905,11 +1028,11 @@ SETTINGS_POP = """<div class="settings-pop" id="settingsPop" hidden role="dialog
           </div>
         </div>
         <div class="sp-row">
-          <div class="sp-label">🎧 집중 사운드 (100% Web Audio 합성)</div>
+          <div class="sp-label">{ui('soundOn', 14)} 집중 사운드 (100% Web Audio 합성)</div>
           <div class="ambient-opts" role="radiogroup" aria-label="집중 사운드">
             <button type="button" class="ambient-opt" data-ambient="off" role="radio" aria-checked="true">끔</button>
-            <button type="button" class="ambient-opt" data-ambient="rain" role="radio" aria-checked="false">🌧️ 빗소리</button>
-            <button type="button" class="ambient-opt" data-ambient="noise" role="radio" aria-checked="false">🔥 화이트노이즈</button>
+            <button type="button" class="ambient-opt" data-ambient="rain" role="radio" aria-checked="false">{ui('rain', 13)} 빗소리</button>
+            <button type="button" class="ambient-opt" data-ambient="noise" role="radio" aria-checked="false">{ui('flame', 13)} 화이트노이즈</button>
           </div>
           <p class="sp-desc">외부 오디오 파일 없이 합성한 앰비언트입니다. 첫 터치·클릭 후에 재생되며, 효과음과 따로 켜고 끌 수 있습니다.</p>
         </div>
@@ -920,20 +1043,20 @@ PLAY = {}
 PLAY["freecell"] = f"""
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
-          <button type="button" class="btn primary small" id="btn-new">새 게임</button>
-          <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
-          <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn primary small" id="btn-new">{ui('refresh', 14)} 새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)} 힌트</button>
         </div>
         <div class="toolbar-group tb-desk">
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
-          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
         <div class="toolbar-group tb-extra">
-          <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
-          <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
-          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
+          <button type="button" class="btn small" id="btn-auto">{ui('bolt', 14)} 자동 완성</button>
+          <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">{ui('tap', 14)} 원탭 이동</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">{ui('soundOn', 16)}</button>
         </div>
         <div class="toolbar-group tb-extra">
           <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
@@ -955,20 +1078,20 @@ PLAY["freecell"] = f"""
 PLAY["klondike"] = f"""
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
-          <button type="button" class="btn primary small" id="btn-new">새 게임</button>
-          <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
-          <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn primary small" id="btn-new">{ui('refresh', 14)} 새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)} 힌트</button>
         </div>
         <div class="toolbar-group tb-desk">
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
-          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
         <div class="toolbar-group tb-extra">
-          <button type="button" class="btn small" id="btn-auto">⚡ 자동 완성</button>
-          <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
-          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
+          <button type="button" class="btn small" id="btn-auto">{ui('bolt', 14)} 자동 완성</button>
+          <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">{ui('tap', 14)} 원탭 이동</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">{ui('soundOn', 16)}</button>
         </div>
         <div class="toolbar-group tb-extra">
           <div class="seg" role="group" aria-label="뽑기 방식">
@@ -996,19 +1119,19 @@ PLAY["klondike"] = f"""
 PLAY["spider"] = f"""
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
-          <button type="button" class="btn primary small" id="btn-new">새 게임</button>
-          <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
-          <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn primary small" id="btn-new">{ui('refresh', 14)} 새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)} 힌트</button>
         </div>
         <div class="toolbar-group tb-desk">
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
-          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
         <div class="toolbar-group tb-extra">
-          <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">👆 원탭 이동</button>
-          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
+          <button type="button" class="toggle-btn onetap-toggle" id="btn-onetap" aria-pressed="true" title="카드를 한 번만 탭하면 알맞은 곳으로 자동 이동합니다">{ui('tap', 14)} 원탭 이동</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">{ui('soundOn', 16)}</button>
         </div>
         <div class="toolbar-group tb-extra">
           <div class="seg" role="group" aria-label="난이도 (수트 수)">
@@ -1044,12 +1167,12 @@ PLAY["sudoku"] = f"""
             <button type="button" class="seg-btn" id="btn-medium" aria-pressed="false">보통</button>
             <button type="button" class="seg-btn" id="btn-hard" aria-pressed="false">어려움</button>
           </div>
-          <button type="button" class="btn small" id="btn-hint">💡<span class="tb-hide"> 힌트</span></button>
-          <button type="button" class="btn small primary" id="btn-new">새 퍼즐</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)}<span class="tb-hide"> 힌트</span></button>
+          <button type="button" class="btn small primary" id="btn-new">{ui('refresh', 14)} 새 퍼즐</button>
         </div>
         <div class="toolbar-group tb-desk">
-          <button type="button" class="btn small" id="btn-daily">오늘의 퍼즐</button>
-          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 퍼즐</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
@@ -1065,9 +1188,9 @@ PLAY["sudoku"] = f"""
             <h3>숫자 입력</h3>
             <div class="numpad" id="numpad"></div>
             <div class="tool-toggle-row">
-              <button type="button" class="toggle-btn gold" id="btn-memo" aria-pressed="false">✏️ 메모<span class="tb-hide"> (연필)</span></button>
-              <button type="button" class="toggle-btn" id="btn-mistake" aria-pressed="true">✓ 실수 체크</button>
-              <button type="button" class="toggle-btn" id="btn-undo">↶ 되돌리기</button>
+              <button type="button" class="toggle-btn gold" id="btn-memo" aria-pressed="false">{ui('pencil', 14)} 메모<span class="tb-hide"> (연필)</span></button>
+              <button type="button" class="toggle-btn" id="btn-mistake" aria-pressed="true">{ui('check', 14)} 실수 체크</button>
+              <button type="button" class="toggle-btn" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
               <button type="button" class="toggle-btn" id="btn-erase">지우기</button>
             </div>
           </div>
@@ -1093,9 +1216,9 @@ PLAY["minesweeper"] = f"""
             <button type="button" class="seg-btn" id="btn-intermediate" aria-pressed="false">중급 <span class="seg-dim">16×16</span></button>
             <button type="button" class="seg-btn" id="btn-expert" aria-pressed="false">고급 <span class="seg-dim">30×16</span></button>
           </div>
-          <button type="button" class="btn small" id="btn-hint">💡<span class="tb-hide"> 힌트</span></button>
-          <button type="button" class="toggle-btn ms-flag-toggle" id="btn-flag" aria-pressed="false">🚩 깃발<span class="tb-hide"> 모드</span></button>
-          <button type="button" class="ms-face" id="ms-face" aria-label="새 게임 (같은 난이도로 다시 시작)">🙂</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)}<span class="tb-hide"> 힌트</span></button>
+          <button type="button" class="toggle-btn ms-flag-toggle" id="btn-flag" aria-pressed="false">{ui('flag', 14)} 깃발<span class="tb-hide"> 모드</span></button>
+          <button type="button" class="ms-face" id="ms-face" aria-label="새 게임 (같은 난이도로 다시 시작)">{ui('faceHappy', 20)}</button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
@@ -1122,18 +1245,18 @@ PLAY["minesweeper"] = f"""
 PLAY["mahjong"] = f"""
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
-          <button type="button" class="btn primary small" id="btn-new">새 게임</button>
-          <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
-          <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn primary small" id="btn-new">{ui('refresh', 14)} 새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)} 힌트</button>
         </div>
         <div class="toolbar-group tb-desk">
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
-          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
         <div class="toolbar-group tb-extra">
-          <button type="button" class="btn small" id="btn-shuffle">🔀 섞기</button>
+          <button type="button" class="btn small" id="btn-shuffle">{ui('shuffle', 14)} 섞기</button>
           <div class="seg" role="group" aria-label="레이아웃">
             <button type="button" class="seg-btn" id="btn-lay-turtle" aria-pressed="true">거북이</button>
             <button type="button" class="seg-btn" id="btn-lay-fortress" aria-pressed="false">성</button>
@@ -1141,9 +1264,9 @@ PLAY["mahjong"] = f"""
           </div>
         </div>
         <div class="toolbar-group tb-extra">
-          <button type="button" class="toggle-btn" id="btn-hl" aria-pressed="true">✨ 열린 패 강조</button>
-          <button type="button" class="toggle-btn" id="btn-same" aria-pressed="true">🎯 같은 패 표시</button>
-          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
+          <button type="button" class="toggle-btn" id="btn-hl" aria-pressed="true">{ui('sparkle', 14)} 열린 패 강조</button>
+          <button type="button" class="toggle-btn" id="btn-same" aria-pressed="true">{ui('target', 14)} 같은 패 표시</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">{ui('soundOn', 16)}</button>
         </div>
         <div class="toolbar-group tb-extra">
           <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
@@ -1168,8 +1291,8 @@ PLAY["mahjong"] = f"""
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
       <div class="review-cta" id="reviewCta" hidden>
-        <span class="rc-text">😵 더 이상 맞출 수 있는 쌍이 없어 막혔어요</span>
-        <button type="button" class="btn small primary" id="btn-review">🔍 한 판 되짚기</button>
+        <span class="rc-text">{ui('faceSad', 16)} 더 이상 맞출 수 있는 쌍이 없어 막혔어요</span>
+        <button type="button" class="btn small primary" id="btn-review">{ui('search', 14)} 한 판 되짚기</button>
       </div>
       <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span></div>"""
 
@@ -1177,19 +1300,19 @@ PLAY["mahjong"] = f"""
 PLAY["shisensho"] = f"""
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
-          <button type="button" class="btn primary small" id="btn-new">새 게임</button>
-          <button type="button" class="btn small" id="btn-undo">↶ 되돌리기</button>
-          <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn primary small" id="btn-new">{ui('refresh', 14)} 새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)} 힌트</button>
         </div>
         <div class="toolbar-group tb-desk">
-          <button type="button" class="btn small" id="btn-daily">오늘의 도전</button>
-          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
         <div class="toolbar-group tb-extra">
-          <button type="button" class="btn small" id="btn-shuffle">🔀 섞기</button>
-          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
+          <button type="button" class="btn small" id="btn-shuffle">{ui('shuffle', 14)} 섞기</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">{ui('soundOn', 16)}</button>
         </div>
         <div class="toolbar-group tb-extra">
           <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
@@ -1216,21 +1339,21 @@ PLAY["shisensho"] = f"""
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
       <div class="review-cta" id="reviewCta" hidden>
-        <span class="rc-text">😵 더 이상 이을 수 있는 쌍이 없어 막혔어요</span>
-        <button type="button" class="btn small primary" id="btn-review">🔍 한 판 되짚기</button>
+        <span class="rc-text">{ui('faceSad', 16)} 더 이상 이을 수 있는 쌍이 없어 막혔어요</span>
+        <button type="button" class="btn small primary" id="btn-review">{ui('search', 14)} 한 판 되짚기</button>
       </div>
       <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="ss-live" id="stat-live"></span></div>"""
 
 PLAY["gomoku"] = f"""
       <div class="game-toolbar">
         <div class="toolbar-group tb-primary">
-          <button type="button" class="btn primary small" id="btn-new">새 게임</button>
-          <button type="button" class="btn small" id="btn-undo">↶ 무르기</button>
-          <button type="button" class="btn small" id="btn-hint">💡 힌트</button>
+          <button type="button" class="btn primary small" id="btn-new">{ui('refresh', 14)} 새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">{ui('undo', 14)} 무르기</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)} 힌트</button>
         </div>
         <div class="toolbar-group tb-desk">
-          <button type="button" class="btn small" id="btn-daily">오늘의 대결</button>
-          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><span aria-hidden="true">📅</span> <span class="tb-cal-label">지난 도전</span></button>
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 대결</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
         </div>
         {SETTINGS_BTN}
         {MORE_BTN}
@@ -1247,17 +1370,17 @@ PLAY["gomoku"] = f"""
         </div>
         <div class="toolbar-group tb-extra">
           <div class="seg" role="group" aria-label="내 돌 색">
-            <button type="button" class="seg-btn" id="btn-color-black" aria-pressed="true">⚫ 흑 선공</button>
-            <button type="button" class="seg-btn" id="btn-color-white" aria-pressed="false">⚪ 백 후공</button>
+            <button type="button" class="seg-btn" id="btn-color-black" aria-pressed="true">{ui('stoneBlack', 14)} 흑 선공</button>
+            <button type="button" class="seg-btn" id="btn-color-white" aria-pressed="false">{ui('stoneWhite', 14)} 백 후공</button>
           </div>
           <button type="button" class="toggle-btn" id="btn-renju" aria-pressed="false">금수(렌주룰)</button>
-          <button type="button" class="toggle-btn" id="btn-coords" aria-pressed="true">🔤 좌표</button>
-          <button type="button" class="toggle-btn" id="btn-twotap" aria-pressed="false">👆 두 번 탭 확인</button>
-          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">🔊</button>
+          <button type="button" class="toggle-btn" id="btn-coords" aria-pressed="true">{ui('type', 14)} 좌표</button>
+          <button type="button" class="toggle-btn" id="btn-twotap" aria-pressed="false">{ui('tap', 14)} 두 번 탭 확인</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">{ui('soundOn', 16)}</button>
         </div>
         <div class="toolbar-spacer"></div>
         <div class="toolbar-group tb-stats">
-          <span class="stat-pill green tb-wide" id="stat-mode">AI 중급 · ⚫ 흑 차례</span>
+          <span class="stat-pill green tb-wide" id="stat-mode">AI 중급 · 흑 차례</span>
           <span class="stat-pill tb-core">수 <b id="stat-moves">0</b></span>
           <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
           <span class="stat-pill gold tb-wide" id="stat-wins">0승 0패</span>
@@ -1520,8 +1643,8 @@ def build_home():
         <h1 class="home-title">{BRAND} <span aria-hidden="true">·</span> <em>고전 카드·두뇌 게임</em></h1>
         <p class="home-tagline">잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다.</p>
         <div class="hero-actions">
-          <a class="btn primary hero-main-cta" id="btn-3min" href="daily-puzzle.html">⚡ 오늘의 3분 한 수 시작</a>
-          <button type="button" class="btn hero-sub-cta" id="btn-today-daily" aria-expanded="false" aria-controls="todayDailyMenu">📅 오늘의 도전</button>
+          <a class="btn primary hero-main-cta" id="btn-3min" href="daily-puzzle.html">{ui('bolt', 16)} 오늘의 3분 한 수 시작</a>
+          <button type="button" class="btn hero-sub-cta" id="btn-today-daily" aria-expanded="false" aria-controls="todayDailyMenu">{ui('calendar', 16)} 오늘의 도전</button>
         </div>
         <div class="today-daily-menu" id="todayDailyMenu" hidden>{today_menu_html}</div>
       </div>
@@ -1531,13 +1654,13 @@ def build_home():
       <div class="wrap">
         <div class="continue-head" id="progressHead"><h2>하던 게임 이어하기</h2><span class="continue-sub">멈춘 자리에서 바로 이어서</span></div>
         <div class="continue-grid" id="continueGrid"></div>
-        <div class="continue-head scene-head" id="sceneHead" hidden><h2>막힌 장면 다시 풀기</h2><span class="continue-sub">📌 저장해 둔 장면을 그대로 다시 도전</span></div>
+        <div class="continue-head scene-head" id="sceneHead" hidden><h2>막힌 장면 다시 풀기</h2><span class="continue-sub">{ui('pin', 13)} 저장해 둔 장면을 그대로 다시 도전</span></div>
         <div class="continue-grid" id="sceneGrid"></div>
       </div>
     </section>
     <section class="home-first" id="firstVisit" aria-label="첫 방문 안내">
       <div class="wrap">
-        <p class="first-line">아직 진행 중인 판이 없어요 — <a href="daily-puzzle.html">⚡ 오늘의 3분 한 수</a>로 가볍게 시작하거나, 아래에서 게임을 골라 바로 첫 한 판을 시작해 보세요.</p>
+        <p class="first-line">아직 진행 중인 판이 없어요 — <a href="daily-puzzle.html">{ui('bolt', 15)} 오늘의 3분 한 수</a>로 가볍게 시작하거나, 아래에서 게임을 골라 바로 첫 한 판을 시작해 보세요.</p>
       </div>
     </section>
 
@@ -1551,29 +1674,29 @@ def build_home():
 
     <section class="home-diff" aria-label="차별점">
       <div class="wrap">
-        <p class="diff-line"><span>🔠 큰 글씨</span><span aria-hidden="true">·</span><span>💡 설명하는 힌트</span><span aria-hidden="true">·</span><span>🕊 가입 없이 바로</span></p>
+        <p class="diff-line"><span>{ui('bigText', 14)} 큰 글씨</span><span aria-hidden="true">·</span><span>{ui('bulb', 14)} 설명하는 힌트</span><span aria-hidden="true">·</span><span>{ui('user', 14)} 가입 없이 바로</span></p>
       </div>
     </section>
 
     <section class="home-bottom" aria-label="전적 · 공략 · 업데이트">
       <div class="wrap">
         <a class="home-guide-link" href="guides.html">
-          <b>📖 공략 바로가기</b>
+          <b>{ui('book', 16)} 공략 바로가기</b>
           <span>프리셀 여러 장 이동, 스도쿠 메모, 사천성 바깥 연결, 오목 3-3 금수 — 직접 눌러 보며 익혀요.</span>
         </a>
         <section class="home-stats" id="stats" aria-label="내 전적">
           <details class="stats-details" id="statsDetails">
             <summary>
-              <span class="sd-title">📊 내 전적</span>
+              <span class="sd-title">{ui('chart', 16)} 내 전적</span>
               <span class="sd-sum" id="stats-summary">첫 한 판을 시작해 보세요</span>
-              <span class="sd-arrow" aria-hidden="true">▾</span>
+              <span class="sd-arrow" aria-hidden="true">{ui('next', 14)}</span>
             </summary>
             <div class="stats-head">
               <span class="stats-sub">난이도별 오늘 · 누적</span>
               <span class="stats-date" id="stats-date"></span>
               <span class="stats-actions">
-                <button type="button" class="btn small" id="btn-daily-cal" aria-haspopup="dialog">📅 지난 도전</button>
-                <button type="button" class="btn small" id="btn-backup" aria-haspopup="dialog">💾 기록 백업·복원</button>
+                <button type="button" class="btn small" id="btn-daily-cal" aria-haspopup="dialog">{ui('calendarCheck', 14)} 지난 도전</button>
+                <button type="button" class="btn small" id="btn-backup" aria-haspopup="dialog">{ui('save', 14)} 기록 백업·복원</button>
               </span>
             </div>
             <div class="stats-grid">
@@ -1781,7 +1904,7 @@ def build_daily_puzzle():
       <div class="wrap">
         <nav class="breadcrumb" aria-label="위치 경로"><a href="index.html">홈</a><span class="sep">›</span><span class="cur">오늘의 3분 한 수</span></nav>
         <div class="dp-title-row">
-          <span class="dp-title-ico" aria-hidden="true">⚡</span>
+          <span class="dp-title-ico" aria-hidden="true">{ui('bolt', 24)}</span>
           <div>
             <h1>오늘의 3분 한 수</h1>
             <p class="game-lead">매일 바뀌는 짧은 문제 한 판 — 스도쿠 ‘결정적 한 칸’과 오목 ‘결정적 한 수’를 1~3분 만에 풀어 보세요.</p>
@@ -1794,8 +1917,8 @@ def build_daily_puzzle():
     <section class="dp-section" aria-label="오늘의 문제">
       <div class="wrap">
         <div class="dp-tabs seg" role="tablist" aria-label="오늘의 문제 종류">
-          <button type="button" class="seg-btn dp-tab" id="dpTabSudoku" role="tab" aria-selected="true" aria-controls="dpPanelSudoku">🔢 스도쿠 · 결정적 한 칸</button>
-          <button type="button" class="seg-btn dp-tab" id="dpTabGomoku" role="tab" aria-selected="false" aria-controls="dpPanelGomoku">⚫ 오목 · 결정적 한 수</button>
+          <button type="button" class="seg-btn dp-tab" id="dpTabSudoku" role="tab" aria-selected="true" aria-controls="dpPanelSudoku">{ui('sudoku', 15)} 스도쿠 · 결정적 한 칸</button>
+          <button type="button" class="seg-btn dp-tab" id="dpTabGomoku" role="tab" aria-selected="false" aria-controls="dpPanelGomoku">{ui('stoneBlack', 15)} 오목 · 결정적 한 수</button>
         </div>
 
         <div class="dp-panel" id="dpPanelSudoku" role="tabpanel" aria-labelledby="dpTabSudoku">
@@ -1829,8 +1952,8 @@ def build_daily_puzzle():
         <div class="dp-foot">
           <div class="dp-record" id="dpRecord" aria-live="polite"></div>
           <div class="toolbar-group">
-            <button type="button" class="btn small primary" id="dpShare"><span aria-hidden="true">🔗</span> 오늘의 문제 친구에게 보내기</button>
-            <a class="btn small" href="guides.html"><span aria-hidden="true">📖</span> 공략 바로가기</a>
+            <button type="button" class="btn small primary" id="dpShare">{ui('link', 14)} 오늘의 문제 친구에게 보내기</button>
+            <a class="btn small" href="guides.html">{ui('book', 14)} 공략 바로가기</a>
           </div>
         </div>
       </div>
@@ -1840,18 +1963,18 @@ def build_daily_puzzle():
       <div class="article-section">
         <section class="guide-faq" aria-label="오늘의 3분 한 수 안내">
           <details class="guide-faq-box" id="guideFaq">
-            <summary><span class="gf-ico" aria-hidden="true">📖</span><span class="gf-title">오늘의 3분 한 수 · 규칙과 공략</span><span class="gf-hint">펼쳐 보기</span></summary>
+            <summary><span class="gf-ico" aria-hidden="true">{ui('book', 16)}</span><span class="gf-title">오늘의 3분 한 수 · 규칙과 공략</span><span class="gf-hint">펼쳐 보기</span></summary>
             <div class="gf-body">
               <div class="tool-panel" id="panel-guide">
                 <p class="lead-para"><b>오늘의 3분 한 수</b>는 매일 날짜를 시드로 새 문제가 만들어지는 짧은 퍼즐입니다. 같은 날에는 누가 풀어도 같은 문제가 나오며, 완료 기록은 이 기기의 브라우저에만 저장됩니다.</p>
-                <section><h2><span class="h-ico" aria-hidden="true">🔢</span>스도쿠 · 결정적 한 칸 찾기</h2>
+                <section><h2><span class="h-ico" aria-hidden="true">{ui('sudoku', 18)}</span>스도쿠 · 결정적 한 칸 찾기</h2>
                   <ul class="tip-list">
                     <li><b>단독 후보</b> — 그 칸이 속한 행·열·3×3 박스에 이미 8가지 숫자가 있어 들어갈 숫자가 하나뿐인 칸입니다.</li>
                     <li><b>숨은 단독 후보</b> — 한 행·열·3×3 박스에서 특정 숫자가 들어갈 수 있는 칸이 하나뿐인 경우입니다.</li>
                     <li>오늘 보드에서 <b>바로 확정할 수 있는 칸은 단 하나</b>입니다. 그 칸을 누르면 어떤 논리로 확정되는지 알려 드려요.</li>
                   </ul>
                 </section>
-                <section><h2><span class="h-ico" aria-hidden="true">⚫</span>오목 · 결정적 한 수 찾기</h2>
+                <section><h2><span class="h-ico" aria-hidden="true">{ui('stoneBlack', 18)}</span>오목 · 결정적 한 수 찾기</h2>
                   <ul class="tip-list">
                     <li><b>4 막기</b> — 상대가 다음 수에 5목을 만들 수 있는 4목, 막을 수 있는 자리는 하나뿐입니다.</li>
                     <li><b>열린 3 막기</b> — 상대가 열린 4목을 만들 수 있는 자리를 막으면서, 동시에 내 3줄을 잇는 자리가 정답입니다.</li>
@@ -1859,7 +1982,7 @@ def build_daily_puzzle():
                     <li><b>5목 완성</b> — 바로 5목을 완성하는 유일한 자리입니다.</li>
                   </ul>
                 </section>
-                <section><h2><span class="h-ico" aria-hidden="true">🔗</span>공유와 링크</h2>
+                <section><h2><span class="h-ico" aria-hidden="true">{ui('link', 18)}</span>공유와 링크</h2>
                   <p>‘🔗 오늘의 문제 친구에게 보내기’를 누르면 오늘 날짜와 문제가 그대로 고정된 링크(<code>daily-puzzle.html?date=YYYY-MM-DD&gen=1</code>)가 복사됩니다. 친구도 같은 문제를 풀 수 있어요. 지난 날짜 문제는 링크의 날짜를 바꾸거나 지난 도전 달력에서 열 수 있습니다.</p>
                 </section>
               </div>
@@ -1908,7 +2031,7 @@ def build_guides():
     sudoku_ctrl = """<div class="gd-sd">
               <div class="gd-sd-grid" id="gdSudokuGrid" role="grid" aria-label="스도쿠 메모 데모 보드"></div>
               <div class="gd-sd-tools">
-                <button type="button" class="toggle-btn gold" id="gdSudokuMemo" aria-pressed="true">✏️ 메모(연필) 모드</button>
+                <button type="button" class="toggle-btn gold" id="gdSudokuMemo" aria-pressed="true">{ui('pencil', 14)} 메모(연필) 모드</button>
                 <div class="gd-sd-pad" id="gdSudokuPad"></div>
                 <button type="button" class="btn small ghost" id="gdSudokuReset">다시 세우기</button>
               </div>
@@ -1988,6 +2111,7 @@ def build_all():
     for g in GAMES:
         outputs[g["file"]] = build_game_page(g["id"])
     for name, content in outputs.items():
+        content = plain_ui(content)  # 본문에 남은 UI 이모지 정리(무늬·화살표 유지)
         (ROOT / name).write_text(content, encoding="utf-8")
         print("wrote", name, len(content), "bytes")
 
