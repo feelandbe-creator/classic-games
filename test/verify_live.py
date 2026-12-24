@@ -395,6 +395,8 @@ def main():
 
         # ---- 스파이더 ----
         resp = page.goto(LIVE + "spider.html", wait_until="load"); page.wait_for_timeout(500)
+        # 20261224b · 초기 54장 샤라락 배분이 끝난 뒤 덱을 누릅니다(약 1.2초).
+        page.wait_for_function("() => document.querySelectorAll('#tabRow .deal-fly').length === 0", timeout=4000); page.wait_for_timeout(80)
         check("라이브 스파이더", "HTTP 200 · 10줄 54장", resp.status == 200 and page.locator("#tabRow .playing-card").count() == 54 and page.locator("#tabRow .col").count() == 10)
         page.locator(".sp-stock").click(); page.wait_for_timeout(200)
         check("라이브 스파이더", "덱 나누기", page.locator(".sp-stock .stock-badge").text_content() == "4" and page.locator("#tabRow .playing-card").count() == 64)
@@ -995,9 +997,9 @@ def main():
         spf = mp.evaluate("""() => Array.from(document.querySelectorAll('#tabRow .playing-card.deal-fly')).map(e => ({
           d: Math.round(parseFloat(getComputedStyle(e).transitionDelay) * 1000), dur: Math.round(parseFloat(getComputedStyle(e).transitionDuration) * 1000) }))""")
         sp_delays = sorted(x["d"] for x in spf)
-        check("라이브 모바일 가로", "스파이더 덱 탭 → 10장이 45ms 시차(0→405ms) · 290ms 비행으로 촤라락 배분",
-              len(spf) == 10 and sp_delays == [0, 45, 90, 135, 180, 225, 270, 315, 360, 405] and all(x["dur"] == 290 for x in spf), str(sp_delays))
-        mp.wait_for_timeout(950)
+        check("라이브 모바일 가로", "스파이더 덱 탭 → 10장이 60ms 시차(0→540ms) · 340ms 비행으로 촤라락 배분",
+              len(spf) == 10 and sp_delays == [0, 60, 120, 180, 240, 300, 360, 420, 480, 540] and all(x["dur"] == 340 for x in spf), str(sp_delays))
+        mp.wait_for_timeout(1200)
         sp1 = mp.evaluate(LS_SP_JS)
         check("라이브 모바일 가로", "스파이더 가로 배급 완료: 64장 · 새 카드 위로 앞 카드 인덱스 10쌍 전부 노출(겹침 ≥ topIdxH) · 애니메이션 정리",
               sp1["flying"] == 0 and sp1["cards"] == 64 and sp1["badge"] == "4" and sp1["heads"] == 20 and sp1["pairs"] == 10 and sp1["bad"] == 0
