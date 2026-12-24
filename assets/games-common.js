@@ -1,5 +1,5 @@
 // =========================================================================
-// MindDeck — 게임 공통 유틸리티 (100% 자체 구현 · 외부 라이브러리 없음)
+// Hey, My Brain! — 게임 공통 유틸리티 (100% 자체 구현 · 외부 라이브러리 없음)
 //  · 트럼프 카드 모델 · SVG 수트 심볼 · 자체 미니멀 코트 엠블럼
 //  · 시드 난수/셔플 · localStorage 기록(승수·연승·최고 기록·최근 기록·데일리 완료)
 //  · 토스트 · 결과 오버레이 · 시간 표기 · 점수 계산
@@ -2341,7 +2341,7 @@
   }
 
   // =========================================================================
-  // MindDeck 1단계 — 4색 카드 · 모바일 엄지 조작 바 · 오터치 방지(RESTART 확인)
+  // Hey, My Brain! 1단계 — 4색 카드 · 모바일 엄지 조작 바 · 오터치 방지(RESTART 확인)
   //   · 로그인 없는 기록 백업 코드 · 오늘의 도전 결과 공유 · 지난 도전 달력
   //   모두 브라우저 안에서만 동작합니다(서버 전송 0건).
   // =========================================================================
@@ -2972,12 +2972,12 @@
     base = base.replace(/[^/]*$/, '');
     return base + file + '?daily=' + encodeURIComponent(dk || dateKey());
   }
-  // 예: MindDeck 오늘의 도전 #341885 · 프리셀 클리어!\n⏱ 02:14 · 이동 84\nhttps://…/freecell.html?daily=2026-12-23
+  // 예: Hey, My Brain! 오늘의 도전 #341885 · 프리셀 클리어!\n⏱ 02:14 · 이동 84\nhttps://…/freecell.html?daily=2026-12-23
   function dailyShareText(o) {
     o = o || {};
     var dk = o.dateKey || dateKey();
     var name = o.gameName || (GAME_NAMES[o.game] || '');
-    var head = 'MindDeck ' + dailyTag(dk) + (o.seed ? ' #' + o.seed : '') + ' · ' + name + ' 클리어!';
+    var head = 'Hey, My Brain! ' + dailyTag(dk) + (o.seed ? ' #' + o.seed : '') + ' · ' + name + ' 클리어!';
     var parts = [];
     if (o.time != null) parts.push('⏱ ' + fmtTime(o.time));
     if (o.moves != null) parts.push((o.movesLabel || '이동') + ' ' + o.moves);
@@ -2991,7 +2991,7 @@
     }
     if (isMobileLike() && typeof navigator.share === 'function') {
       try {
-        navigator.share({ title: 'MindDeck 오늘의 도전 결과', text: text }).catch(function (err) {
+        navigator.share({ title: 'Hey, My Brain! 오늘의 도전 결과', text: text }).catch(function (err) {
           if (err && err.name === 'AbortError') return;
           copyText(text).then(done);
         });
@@ -3232,7 +3232,7 @@
   function shareTextFor(o) {
     o = o || {};
     var name = o.gameName || GAME_NAMES[o.game] || '';
-    var head = 'MindDeck ' + name + (o.seed != null && o.seed !== '' ? ' #' + o.seed : '') + (o.modeLabel ? ' · ' + o.modeLabel : '') + ' — 같은 판에 도전해 보세요!';
+    var head = 'Hey, My Brain! ' + name + (o.seed != null && o.seed !== '' ? ' #' + o.seed : '') + (o.modeLabel ? ' · ' + o.modeLabel : '') + ' — 같은 판에 도전해 보세요!';
     var url = o.url || buildGameUrl(o.game, o);
     return head + '\n' + url;
   }
@@ -3811,7 +3811,12 @@
   // ---- 초기 연결: 홈(#btn-backup · #btn-daily-cal) · 게임 툴바(#btn-cal · #btn-share · #btn-save-scene) 버튼 ----
   try {
     var btnBackup = document.getElementById('btn-backup');
-    if (btnBackup) btnBackup.addEventListener('click', openBackupModal);
+    if (btnBackup) btnBackup.addEventListener('click', function () {
+      var pop = document.getElementById('settingsPop'), sb = document.getElementById('btn-settings');
+      if (pop) pop.hidden = true;
+      if (sb) sb.setAttribute('aria-expanded', 'false');
+      openBackupModal();
+    });
     var btnCalHome = document.getElementById('btn-daily-cal');
     if (btnCalHome) btnCalHome.addEventListener('click', function () { openDailyCal(null); });
     var btnCalGame = document.getElementById('btn-cal');
@@ -3841,9 +3846,11 @@
   try { applyBigFont(); document.documentElement.dataset.tableTheme = tableTheme(); } catch (e) { /* noop */ }
   try { applyFourColor(); applyThumbBar(); buildThumbBar(); buildLandscapeChips(); } catch (eFc) { /* noop */ }
   try { applyChallengeUI(); if (challengeTimerOn() && document.body && document.body.dataset && document.body.dataset.tab === 'play') challengeStart(); } catch (eCh0) { /* noop */ }
-  // 게임 페이지 전적 블록 첫 렌더 + 뒤로 가기 복귀 시 갱신
+  // 게임 페이지 전적 블록 첫 렌더 + 뒤로 가기 복귀 시 갱신 (+ 백업 복원·기록 변경 시 즉시 갱신)
   try { renderGameStats(); } catch (eGs) { /* noop */ }
   window.addEventListener('pageshow', function () { try { renderGameStats(); } catch (eGs2) { /* noop */ } });
+  window.addEventListener('md:stats-restored', function () { try { renderGameStats(); } catch (eGs3) { /* noop */ } });
+  window.addEventListener('md:stats-changed', function () { try { renderGameStats(); } catch (eGs4) { /* noop */ } });
   // 설정 팝오버가 있는 페이지에서 자동 연결 (defer 스크립트: DOM 준비 완료)
   try { if (document.getElementById('btn-settings')) initGameSettings(); } catch (e2) { /* noop */ }
 

@@ -1,5 +1,5 @@
 // =========================================================================
-// MindDeck — 공통 UI 스크립트
+// Hey, My Brain! — 공통 UI 스크립트
 //  · 화면 테마 2단 전환 (라이트 | 다크 · localStorage['md:theme'], 저장 전에는 기기 설정을 따름)
 //  · 좌측 사이드 메뉴 (모바일 < 960px 왼쪽 드로어)
 //  · 게임 페이지 '규칙 · 공략 · FAQ' 접힌 섹션 (#guideFaq · #btn-guide-faq · #tab=... 해시 호환)
@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var BRAND = 'MindDeck';
+  var BRAND = 'Hey, My Brain!';
   window.MD_BRAND = BRAND;
 
   // ---- 화면 테마 (라이트 · 다크 2단 슬라이드 세그먼트) ----

@@ -1,4 +1,4 @@
-# MindDeck robots.txt — 모든 공개 페이지와 정적 자산을 허용합니다.
+# Hey, My Brain! robots.txt — 모든 공개 페이지와 정적 자산을 허용합니다.
 User-agent: *
 Allow: /
 Disallow: /*test=1

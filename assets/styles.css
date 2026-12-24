@@ -1,5 +1,5 @@
 /* =========================================================================
-   MindDeck — 고전 카드·두뇌 게임 스타일시트
+   Hey, My Brain! — 고전 카드·두뇌 게임 스타일시트
    외부 폰트 · CDN · 외부 이미지 없음. 모든 카드와 아이콘은 CSS/SVG로 직접 그립니다.
    ========================================================================= */
 
@@ -343,7 +343,9 @@ a { color: inherit; }
     background: inherit; border-bottom: 1px solid var(--line); flex: none;
   }
   .sidebar-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; min-width: 0; }
-  .sidebar-brand strong { font-size: 16px; font-weight: 800; color: var(--ink-strong); }
+  .sidebar-brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; white-space: nowrap; }
+  .sidebar-brand strong { font-size: 16px; font-weight: 800; color: var(--ink-strong); white-space: nowrap; }
+  .sidebar-brand small { font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; white-space: nowrap; }
   .sidebar-close {
     flex: none; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line-strong);
     background: transparent; color: var(--ink-2); font-size: 15px; line-height: 1; cursor: pointer;
@@ -2065,7 +2067,7 @@ details[open] > summary .gf-hint::after { content: " ▴"; }
 }
 
 /* =========================================================================
-   MindDeck 1단계 (20261223c)
+   Hey, My Brain! 1단계 (20261223c)
    · 4색 카드(♠검 ♥빨 ♦파 ♣초) · 모바일 엄지 조작 바 · 오터치 방지 확인 창
    · 기록 백업·복원 모달 · 오늘의 도전 공유 · 지난 도전 달력
    ========================================================================= */
@@ -2211,7 +2213,7 @@ body[data-page="spider"] .sp-cardonly { display: flex !important; }
 .game-board.freecell, .game-board.klondike, .game-board.spider { overflow: hidden; }
 
 /* =========================================================================
-   MindDeck 2단계 (20261223d)
+   Hey, My Brain! 2단계 (20261223d)
    · 지뢰찾기: 추측 없는 판(No-Guess) 토글 · 확정 지뢰 힌트
    · 한 판 되짚기(복기) 공통 패널 · 오목 패착/대안 · 마작·사천성 고립/죽은 짝
    ========================================================================= */
@@ -2475,7 +2477,7 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 /* ---- 홈 개편: 히어로 (태그라인 + 큰 버튼) ---- */
 .home-hero { padding: 22px 0 10px; }
 .home-hero .wrap { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
-.home-title { font-size: clamp(22px, 2.6vw, 30px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: var(--ink-strong); }
+.home-title { font-size: clamp(22px, 2.6vw, 30px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: var(--ink-strong); word-break: keep-all; }
 .home-title span { color: var(--muted); }
 .home-title em { font-style: normal; color: var(--brand); }
 .home-tagline { font-size: clamp(15px, 1.55vw, 19px); font-weight: 700; color: var(--ink-2); letter-spacing: -0.02em; word-break: keep-all; }
@@ -2544,6 +2546,16 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 .stats-details .stats-note { padding: 0 4px 10px; }
 .stats-head .stats-actions { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .home-updates h2 { font-size: 14px; font-weight: 800; color: var(--ink-strong); margin-bottom: 6px; }
+.updates-details { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.updates-details > summary { display: flex; align-items: center; gap: 6px; padding: 11px 14px; cursor: pointer; list-style: none; font-weight: 800; }
+.updates-details > summary::-webkit-details-marker { display: none; }
+.ud-title { display: inline-flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 800; color: var(--ink-strong); white-space: nowrap; }
+.ud-hint { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 4px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ud-arrow { color: var(--muted); display: inline-flex; flex: none; }
+.ud-arrow .ui-svg { transform: rotate(90deg); transition: transform 0.18s ease; }
+.updates-details[open] .ud-arrow .ui-svg { transform: rotate(-90deg); }
+.updates-details .update-list { padding: 2px 14px 12px; }
+:root[data-bigfont="on"] .ud-title { font-size: 16.5px; }
 .update-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .update-list li { display: flex; gap: 8px; font-size: 12.5px; color: var(--muted); line-height: 1.5; word-break: keep-all; }
 .update-list li b { flex: none; color: var(--ink-2); font-weight: 800; font-variant-numeric: tabular-nums; }

@@ -1,5 +1,5 @@
 // =========================================================================
-// MindDeck — 오늘의 3분 한 수 (매일 바뀌는 짧은 퍼즐)
+// Hey, My Brain! — 오늘의 3분 한 수 (매일 바뀌는 짧은 퍼즐)
 //  · 스도쿠 '결정적 한 칸 찾기' — 지금 바로 확정할 수 있는 단 하나의 칸 + 발견한 논리 피드백
 //  · 오목 '결정적 한 수 찾기' — 흑 차례, 상대 위협 막기/내 4·5목 완성의 유일한 자리
 //  · 날짜 시드로 결정론(같은 날 = 같은 문제) · 완료 기록은 localStorage · 링크 공유(?date=&gen=1)
@@ -588,7 +588,7 @@
   function shareUrl() { return MD.buildGameUrl('daily', { extra: { date: DK } }); }
   var dpShare = document.getElementById('dpShare');
   if (dpShare) dpShare.addEventListener('click', function () {
-    var text = 'MindDeck 오늘의 3분 한 수 (' + MD.dateLabel(DK) + ') — 스도쿠 결정적 한 칸 · 오목 결정적 한 수에 도전해 보세요!\n' + shareUrl();
+    var text = 'Hey, My Brain! 오늘의 3분 한 수 (' + MD.dateLabel(DK) + ') — 스도쿠 결정적 한 칸 · 오목 결정적 한 수에 도전해 보세요!\n' + shareUrl();
     MD.copyText(text).then(function (ok) {
       MD.toast(ok ? '🔗 오늘의 문제 링크를 복사했습니다 — 친구에게 붙여넣어 보내 보세요.' : '링크를 복사하지 못했어요.\n' + text);
     });

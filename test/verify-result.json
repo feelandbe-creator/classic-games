@@ -1,22 +1,11 @@
 {
-  "passed": 1235,
+  "passed": 1223,
   "failed": 0,
-  "total": 1235,
+  "total": 1223,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-24 20:29:25",
-  "batches": {
-    "A-desktop": 275,
-    "B-dark-static": 40,
-    "C1-mobile-core": 163,
-    "C1b-onetap-upgrades": 88,
-    "C2-cards-stage": 160,
-    "C3a-upgrades": 192,
-    "C3b1-block-autosave": 94,
-    "C3b2-dopamine-tutorial": 139,
-    "G-toolbar-stable": 66,
-    "H-dark-contrast": 18
-  }
+  "timestamp": "2026-12-24 22:30:28",
+  "note": "20261224i · 셸 300초 제한으로 11개 MD_ONLY 배치로 나눠 실행 후 합산"
 }

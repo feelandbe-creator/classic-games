@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""MindDeck — 지뢰찾기 '추측 없는 판(No-Guess)' 사전 생성 풀 빌더
+"""Hey, My Brain! — 지뢰찾기 '추측 없는 판(No-Guess)' 사전 생성 풀 빌더
 
 제한 시간 안에 무추측 배치를 찾지 못했을 때 일반 무작위 판으로 넘어가는 예외 경로를 없애기 위해,
 각 난이도(초급 9×9·중급 16×16·고급 30×16)의 모든 대칭 궤도 대표 칸마다
@@ -163,7 +163,7 @@ def main():
         print(mode, "reps with boards:", len(maps), "/", len(reps_by_mode[mode]))
 
     body = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
-    js = ("// MindDeck — 지뢰찾기 무추측(No-Guess) 사전 생성 풀 (자동 생성 · tools/build_noguess_pool.py)\n"
+    js = ("// Hey, My Brain! — 지뢰찾기 무추측(No-Guess) 사전 생성 풀 (자동 생성 · tools/build_noguess_pool.py)\n"
           "//  · maps[대표 칸] = [16진수 지뢰 배치 …] · 대표 칸 = 대칭 궤도의 최소 인덱스\n"
           "//  · 각 판은 대표 칸(및 같은 궤도의 모든 칸)을 첫 클릭으로 logicSolve(제약 풀이)를 통과한 판입니다.\n"
           "window.MD_MS_NOGUESS_POOL = " + body + ";\n")

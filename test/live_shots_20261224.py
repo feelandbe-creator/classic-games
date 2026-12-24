@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""MindDeck 라이브 스크린샷 (2026-12-24 종합 개편) — projects/classic-games/screenshot-live-20261224-*.png
+"""Hey, My Brain! 라이브 스크린샷 (2026-12-24 종합 개편) — projects/classic-games/screenshot-live-20261224-*.png
 
 브리프 요구: 라이브 스크린샷 4장 이상(데스크톱 홈 개편, 모바일 홈 개편, 오늘의 3분 한 수, 스도쿠/프리셀 개선 화면).
 추가로 이어하기(하던 게임·막힌 장면) 홈, 인터랙티브 공략, 모바일 오늘의 3분 한 수 화면도 저장한다.

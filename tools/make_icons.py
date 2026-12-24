@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""MindDeck PWA 아이콘 PNG 생성 (PIL) — 192 · 512 · apple-touch 180"""
+"""Hey, My Brain! PWA 아이콘 PNG 생성 (PIL) — 192 · 512 · apple-touch 180"""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
