@@ -29,6 +29,18 @@
     if (g === 'gomoku') {
       return (s.wins || s.losses) ? '승리 ' + (s.wins || 0) + ' · 패 ' + (s.losses || 0) : '아직 기록 없음';
     }
+    if (g === 'block-puzzle') {
+      var bm = MD.get('block-puzzle:best', {}) || {};
+      var bs = 0, played = 0, mk;
+      for (mk in bm) if (typeof bm[mk] === 'number' && bm[mk] > bs) bs = bm[mk];
+      var modes = (stats.byMode && stats.byMode['block-puzzle']) || {};
+      for (mk in modes) { var me = modes[mk] || {}; played += (me.wins || 0) + (me.losses || 0); }
+      if (!bs && !played) return '아직 기록 없음';
+      var bparts = [];
+      if (bs) bparts.push('최고 ' + MD.commaNum(bs) + '점');
+      if (played) bparts.push(played + '판');
+      return bparts.join(' · ');
+    }
     var best = bestMin(s.bestTime);
     return s.wins ? '승리 ' + s.wins + ' · 최고 ' + MD.fmtTime(best) : '아직 기록 없음';
   }
@@ -52,28 +64,36 @@
     };
   }
 
-  function playText(rec) {
+  function playText(rec, game) {
     var w = rec.wins || 0, l = rec.losses || 0;
     if (w + l === 0) return '';
+    if (game === 'block-puzzle') return (w + l) + '판';
     return w + '승' + (l > 0 ? ' ' + l + '패' : '');
   }
 
-  function todayText(rec) {
-    return playText(rec) || '—';
+  function todayText(rec, game) {
+    return playText(rec, game) || '—';
   }
 
-  function allText(rec) {
+  function allText(rec, game, mode) {
     var parts = [];
-    var p = playText(rec);
+    var p = playText(rec, game);
     if (p) parts.push(p);
+    if (game === 'block-puzzle') {
+      var bm = MD.get('block-puzzle:best', {}) || {};
+      var bs = bm[mode];
+      if (typeof bs === 'number' && bs > 0) parts.push('최고 ' + MD.commaNum(bs) + '점');
+      return parts.length ? parts.join(' · ') : '—';
+    }
     var w = rec.wins || 0, l = rec.losses || 0;
     if (l > 0 && w + l > 0) parts.push('승률 ' + Math.round(w / (w + l) * 100) + '%');
     if (rec.bestTime != null) parts.push('최고 ' + MD.fmtTime(rec.bestTime));
     return parts.length ? parts.join(' · ') : '—';
   }
 
-  function totalText(rec) {
+  function totalText(rec, game) {
     var w = rec.wins || 0, l = rec.losses || 0;
+    if (game === 'block-puzzle') return (w + l) + '판';
     return w + '승' + (l > 0 ? ' ' + l + '패' : '');
   }
 
@@ -150,7 +170,7 @@
       if (totalEl) {
         var todayTotal = sumRecords(byDay, game);
         var allTotal = sumRecords(byMode, game);
-        totalEl.textContent = '오늘 ' + totalText(todayTotal) + ' · 누적 ' + totalText(allTotal);
+        totalEl.textContent = '오늘 ' + totalText(todayTotal, game) + ' · 누적 ' + totalText(allTotal, game);
       }
     });
   }
@@ -158,17 +178,21 @@
   function paintRow(row, game, mode, today, all) {
     var tEl = row.querySelector('[data-stat-cell="' + game + ':' + mode + ':today"]');
     var aEl = row.querySelector('[data-stat-cell="' + game + ':' + mode + ':all"]');
-    var tTxt = todayText(today);
-    var aTxt = allText(all);
+    var tTxt = todayText(today, game);
+    var aTxt = allText(all, game, mode);
+    var isBp = game === 'block-puzzle';
     if (tEl) {
       tEl.textContent = tTxt;
-      tEl.title = (today.wins + today.losses > 0) ? ('오늘 ' + totalText(today)) : '오늘 기록 없음';
+      tEl.title = (today.wins + today.losses > 0) ? ('오늘 ' + totalText(today, game)) : '오늘 기록 없음';
     }
     if (aEl) {
       aEl.textContent = aTxt;
-      var tip = ['누적 ' + totalText(all)];
-      if (all.losses > 0) tip.push('승률 ' + Math.round(all.wins / (all.wins + all.losses) * 100) + '%');
-      if (all.bestTime != null) tip.push('최고 기록 ' + MD.fmtTime(all.bestTime));
+      var tip = ['누적 ' + totalText(all, game)];
+      if (!isBp && all.losses > 0) tip.push('승률 ' + Math.round(all.wins / (all.wins + all.losses) * 100) + '%');
+      if (isBp) {
+        var bm = MD.get('block-puzzle:best', {}) || {};
+        if (typeof bm[mode] === 'number' && bm[mode] > 0) tip.push('최고 점수 ' + MD.commaNum(bm[mode]) + '점');
+      } else if (all.bestTime != null) tip.push('최고 기록 ' + MD.fmtTime(all.bestTime));
       aEl.title = (all.wins + all.losses > 0 || all.bestTime != null) ? tip.join(' · ') : '누적 기록 없음';
     }
     var active = (today.wins + today.losses + all.wins + all.losses) > 0 || all.bestTime != null;
@@ -186,13 +210,17 @@
 
   // ---- 내 전적 요약 (접힌 details 안의 한 줄 요약) ----
   function sumWL(container) {
-    var w = 0, l = 0;
+    var w = 0, l = 0, bp = 0;
     GAME_IDS.forEach(function (g) {
       var modes = container && container[g];
       if (!modes) return;
-      for (var mk in modes) { var e = modes[mk] || {}; w += e.wins || 0; l += e.losses || 0; }
+      for (var mk in modes) {
+        var e = modes[mk] || {};
+        if (g === 'block-puzzle') { bp += (e.wins || 0) + (e.losses || 0); continue; }
+        w += e.wins || 0; l += e.losses || 0;
+      }
     });
-    return { w: w, l: l };
+    return { w: w, l: l, bp: bp };
   }
   function renderSummary(stats) {
     var el = document.getElementById('stats-summary');
@@ -200,15 +228,15 @@
     var tk = MD.dateKey();
     var today = sumWL((stats.byDay && stats.byDay[tk]) || {});
     var all = sumWL(stats.byMode || {});
-    if (all.w + all.l === 0) {
+    if (all.w + all.l + all.bp === 0) {
       el.textContent = '첫 한 판을 시작해 보세요';
     } else {
-      el.textContent = '오늘 ' + today.w + '승' + (today.l ? ' ' + today.l + '패' : '') + ' · 누적 ' + all.w + '승' + (all.l ? ' ' + all.l + '패' : '') + ' · 펼쳐 보기';
+      el.textContent = '오늘 ' + today.w + '승' + (today.l ? ' ' + today.l + '패' : '') + ' · 누적 ' + all.w + '승' + (all.l ? ' ' + all.l + '패' : '') + (all.bp ? ' · 블록 퍼즐 ' + all.bp + '판' : '') + ' · 펼쳐 보기';
     }
   }
 
   // ---- 하던 게임 이어하기 · 막힌 장면 다시 풀기 ----
-  var GAME_ICON = { freecell: 'freecell', klondike: 'klondike', spider: 'spider', sudoku: 'sudoku', minesweeper: 'minesweeper', mahjong: 'mahjong', shisensho: 'shisensho', gomoku: 'gomoku' };
+  var GAME_ICON = { freecell: 'freecell', klondike: 'klondike', spider: 'spider', sudoku: 'sudoku', minesweeper: 'minesweeper', mahjong: 'mahjong', shisensho: 'shisensho', gomoku: 'gomoku', 'block-puzzle': 'blockpuzzle' };
   function escHtml(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }

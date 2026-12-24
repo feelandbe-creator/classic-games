@@ -2025,7 +2025,7 @@ details[open] > summary .gf-hint::after { content: " ▴"; }
   .stats-grid { grid-template-columns: 1fr; gap: 6px; }
   .stat-card { padding: 6px 10px; border-radius: 12px; }
   .stat-row { grid-template-columns: 68px 76px minmax(0, 1fr); column-gap: 5px; min-height: 20px; font-size: 10.5px; }
-  .sm-mode { font-size: 9.5px; padding: 0 5px; }
+  .sm-mode { font-size: 9px; padding: 0 4px; }
   .stat-total { font-size: 10px; }
   .stats-note { text-align: center; }
 }
@@ -2055,7 +2055,7 @@ details[open] > summary .gf-hint::after { content: " ▴"; }
   .gs-date { font-size: 10px; }
   .gs-total { font-size: 10px; }
   .gs-row { grid-template-columns: 68px 76px minmax(0, 1fr); column-gap: 5px; min-height: 20px; font-size: 10.5px; }
-  .gs-mode { font-size: 9.5px; padding: 0 5px; }
+  .gs-mode { font-size: 9px; padding: 0 4px; }
 }
 
 /* =========================================================================
@@ -2769,4 +2769,166 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .playing-card.flipping, .playing-card.deal-fly { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+}
+
+/* =========================================================================
+   블록 퍼즐 (Block Puzzle) — 10×10 / 12×12 격자 블록 맞추기 (2026-12-24c)
+   · 모든 조각·색상·판·미리보기는 CSS 그라데이션 (외부 이미지 없음)
+   · 테이블 테마 4종은 판 바탕 색(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트)으로 반영
+   ========================================================================= */
+:root {
+  --bp-f1: #1a6b4d; --bp-f2: #0e4a34;
+  --bp-well: rgba(255, 255, 255, 0.075); --bp-well-line: rgba(255, 255, 255, 0.10);
+}
+:root[data-theme="dark"] { --bp-f1: #124c35; --bp-f2: #082a1d; --bp-well: rgba(255, 255, 255, 0.055); --bp-well-line: rgba(255, 255, 255, 0.09); }
+:root[data-table-theme="navy"] { --bp-f1: #2c4a80; --bp-f2: #14264a; }
+:root[data-table-theme="wood"] { --bp-f1: #8a5a2c; --bp-f2: #4a2a10; }
+:root[data-table-theme="white"] { --bp-f1: #f8fafc; --bp-f2: #e2e8f0; --bp-well: rgba(15, 23, 42, 0.07); --bp-well-line: rgba(15, 23, 42, 0.14); }
+
+.bp-c1 { --bp-k1: #8fc0a3; --bp-k2: #67a184; }
+.bp-c2 { --bp-k1: #8fb0d8; --bp-k2: #6a8dbb; }
+.bp-c3 { --bp-k1: #e0b579; --bp-k2: #c2924f; }
+.bp-c4 { --bp-k1: #d69cb0; --bp-k2: #b2778e; }
+.bp-c5 { --bp-k1: #a9c17f; --bp-k2: #86a35b; }
+.bp-c6 { --bp-k1: #aa9fd8; --bp-k2: #887cc0; }
+.bp-c7 { --bp-k1: #e2a08a; --bp-k2: #c47d65; }
+
+.bp-layout {
+  --bp-cell: 40px; --bp-gap: 3px; --bp-tcell: 20px;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 12px; padding-bottom: 4px;
+}
+.bp-board-card {
+  position: relative; flex: none; padding: 6px; border-radius: 20px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.bp-board {
+  position: relative; display: grid; grid-template-columns: repeat(var(--bp-n, 10), var(--bp-cell));
+  grid-auto-rows: var(--bp-cell); gap: var(--bp-gap); padding: 6px; border-radius: 14px;
+  background-color: var(--bp-f2);
+  background-image: radial-gradient(120% 90% at 50% 0%, var(--bp-f1) 0%, var(--bp-f2) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 12px 30px rgba(0, 0, 0, 0.18), 0 6px 16px rgba(2, 24, 14, 0.18);
+  user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer;
+}
+.bp-cells { display: contents; }
+.bp-cell {
+  border-radius: calc(var(--bp-cell) * 0.2); background: var(--bp-well);
+  box-shadow: inset 0 0 0 1px var(--bp-well-line);
+}
+.bp-cell.filled {
+  background: linear-gradient(180deg, var(--bp-k1) 0%, var(--bp-k2) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.bp-cell.pop { animation: bpPop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes bpPop { 0% { transform: scale(0.72); filter: brightness(1.25); } 100% { transform: scale(1); filter: brightness(1); } }
+.bp-cell.clearing {
+  animation: bpClear 0.34s ease forwards;
+  background: linear-gradient(180deg, #fff7d6 0%, var(--bp-k1) 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 12px rgba(253, 224, 71, 0.85);
+}
+@keyframes bpClear {
+  0% { transform: scale(1); filter: brightness(1.1); }
+  35% { transform: scale(1.14); filter: brightness(1.8); }
+  100% { transform: scale(0.18); opacity: 0; filter: brightness(2.2); }
+}
+.bp-cell.bp-hint {
+  box-shadow: inset 0 0 0 3px #fbbf24, 0 0 12px rgba(251, 191, 36, 0.85);
+  animation: bpHint 0.85s ease-in-out infinite alternate; position: relative; z-index: 2;
+}
+@keyframes bpHint {
+  from { box-shadow: inset 0 0 0 2px #fbbf24, 0 0 6px rgba(251, 191, 36, 0.5); }
+  to { box-shadow: inset 0 0 0 3.5px #fde047, 0 0 16px rgba(253, 224, 71, 0.95); }
+}
+
+/* 반투명 미리보기(고스트) · 줄 완성 예정 하이라이트 */
+.bp-preview {
+  position: absolute; left: 6px; top: 6px; display: grid;
+  grid-template-columns: repeat(var(--bp-n, 10), var(--bp-cell)); grid-auto-rows: var(--bp-cell);
+  gap: var(--bp-gap); pointer-events: none;
+}
+.bp-pv { border-radius: calc(var(--bp-cell) * 0.2); }
+.bp-pv.on {
+  background: linear-gradient(180deg, var(--bp-k1) 0%, var(--bp-k2) 100%); opacity: 0.7;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75);
+}
+.bp-pv.on.line, .bp-pv.line {
+  background: rgba(253, 224, 71, 0.34); box-shadow: inset 0 0 0 1.5px rgba(253, 224, 71, 0.95), 0 0 8px rgba(253, 224, 71, 0.55);
+}
+.bp-pv.on.line { opacity: 0.86; background: linear-gradient(180deg, var(--bp-k1) 0%, var(--bp-k2) 100%); }
+.bp-pv.bad { background: rgba(248, 113, 113, 0.58); box-shadow: inset 0 0 0 2px rgba(254, 202, 202, 0.95); }
+
+.bp-board-card .game-overlay { border-radius: 14px; overflow-y: auto; }
+
+/* 아래 조각대 — 3개 슬롯 */
+.bp-tray {
+  display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 10px;
+  border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.bp-piece {
+  display: grid; place-items: center; width: calc(var(--bp-tcell) * 5 + 16px); height: calc(var(--bp-tcell) * 3 + 16px);
+  padding: 6px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface-2);
+  cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+}
+.bp-piece:hover { border-color: var(--brand); background: var(--brand-hover-bg); }
+.bp-piece:focus-visible { outline: 3px solid rgba(21, 128, 61, 0.4); outline-offset: 2px; }
+.bp-piece:active { cursor: grabbing; }
+.bp-piece.sel {
+  border-color: var(--brand); background: var(--brand-soft);
+  box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.35), 0 6px 14px rgba(21, 128, 61, 0.2);
+}
+.bp-piece.hint-piece {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.55), 0 0 14px rgba(245, 158, 11, 0.45);
+  animation: bpHint 0.85s ease-in-out infinite alternate;
+}
+.bp-piece.dragging { opacity: 0.32; }
+.bp-piece.empty { cursor: default; background: transparent; border-style: dashed; border-color: var(--line); box-shadow: none; opacity: 0.7; }
+.bp-pgrid { display: grid; grid-template-columns: repeat(var(--pc, 1), var(--bp-tcell)); grid-auto-rows: var(--bp-tcell); gap: 1px; }
+.bp-pb {
+  display: block; border-radius: calc(var(--bp-tcell) * 0.24);
+  background: linear-gradient(180deg, var(--bp-k1) 0%, var(--bp-k2) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+}
+
+/* 드래그 중 손가락·커서 위로 떠 있는 조각 */
+.bp-ghost {
+  position: fixed; left: 0; top: 0; z-index: 220; pointer-events: none;
+  display: grid; grid-template-columns: repeat(var(--pc, 1), var(--bp-cell)); grid-auto-rows: var(--bp-cell);
+  gap: var(--bp-gap); filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.38)); opacity: 0.95;
+}
+.bp-gb {
+  display: block; border-radius: calc(var(--bp-cell) * 0.2);
+  background: linear-gradient(180deg, var(--bp-k1) 0%, var(--bp-k2) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+}
+
+/* 블록 퍼즐의 ⋯ 더 보기 안: 게임 번호를 쓰지 않습니다 */
+.game-toolbar .tb-more .ui-svg { vertical-align: -2.5px; }
+
+@media (max-width: 720px) {
+  /* JS 레이아웃 전 첫 페인트에서도 판이 화면을 넘지 않도록 기본 칸 크기를 화면 폭에 맞춥니다 */
+  .bp-layout { gap: 8px; --bp-cell: calc((100vw - 60px) / 10); --bp-tcell: calc((100vw - 60px) / 20); }
+  .bp-board-card { padding: 4px; border-radius: 16px; }
+  .bp-board { padding: 4px; border-radius: 12px; }
+  .bp-preview { left: 4px; top: 4px; }
+  .bp-board-card .game-overlay { border-radius: 12px; }
+  .bp-tray { gap: 6px; padding: 6px; border-radius: 14px; }
+  .bp-piece { border-radius: 12px; }
+}
+
+/* 모바일 가로 몰입 뷰: 판은 화면 높이에 맞추고 조각대는 오른쪽 세로로 */
+@media (orientation: landscape) and (max-height: 540px) {
+  body[data-page="block-puzzle"] .bp-layout {
+    position: fixed; inset: 0; z-index: 20; flex-direction: row; align-items: center; justify-content: center;
+    gap: 10px; padding: 4px;
+  }
+  body[data-page="block-puzzle"] .bp-board-card { padding: 4px; border-radius: 12px; }
+  body[data-page="block-puzzle"] .bp-board { padding: 4px; border-radius: 10px; }
+  body[data-page="block-puzzle"] .bp-preview { left: 4px; top: 4px; }
+  body[data-page="block-puzzle"] .bp-tray { flex-direction: column; gap: 5px; padding: 5px; border-radius: 12px; }
+  body[data-page="block-puzzle"] .bp-board-card .game-overlay { position: fixed; inset: 0; z-index: 60; border-radius: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-cell.pop, .bp-cell.clearing, .bp-cell.bp-hint, .bp-piece.hint-piece { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
 }

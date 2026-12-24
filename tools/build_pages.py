@@ -12,10 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261224b"
+VERSION = "20261224c"
 MAIL = "j2doc@naver.com"
 OG_IMAGE = SITE + "assets/og-cover.png"
-DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
+DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목, 블록 퍼즐 9종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
 # ---------------------------------------------------------------------------
 # SVG 아이콘 (전부 직접 작성 · 외부 이미지 없음)
@@ -39,7 +39,8 @@ ICONS = {
     "mahjong": svg('<rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/>', 28),
     "shisensho": svg('<rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/>', 28),
     "gomoku": svg('<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>', 28),
-    "note": svg('<path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8 12h8M8 16h6"/>', 28),
+    "blockpuzzle": svg('<rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8" fill="currentColor" stroke="none"/>', 28),
+    "note":svg('<path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8 12h8M8 16h6"/>', 28),
 }
 
 
@@ -110,7 +111,8 @@ UI_PATHS = {
     "minesweeper": '<circle cx="12" cy="13" r="5.2"/><path d="M12 4.2V6M5 7l1.5 1.3M19 7l-1.5 1.3M3.5 13H5M19 13h1.5M12 5.5l5.5 5.5M12 5.5 6.5 11"/><circle cx="10.3" cy="11.3" r="1" fill="currentColor" stroke="none"/>',
     "mahjong": '<rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/>',
     "shisensho": '<rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/>',
-    "gomoku": '<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>'
+    "gomoku": '<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>',
+    "blockpuzzle": '<rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8" fill="currentColor" stroke="none"/>'
 }
 
 
@@ -176,6 +178,7 @@ STAT_MODES = {
     "mahjong": [("turtle", "거북이"), ("fortress", "성"), ("pyramid", "피라미드")],
     "shisensho": [("standard", "기본"), ("daily", "오늘의 도전")],
     "gomoku": [("easy", "AI 초급"), ("medium", "AI 중급"), ("expert", "AI 고급")],
+    "block-puzzle": [("classic", "일반 10×10"), ("wide", "넓은 판 12×12"), ("challenge", "도전"), ("daily", "오늘의 도전")],
 }
 
 # ---------------------------------------------------------------------------
@@ -270,11 +273,22 @@ GAMES = [
         "tags": ["AI 대전", "15×15", "2인 대전"],
         "cardIcoClass": "teal",
     },
+    {
+        "id": "block-puzzle", "file": "block-puzzle.html", "group": "brain",
+        "title": "블록 퍼즐 (Block Puzzle)", "short": "블록 퍼즐", "ico": "blockpuzzle", "icoClass": "violet",
+        "sub": "두뇌 퍼즐 · 블록 맞추기",
+        "lead": "10×10 격자 판 아래 주어지는 블록 조각 3개를 빈 칸에 채워 가로·세로 한 줄을 완성해 지우는 차분한 블록 퍼즐입니다. 떨어지는 블록도, 시간 압박도 없이 생각하며 놓습니다. 일반 10×10·넓은 판 12×12·도전 모드와 매일 같은 조각 순서로 겨루는 오늘의 도전을 제공합니다.",
+        "desc": "블록 퍼즐(Block Puzzle)을 무료로 즐기세요. 10×10 격자(넓은 판 12×12), 3개 조각 세트, 가로·세로 한 줄 지우기와 동시 클리어 콤보 보너스, 드래그 앤 드롭과 눌러서 놓기, 반투명 미리보기와 줄 완성 예정 하이라이트, 되돌리기, 이유를 알려 주는 3단계 힌트, 오늘의 도전, 자동 저장을 지원합니다.",
+        "chips": [("green", "🔒 설치·회원가입 없음"), ("violet", "10×10 · 12×12"), ("gold", "동시 클리어 콤보"), ("", "드래그 · 눌러서 놓기"), ("plain", "3단계 힌트 · 오늘의 도전")],
+        "cardDesc": "10×10 격자에 주어진 블록 조각 3개를 채워 가로·세로 한 줄을 지웁니다. 넓은 판 12×12와 오늘의 도전이 있습니다.",
+        "tags": ["블록", "10×10", "줄 지우기"],
+        "cardIcoClass": "violet",
+    },
 ]
 GAME_BY_ID = {g["id"]: g for g in GAMES}
 NAV_GROUPS = [
     ("card", "green", "카드 게임", ["freecell", "klondike", "spider"]),
-    ("brain", "teal", "두뇌 퍼즐", ["sudoku", "minesweeper", "mahjong", "shisensho", "gomoku"]),
+    ("brain", "teal", "두뇌 퍼즐", ["sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle"]),
 ]
 
 # ---------------------------------------------------------------------------
@@ -343,7 +357,7 @@ PAGE_FILE = {
     "home": "index.html", "about": "about.html", "privacy": "privacy.html", "contact": "contact.html",
     "freecell": "freecell.html", "klondike": "klondike.html", "spider": "spider.html",
     "sudoku": "sudoku.html", "minesweeper": "minesweeper.html", "mahjong": "mahjong.html",
-    "shisensho": "shisensho.html", "gomoku": "gomoku.html",
+    "shisensho": "shisensho.html", "gomoku": "gomoku.html", "block-puzzle": "block-puzzle.html",
     "daily": "daily-puzzle.html", "guides": "guides.html",
 }
 
@@ -955,6 +969,47 @@ FAQ["gomoku"] = [
     ("기록은 어디에 저장되나요?", "AI 대전의 승리·패배 횟수, 최고 기록, 최근 플레이, 오늘의 대결 완료 여부는 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 다만 홈의 ‘💾 기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."),
 ]
 
+GUIDE["block-puzzle"] = [
+    ("🧭", "블록 퍼즐 규칙", """
+<p><b>블록 퍼즐</b>은 10×10 격자 판(넓은 판은 12×12) 아래에 주어지는 <b>블록 조각 3개</b>를 빈 칸에 맞춰 채우는 차분한 퍼즐입니다. 떨어지는 블록도, 시간 압박도, 조각 회전도 없습니다 — 주어진 모양 그대로 생각하며 놓는 것이 전부입니다.</p>
+<p>조각을 놓아 <b>가로 한 줄(10칸)</b> 또는 <b>세로 한 줄(10칸)</b>이 꽉 차면 그 줄이 지워지고 점수를 얻습니다. 가로·세로가 동시에 차면 그만큼 여러 줄이 한 번에 지워집니다. 3개 조각을 모두 놓으면 새 3개 세트가 나오고, <b>남은 조각 중 어떤 것도 판의 빈 칸에 놓을 수 없게 되면</b> 한 판이 끝납니다.</p>"""),
+    ("🎯", "점수와 콤보 보너스", """
+<ul class="tip-list">
+<li><b>조각 놓기</b> — 조각이 차지한 칸 수만큼 점수를 얻습니다(한 칸 조각 1점, 3×3 정사각형 9점).</li>
+<li><b>줄 지우기</b> — 1줄 100점 · <b>2줄 동시 300점</b> · 3줄 600점 · 4줄 1,000점. 2줄 이상을 한 번에 지우면 <b>동시 클리어 콤보 보너스</b>가 붙습니다.</li>
+<li><b>연속 콤보</b> — 줄을 지운 다음 수에서도 또 줄을 지우면 연속 콤보 보너스(+50점씩)가 쌓이고, 줄을 지우지 못한 수를 두면 초기화됩니다.</li>
+<li>한 판이 끝나면 점수·지운 줄·놓은 조각을 결과 창에 보여 주고, 모드별 <b>최고 점수</b>를 이 기기에 저장합니다.</li>
+</ul>"""),
+    ("🖱️", "조작 방법", """
+<ul class="tip-list">
+<li><b>드래그 앤 드롭</b> — 아래 조각을 손가락이나 마우스로 끌어 보드에 놓습니다. 끄는 동안 조각이 손끝 위로 살짝 떠서 가리지 않고, 놓일 자리에는 반투명 <b>미리보기(고스트)</b>가 나타납니다.</li>
+<li><b>눌러서 놓기</b> — 조각을 한 번 눌러 선택한 뒤 보드의 빈 칸을 누르면 그 칸을 왼쪽 위 기준으로 놓습니다. 마우스를 보드 위에서 움직이면 놓일 자리를 미리 보여 줍니다.</li>
+<li><b>줄 완성 예정 하이라이트</b> — 놓았을 때 꽉 차서 지워질 가로줄·세로줄은 노란빛으로 강조됩니다.</li>
+<li><b>되돌리기</b> — 직전 수를 점수·줄·조각 세트까지 그대로 되돌립니다. <kbd>Ctrl</kbd>+<kbd>Z</kbd> 로도 되돌릴 수 있고, <kbd>1</kbd>~<kbd>3</kbd> 키로 조각을 고를 수 있습니다.</li>
+</ul>"""),
+    ("💡", "단계별 힌트 · 모드 · 오늘의 도전", """
+<ul class="tip-list">
+<li><b>3단계 힌트</b> — ① 어떤 조각을 볼지 → ② 왜 그 자리가 좋은지(완성되는 줄과 점수, 가장 유리한 이유) → ③ 놓을 위치를 노란 테두리로 강조, 순서로 알려 줍니다.</li>
+<li><b>모드</b> — <b>일반 10×10</b>, <b>넓은 판 12×12</b>, <b>도전</b>(큰 블록 조각이 더 자주 나옴)이 있습니다. 모드별 전적과 최고 점수는 따로 쌓입니다.</li>
+<li><b>오늘의 도전</b> — 날짜로 정해지는 시드로 <b>매일 같은 조각 순서</b>가 나옵니다. ‘지난 도전’ 달력에서 지난 날짜의 조각 순서로 다시 도전할 수 있습니다.</li>
+</ul>"""),
+    ("📌", "자동 저장 · 장면 저장 · 공유", """
+<ul class="tip-list">
+<li><b>자동 저장</b> — 놓을 때마다 판·조각·점수·줄이 이 브라우저에 저장되어, 새로고침하거나 다시 열어도 이어집니다. 홈의 ‘하던 게임 이어하기’로도 들어올 수 있습니다.</li>
+<li><b>이 장면 저장</b> — 지금 판을 저장해 홈의 ‘막힌 장면 다시 풀기’에서 다시 도전합니다.</li>
+<li><b>이 판 공유하기</b> — 시드·모드·생성 버전(<code>gen=1</code>)을 링크에 고정해 같은 조각 순서로 친구와 겨룰 수 있습니다.</li>
+</ul>"""),
+]
+
+FAQ["block-puzzle"] = [
+    ("떨어지는 블록 게임과 무엇이 다른가요?", "이 게임은 블록을 위에서 떨어뜨려 쌓는 게임이 아닙니다. 회전·낙하 속도·시간 압박 없이, 판 아래에 주어진 3개 조각을 10×10 격자의 빈 칸에 맞춰 놓고 가로·세로 한 줄을 채우면 지워지는 차분한 배치 퍼즐입니다. 이름·조각·색상 체계·그래픽·소리까지 모두 이 사이트에서 직접 만들었습니다."),
+    ("조각을 회전하거나 옮길 수 있나요?", "조각은 주어진 모양 그대로 놓입니다(회전 없음). 한 번 놓은 조각은 ‘되돌리기’로 직전 수까지만 되돌릴 수 있습니다."),
+    ("점수는 어떻게 계산되나요?", "조각이 차지한 칸 수만큼 점수를 얻고, 줄을 지우면 1줄 100점·2줄 300점·3줄 600점·4줄 1,000점에 연속 콤보 보너스(수마다 +50점씩)가 더해집니다. 2줄 이상을 동시에 지우는 ‘동시 클리어 콤보 보너스’가 포함된 점수입니다."),
+    ("게임이 끝나는 조건은 무엇인가요?", "3개 조각을 모두 놓으면 새 3개 세트가 나오고, 남은 조각 중 어떤 것도 판의 빈 칸에 들어가지 않으면 한 판이 끝납니다. 결과 창에서 점수·지운 줄·놓은 조각·최고 점수를 보여 주고 ‘한 게임 더’로 바로 새 판을 시작합니다."),
+    ("오늘의 도전은 어떻게 다른가요?", "날짜를 시드로 조각 순서를 정하기 때문에 같은 날에는 누구나 같은 순서로 도전합니다. ‘지난 도전’ 달력에서 지난 날짜를 골라 그날의 조각 순서로 다시 해 볼 수 있고, 링크로 공유하면 친구도 같은 판에 도전합니다."),
+    ("자동 저장과 최고 기록은 어디에 저장되나요?", "진행 중인 판(판·조각·점수·줄)·모드별 최고 점수·오늘·누적 전적은 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 다만 홈의 ‘기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다."),
+]
+
 
 # ---------------------------------------------------------------------------
 # 게임별 플레이 영역 HTML
@@ -1402,6 +1457,48 @@ PLAY["gomoku"] = f"""
       </div>
       <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
 
+PLAY["block-puzzle"] = f"""
+      <div class="game-toolbar">
+        <div class="toolbar-group tb-primary">
+          <button type="button" class="btn primary small" id="btn-new">{ui('refresh', 14)} 새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)} 힌트</button>
+        </div>
+        <div class="toolbar-group tb-desk">
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
+        </div>
+        {SETTINGS_BTN}
+        {MORE_BTN}
+        <div class="toolbar-group tb-extra">
+          <div class="seg" role="group" aria-label="난이도·판 크기">
+            <button type="button" class="seg-btn" id="btn-mode-classic" aria-pressed="true">일반 10×10</button>
+            <button type="button" class="seg-btn" id="btn-mode-wide" aria-pressed="false">넓은 판 12×12</button>
+            <button type="button" class="seg-btn" id="btn-mode-challenge" aria-pressed="false">도전</button>
+          </div>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">{ui('soundOn', 16)}</button>
+        </div>
+        <div class="toolbar-spacer"></div>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-mode">일반 10×10</span>
+          <span class="stat-pill tb-core">점수 <b id="stat-score">0</b></span>
+          <span class="stat-pill tb-core">줄 <b id="stat-lines">0</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-best">최고 0점</span>
+        </div>
+      </div>
+      {SETTINGS_POP}
+      <div class="bp-layout" id="bpLayout">
+        <div class="bp-board-card">
+          <div class="bp-board" id="bpBoard" role="grid" aria-label="블록 퍼즐 10×10 판" data-n="10">
+            <div class="bp-cells" id="bpCells"></div>
+            <div class="bp-preview" id="bpPreview" aria-hidden="true"></div>
+          </div>
+          <div class="game-overlay" id="overlay" hidden></div>
+        </div>
+        <div class="bp-tray" id="bpTray" role="group" aria-label="블록 조각 3개"></div>
+      </div>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
+
 # 일반 문자열 PLAY에도 공통 설정 UI · 더 보기 · 저장/공유 주입
 #  (PLAY f-문자열은 정의 시점에 SETTINGS_BTN · MORE_BTN이 이미 치환되어 있으므로 실제 HTML로 치환한다)
 for _k in list(PLAY.keys()):
@@ -1576,6 +1673,41 @@ def game_preview_svg(gid):
         for r, c in whites:
             p.append(f'<circle cx="{gx + c * cs:.1f}" cy="{gy + r * cs:.1f}" r="3.7" fill="#fbfdff" stroke="#94a3b8" stroke-width="0.6"/>')
         p.append(f'<circle cx="{gx + 3 * cs:.1f}" cy="{gy + 3 * cs:.1f}" r="1.1" fill="#fbbf24"/>')
+    elif gid == "block-puzzle":
+        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#1a6b4d"/>')
+        cs, gp = 5.2, 0.9
+        bw = 10 * cs + 9 * gp
+        bx0, by0 = (W - bw) / 2, 4
+        p.append(f'<rect x="{bx0 - 1.6:.1f}" y="{by0 - 1.6:.1f}" width="{bw + 3.2:.1f}" height="{bw + 3.2:.1f}" rx="3.2" fill="#0d3f2c" opacity="0.75"/>')
+        bp_cols = {1: "#8fc0a3", 2: "#8fb0d8", 3: "#e0b579", 4: "#d69cb0", 5: "#a9c17f", 6: "#aa9fd8", 7: "#e2a08a"}
+        bp_filled = [
+            (2, 3, 3), (2, 4, 3), (2, 5, 3),
+            (3, 2, 1), (3, 3, 1), (4, 2, 1), (4, 3, 1),
+            (5, 6, 6), (5, 7, 6), (6, 5, 6), (6, 6, 6), (6, 7, 6), (7, 5, 4), (7, 6, 4),
+            (8, 0, 5), (8, 1, 5), (8, 2, 5), (8, 5, 3), (8, 6, 3), (8, 7, 3), (8, 8, 3),
+            (9, 0, 2), (9, 1, 2), (9, 2, 2), (9, 3, 2), (9, 4, 2), (9, 5, 2), (9, 6, 2),
+        ]
+        bp_map = {(r, c): col for r, c, col in bp_filled}
+        for i in range(100):
+            r, c = divmod(i, 10)
+            x = bx0 + c * (cs + gp); y = by0 + r * (cs + gp)
+            col = bp_map.get((r, c))
+            if col is None:
+                p.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{cs:.2f}" height="{cs:.2f}" rx="1.1" fill="rgba(255,255,255,0.09)"/>')
+            else:
+                p.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{cs:.2f}" height="{cs:.2f}" rx="1.1" fill="{bp_cols[col]}"/>')
+        # 아래 조각대: 2×2 정사각형 · 가로 세 칸 · 꺾인 세 칸
+        ty = by0 + bw + 5.2
+        tcs, tgp = 4.0, 0.6
+        bp_cells = [
+            (52.0, [(0, 0, 3), (0, 1, 3), (1, 0, 3), (1, 1, 3)]),
+            (70.0, [(0, 0, 5), (0, 1, 5), (0, 2, 5)]),
+            (91.0, [(0, 0, 4), (1, 0, 4), (1, 1, 4)]),
+        ]
+        for px, cells_p in bp_cells:
+            p.append(f'<rect x="{px - 3.2:.1f}" y="{ty - 2.2:.1f}" width="{3 * (tcs + tgp) + 5.2:.1f}" height="{3 * (tcs + tgp) + 3.4:.1f}" rx="2.4" fill="#0d3f2c" opacity="0.55"/>')
+            for rr, cc, col in cells_p:
+                p.append(f'<rect x="{px + cc * (tcs + tgp):.2f}" y="{ty + rr * (tcs + tgp):.2f}" width="{tcs:.2f}" height="{tcs:.2f}" rx="0.9" fill="{bp_cols[col]}"/>')
     return f'<svg class="gc-preview-svg" viewBox="0 0 {W} {H}" role="img" aria-label="{gid} 판 미리보기">{chr(10).join(p)}</svg>'
 
 
@@ -1600,7 +1732,7 @@ def build_home():
     # 오늘의 도전 메뉴 (보조 버튼)
     today_menu = []
     for gid, file, nm in [("freecell", "freecell.html", "프리셀"), ("klondike", "klondike.html", "클론다이크"), ("spider", "spider.html", "스파이더"),
-                          ("sudoku", "sudoku.html", "스도쿠"), ("mahjong", "mahjong.html", "마작"), ("shisensho", "shisensho.html", "사천성"), ("gomoku", "gomoku.html", "오목")]:
+                          ("sudoku", "sudoku.html", "스도쿠"), ("mahjong", "mahjong.html", "마작"), ("shisensho", "shisensho.html", "사천성"), ("gomoku", "gomoku.html", "오목"), ("block-puzzle", "block-puzzle.html", "블록 퍼즐")]:
         today_menu.append(f'<a class="daily-chip" href="{file}?daily=TODAY">{nm} 오늘의 도전</a>')
     today_menu_html = "".join(today_menu)
 
@@ -1664,7 +1796,7 @@ def build_home():
       </div>
     </section>
 
-    <section class="home-games" id="games" aria-label="게임 8종">
+    <section class="home-games" id="games" aria-label="게임 9종">
       <div class="wrap">
         <div class="games-grid">
         {cards_html}
@@ -1708,6 +1840,7 @@ def build_home():
         <section class="home-updates" id="updates" aria-label="업데이트 소식">
           <h2>업데이트 소식</h2>
           <ul class="update-list">
+            <li><b>2026-12-24</b><span>새 게임 — 9번째 게임 ‘블록 퍼즐(10×10)’: 3조각 세트·줄 지우기·동시 콤보 보너스, 일반 10×10·넓은 판 12×12·도전·오늘의 도전, 드래그·누르기 배치, 3단계 힌트.</span></li>
             <li><b>2026-12-24</b><span>새 기능 — 오늘의 3분 한 수, 이유를 보여주는 단계별 힌트, 막힌 장면 저장 · 같은 판 공유 링크, 스도쿠 자동 저장.</span></li>
             <li><b>2026-12-23</b><span>실감 트럼프 카드 아트, 모바일 가로 꽉 채우기, 열별 간격 압축, 스파이더 촤라락 배분.</span></li>
             <li><b>2026-12-22</b><span>4색 카드, 테이블 테마 4종, 집중 사운드, 한 판 되짚기(복기), 지뢰찾기 무추측 판.</span></li>
@@ -1716,7 +1849,7 @@ def build_home():
       </div>
     </section>
   </main>"""
-    return page_html("home", f"{BRAND} — 무료 고전 카드·두뇌 게임 8종 (프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목)", DESC_SITE, main, ld)
+    return page_html("home", f"{BRAND} — 무료 고전 카드·두뇌 게임 9종 (프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목·블록 퍼즐)", DESC_SITE, main, ld)
 
 
 
@@ -1732,7 +1865,7 @@ def build_about():
           <span class="game-title-ico">{ICONS['info']}</span>
           <div>
             <h1>{BRAND} 사이트 소개</h1>
-            <p class="game-lead">프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목 8종을 설치 없이 브라우저에서 즐기는 무료 고전 카드·두뇌 게임 사이트입니다.</p>
+            <p class="game-lead">프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목, 블록 퍼즐 9종을 설치 없이 브라우저에서 즐기는 무료 고전 카드·두뇌 게임 사이트입니다.</p>
           </div>
         </div>
       </div>
@@ -1755,7 +1888,7 @@ def build_about():
               <li><b>오프라인 PWA</b> — 서비스 워커가 페이지와 게임 파일을 브라우저에 캐시하므로 한 번 방문한 뒤에는 오프라인에서도 게임을 즐길 수 있습니다.</li>
             </ul>
 
-            <h2>수록 게임 8종</h2>
+            <h2>수록 게임 9종</h2>
             <h3>프리셀 (FreeCell)</h3>
             <p>4개의 프리셀과 8개의 캐스케이드, 4개의 파운데이션으로 52장의 카드를 정리하는 전략형 카드 게임입니다. 모든 카드가 앞면으로 공개되어 수 읽기와 공간 활용이 핵심입니다. 모든 판은 자체 해법 검증기를 통과한 <b>풀리는 판</b>만 출제되며, 클릭·더블클릭·드래그 이동, 무제한 되돌리기, 이유까지 알려주는 전략 힌트, 자동 완성, 게임 번호와 오늘의 도전, 승수·연승 기록을 지원합니다.</p>
             <h3>클론다이크 솔리테어 (Klondike)</h3>
@@ -1772,6 +1905,8 @@ def build_about():
             <p>144장의 전통 마작패(36종 무리 × 4장)를 18×8(모바일 9×16) 격자에 펼쳐, 같은 패 두 장을 <b>2번 이하로 꺾이는 선</b>(직선·1번 꺾임·2번 꺾임)으로 이어 모두 제거하는 퍼즐입니다. 보드 바깥 외곽 여백을 지나는 연결도 가능하며, 꺾은선 빔 연출, <b>역산 방식으로 100% 풀리는 판 보장</b>, 무제한 되돌리기, 연결 꺾임 수와 이유를 알려 주는 전략 힌트, 남은 패 재셔플, 게임 번호와 오늘의 도전을 지원합니다.</p>
             <h3>오목 (Gomoku)</h3>
             <p>표준 15×15 바둑판(화점 5개)에서 가로·세로·대각선 5목을 먼저 만드는 클래식 보드 게임입니다. <b>초급·중급·고급 AI 대전</b>과 2인 로컬 대전, 흑·백 선택, 렌주룰 금수(3-3·4-4·장목 금지) 옵션을 제공합니다. 100% 자체 구현 AI 엔진(패턴 가중치 평가 + 위협 차단 + 3수 미니맥스 탐색), 원목 바둑판 질감과 테이블 테마 4종, 입체 흑·백 돌, 마지막 착수 표시와 5목 줄 하이라이트, 바둑알 놓는 소리, 무르기, 전략 힌트, ‘오늘의 대결’을 지원합니다.</p>
+            <h3>블록 퍼즐 (Block Puzzle)</h3>
+            <p>10×10 격자 판(넓은 판 12×12) 아래 주어지는 블록 조각 3개를 빈 칸에 채워 가로·세로 한 줄을 완성해 지우는 차분한 퍼즐입니다. 3조각을 모두 놓으면 새 세트가 나오고, 남은 조각 중 어떤 것도 놓을 수 없으면 게임이 끝납니다. 조각·색상·판·효과음까지 100% 자체 제작이며, 떨어지는 블록·회전·시간 압박 없이 생각하며 놓습니다. 드래그 앤 드롭과 눌러서 놓기, 반투명 미리보기와 줄 완성 예정 하이라이트, 되돌리기, 이유를 알려 주는 3단계 힌트, 동시 2줄 이상 지우는 콤보 보너스, 일반 10×10·넓은 판 12×12·도전 모드, 매일 같은 조각 순서의 오늘의 도전, 자동 저장을 지원합니다.</p>
 
             <h2>이용 방법</h2>
             <ol>
@@ -1789,7 +1924,7 @@ def build_about():
       </div>
     </div>
   </main>"""
-    desc = f"{BRAND} 소개 — 프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목 8종을 100% 자체 제작으로 제공하는 무료 고전 카드·두뇌 게임 사이트의 원칙과 이용 방법."
+    desc = f"{BRAND} 소개 — 프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목·블록 퍼즐 9종을 100% 자체 제작으로 제공하는 무료 고전 카드·두뇌 게임 사이트의 원칙과 이용 방법."
     return page_html("about", "사이트 소개", desc, main)
 
 
@@ -1821,7 +1956,7 @@ def build_privacy():
               <li>게임별 승리 횟수, 연승, 최고 기록, 최근 플레이 기록</li>
               <li>오늘의 데일리 챌린지 완료 여부, 오늘의 3분 한 수 완료 기록</li>
               <li>진행 중인 게임의 자동 저장(스도쿠 퍼즐 입력·메모·시간)과 하던 게임 이어하기 진행, 📌 저장해 둔 막힌 장면</li>
-              <li>클론다이크 뽑기 방식(1장/3장), 스파이더 수트 수, 스도쿠 난이도, 지뢰찾기 난이도, 마작 레이아웃·열린 패 강조, 사천성 판 모양·게임 번호, 오목 모드·난이도·돌 색·렌주룰 금수 같은 최근 선택한 설정</li>
+              <li>클론다이크 뽑기 방식(1장/3장), 스파이더 수트 수, 스도쿠 난이도, 지뢰찾기 난이도, 마작 레이아웃·열린 패 강조, 사천성 판 모양·게임 번호, 오목 모드·난이도·돌 색·렌주룰 금수, 블록 퍼즐 난이도·최고 점수 같은 최근 선택한 설정</li>
             </ul>
             <h2>3. 서비스 워커와 오프라인 캐시</h2>
             <p>오프라인에서도 게임을 이용할 수 있도록 서비스 워커가 페이지·스타일시트·스크립트·아이콘 파일을 브라우저 캐시에 저장합니다. 캐시에는 개인정보가 포함되지 않으며, 브라우저의 사이트 데이터 삭제로 언제든 제거할 수 있습니다.</p>

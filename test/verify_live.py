@@ -4,7 +4,7 @@
 
 https://feelandbe-creator.github.io/classic-games/ 에 실제로 배포된 사이트를
 Playwright(Chromium)로 열어 12개 페이지 HTTP 200 · 콘솔 에러 0 · 외부 요청 0과
-8종 게임 렌더링·핵심 조작·‘한 게임 더’ 배너·PWA(manifest/sw)를 확인하고 라이브 스크린샷을 저장합니다.
+9종 게임 렌더링·핵심 조작·‘한 게임 더’ 배너·PWA(manifest/sw)를 확인하고 라이브 스크린샷을 저장합니다.
 
 실행 예:
   LD_LIBRARY_PATH=/workspace/.build-tools/sysroot/usr/lib/x86_64-linux-gnu \
@@ -22,10 +22,10 @@ from playwright.sync_api import sync_playwright
 PROJECT = Path(__file__).resolve().parent.parent
 LIVE = "https://feelandbe-creator.github.io/classic-games/"
 PAGES = ["", "freecell.html", "klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "mahjong.html",
-         "shisensho.html", "gomoku.html", "daily-puzzle.html", "guides.html", "about.html", "contact.html", "privacy.html"]
+         "shisensho.html", "gomoku.html", "block-puzzle.html", "daily-puzzle.html", "guides.html", "about.html", "contact.html", "privacy.html"]
 ASSETS = ["manifest.json", "sw.js", "assets/styles.css", "assets/site.js", "assets/games-common.js",
           "js/freecell.js", "js/klondike.js", "js/spider.js", "js/sudoku.js", "js/minesweeper-pool.js", "js/minesweeper.js",
-          "js/mahjong.js", "js/shisensho.js", "js/gomoku.js", "js/home.js", "js/daily-puzzle.js", "js/guides.js",
+          "js/mahjong.js", "js/shisensho.js", "js/gomoku.js", "js/block-puzzle.js", "js/home.js", "js/daily-puzzle.js", "js/guides.js",
           "assets/icon-192.png", "assets/icon-512.png", "assets/favicon.svg", "assets/og-cover.png", "robots.txt", "sitemap.xml"]
 
 results = []
@@ -161,8 +161,8 @@ def main():
         # ---- 홈 ----
         resp = page.goto(LIVE, wait_until="load"); page.wait_for_timeout(600)
         check("라이브 홈", "HTTP 200 · 타이틀", resp.status == 200 and "MindDeck" in page.title(), page.title())
-        check("라이브 홈", "게임 카드 8개 · 옛 데일리/내 기록/최근 플레이/접힌 소개·FAQ 없음",
-              page.locator(".game-card").count() == 8
+        check("라이브 홈", "게임 카드 9개 · 옛 데일리/내 기록/최근 플레이/접힌 소개·FAQ 없음",
+              page.locator(".game-card").count() == 9
               and page.locator("#daily, .daily-banner, .daily-link, #records, .home-records, #recordsGrid, #recentList, .recent-item, #homeMore, #about, .home-more, #home-faq").count() == 0)
         check("라이브 홈", "상단 테마 스위치 라이트·다크 2개만 (시스템 버튼 없음)",
               page.locator(".theme-switch-btn").count() == 2 and page.locator(".theme-switch-btn[data-theme-value='system']").count() == 0
@@ -179,9 +179,9 @@ def main():
                      first: document.getElementById('firstVisit') ? !document.getElementById('firstVisit').hidden : false,
                      cont: document.getElementById('continueArea') ? !document.getElementById('continueArea').hidden : null,
                      docW: document.documentElement.scrollWidth }; }""")
-        check("라이브 홈", "개편 히어로: 태그라인 · ‘오늘의 3분 한 수 시작’(→daily-puzzle.html) · ‘오늘의 도전’ · 게임판 미리보기 SVG 8 · 한 줄 요약 8",
+        check("라이브 홈", "개편 히어로: 태그라인 · ‘오늘의 3분 한 수 시작’(→daily-puzzle.html) · ‘오늘의 도전’ · 게임판 미리보기 SVG 9 · 한 줄 요약 9",
               h0["tag"] == "잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다." and h0["ctaHref"] == "daily-puzzle.html" and "오늘의 3분 한 수 시작" in h0["ctaText"]
-              and "오늘의 도전" in h0["subText"] and "고전 카드·두뇌 게임" in h0["h1"] and h0["svgs"] == 8 and h0["lines"] == 8, str({k: h0[k] for k in ("tag", "ctaHref", "svgs", "lines")}))
+              and "오늘의 도전" in h0["subText"] and "고전 카드·두뇌 게임" in h0["h1"] and h0["svgs"] == 9 and h0["lines"] == 9, str({k: h0[k] for k in ("tag", "ctaHref", "svgs", "lines")}))
         check("라이브 홈", "차별점 ‘큰 글씨 · 설명하는 힌트 · 가입 없이 바로’ · 접힌 개인 전적(요약 ‘첫 한 판을 시작해 보세요’) · 공략·업데이트 · 초슬림 2줄 푸터 · 가로 넘침 0",
               "큰 글씨" in h0["diff"] and "설명하는 힌트" in h0["diff"] and "가입 없이 바로" in h0["diff"] and h0["detailsOpen"] is False
               and h0["summary"] == "첫 한 판을 시작해 보세요" and h0["guide"] and h0["updates"] and h0["first"] and h0["cont"] is False
@@ -215,6 +215,8 @@ def main():
           MD.recordLose('minesweeper', {time: 20, mode: 'beginner'});
           MD.recordWin('mahjong', {time: 205, mode: 'turtle', daily: true});
           MD.recordWin('shisensho', {time: 188, mode: 'daily', daily: true});
+          MD.recordLose('block-puzzle', {time: 40, mode: 'classic'});
+          localStorage.setItem('md:block-puzzle:best', JSON.stringify({classic: 1250}));
           MD.recordWin('gomoku', {time: 95, mode: 'medium'});
           MD.recordLose('gomoku', {time: 61, mode: 'medium'});
         }""")
@@ -228,8 +230,10 @@ def main():
                   sw: document.documentElement.scrollWidth, docH: document.documentElement.scrollHeight, statsBottom: Math.round(sec.bottom), footerTop: Math.round(f.top),
                   clipped: Array.from(document.querySelectorAll('.stat-row span')).filter(e => e.scrollWidth > e.clientWidth + 1).length};
         }""")
-        check("라이브 홈 전적", "전적 섹션: 8게임 · 난이도 21행 · 오늘/누적 값(어제 기록 제외) · 게임별 합계",
-              hs["cards"] == 8 and hs["rows"] == 21 and hs["sw"] <= 1441 and hs["clipped"] == 0
+        check("라이브 홈 전적", "전적 섹션: 9게임 · 난이도 25행 · 오늘/누적 값(어제 기록 제외) · 게임별 합계 · 블록 퍼즐 판 수/최고 점수",
+              hs["cards"] == 9 and hs["rows"] == 25 and hs["sw"] <= 1441 and hs["clipped"] == 0
+              and hs["cells"].get("block-puzzle:classic") == ["1판", "1판 · 최고 1,250점"] and hs["cells"].get("block-puzzle:wide") == ["—", "—"]
+              and hs["totals"].get("block-puzzle") == "오늘 1판 · 누적 1판"
               and hs["cells"].get("freecell:daily") == ["1승", "2승 · 최고 01:40"] and hs["cells"].get("freecell:standard") == ["1승", "1승 · 최고 05:00"]
               and hs["cells"].get("klondike:3") == ["1승", "1승 · 최고 02:22"] and hs["cells"].get("spider:2") == ["1승", "1승 · 최고 06:20"]
               and hs["cells"].get("sudoku:easy") == ["1승", "1승 · 최고 05:12"]
@@ -238,7 +242,7 @@ def main():
               and hs["cells"].get("gomoku:medium") == ["1승 1패", "1승 1패 · 승률 50% · 최고 01:35"]
               and hs["totals"].get("freecell") == "오늘 2승 · 누적 3승",
               str({k: hs["cells"].get(k) for k in ("freecell:daily", "minesweeper:beginner", "gomoku:medium")}) + str(hs["totals"].get("freecell")))
-        check("라이브 홈 전적", "데스크톱 1440: 공략·업데이트 아래 펼친 전적 표(2열 8카드) · 가로 넘침 0 · 잘림 0", hs["statsBottom"] <= hs["footerTop"] and hs["docH"] <= 2400 and hs["sw"] <= 1441, str({k: hs[k] for k in ("statsBottom", "footerTop", "docH", "sw")}))
+        check("라이브 홈 전적", "데스크톱 1440: 공략·업데이트 아래 펼친 전적 표(2열 9카드) · 가로 넘침 0 · 잘림 0", hs["statsBottom"] <= hs["footerTop"] and hs["docH"] <= 2400 and hs["sw"] <= 1441, str({k: hs[k] for k in ("statsBottom", "footerTop", "docH", "sw")}))
         page.screenshot(path=str(PROJECT / "preview-live-home.png"))
         page.screenshot(path=str(PROJECT / "preview-live-home-full.png"), full_page=True)
 
@@ -296,7 +300,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261224b 배포 반영", "v=20261224b" in up["css"] and "v=20261224b" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261224c 배포 반영", "v=20261224c" in up["css"] and "v=20261224c" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -535,9 +539,65 @@ def main():
         page.locator("#overlay button", has_text="새 게임").click(); page.wait_for_timeout(300)
         check("라이브 오목", "모달 '새 게임' → 새 대국(수 0)", page.evaluate("() => window.__mdTest.state().moves") == 0 and page.locator("#stat-moves").text_content() == "0")
 
-        # ---- 라이브 게임 페이지 전적 블록 (8종) ----
+        # ---- 블록 퍼즐 (9번째 게임) ----
+        resp = page.goto(LIVE + "block-puzzle.html?test=1", wait_until="load"); page.wait_for_timeout(600)
+        bpl = page.evaluate("""() => ({ cells: document.querySelectorAll('#bpCells .bp-cell').length, pieces: document.querySelectorAll('#bpTray .bp-piece[data-slot]').length,
+            mode: document.getElementById('stat-mode').textContent.trim(), sw: document.documentElement.scrollWidth, bw: Math.round(document.getElementById('bpBoard').getBoundingClientRect().width),
+            saveBtn: !!document.getElementById('btn-save-scene'), shareBtn: !!document.getElementById('btn-share'), svg: document.querySelectorAll('.game-toolbar svg.ui-svg').length })""")
+        check("라이브 블록 퍼즐", "HTTP 200 · 10×10 100칸 · 조각 3개 · 자체 SVG 아이콘 · 이 장면 저장·이 판 공유하기 · 가로 넘침 0",
+              resp.status == 200 and bpl["cells"] == 100 and bpl["pieces"] == 3 and bpl["mode"] == "일반 10×10" and bpl["saveBtn"] and bpl["shareBtn"] and bpl["svg"] >= 8 and bpl["sw"] <= 1441, str(bpl))
+        page.screenshot(path=str(PROJECT / "preview-live-block-puzzle.png"))
+        page.locator('#bpTray .bp-piece[data-slot="0"]').click(); page.wait_for_timeout(150)
+        page.locator('#bpCells .bp-cell[data-i="44"]').click(); page.wait_for_timeout(360)
+        bpp = page.evaluate("() => ({ moves: window.__mdTest.state().moves, score: window.__mdTest.state().score, filled: document.querySelectorAll('#bpCells .bp-cell.filled').length, msg: document.getElementById('status-msg').textContent })")
+        check("라이브 블록 퍼즐", "조각 선택 → 보드 칸 클릭 배치 · 점수 상승", bpp["moves"] == 1 and bpp["score"] >= 1 and bpp["filled"] == bpp["score"], str(bpp))
+        page.locator("#btn-undo").click(); page.wait_for_timeout(240)
+        bpu = page.evaluate("() => ({ moves: window.__mdTest.state().moves, score: window.__mdTest.state().score, filled: document.querySelectorAll('#bpCells .bp-cell.filled').length })")
+        check("라이브 블록 퍼즐", "되돌리기 → 배치 취소(점수 0)", bpu["moves"] == 0 and bpu["score"] == 0 and bpu["filled"] == 0, str(bpu))
+        page.evaluate("""() => { const b = new Array(100).fill(0); for (let c = 0; c < 8; c++) b[c] = 1; window.__mdTest.setBoard(b, [{shapeId:'h2_0', color: 2}, null, null], {mode:'classic', score: 10}); }"""); page.wait_for_timeout(150)
+        page.locator('#bpTray .bp-piece[data-slot="0"]').click(); page.wait_for_timeout(120)
+        page.locator('#bpCells .bp-cell[data-i="8"]').click(); page.wait_for_timeout(70)
+        bpc = page.evaluate("() => ({ clearing: document.querySelectorAll('#bpCells .bp-cell.clearing').length, msg: document.getElementById('status-msg').textContent })")
+        page.wait_for_timeout(560)
+        bpa = page.evaluate("() => ({ score: window.__mdTest.state().score, lines: window.__mdTest.state().lines, filled: document.querySelectorAll('#bpCells .bp-cell.filled').length })")
+        check("라이브 블록 퍼즐", "가로 1줄 완성 → 10칸 지우기 애니메이션 + +100점 · 줄 1 · 판 정리",
+              bpc["clearing"] == 10 and "줄을 완성했습니다" in bpc["msg"] and bpa["score"] == 112 and bpa["lines"] == 1 and bpa["filled"] == 0, str({"c": bpc["clearing"], "msg": bpc["msg"], "a": bpa}))
+        page.evaluate("() => window.__mdTest.newGame({mode:'classic', seed: 4242})"); page.wait_for_timeout(220)
+        page.locator("#btn-hint").click(); page.wait_for_timeout(200)
+        bph1 = page.evaluate("() => { const b = document.getElementById('hintBubble'); return { step: b.dataset.step, show: b.classList.contains('show'), piece: document.querySelectorAll('#bpTray .bp-piece.hint-piece').length }; }")
+        page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(160)
+        bph2 = page.evaluate("() => { const b = document.getElementById('hintBubble'); return { step: b.dataset.step }; }")
+        page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(160)
+        bph3 = page.evaluate("() => { const b = document.getElementById('hintBubble'); return { step: b.dataset.step, final: b.classList.contains('hint-final'), cells: document.querySelectorAll('#bpCells .bp-cell.bp-hint').length }; }")
+        check("라이브 블록 퍼즐", "3단계 힌트: 1단계 놓을 조각 강조 → 2단계 이유 → 3단계 위치 강조(노란 테두리)",
+              bph1["show"] and bph1["step"] == "1" and bph1["piece"] == 1 and bph2["step"] == "2" and bph3["step"] == "3" and bph3["final"] and bph3["cells"] >= 1,
+              str({"1": bph1["step"], "2": bph2["step"], "3": bph3["step"], "cells": bph3["cells"]}))
+        page.screenshot(path=str(PROJECT / "preview-live-block-puzzle-hint.png"))
+        page.locator("#hintBubble .hb-close").click(); page.wait_for_timeout(120)
+        page.evaluate("() => window.__mdTest.startDaily('2026-12-20')"); page.wait_for_timeout(200)
+        bpd = page.evaluate("() => { const s = window.__mdTest.state(); return { key: s.dailyKey, seed: s.seed, expect: MD.dailySeedInt('block-puzzle', '2026-12-20'), label: document.getElementById('stat-mode').textContent.trim(), pieces: s.pieces.map(p => p.shapeId).join(',') }; }")
+        page.evaluate("() => window.__mdTest.startDaily('2026-12-20')"); page.wait_for_timeout(160)
+        bpd2 = page.evaluate("() => window.__mdTest.state().pieces.map(p => p.shapeId).join(',')")
+        check("라이브 블록 퍼즐", "오늘의 도전: 날짜 시드로 같은 조각 순서(2026-12-20) · 라벨 ‘12월 20일 도전’",
+              bpd["key"] == "2026-12-20" and bpd["seed"] == bpd["expect"] and bpd["pieces"] == bpd2 and "12월 20일 도전" in bpd["label"], str(bpd))
+        page.evaluate("""() => { const b = new Array(100).fill(0); for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) if ((r + c) % 2 === 0) b[r * 10 + c] = 1;
+            window.__mdTest.setBoard(b, [{shapeId:'dot_0', color: 1}, {shapeId:'h2_0', color: 2}, {shapeId:'sq2_0', color: 3}], {mode:'classic', score: 500}); }"""); page.wait_for_timeout(150)
+        page.locator('#bpTray .bp-piece[data-slot="0"]').click(); page.wait_for_timeout(120)
+        page.locator('#bpCells .bp-cell[data-i="1"]').click(); page.wait_for_timeout(600)
+        bpo = page.evaluate("() => { const ov = document.getElementById('overlay'); return { over: window.__mdTest.state().over, overlay: !ov.hidden, text: ov.textContent, best: window.__mdTest.best().classic || 0 }; }")
+        check("라이브 블록 퍼즐", "게임 종료 모달(점수·지운 줄·놓은 조각·최고 기록) · 최고 점수 저장 · 한 게임 더 버튼",
+              bpo["over"] and bpo["overlay"] and "501점" in bpo["text"] and "한 게임 더" in bpo["text"] and "최고" in bpo["text"] and bpo["best"] >= 501, str(bpo["text"][:80]))
+        page.screenshot(path=str(PROJECT / "preview-live-block-puzzle-gameover.png"))
+        page.locator("#overlay .btn.ghost").click(); page.wait_for_timeout(200)
+        bpban = page.evaluate("() => { const e = document.getElementById('endBanner'); return e ? { hidden: e.hidden, has: (e.textContent || '').includes('한 게임 더') } : null; }")
+        check("라이브 블록 퍼즐", "모달 닫기 → 보드 위 ‘한 게임 더’ 배너", bool(bpban) and not bpban["hidden"] and bpban["has"], str(bpban))
+        page.locator("#btn-again").click(); page.wait_for_timeout(300)
+        check("라이브 블록 퍼즐", "‘한 게임 더’ → 새 판(점수 0 · 빈 판)",
+              page.evaluate("() => !window.__mdTest.state().over && window.__mdTest.state().score === 0 && window.__mdTest.state().moves === 0 && document.querySelectorAll('#bpCells .bp-cell.filled').length === 0"))
+
+        # ---- 라이브 게임 페이지 전적 블록 (9종) ----
         gs_bad = []
-        for gid in ["freecell", "klondike", "spider", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku"]:
+        for gid in ["freecell", "klondike", "spider", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle"]:
             page.goto(LIVE + gid + ".html?test=1", wait_until="load"); page.wait_for_timeout(450)
             info = page.evaluate("""() => { const box = document.getElementById('gameStats'); if (!box) return {exists: false};
               const br = box.getBoundingClientRect(); const sm = document.getElementById('status-msg').getBoundingClientRect(); const gf = document.getElementById('guideFaq').getBoundingClientRect();
@@ -546,7 +606,7 @@ def main():
                       rows: Array.from(box.querySelectorAll('[data-gs-row]:not(.gs-row-head)')).length}; }""")
             if not (info.get("exists") and info["inPlay"] and info["afterStatus"] and info["beforeGuide"] and info["sw"] <= 1441 and info["clipped"] == 0 and info["rows"] >= 2):
                 gs_bad.append((gid, info))
-        check("라이브 게임 전적", "8종 게임 페이지: 게임판(#status-msg) 아래·규칙/FAQ 위 전적 블록 · 가로 넘침 0 · 잘림 0", not gs_bad, str(gs_bad[:2]))
+        check("라이브 게임 전적", "9종 게임 페이지: 게임판(#status-msg) 아래·규칙/FAQ 위 전적 블록 · 가로 넘침 0 · 잘림 0", not gs_bad, str(gs_bad[:2]))
         page.goto(LIVE + "freecell.html?test=1", wait_until="load"); page.wait_for_timeout(450)
         before_cell = page.evaluate("() => document.querySelector('#gameStats [data-gs-cell=\"daily:today\"]').textContent.trim()")
         before_today_total = page.evaluate("() => document.querySelector('#gameStats [data-gs-total]').textContent.trim()")
@@ -630,7 +690,7 @@ def main():
         page.locator("#btn-daily-cal").click(); page.wait_for_timeout(220)
         cl = page.evaluate("""() => { const m = document.getElementById('dailyCalModal'); const tk = MD.dateKey(); const cell = document.querySelector('.cal-cell[data-cal-date="' + tk + '"]');
           return { shown: !m.hidden, chips: document.querySelectorAll('#calGames .cal-game-chip').length, today: !!cell, month: document.getElementById('calMonthLabel').textContent }; }""")
-        check("라이브 1단계", "홈 '지난 도전' 달력 모달: 게임 칩 7개 · 이번 달 · 오늘 날짜 칸 표시", cl["shown"] and cl["chips"] == 7 and cl["today"], str(cl))
+        check("라이브 1단계", "홈 '지난 도전' 달력 모달: 게임 칩 8개 · 이번 달 · 오늘 날짜 칸 표시", cl["shown"] and cl["chips"] == 8 and cl["today"], str(cl))
         page.screenshot(path=str(PROJECT / "preview-live-calendar-modal.png"))
         page.locator("#calClose").click(); page.wait_for_timeout(100)
 
@@ -795,10 +855,10 @@ def main():
               and mh["tsLeft"] >= 0 and mh["tsRight"] <= 390 and mh["themeBtns"] == 2, str({k: mh[k] for k in ("logoLines", "logoH", "logoRight", "tsLeft", "tsRight", "themeBtns")}))
         mhero = mp.evaluate("""() => ({ tag: ((document.querySelector('.home-tagline') || {}).textContent || '').trim(), cta: document.getElementById('btn-3min') ? Math.round(document.getElementById('btn-3min').getBoundingClientRect().width) : 0,
             svgs: document.querySelectorAll('.gc-preview-svg').length, diff: ((document.querySelector('.diff-line') || {}).textContent || '').trim(), sw: document.documentElement.scrollWidth })""")
-        check("라이브 모바일", "홈 개편(390): 태그라인 · 전체 폭 큰 버튼 · 게임판 미리보기 8 · 차별점 · 가로 넘침 0",
-              mhero["tag"] == "잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다." and mhero["cta"] >= 300 and mhero["svgs"] == 8 and "가입 없이 바로" in mhero["diff"] and mhero["sw"] <= 391, str(mhero))
-        check("라이브 모바일", "홈: 게임 카드 8개(기록 잘림 없음) · 중복 섹션 없음 · 초슬림 2줄 푸터",
-              mh["cards"] == 8 and not mh["clipped"] and mh["removed"] == 0 and mh["footH"] <= 80 and mh["footSameRow"]
+        check("라이브 모바일", "홈 개편(390): 태그라인 · 전체 폭 큰 버튼 · 게임판 미리보기 9 · 차별점 · 가로 넘침 0",
+              mhero["tag"] == "잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다." and mhero["cta"] >= 300 and mhero["svgs"] == 9 and "가입 없이 바로" in mhero["diff"] and mhero["sw"] <= 391, str(mhero))
+        check("라이브 모바일", "홈: 게임 카드 9개(기록 잘림 없음) · 중복 섹션 없음 · 초슬림 2줄 푸터",
+              mh["cards"] == 9 and not mh["clipped"] and mh["removed"] == 0 and mh["footH"] <= 80 and mh["footSameRow"]
               and mh["footLinks"] == ["사이트 소개", "문의", "개인정보처리방침"], str({k: mh[k] for k in ("cards", "clipped", "removed", "footH", "footSameRow")}))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-home.png"))
         mp.locator(".site-footer").screenshot(path=str(PROJECT / "preview-live-mobile-footer.png"))
@@ -825,8 +885,8 @@ def main():
                   inside: cards.every(b => b.left >= 0 && b.right <= 390), top: Math.round(r.top), bottom: Math.round(r.bottom),
                   ms: document.querySelector('[data-stat-cell="minesweeper:beginner:all"]').textContent.trim()};
         }""")
-        check("라이브 모바일 홈 전적", "390px: 전적 1열 8카드 · 가로 넘침 0 · 잘림 0 · 값 표시",
-              mhs["sw"] <= 391 and mhs["cols"] == 1 and mhs["cards"] == 8 and mhs["clipped"] == 0 and mhs["inside"]
+        check("라이브 모바일 홈 전적", "390px: 전적 1열 9카드 · 가로 넘침 0 · 잘림 0 · 값 표시",
+              mhs["sw"] <= 391 and mhs["cols"] == 1 and mhs["cards"] == 9 and mhs["clipped"] == 0 and mhs["inside"]
               and mhs["ms"] == "1승 1패 · 승률 50% · 최고 00:41", str(mhs))
         mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-home-full.png"), full_page=True)
@@ -1236,6 +1296,31 @@ def main():
         la = bp.evaluate("() => ({ dealing: window.__mdTest.dealing(), cards: document.querySelectorAll('#tabRow .playing-card').length, flying: document.querySelectorAll('.deal-fly').length })")
         check("라이브 20261224b", "스파이더 스톡 배분 완료(라이브): .deal-fly 정리 · dealing 해제 · 64장", (not la["dealing"]) and la["flying"] == 0 and la["cards"] == 64, str(la))
         bctx.close()
+
+        # ---- 라이브 블록 퍼즐(모바일 390) ----
+        mp.goto(LIVE + "block-puzzle.html?test=1", wait_until="load"); mp.wait_for_timeout(500)
+        mbp = mp.evaluate("""() => { const b = document.getElementById('bpBoard').getBoundingClientRect(); const t = document.getElementById('bpTray').getBoundingClientRect(); const tb = document.getElementById('thumbBar');
+            const c = document.querySelector('#bpCells .bp-cell').getBoundingClientRect();
+            return { sw: document.documentElement.scrollWidth, bw: Math.round(b.width), br: Math.round(b.right), bbot: Math.round(b.bottom), ttop: Math.round(t.top), tr: Math.round(t.right),
+                     cell: Math.round(c.width * 10) / 10, tb: tb ? getComputedStyle(tb).display : '', tbBtns: tb ? Array.from(tb.querySelectorAll('button')).map(x => x.id) : [] }; }""")
+        check("라이브 블록 퍼즐(모바일)", "390px: 판·조각대 화면 안 · 칸 30px 이상 · 엄지 바(되돌리기·힌트·새 게임) · 가로 넘침 0",
+              mbp["sw"] <= 391 and mbp["br"] <= 390 and mbp["bw"] >= 300 and mbp["cell"] >= 30 and mbp["tr"] <= 390 and mbp["ttop"] >= mbp["bbot"] and mbp["tb"] == "flex" and mbp["tbBtns"] == ["tb-undo", "tb-hint", "tb-new"], str(mbp))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-block-puzzle.png"))
+        mp.locator('#bpTray .bp-piece[data-slot="0"]').tap(); mp.wait_for_timeout(160)
+        mp.locator('#bpCells .bp-cell[data-i="44"]').tap(); mp.wait_for_timeout(340)
+        mbt = mp.evaluate("() => ({ moves: window.__mdTest.state().moves, score: window.__mdTest.state().score, filled: document.querySelectorAll('#bpCells .bp-cell.filled').length })")
+        check("라이브 블록 퍼즐(모바일)", "탭 배치(조각 탭 → 보드 칸 탭) → 배치 · 점수 상승", mbt["moves"] == 1 and mbt["score"] >= 1 and mbt["filled"] == mbt["score"], str(mbt))
+        mp.locator("#tb-undo").tap(); mp.wait_for_timeout(240)
+        mbu = mp.evaluate("() => ({ moves: window.__mdTest.state().moves, score: window.__mdTest.state().score, filled: document.querySelectorAll('#bpCells .bp-cell.filled').length })")
+        check("라이브 블록 퍼즐(모바일)", "엄지 바 되돌리기 → 배치 취소", mbu["moves"] == 0 and mbu["score"] == 0 and mbu["filled"] == 0, str(mbu))
+        mp.set_viewport_size({"width": 844, "height": 390}); mp.wait_for_timeout(500)
+        mbl = mp.evaluate("""() => { const b = document.getElementById('bpBoard').getBoundingClientRect(); const t = document.getElementById('bpTray').getBoundingClientRect(); const chip = document.getElementById('lc-undo');
+            return { sw: document.documentElement.scrollWidth, bh: Math.round(b.height), bbot: Math.round(b.bottom), tleft: Math.round(t.left), bw: Math.round(b.width), tr: Math.round(t.right),
+                     pos: getComputedStyle(document.querySelector('.bp-layout')).position, chip: chip ? getComputedStyle(chip).display : '' }; }""")
+        check("라이브 블록 퍼즐(모바일)", "가로 몰입 뷰(844×390): 판 화면 높이 안 · 조각대 오른쪽 세로 · 미니 칩 · 넘침 0",
+              mbl["sw"] <= 845 and mbl["pos"] == "fixed" and mbl["bh"] <= 380 and mbl["bbot"] <= 390 and mbl["tleft"] >= mbl["bw"] - 1 and mbl["tr"] <= 844 and mbl["chip"] == "grid", str(mbl))
+        mp.screenshot(path=str(PROJECT / "preview-live-mobile-landscape-block-puzzle.png"))
+        mp.set_viewport_size({"width": 390, "height": 844}); mp.wait_for_timeout(400)
 
         mctx.close()
         browser.close()
