@@ -1129,7 +1129,8 @@ def main():
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-landscape.png"))
         mp.set_viewport_size({"width": 390, "height": 844}); mp.wait_for_timeout(700)
 
-        # 라이브 모바일: 클론다이크·스파이더 가로 스크롤 없음
+        # 라이브 모바일: 클론다이크·스파이더 가로 스크롤 없음 (앞선 방문의 자동 저장은 지우고 새 판으로 확인)
+        mp.evaluate("() => { try { localStorage.removeItem('md:spider:save'); localStorage.removeItem('md:klondike:save'); localStorage.removeItem('md:progress'); } catch (e) {} }")
         for page_name, cards, min_cw in [("klondike", 28, 49), ("spider", 54, 33)]:
             mp.goto(LIVE + page_name + ".html", wait_until="load"); mp.wait_for_timeout(500)
             mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(150)
