@@ -360,6 +360,7 @@
 
   var state = null;
   var history = [];
+  var SAVE_KEY = 'shisensho:save';
   var tileEls = [];
   var popTimers = {};
   var beamTimer = null;
@@ -407,7 +408,7 @@
     setDefaultMsg();
     stats();
     if (seedInput) seedInput.value = String(seed);
-    MD.touchProgress('shisensho', progressInfo);
+    clearSave(); // 새 판 시작 — 이전 판의 자동 저장을 지웁니다(중단 상태는 다음 쌍 제거부터 다시 저장).
   }
 
   // ---------- 장면 저장 · 이어하기 ----------
@@ -419,10 +420,31 @@
       remaining: state.remaining, moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10
     };
   }
+  // 자동 저장용 — 장면 상태 + 되돌리기(undo) 스택
+  function serializeSave() {
+    var s = sceneState();
+    if (!s) return null;
+    s.hist = history.slice(-80);
+    s.savedAt = Date.now();
+    return s;
+  }
   function progressInfo() {
     if (!state || state.won || state.moves < 1) return null;
     var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed + ' · ' + SHAPES[state.shape].name;
-    return { title: '사천성', note: label + ' · ' + state.remaining + '패 남음 · ' + state.moves + '쌍 제거 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+    return { title: '사천성', note: label + ' · ' + state.remaining + '패 남음 · ' + state.moves + '쌍 제거 · ' + MD.fmtTime(getElapsed()), state: serializeSave() };
+  }
+  // 진행 상태를 localStorage(md:shisensho:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
+  function persistSave() {
+    if (!state) return;
+    if (state.won) { clearSave(); return; }
+    if (state.moves < 1) { clearSave(); return; } // 아직 한 쌍도 제거하지 않은 판(되돌리기로 0수로 돌아온 경우 포함)은 저장하지 않습니다.
+    try { window.localStorage.setItem('md:' + SAVE_KEY, JSON.stringify(serializeSave())); } catch (e) { /* 저장 불가 환경 무시 */ }
+    var pi = progressInfo();
+    if (pi) MD.saveProgressNow('shisensho', pi); else MD.clearProgress('shisensho');
+  }
+  function clearSave() {
+    try { window.localStorage.removeItem('md:' + SAVE_KEY); } catch (e) { /* noop */ }
+    MD.clearProgress('shisensho');
   }
   function restoreFromObject(o) {
     if (!o || typeof o !== 'object' || !SHAPES[o.shape] || !Array.isArray(o.kinds) || !Array.isArray(o.present)) return false;
@@ -437,7 +459,7 @@
     state.elapsed = (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0;
     state._t0 = state.elapsed > 0 ? Date.now() : null;
     state.won = false; state.selected = null; state.hint = null;
-    history = [];
+    history = Array.isArray(o.hist) ? o.hist.slice() : [];
     clearPreview(); clearBeam();
     for (var i = 0; i < n; i++) {
       var el = tileEls[i];
@@ -451,7 +473,7 @@
     MD.clearEnded(); MD.hideOverlay(overlay);
     refresh();
     if (seedInput) seedInput.value = String(state.seed);
-    MD.touchProgress('shisensho', progressInfo);
+    persistSave();
     return true;
   }
 
@@ -687,7 +709,7 @@
     popTile(a); popTile(b);
     MD.sound('match');
     refresh();
-    MD.touchProgress('shisensho', progressInfo);
+    persistSave();
     if (state.remaining === 0) { win(); return; }
     if (state.pairs.length === 0) {
       setMsg('막혔습니다! 💡 힌트로 확인하거나 🔀 섞기로 남은 패를 다시 풀 수 있는 배치로 바꿔 보세요.');
@@ -726,6 +748,7 @@
       setMsg('섞기 전 패 배치로 되돌렸습니다.');
     }
     refresh();
+    persistSave();
   }
 
   // ---------- 힌트 (연결 꺾임 수 + 전략 이유 말풍선) ----------
@@ -832,7 +855,7 @@
     for (var i = 0; i < kinds.length; i++) if (present[i]) setFace(i);
     MD.sound('deal');
     refresh();
-    MD.touchProgress('shisensho', progressInfo);
+    persistSave();
     if (reviewCta) reviewCta.hidden = true;
     setMsg('남은 패 ' + state.remaining + '장을 다시 섞었습니다 — 풀 수 있는 배치로 재구성했습니다.');
   }
@@ -1040,7 +1063,7 @@
     state.selected = null;
     state.hint = null;
     MD.cancelHintFlow && MD.cancelHintFlow();
-    MD.clearProgress('shisensho');
+    clearSave();
     clearPreview();
     refresh();
     var wonState = state;
@@ -1068,23 +1091,23 @@
           { label: '연승', value: (st.streak || 0) + '승' },
           { label: '최고 기록', value: MD.fmtTime(st.bestTime) }
         ],
-        buttons: (function () {
-          var bs = [
-            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-            { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('shisensho'), true); } }
-          ];
-          if (history.length) bs.push({ label: '🔍 한 판 되짚기', cls: '', onClick: function () { openReviewShisensho(); } });
-          if (wasDaily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
-            MD.shareDaily({ game: 'shisensho', gameName: '사천성', seed: state.seed, time: t, moves: state.moves, movesLabel: '제거', dateKey: state.dailyKey, extra: state.moves + '쌍' });
-          } });
-          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
-          return bs;
-        })()
+        buttons: MD.endModalButtons(overlay, {
+          onNew: function () { newRandom(); },
+          onReplay: function () { replaySame(); },
+          extra: (function () {
+            var ex = [];
+            if (history.length) ex.push({ label: '🔍 한 판 되짚기', cls: '', onClick: function () { openReviewShisensho(); } });
+            if (wasDaily) ex.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+              MD.shareDaily({ game: 'shisensho', gameName: '사천성', seed: state.seed, time: t, moves: state.moves, movesLabel: '제거', dateKey: state.dailyKey, extra: state.moves + '쌍' });
+            } });
+            return ex;
+          })()
+        })
       });
       MD.markEnded({
         daily: wasDaily,
-        onAgain: function () { if (wasDaily) newDaily(); else newRandom(); },
-        onNormal: function () { newRandom(); },
+        onNew: function () { newRandom(); },
+        onReplay: function () { replaySame(); },
         onReview: function () { openReviewShisensho(); }
       });
     };
@@ -1149,6 +1172,12 @@
     deal(n, false, autoShape());
   }
   function newDaily() { deal(MD.dailyNumber('shisensho'), true, autoShape()); }
+  // '이 게임 한 번 더' — 방금 끝낸 판과 같은 시드·모양(오늘의 도전 포함)으로 초기 배치부터 다시 시작
+  function replaySame() {
+    if (!state) return;
+    var sd = state.seed, dl = !!state.daily, sh = state.shape, dk = state.dailyKey || null;
+    deal(sd, dl, sh, dk);
+  }
   function goSeed() {
     if (!seedInput) return;
     var n = parseInt(seedInput.value, 10);
@@ -1227,6 +1256,16 @@
       didInit = true;
     }
   }
+  // 자동 저장된 중단 상태(md:shisensho:save)가 있으면 즉시 이어서 재개
+  if (!didInit) {
+    var savedGame = MD.get(SAVE_KEY, null);
+    if (savedGame && restoreFromObject(savedGame)) {
+      var snote = progressInfo() ? progressInfo().note : '';
+      setMsg('이어서 하기 — 자동 저장해 둔 판을 불러왔습니다' + (snote ? ' (' + snote + ')' : '') + '.');
+      MD.toast('↩ 자동 저장해 둔 판을 이어서 엽니다' + (snote ? ' — ' + snote : ''));
+      didInit = true;
+    }
+  }
   if (!didInit) {
     var initDaily = MD.dailyFromQuery();
     if (initDaily && initDaily !== MD.dateKey()) {
@@ -1248,6 +1287,8 @@
     var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' · ' : '') + SHAPES[state.shape].name;
     return { game: 'shisensho', gameName: '사천성', seed: state.seed, mode: state.shape, modeLabel: label, daily: !!state.daily, dateKey: state.dailyKey || undefined };
   });
+  window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

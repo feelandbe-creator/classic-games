@@ -300,7 +300,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261224c 배포 반영", "v=20261224c" in up["css"] and "v=20261224c" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261224d 배포 반영", "v=20261224d" in up["css"] and "v=20261224d" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -340,15 +340,26 @@ def main():
         w1 = page.evaluate("() => ({ overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '' })")
         check("라이브 업그레이드", "승리: 콘페티·카드 폭포 캔버스 → 결과 모달(점수·새 게임)",
               w0["fx"] and w0["canvas"] and not w0["overlay"] and w1["overlay"] and "점수" in w1["text"] and "새 게임" in w1["text"], f"{w0} / {w1['text'][:30]}")
-        # 모달 닫기 → 보드 위 '한 게임 더' 배너 → 클릭으로 새 판
-        page.locator("#overlay button", has_text="닫기").click(); page.wait_for_timeout(400)
-        b0 = page.evaluate("""() => { const el = document.getElementById('endBanner'); if (!el) return null; const btn = document.getElementById('btn-again'); const br = btn.getBoundingClientRect(); const nb = document.getElementById('btn-again-normal');
-            return { hidden: el.hidden, text: btn.textContent.trim(), w: Math.round(br.width), h: Math.round(br.height), normal: !nb.hidden, pulse: document.getElementById('btn-new').classList.contains('ended-pulse') }; }""")
-        check("라이브 업그레이드", "모달 닫기 → '한 게임 더' 배너 + '일반 새 게임' · 새 게임 버튼 강조",
-              b0 is not None and not b0["hidden"] and b0["text"] == "한 게임 더" and b0["w"] >= 190 and b0["h"] >= 50 and b0["normal"] and b0["pulse"], str(b0))
-        page.locator("#btn-again-normal").click(); page.wait_for_timeout(350)
-        b1 = page.evaluate("() => ({ hidden: document.getElementById('endBanner').hidden, moves: document.getElementById('stat-moves').textContent, game: document.getElementById('stat-game').textContent, pulse: document.getElementById('btn-new').classList.contains('ended-pulse') })")
-        check("라이브 업그레이드", "'일반 새 게임' 클릭 → 새 판 시작 · 배너 숨김", b1["hidden"] and b1["moves"] == "0" and "오늘의 도전" not in b1["game"] and not b1["pulse"], str(b1))
+        # 종료 모달 3버튼(새 게임 · 이 게임 한 번 더 · 취소) → 취소 → 종료 배너 3버튼 → 이 게임 한 번 더
+        fbtns = page.evaluate("() => Array.from(document.querySelectorAll('#overlay button')).map(b => b.textContent.trim())")
+        check("라이브 업그레이드", "승리 모달 3버튼: [새 게임] [이 게임 한 번 더] (+결과 공유) [취소] · 옛 '한 게임 더'/'일반 새 게임'/'닫기' 없음",
+              fbtns[:2] == ["새 게임", "이 게임 한 번 더"] and fbtns[-1] == "취소" and "한 게임 더" not in fbtns and "일반 새 게임" not in fbtns and "닫기" not in fbtns, str(fbtns))
+        page.screenshot(path=str(PROJECT / "preview-live-end-modal-3btn.png"))
+        fc_seed = page.evaluate("() => window.__mdTest.state().seed")
+        page.locator("#overlay button", has_text="취소").click(); page.wait_for_timeout(400)
+        bc = page.evaluate("() => ({ ov: !document.getElementById('overlay').hidden, banner: document.getElementById('endBanner') ? !document.getElementById('endBanner').hidden : false, pulse: document.getElementById('btn-new').classList.contains('ended-pulse'), won: window.__mdTest.state().won })")
+        check("라이브 업그레이드", "모달 '취소' → 팝업·배너 닫힘 · 끝난 판 화면 유지 · 새 게임 버튼 강조",
+              (not bc["ov"]) and (not bc["banner"]) and bc["pulse"] and bc["won"], str(bc))
+        page.evaluate("() => window.MD.showEndBanner()"); page.wait_for_timeout(300)
+        b0 = page.evaluate("""() => { const el = document.getElementById('endBanner'); if (!el) return null; const btn = document.getElementById('btn-end-new'); const br = btn.getBoundingClientRect();
+            return { hidden: el.hidden, btns: Array.from(el.querySelectorAll('.eb-actions button')).filter(b => !b.hidden).map(b => b.textContent.trim()), w: Math.round(br.width), h: Math.round(br.height), pulse: document.getElementById('btn-new').classList.contains('ended-pulse') }; }""")
+        check("라이브 업그레이드", "종료 배너 3버튼: [새 게임] 큰 버튼 + [이 게임 한 번 더] + [취소] · 새 게임 버튼 강조",
+              b0 is not None and not b0["hidden"] and b0["btns"] == ["새 게임", "이 게임 한 번 더", "취소"] and b0["w"] >= 190 and b0["h"] >= 50 and b0["pulse"], str(b0))
+        page.screenshot(path=str(PROJECT / "preview-live-end-banner-3btn.png"))
+        page.locator("#btn-end-replay").click(); page.wait_for_timeout(400)
+        b1 = page.evaluate("() => ({ hidden: document.getElementById('endBanner').hidden, moves: document.getElementById('stat-moves').textContent, seed: window.__mdTest.state().seed, daily: window.__mdTest.state().daily, pulse: document.getElementById('btn-new').classList.contains('ended-pulse') })")
+        check("라이브 업그레이드", "배너 '이 게임 한 번 더' 클릭 → 같은 시드·같은 모드로 새 판 시작 · 배너 숨김",
+              b1["hidden"] and b1["moves"] == "0" and b1["seed"] == fc_seed and not b1["pulse"], str(b1))
 
         # ---- 라이브 차별화 기능: 큰 글씨 · 테마 4종 · 집중 사운드 · 전략 힌트 · 풀리는 판 보장 ----
         resp = page.goto(LIVE + "freecell.html", wait_until="load"); page.wait_for_timeout(600)
@@ -501,11 +512,17 @@ def main():
         wm = page.evaluate("() => ({ overlay: !document.getElementById('overlay').hidden, text: document.getElementById('overlay').textContent || '' })")
         check("라이브 사천성", "해법 72쌍 → 승리 모달(클리어·점수·시간·연승·새 게임)",
               wm["overlay"] and "클리어" in wm["text"] and "점수" in wm["text"] and "연승" in wm["text"] and "새 게임" in wm["text"], wm["text"][:40])
-        page.locator("#overlay button", has_text="닫기").click(); page.wait_for_timeout(400)
-        sbn = page.evaluate("() => { const el = document.getElementById('endBanner'); return el ? { hidden: el.hidden, text: document.getElementById('btn-again').textContent.trim() } : null; }")
-        check("라이브 사천성", "모달 닫기 → '한 게임 더' 배너", sbn is not None and not sbn["hidden"] and sbn["text"] == "한 게임 더", str(sbn))
-        page.locator("#btn-again").click(); page.wait_for_timeout(400)
-        check("라이브 사천성", "'한 게임 더' → 새 판 144패 · 배너 숨김", page.locator("#stat-left").text_content() == "144" and page.locator("#endBanner").is_hidden())
+        sbtns = page.evaluate("() => Array.from(document.querySelectorAll('#overlay button')).map(b => b.textContent.trim())")
+        check("라이브 사천성", "승리 모달 3버튼: [새 게임] [이 게임 한 번 더] (+한 판 되짚기) [취소]",
+              sbtns[:2] == ["새 게임", "이 게임 한 번 더"] and sbtns[-1] == "취소" and "한 게임 더" not in sbtns, str(sbtns))
+        ss_seed = page.evaluate("() => window.__mdTest.state().seed")
+        page.locator("#overlay button", has_text="취소").click(); page.wait_for_timeout(350)
+        sbc = page.evaluate("() => ({ ov: !document.getElementById('overlay').hidden, banner: document.getElementById('endBanner') ? !document.getElementById('endBanner').hidden : false, pulse: document.getElementById('btn-new').classList.contains('ended-pulse'), won: window.__mdTest.state().won })")
+        check("라이브 사천성", "'취소' → 팝업·배너 닫힘 · 끝난 판(144패 제거) 유지 · 새 게임 강조", (not sbc["ov"]) and (not sbc["banner"]) and sbc["pulse"] and sbc["won"], str(sbc))
+        page.evaluate("() => window.MD.showEndBanner()"); page.wait_for_timeout(250)
+        page.locator("#btn-end-replay").click(); page.wait_for_timeout(400)
+        check("라이브 사천성", "배너 '이 게임 한 번 더' → 같은 시드로 새 판 144패 · 배너 숨김",
+              page.locator("#stat-left").text_content() == "144" and page.evaluate("() => window.__mdTest.state().seed") == ss_seed and page.locator("#endBanner").is_hidden())
 
         # ---- 오목 (8번째 게임) ----
         resp = page.goto(LIVE + "gomoku.html?test=1", wait_until="load"); page.wait_for_timeout(600)
@@ -585,14 +602,18 @@ def main():
         page.locator('#bpTray .bp-piece[data-slot="0"]').click(); page.wait_for_timeout(120)
         page.locator('#bpCells .bp-cell[data-i="1"]').click(); page.wait_for_timeout(600)
         bpo = page.evaluate("() => { const ov = document.getElementById('overlay'); return { over: window.__mdTest.state().over, overlay: !ov.hidden, text: ov.textContent, best: window.__mdTest.best().classic || 0 }; }")
-        check("라이브 블록 퍼즐", "게임 종료 모달(점수·지운 줄·놓은 조각·최고 기록) · 최고 점수 저장 · 한 게임 더 버튼",
-              bpo["over"] and bpo["overlay"] and "501점" in bpo["text"] and "한 게임 더" in bpo["text"] and "최고" in bpo["text"] and bpo["best"] >= 501, str(bpo["text"][:80]))
+        check("라이브 블록 퍼즐", "게임 종료 모달(점수·지운 줄·놓은 조각·최고 기록) · 최고 점수 저장 · [새 게임] [이 게임 한 번 더] [취소]",
+              bpo["over"] and bpo["overlay"] and "501점" in bpo["text"] and "새 게임" in bpo["text"] and "이 게임 한 번 더" in bpo["text"] and "취소" in bpo["text"]
+              and "한 게임 더" not in bpo["text"] and "최고" in bpo["text"] and bpo["best"] >= 501, str(bpo["text"][:120]))
         page.screenshot(path=str(PROJECT / "preview-live-block-puzzle-gameover.png"))
         page.locator("#overlay .btn.ghost").click(); page.wait_for_timeout(200)
-        bpban = page.evaluate("() => { const e = document.getElementById('endBanner'); return e ? { hidden: e.hidden, has: (e.textContent || '').includes('한 게임 더') } : null; }")
-        check("라이브 블록 퍼즐", "모달 닫기 → 보드 위 ‘한 게임 더’ 배너", bool(bpban) and not bpban["hidden"] and bpban["has"], str(bpban))
-        page.locator("#btn-again").click(); page.wait_for_timeout(300)
-        check("라이브 블록 퍼즐", "‘한 게임 더’ → 새 판(점수 0 · 빈 판)",
+        bpcan = page.evaluate("() => ({ ov: !document.getElementById('overlay').hidden, banner: document.getElementById('endBanner') ? !document.getElementById('endBanner').hidden : false, over: window.__mdTest.state().over, score: window.__mdTest.state().score })")
+        check("라이브 블록 퍼즐", "모달 '취소' → 팝업·배너 닫힘 · 끝난 판(501점) 유지", (not bpcan["ov"]) and (not bpcan["banner"]) and bpcan["over"] and bpcan["score"] == 501, str(bpcan))
+        page.evaluate("() => window.MD.showEndBanner()"); page.wait_for_timeout(220)
+        bpban = page.evaluate("() => { const e = document.getElementById('endBanner'); return e ? { hidden: e.hidden, btns: Array.from(e.querySelectorAll('.eb-actions button')).filter(b => !b.hidden).map(b => b.textContent.trim()) } : null; }")
+        check("라이브 블록 퍼즐", "종료 배너 3버튼 [새 게임] [이 게임 한 번 더] [취소]", bool(bpban) and not bpban["hidden"] and bpban["btns"] == ["새 게임", "이 게임 한 번 더", "취소"], str(bpban))
+        page.locator("#btn-end-replay").click(); page.wait_for_timeout(300)
+        check("라이브 블록 퍼즐", "'이 게임 한 번 더' → 같은 판 새 시작(점수 0 · 빈 판)",
               page.evaluate("() => !window.__mdTest.state().over && window.__mdTest.state().score === 0 && window.__mdTest.state().moves === 0 && document.querySelectorAll('#bpCells .bp-cell.filled').length === 0"))
 
         # ---- 라이브 게임 페이지 전적 블록 (9종) ----
@@ -1321,6 +1342,153 @@ def main():
               mbl["sw"] <= 845 and mbl["pos"] == "fixed" and mbl["bh"] <= 380 and mbl["bbot"] <= 390 and mbl["tleft"] >= mbl["bw"] - 1 and mbl["tr"] <= 844 and mbl["chip"] == "grid", str(mbl))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-landscape-block-puzzle.png"))
         mp.set_viewport_size({"width": 390, "height": 844}); mp.wait_for_timeout(400)
+
+        # ---- 라이브 20261224d: 9종 자동 저장·복원 · 사라락 상수(660ms/260ms) · 모바일 3버튼 팝업 ----
+        dctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        dp = dctx.new_page(); attach(dp, "live-d24")
+
+        def _d_save(gid):
+            return dp.evaluate("(k) => { try { return JSON.parse(localStorage.getItem('md:' + k) || 'null'); } catch (e) { return null; } }", gid + ":save")
+
+        # 프리셀
+        dp.goto(LIVE + "freecell.html?test=1", wait_until="load"); dp.wait_for_timeout(500)
+        fcmv = dp.evaluate("""() => { const st = window.__mdTest.state();
+            for (let c = 0; c < 8; c++) for (let d = 0; d < 8; d++) if (c !== d) { const i = st.tab[c].length - 1; if (i >= 0 && window.__mdTest.move({ z: 't', c: c, i: i }, { z: 't', c: d })) return { c: c, d: d }; }
+            return null; }""")
+        dp.wait_for_timeout(320)
+        d0 = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:freecell:save') || 'null'); return { seed: s.seed, moves: s.moves, svMoves: sv && sv.moves, svHist: sv && Array.isArray(sv.hist) ? sv.hist.length : -1, prog: !!(JSON.parse(localStorage.getItem('md:progress') || '{}').freecell) }; }")
+        check("라이브 20261224d", "프리셀: 이동 후 md:freecell:save 자동 저장(undo 스택 포함) + md:progress",
+              bool(fcmv) and d0["svMoves"] == d0["moves"] >= 1 and d0["svHist"] >= 1 and d0["prog"], str(d0))
+        dp.reload(wait_until="load"); dp.wait_for_timeout(540)
+        d1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, moves: s.moves, msg: document.getElementById('status-msg').textContent, undoDisabled: document.getElementById('btn-undo').disabled, flips: MD.FLIP_MS, step: MD.AUTO_STEP_MS, ease: MD.FLIP_EASE }; }")
+        check("라이브 20261224d", "프리셀: 새로고침 후 자동 저장 복원(같은 판·이동 수·undo 스택) · '이어서' 안내",
+              d1["seed"] == d0["seed"] and d1["moves"] == d0["moves"] and "이어서" in d1["msg"] and not d1["undoDisabled"], str({k: d1[k] for k in ("seed", "moves", "msg", "undoDisabled")}))
+        check("라이브 20261224d", "사라락 상수: FLIP_MS 660 · AUTO_STEP_MS 260 · FLIP_EASE cubic-bezier(0.22, 1, 0.36, 1)",
+              d1["flips"] == 660 and d1["step"] == 260 and d1["ease"] == "cubic-bezier(0.22, 1, 0.36, 1)", str({k: d1[k] for k in ("flips", "step", "ease")}))
+        dp.screenshot(path=str(PROJECT / "preview-live-autosave-restored-freecell.png"))
+        dp.wait_for_timeout(80)
+        # 프리셀 원탭 자동 이동 660ms 비행(자동 저장 복원 화면 위에서)
+        dp.evaluate("() => { localStorage.setItem('md:autofound', 'false'); localStorage.setItem('md:autocomplete', 'false'); }")
+        dp.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
+            window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0],
+              tab: [[C(6, 0)], [C(1, 1)], [C(12, 0)], [], [C(12, 2)], [C(12, 3)], [C(11, 0)], [C(11, 1)]] }); }""")
+        dp.wait_for_timeout(260)
+        dp.locator('#tabRow .col[data-c="0"] .playing-card').last.click(); dp.wait_for_timeout(110)
+        df = dp.evaluate("() => { const fl = document.querySelector('.playing-card.flipping'); return { n: document.querySelectorAll('.playing-card.flipping').length, tr: fl ? fl.style.transition : '' }; }")
+        check("라이브 20261224d", "프리셀 원탭 자동 이동: 660ms FLIP 비행(cubic-bezier(0.22, 1, 0.36, 1))",
+              df["n"] >= 1 and "660ms" in df["tr"] and "cubic-bezier(0.22, 1, 0.36, 1)" in df["tr"], str(df))
+        dp.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); localStorage.removeItem('md:freecell:save'); localStorage.removeItem('md:progress'); }")
+
+        # 클론다이크
+        dp.goto(LIVE + "klondike.html?test=1", wait_until="load"); dp.wait_for_timeout(480)
+        dp.locator(".stock-pile").click(); dp.wait_for_timeout(330)
+        kd = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:klondike:save') || 'null'); return { seed: s.seed, moves: s.moves, stock: s.stock.length, svMoves: sv && sv.moves, hist: sv && Array.isArray(sv.hist) }; }")
+        dp.reload(wait_until="load"); dp.wait_for_timeout(540)
+        kd1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, moves: s.moves, stock: s.stock.length, waste: s.waste.length, msg: document.getElementById('status-msg').textContent, undoDisabled: document.getElementById('btn-undo').disabled }; }")
+        check("라이브 20261224d", "클론다이크: 카드 뽑기 후 자동 저장 → 새로고침 복원(덱·버린 패·이동 수·undo)",
+              kd1["seed"] == kd["seed"] and kd1["moves"] == kd["moves"] and kd1["stock"] == kd["stock"] and kd1["waste"] == 1 and "이어서" in kd1["msg"] and not kd1["undoDisabled"], str(kd1))
+
+        # 스파이더
+        dp.goto(LIVE + "spider.html?test=1", wait_until="load"); dp.wait_for_timeout(500)
+        dp.wait_for_function("() => !window.__mdTest.dealing() && document.querySelectorAll('.deal-fly').length === 0", timeout=5000)
+        dp.wait_for_timeout(120)
+        dp.locator(".sp-stock").click(); dp.wait_for_timeout(140)
+        sd = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:spider:save') || 'null'); return { seed: s.seed, suits: s.suits, moves: s.moves, stock: s.stock.length, svMoves: sv && sv.moves, hist: sv && Array.isArray(sv.hist) }; }")
+        dp.wait_for_timeout(1300)
+        dp.reload(wait_until="load"); dp.wait_for_timeout(580)
+        sd1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, suits: s.suits, moves: s.moves, stock: s.stock.length, cards: document.querySelectorAll('#tabRow .playing-card').length, dealing: window.__mdTest.dealing(), msg: document.getElementById('status-msg').textContent }; }")
+        check("라이브 20261224d", "스파이더: 덱 나누기 후 자동 저장 → 새로고침 즉시 복원(덱 40 · 카드 64 · 초기 배분 연출 없이)",
+              sd1["seed"] == sd["seed"] and sd1["suits"] == sd["suits"] and sd1["moves"] == sd["moves"] and sd1["stock"] == 40 and sd1["cards"] == 64 and (not sd1["dealing"]) and "이어서" in sd1["msg"], str(sd1))
+
+        # 스도쿠
+        dp.goto(LIVE + "sudoku.html?test=1", wait_until="load"); dp.wait_for_timeout(480)
+        sidx = dp.evaluate("""() => { const s = window.__mdTest.state(); for (let i = 0; i < 81; i++) if (!s.puzzle[i]) return i; return -1; }""")
+        sdig = dp.evaluate("(i) => window.__mdTest.state().solution[i]", sidx)
+        dp.locator(f".s-cell[data-i='{sidx}']").click(); dp.wait_for_timeout(70)
+        dp.keyboard.press(str(sdig)); dp.wait_for_timeout(240)
+        sud = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:sudoku:save') || 'null'); return { seed: s.seed, moves: s.moves, grid: s.grid.join(','), svMoves: sv && sv.moves, hist: sv && Array.isArray(sv.hist) }; }")
+        dp.reload(wait_until="load"); dp.wait_for_timeout(500)
+        sud1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, moves: s.moves, grid: s.grid.join(','), msg: document.getElementById('status-msg').textContent, undoDisabled: document.getElementById('btn-undo').disabled }; }")
+        check("라이브 20261224d", "스도쿠: 입력 후 자동 저장 → 새로고침 복원(입력 칸·이동 수·undo 스택)",
+              sud1["seed"] == sud["seed"] and sud1["moves"] == sud["moves"] and sud1["grid"] == sud["grid"] and "이어서" in sud1["msg"] and not sud1["undoDisabled"], str({k: sud1[k] for k in ("moves", "msg")}))
+
+        # 지뢰찾기
+        dp.goto(LIVE + "minesweeper.html?test=1", wait_until="load"); dp.wait_for_timeout(480)
+        dp.locator('#msBoard .ms-cell[data-i="40"]').click(); dp.wait_for_timeout(260)
+        msd = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:minesweeper:save') || 'null'); return { seed: s.seed, mode: s.mode, revealed: s.revealedCount, cells: Array.from(document.querySelectorAll('#msBoard .ms-cell.revealed')).map(c => c.dataset.i).join(','), svSeed: sv && sv.seed }; }")
+        dp.reload(wait_until="load"); dp.wait_for_timeout(500)
+        msd1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, mode: s.mode, revealed: s.revealedCount, cells: Array.from(document.querySelectorAll('#msBoard .ms-cell.revealed')).map(c => c.dataset.i).join(','), msg: document.getElementById('status-msg').textContent }; }")
+        check("라이브 20261224d", "지뢰찾기: 첫 칸 공개 후 자동 저장 → 새로고침 복원(열린 칸·지뢰 배치·난이도)",
+              msd["revealed"] >= 1 and msd1["seed"] == msd["seed"] and msd1["mode"] == msd["mode"] and msd1["revealed"] == msd["revealed"] and msd1["cells"] == msd["cells"] and "이어서" in msd1["msg"], str({k: msd1[k] for k in ("revealed", "msg")}))
+
+        # 마작
+        dp.goto(LIVE + "mahjong.html?test=1", wait_until="load"); dp.wait_for_timeout(500)
+        mjp = dp.evaluate("() => window.__mdTest.pairs()[0]")
+        dp.evaluate("(p) => window.__mdTest.removePair(p[0], p[1])", mjp); dp.wait_for_timeout(280)
+        mjd = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:mahjong:save') || 'null'); return { seed: s.seed, layout: s.layout, remaining: s.remaining, svRem: sv && sv.remaining, hist: sv && Array.isArray(sv.hist) }; }")
+        dp.reload(wait_until="load"); dp.wait_for_timeout(580)
+        mjd1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, layout: s.layout, remaining: s.remaining, left: document.getElementById('stat-left').textContent, gone: document.querySelectorAll('#mjBoard .mj-tile.mj-gone').length, msg: document.getElementById('status-msg').textContent }; }")
+        check("라이브 20261224d", "마작: 짝 제거 후 자동 저장 → 새로고침 복원(남은 패 142·제거 표시·undo 스택)",
+              mjd1["seed"] == mjd["seed"] and mjd1["remaining"] == 142 and mjd1["left"] == "142" and mjd1["gone"] == 2 and "이어서" in mjd1["msg"], str({k: mjd1[k] for k in ("remaining", "left", "gone", "msg")}))
+
+        # 사천성
+        dp.goto(LIVE + "shisensho.html?test=1", wait_until="load"); dp.wait_for_timeout(500)
+        ssp = dp.evaluate("() => window.__mdTest.pairs()[0]")
+        dp.evaluate("(p) => window.__mdTest.removePair(p.a, p.b)", ssp); dp.wait_for_timeout(280)
+        ssd = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:shisensho:save') || 'null'); return { seed: s.seed, shape: s.shape, remaining: s.remaining, svRem: sv && sv.remaining, hist: sv && Array.isArray(sv.hist) }; }")
+        dp.reload(wait_until="load"); dp.wait_for_timeout(580)
+        ssd1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, shape: s.shape, remaining: s.remaining, left: document.getElementById('stat-left').textContent, gone: document.querySelectorAll('#ssBoard .ss-tile.ss-gone').length, msg: document.getElementById('status-msg').textContent }; }")
+        check("라이브 20261224d", "사천성: 한 쌍 제거 후 자동 저장 → 새로고침 복원(남은 패 142·제거 표시·undo 스택)",
+              ssd1["seed"] == ssd["seed"] and ssd1["remaining"] == 142 and ssd1["left"] == "142" and ssd1["gone"] == 2 and "이어서" in ssd1["msg"], str({k: ssd1[k] for k in ("remaining", "left", "gone", "msg")}))
+
+        # 오목
+        dp.goto(LIVE + "gomoku.html?test=1", wait_until="load"); dp.wait_for_timeout(500)
+        dp.evaluate("() => window.__mdTest.play(7, 7)"); dp.wait_for_timeout(950)
+        god = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:gomoku:save') || 'null'); return { seed: s.seed, mode: s.mode, level: s.level, moves: s.moves, grid: window.__mdTest.grid().join(''), svMoves: sv && sv.moves }; }")
+        dp.reload(wait_until="load"); dp.wait_for_timeout(720)
+        god1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, mode: s.mode, level: s.level, moves: s.moves, grid: window.__mdTest.grid().join(''), stones: document.querySelectorAll('.go-pt.black, .go-pt.white').length, msg: document.getElementById('status-msg').textContent }; }")
+        check("라이브 20261224d", "오목: 착수 후 자동 저장 → 새로고침 복원(그리드·수순·모드/난이도)",
+              god1["seed"] == god["seed"] and god1["mode"] == god["mode"] and god1["level"] == god["level"] and god1["moves"] == god["moves"] and god1["grid"] == god["grid"] and god1["stones"] >= 2 and "이어서" in god1["msg"], str({k: god1[k] for k in ("moves", "stones", "msg")}))
+
+        # 블록 퍼즐
+        dp.goto(LIVE + "block-puzzle.html?test=1", wait_until="load"); dp.wait_for_timeout(500)
+        bph = dp.evaluate("() => window.__mdTest.computeHint()")
+        dp.evaluate("(h) => window.__mdTest.place(h.slot, h.r, h.c)", bph); dp.wait_for_timeout(330)
+        bpd0 = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:block-puzzle:save') || 'null'); return { score: s.score, moves: s.moves, board: s.board.join(''), svMoves: sv && sv.moves, hist: sv && Array.isArray(sv.hist) }; }")
+        dp.reload(wait_until="load"); dp.wait_for_timeout(540)
+        bpd1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { score: s.score, moves: s.moves, board: s.board.join(''), msg: document.getElementById('status-msg').textContent, undoDisabled: document.getElementById('btn-undo').disabled }; }")
+        check("라이브 20261224d", "블록 퍼즐: 조각 배치 후 자동 저장 → 새로고침 복원(판·점수·undo 스택)",
+              bpd1["score"] == bpd0["score"] and bpd1["moves"] == 1 and bpd1["board"] == bpd0["board"] and "이어서" in bpd1["msg"] and not bpd1["undoDisabled"], str({k: bpd1[k] for k in ("score", "moves", "msg")}))
+        dctx.close()
+
+        # ---- 라이브 모바일 390×844: 종료 팝업 3버튼 + 자동 저장 복원 화면 스크린샷 ----
+        dmctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        dmp = dmctx.new_page(); attach(dmp, "live-d24-mobile")
+        dmp.goto(LIVE + "freecell.html?test=1", wait_until="load"); dmp.wait_for_timeout(500)
+        dmp.evaluate("() => { window.scrollTo(0, 0); window.__mdTest.win(); }"); dmp.wait_for_timeout(2200)
+        dmb = dmp.evaluate("() => ({ ov: !document.getElementById('overlay').hidden, btns: Array.from(document.querySelectorAll('#overlay button')).map(b => b.textContent.trim()), sw: document.documentElement.scrollWidth })")
+        check("라이브 20261224d(모바일)", "390px 승리 모달 3버튼: [새 게임] [이 게임 한 번 더] (+결과 공유) [취소] · 넘침 0",
+              dmb["ov"] and dmb["btns"][:2] == ["새 게임", "이 게임 한 번 더"] and dmb["btns"][-1] == "취소" and dmb["sw"] <= 391, str(dmb))
+        dmp.screenshot(path=str(PROJECT / "preview-live-mobile-end-modal-3btn.png"))
+        dmp.locator("#overlay button", has_text="취소").tap(); dmp.wait_for_timeout(400)
+        dmc = dmp.evaluate("() => ({ ov: !document.getElementById('overlay').hidden, banner: document.getElementById('endBanner') ? !document.getElementById('endBanner').hidden : false, pulse: document.getElementById('btn-new').classList.contains('ended-pulse'), won: window.__mdTest.state().won })")
+        check("라이브 20261224d(모바일)", "모달 '취소' → 팝업·배너 닫힘 · 끝난 판 유지 · 새 게임 강조", (not dmc["ov"]) and (not dmc["banner"]) and dmc["pulse"] and dmc["won"], str(dmc))
+        dmp.evaluate("() => { window.MD.showEndBanner(); window.scrollTo(0, 0); }"); dmp.wait_for_timeout(300)
+        dmm = dmp.evaluate("""() => { const el = document.getElementById('endBanner'); const cr = el.querySelector('.eb-card').getBoundingClientRect(); const br = document.getElementById('btn-end-new').getBoundingClientRect();
+            return { hidden: el.hidden, btns: Array.from(el.querySelectorAll('.eb-actions button')).filter(b => !b.hidden).map(b => b.textContent.trim()), top: Math.round(cr.top), bottom: Math.round(cr.bottom), left: Math.round(cr.left), right: Math.round(cr.right), h: Math.round(br.height), sw: document.documentElement.scrollWidth }; }""")
+        check("라이브 20261224d(모바일)", "390px 종료 배너: 화면 안 3버튼(새 게임·이 게임 한 번 더·취소) · 큰 버튼 46px 이상 · 넘침 0",
+              (not dmm["hidden"]) and dmm["btns"] == ["새 게임", "이 게임 한 번 더", "취소"] and dmm["top"] >= 0 and dmm["bottom"] <= 844 and dmm["left"] >= 0 and dmm["right"] <= 390 and dmm["h"] >= 46 and dmm["sw"] <= 391, str(dmm))
+        dmp.screenshot(path=str(PROJECT / "preview-live-mobile-end-banner-3btn.png"))
+        dmp.goto(LIVE + "spider.html?test=1", wait_until="load"); dmp.wait_for_timeout(500)
+        dmp.wait_for_function("() => !window.__mdTest.dealing() && document.querySelectorAll('.deal-fly').length === 0", timeout=5000)
+        dmp.locator(".sp-stock").tap(); dmp.wait_for_timeout(150)
+        dmp.wait_for_timeout(1300)
+        dmp.reload(wait_until="load"); dmp.wait_for_timeout(600)
+        dms = dmp.evaluate("() => ({ moves: window.__mdTest.state().moves, stock: window.__mdTest.state().stock.length, cards: document.querySelectorAll('#tabRow .playing-card').length, msg: document.getElementById('status-msg').textContent, sw: document.documentElement.scrollWidth })")
+        check("라이브 20261224d(모바일)", "390px 스파이더: 덱 나누기 → 새로고침 자동 저장 복원(카드 64 · 덱 40 · '이어서')",
+              dms["moves"] == 1 and dms["stock"] == 40 and dms["cards"] == 64 and "이어서" in dms["msg"] and dms["sw"] <= 391, str(dms))
+        dmp.screenshot(path=str(PROJECT / "preview-live-mobile-autosave-restored-spider.png"))
+        dmctx.close()
 
         mctx.close()
         browser.close()

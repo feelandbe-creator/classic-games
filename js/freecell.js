@@ -24,6 +24,8 @@
 
   var state = null;
   var history = [];
+  var SAVE_KEY = 'freecell:save';
+  var HIST_SAVE_MAX = 40; // 자동 저장에 함께 넣는 되돌리기 스택 상한(최근 40수)
   var sel = null;
   var hint = null;
   var drag = null;
@@ -208,7 +210,7 @@
     setDefaultMsg();
     stats();
     if (seedInput) seedInput.value = String(seed);
-    MD.touchProgress('freecell', progressInfo);
+    clearSave(); // 새 판 시작 — 이전 판의 자동 저장을 지웁니다(중단 상태는 다음 수부터 다시 저장).
   }
 
   // ---------- 장면 저장 · 이어하기 (현재 판 상태 직렬화/복원) ----------
@@ -219,10 +221,31 @@
       free: state.free, found: state.found, tab: state.tab, moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10
     };
   }
+  // 자동 저장용 — 장면 상태 + 되돌리기(undo) 스택
+  function serializeSave() {
+    var s = sceneState();
+    if (!s) return null;
+    s.hist = history.slice(-HIST_SAVE_MAX);
+    s.savedAt = Date.now();
+    return s;
+  }
   function progressInfo() {
     if (!state || state.won || state.moves < 1) return null;
     var label = state.daily ? MD.dailyTag(state.dailyKey) + ' #' + state.seed : '게임 #' + state.seed;
-    return { title: '프리셀', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+    return { title: '프리셀', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: serializeSave() };
+  }
+  // 진행 상태를 localStorage(md:freecell:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
+  function persistSave() {
+    if (!state) return;
+    if (state.won) { clearSave(); return; }
+    if (state.moves < 1) { clearSave(); return; } // 아직 한 수도 두지 않은 판(되돌리기로 0수로 돌아온 경우 포함)은 저장하지 않습니다.
+    try { window.localStorage.setItem('md:' + SAVE_KEY, JSON.stringify(serializeSave())); } catch (e) { /* 저장 불가 환경 무시 */ }
+    var pi = progressInfo();
+    if (pi) MD.saveProgressNow('freecell', pi); else MD.clearProgress('freecell');
+  }
+  function clearSave() {
+    try { window.localStorage.removeItem('md:' + SAVE_KEY); } catch (e) { /* noop */ }
+    MD.clearProgress('freecell');
   }
   function restoreFromObject(o) {
     if (!o || typeof o !== 'object' || !Array.isArray(o.tab) || o.tab.length !== 8 || !Array.isArray(o.free) || !Array.isArray(o.found)) return false;
@@ -234,11 +257,12 @@
     state.moves = o.moves || 0;
     state.elapsed = (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0;
     state.won = false; state._t0 = state.elapsed > 0 ? Date.now() : null;
-    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    history = Array.isArray(o.hist) ? o.hist.slice() : [];
+    sel = null; hint = null; lastTap = null; lastOneTap = null;
     MD.clearEnded(); MD.hideOverlay(overlay);
     suppressFlip = true; render(); suppressFlip = false; stats();
     if (seedInput) seedInput.value = String(state.seed);
-    MD.touchProgress('freecell', progressInfo);
+    persistSave();
     return true;
   }
 
@@ -341,7 +365,7 @@
       setDefaultMsg();
       afterMove();
     }
-    MD.touchProgress('freecell', progressInfo);
+    persistSave();
     return true;
   }
 
@@ -425,7 +449,7 @@
     render();
     setDefaultMsg();
     stats();
-    MD.touchProgress('freecell', progressInfo);
+    persistSave();
   }
 
   // ---------- 힌트 (이유까지 알려주는 단계별 전략 힌트) ----------
@@ -598,7 +622,7 @@
       if (allFound()) { clearInterval(autoTimer); autoTimer = null; win(); return; }
       render();
       setMsg('🪄 ' + MD.cardText(best.card) + ' 카드를 파운데이션으로 자동으로 올렸습니다.');
-      MD.touchProgress('freecell', progressInfo);
+      persistSave();
     }, MD.AUTO_STEP_MS || 180);
   }
 
@@ -673,7 +697,7 @@
         MD.sound('place');
         render();
         setMsg('자동 완성 중… (' + moved + '장 정리)');
-        MD.touchProgress('freecell', progressInfo);
+        persistSave();
       }
     }, MD.AUTO_STEP_MS || 180);
   }
@@ -685,7 +709,7 @@
     state.won = true;
     sel = null; hint = null;
     MD.cancelHintFlow && MD.cancelHintFlow();
-    MD.clearProgress('freecell');
+    clearSave();
     render();
     var wonState = state;
     var t = Math.round(state.elapsed);
@@ -707,23 +731,23 @@
           { label: '연승', value: st.streak + '승' },
           { label: '최고 기록', value: MD.fmtTime(st.bestTime) }
         ],
-        buttons: (function () {
-          var bs = [
-            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-            { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('freecell'), true); } }
-          ];
-          if (state.daily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
-            MD.shareDaily({ game: 'freecell', gameName: '프리셀', seed: state.seed, time: t, moves: state.moves, movesLabel: '이동', dateKey: state.dailyKey });
-          } });
-          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
-          return bs;
-        })()
+        buttons: MD.endModalButtons(overlay, {
+          onNew: function () { newRandom(); },
+          onReplay: function () { replaySame(); },
+          extra: (function () {
+            var ex = [];
+            if (state.daily) ex.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+              MD.shareDaily({ game: 'freecell', gameName: '프리셀', seed: state.seed, time: t, moves: state.moves, movesLabel: '이동', dateKey: state.dailyKey });
+            } });
+            return ex;
+          })()
+        })
       });
       var wasDaily = state.daily;
       MD.markEnded({
         daily: wasDaily,
-        onAgain: function () { if (wasDaily) newDaily(); else newRandom(); },
-        onNormal: function () { newRandom(); }
+        onNew: function () { newRandom(); },
+        onReplay: function () { replaySame(); }
       });
     };
     // 콘페티 + 카드 폭포가 펼쳐진 뒤 결과 모달
@@ -1080,6 +1104,11 @@
     var n = 1 + Math.floor(Math.random() * 1000000);
     deal(n, false);
   }
+  // '이 게임 한 번 더' — 방금 끝낸 판과 같은 시드·모드(오늘의 도전 포함)로 초기 배치부터 다시 시작
+  function replaySame() {
+    if (!state) return;
+    deal(state.seed, !!state.daily, state.dailyKey || null);
+  }
   function newDaily() {
     deal(MD.dailyNumber('freecell'), true);
   }
@@ -1146,6 +1175,16 @@
       didInit = true;
     }
   }
+  // 자동 저장된 중단 상태(md:freecell:save)가 있으면 즉시 이어서 재개
+  if (!didInit) {
+    var savedGame = MD.get(SAVE_KEY, null);
+    if (savedGame && restoreFromObject(savedGame)) {
+      var snote = progressInfo() ? progressInfo().note : '';
+      setMsg('이어서 하기 — 자동 저장해 둔 판을 불러왔습니다' + (snote ? ' (' + snote + ')' : '') + '.');
+      MD.toast('↩ 자동 저장해 둔 판을 이어서 엽니다' + (snote ? ' — ' + snote : ''));
+      didInit = true;
+    }
+  }
   if (!didInit) {
     var initDaily = MD.dailyFromQuery();
     if (initDaily && initDaily !== MD.dateKey()) {
@@ -1168,12 +1207,18 @@
     var label = state.daily ? MD.dailyTag(state.dailyKey) : '기본';
     return { game: 'freecell', gameName: '프리셀', seed: state.seed, mode: state.daily ? 'daily' : 'standard', modeLabel: label, daily: !!state.daily, dateKey: state.dailyKey || undefined };
   });
+  window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
       verified: function () { return !!(state && state.dealVerified); },
       sceneState: function () { return sceneState(); },
+      saved: function () { return MD.get(SAVE_KEY, null); },
+      saveState: function () { return serializeSave(); },
+      replaySame: function () { replaySame(); },
+      newRandom: function () { newRandom(); },
       restoreObject: function (o) { return restoreFromObject(o); },
       verifySeed: function (sd) {
         var tb = buildFreecellCols(sd); var cl = tb.map(function (col) { return col.map(fcCode); });

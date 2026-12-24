@@ -34,6 +34,7 @@
   var modePref = MODES[MD.get('minesweeper:mode', 'beginner')] ? MD.get('minesweeper:mode', 'beginner') : 'beginner';
   var state = null;
   var tickTimer = null;
+  var SAVE_KEY = 'minesweeper:save';
 
   // 🧭 추측 없는 판(No-Guess) — 기본 ON (localStorage md:minesweeper:noguess)
   var ngRaw = MD.get('minesweeper:noguess', null);
@@ -48,6 +49,16 @@
   function getElapsed() { return state ? state.elapsed + (state._t0 ? (Date.now() - state._t0) / 1000 : 0) : 0; }
   function stopTimer() { if (state) { state.elapsed = getElapsed(); state._t0 = null; } }
 
+  // '이 게임 한 번 더' — 방금 끝낸 판과 같은 난이도·시드·규칙(추측 없는 판 여부)으로 처음부터 다시
+  function replaySame() {
+    if (!state) return;
+    var md = state.mode, sd = state.seed;
+    var wasNoGuess = !!state.noguessMode;
+    noGuessOn = wasNoGuess;
+    MD.set('minesweeper:noguess', wasNoGuess ? '1' : '0');
+    syncNoGuessBtn();
+    newGame(md, { seed: sd });
+  }
   function newGame(modeKey, opts) {
     opts = opts || {};
     if (MODES[modeKey]) modePref = modeKey;
@@ -71,7 +82,7 @@
     if (isRotated()) setMsg('고급 30×16 보드를 세로 화면에 맞게 16열 × 30행 세로 배치로 자동 회전했습니다. ' + baseMsg);
     else setMsg(baseMsg);
     syncButtons();
-    MD.touchProgress('minesweeper', progressInfo);
+    clearSave(); // 새 판 시작 — 이전 판의 자동 저장을 지웁니다(중단 상태는 첫 클릭·깃발부터 다시 저장).
   }
 
   // ---------- 장면 저장 · 이어하기 ----------
@@ -84,10 +95,29 @@
       elapsed: Math.round(getElapsed() * 10) / 10, firstIdx: state.firstIdx, noguessMode: !!state.noguessMode, noguess: !!state.noguess, poolUsed: !!state.poolUsed
     };
   }
+  function serializeSave() {
+    var s = sceneState();
+    if (!s) return null;
+    s.savedAt = Date.now();
+    return s;
+  }
   function progressInfo() {
     if (!state || state.over || !state.started) return null;
     var cfg = MODES[state.mode];
-    return { title: '지뢰찾기', note: cfg.name + ' ' + cfg.w + '×' + cfg.h + ' · ' + state.revealedCount + '칸 열림 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+    return { title: '지뢰찾기', note: cfg.name + ' ' + cfg.w + '×' + cfg.h + ' · ' + state.revealedCount + '칸 열림 · ' + MD.fmtTime(getElapsed()), state: serializeSave() };
+  }
+  // 진행 상태를 localStorage(md:minesweeper:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
+  function persistSave() {
+    if (!state) return;
+    if (state.over) { clearSave(); return; }
+    if (!state.started) { clearSave(); return; } // 첫 클릭 전에는 저장할 배치가 없습니다.
+    try { window.localStorage.setItem('md:' + SAVE_KEY, JSON.stringify(serializeSave())); } catch (e) { /* 저장 불가 환경 무시 */ }
+    var pi = progressInfo();
+    if (pi) MD.saveProgressNow('minesweeper', pi); else MD.clearProgress('minesweeper');
+  }
+  function clearSave() {
+    try { window.localStorage.removeItem('md:' + SAVE_KEY); } catch (e) { /* noop */ }
+    MD.clearProgress('minesweeper');
   }
   function restoreFromObject(o) {
     if (!o || typeof o !== 'object' || !MODES[o.mode] || !Array.isArray(o.cells) || o.cells.length !== MODES[o.mode].w * MODES[o.mode].h) return false;
@@ -102,7 +132,7 @@
     state._t0 = (state.started && state.elapsed > 0) ? Date.now() : (state.started ? Date.now() : null);
     MD.clearEnded(); MD.hideOverlay(overlay);
     render(); stats(); syncButtons();
-    MD.touchProgress('minesweeper', progressInfo);
+    persistSave();
     return true;
   }
 
@@ -577,7 +607,7 @@
     }
     if (state.revealedCount >= state.w * state.h - state.mines) { win(); return; }
     render(); stats();
-    MD.touchProgress('minesweeper', progressInfo);
+    persistSave();
   }
 
   function toggleFlag(idx) {
@@ -588,7 +618,7 @@
     cell.flagged = !cell.flagged;
     state.flags += cell.flagged ? 1 : -1;
     render(); stats();
-    MD.touchProgress('minesweeper', progressInfo);
+    persistSave();
   }
 
   function chord(idx) {
@@ -610,7 +640,7 @@
     stopTimer();
     state.over = true; state.won = true;
     MD.cancelHintFlow && MD.cancelHintFlow();
-    MD.clearProgress('minesweeper');
+    clearSave();
     for (var i = 0; i < state.cells.length; i++) {
       var c = state.cells[i];
       if (c.mine && !c.flagged) { c.flagged = true; state.flags++; }
@@ -632,12 +662,12 @@
           { label: '난이도', value: cfg.name },
           { label: '최고 기록', value: MD.fmtTime(st.bestTime ? st.bestTime[state.mode] : null) }
         ],
-        buttons: [
-          { label: '다시 도전', cls: 'primary', onClick: function () { newGame(state.mode); } },
-          { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-        ]
+        buttons: MD.endModalButtons(overlay, {
+          onNew: function () { newGame(state.mode); },
+          onReplay: function () { replaySame(); }
+        })
       });
-      MD.markEnded({ daily: false, onAgain: function () { newGame(state.mode); } });
+      MD.markEnded({ daily: false, onNew: function () { newGame(state.mode); }, onReplay: function () { replaySame(); } });
     };
     // 콘페티가 터진 뒤 결과 모달
     MD.celebrate({ cascade: false, onDone: showModal });
@@ -647,7 +677,7 @@
     stopTimer();
     state.over = true;
     MD.cancelHintFlow && MD.cancelHintFlow();
-    MD.clearProgress('minesweeper');
+    clearSave();
     for (var i = 0; i < state.cells.length; i++) {
       if (state.cells[i].mine) state.cells[i].revealed = true;
     }
@@ -663,12 +693,12 @@
         { label: '시간', value: MD.fmtTime(t) },
         { label: '연 칸', value: state.revealedCount + '칸' }
       ],
-      buttons: [
-        { label: '다시 도전', cls: 'primary', onClick: function () { newGame(state.mode); } },
-        { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-      ]
+      buttons: MD.endModalButtons(overlay, {
+        onNew: function () { newGame(state.mode); },
+        onReplay: function () { replaySame(); }
+      })
     });
-    MD.markEnded({ daily: false, onAgain: function () { newGame(state.mode); } });
+    MD.markEnded({ daily: false, onNew: function () { newGame(state.mode); }, onReplay: function () { replaySame(); } });
   }
 
   // ---------- 렌더링 ----------
@@ -968,6 +998,16 @@
       didInit = true;
     }
   }
+  // 자동 저장된 중단 상태(md:minesweeper:save)가 있으면 즉시 이어서 재개
+  if (!didInit) {
+    var savedGame = MD.get(SAVE_KEY, null);
+    if (savedGame && restoreFromObject(savedGame)) {
+      var snote = progressInfo() ? progressInfo().note : '';
+      setMsg('이어서 하기 — 자동 저장해 둔 판을 불러왔습니다' + (snote ? ' (' + snote + ')' : '') + '.');
+      MD.toast('↩ 자동 저장해 둔 판을 이어서 엽니다' + (snote ? ' — ' + snote : ''));
+      didInit = true;
+    }
+  }
   if (!didInit) newGame(modePref);
 
   // 막힌 장면 저장 · 공유 링크 제공자
@@ -982,11 +1022,16 @@
     return { game: 'minesweeper', gameName: '지뢰찾기', seed: state.seed, mode: state.mode, modeLabel: cfg.name + ' ' + cfg.w + '×' + cfg.h,
       rules: (state.noguessMode || noGuessOn) ? 'noguess' : 'random', extra: { first: (state.started && state.firstIdx >= 0) ? state.firstIdx : undefined } };
   });
+  window.addEventListener('pagehide', function () { if (state && !state.over) persistSave(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.over) persistSave(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, hint: computeHint, showHint: showHint,
       sceneState: function () { return sceneState(); },
+      saved: function () { return MD.get(SAVE_KEY, null); },
+      saveState: function () { return serializeSave(); },
+      replaySame: function () { replaySame(); },
       restoreObject: function (o) { return restoreFromObject(o); },
       poolInfo: function () { return window.MD_MS_NOGUESS_POOL ? Object.keys(window.MD_MS_NOGUESS_POOL).map(function (k) { return k + ':' + Object.keys(window.MD_MS_NOGUESS_POOL[k].maps).length; }).join(',') : 'none'; },
       poolLookup: function (mode, cell, seed) {

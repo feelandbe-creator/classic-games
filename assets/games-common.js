@@ -1226,7 +1226,7 @@
     if (!el) return;
     el.hidden = true;
     el.innerHTML = '';
-    // 게임 종료 후 결과 모달을 닫으면 보드 위에 '한 게임 더' 배너를 띄운다
+    // 게임 종료 후 결과 모달을 닫으면 보드 위에 종료 배너(새 게임 · 이 게임 한 번 더 · 취소)를 띄운다
     if (endPending && endedFlag) {
       endPending = false;
       renderEndBanner();
@@ -1234,9 +1234,10 @@
   }
 
   // =========================================================================
-  // 게임 종료 후 '🔄 한 게임 더' 배너 + 상단 새 게임 버튼 강조 (공통 컴포넌트)
-  //  · 각 게임은 종료(승리·패배) 직후 MD.markEnded({ daily, onAgain, onNormal }) 를 호출
-  //  · 결과 모달의 '닫기'로 MD.hideOverlay() 가 불리면 보드 영역에 배너가 나타난다
+  // 게임 종료 배너 + 상단 새 게임 버튼 강조 (공통 컴포넌트 · 20261224d)
+  //  · 각 게임은 종료(승리·패배·게임오버) 직후 MD.markEnded({ daily, onNew, onReplay, onReview }) 를 호출
+  //  · 결과 모달의 '취소'로 MD.hideOverlay() 가 불리면 보드 영역에 배너가 나타난다
+  //  · 버튼 3종: [새 게임](새 무작위 판) · [이 게임 한 번 더](같은 시드·모드·초기 배치로 다시) · [취소](닫고 끝난 판 화면 유지)
   //  · 새 게임을 시작할 때 각 게임은 MD.clearEnded() 를 호출해 배너·강조를 해제한다
   // =========================================================================
   var endedFlag = false;
@@ -1256,31 +1257,31 @@
     el.className = 'end-banner';
     el.hidden = true;
     el.setAttribute('role', 'region');
-    el.setAttribute('aria-label', '게임 종료 — 한 게임 더');
+    el.setAttribute('aria-label', '게임 종료 — 새 게임 · 이 게임 한 번 더 · 취소');
     el.innerHTML =
-      '<div class="eb-card">' +
+      '<div class="eb-card" role="dialog" aria-modal="true" aria-label="게임 종료">' +
         '<div class="eb-ico" aria-hidden="true">' + icon('flag', 30) + '</div>' +
         '<p class="eb-kicker">게임 종료</p>' +
-        '<p class="eb-text">새 판을 바로 시작할까요?</p>' +
+        '<p class="eb-text">이 게임을 한 번 더 하거나 새 게임을 시작할까요?</p>' +
         '<div class="eb-actions">' +
-          '<button type="button" class="btn primary eb-again" id="btn-again">' + icon('refresh', 15) + '<span>한 게임 더</span></button>' +
-          '<button type="button" class="btn eb-normal" id="btn-again-normal" hidden>일반 새 게임</button>' +
+          '<button type="button" class="btn primary eb-again" id="btn-end-new">' + icon('refresh', 15) + '<span>새 게임</span></button>' +
+          '<button type="button" class="btn eb-normal" id="btn-end-replay">' + icon('undo', 15) + '<span>이 게임 한 번 더</span></button>' +
           '<button type="button" class="btn eb-review" id="btn-again-review" hidden>' + icon('search', 15) + '<span>한 판 되짚기</span></button>' +
-          '<button type="button" class="btn ghost eb-dismiss" id="btn-again-close" aria-label="배너 닫기">' + icon('close', 14) + '</button>' +
+          '<button type="button" class="btn ghost eb-cancel" id="btn-end-cancel">취소</button>' +
         '</div>' +
       '</div>';
     endBannerHost().appendChild(el);
-    var again = el.querySelector('#btn-again');
-    var normal = el.querySelector('#btn-again-normal');
+    var newBtn = el.querySelector('#btn-end-new');
+    var replay = el.querySelector('#btn-end-replay');
     var rev = el.querySelector('#btn-again-review');
-    var close = el.querySelector('#btn-again-close');
-    if (again) again.addEventListener('click', function () {
-      var cb = endedOpts && endedOpts.onAgain;
+    var cancel = el.querySelector('#btn-end-cancel');
+    if (newBtn) newBtn.addEventListener('click', function () {
+      var cb = endedOpts && endedOpts.onNew;
       hideEndBanner();
       if (cb) cb();
     });
-    if (normal) normal.addEventListener('click', function () {
-      var cb = endedOpts && endedOpts.onNormal;
+    if (replay) replay.addEventListener('click', function () {
+      var cb = endedOpts && endedOpts.onReplay;
       hideEndBanner();
       if (cb) cb();
     });
@@ -1289,7 +1290,7 @@
       hideEndBanner();
       if (cb) cb();
     });
-    if (close) close.addEventListener('click', function () { hideEndBanner(); });
+    if (cancel) cancel.addEventListener('click', function () { hideEndBanner(); });
     endBannerEl = el;
     return el;
   }
@@ -1297,8 +1298,6 @@
     if (!endedFlag) return;
     var el = ensureEndBanner();
     var opts = endedOpts || {};
-    var normal = el.querySelector('#btn-again-normal');
-    if (normal) normal.hidden = !(opts.daily && opts.onNormal);
     var rev = el.querySelector('#btn-again-review');
     if (rev) rev.hidden = !opts.onReview;
     el.hidden = false;
@@ -1350,8 +1349,27 @@
     syncEndedUi();
   }
   function isEnded() { return !!endedFlag; }
-  // 복기 패널을 닫은 뒤 게임이 끝난 상태라면 '한 게임 더' 배너를 다시 보여 준다
+  // 복기 패널을 닫은 뒤 게임이 끝난 상태라면 종료 배너를 다시 보여 준다
   function showEndBanner() { if (endedFlag) { endPending = false; renderEndBanner(); } }
+  // 게임 종료 결과 모달의 버튼 구성 — [새 게임] [이 게임 한 번 더] (+복기·공유) [취소]
+  //  · o: { onNew, onReplay, extra:[{label, cls, onClick}] }
+  //  · extra 에는 '한 판 되짚기'·'결과 공유' 같은 보조 버튼을 넣습니다.
+  function endModalButtons(overlayEl, o) {
+    o = o || {};
+    var bs = [
+      { label: '새 게임', cls: 'primary', onClick: function () { if (o.onNew) o.onNew(); } },
+      { label: '이 게임 한 번 더', cls: '', onClick: function () { if (o.onReplay) o.onReplay(); } }
+    ];
+    (o.extra || []).forEach(function (b) { if (b) bs.push(b); });
+    bs.push({ label: '취소', cls: 'ghost', onClick: function () { cancelEnd(overlayEl); } });
+    return bs;
+  }
+  // 종료 모달 '취소' — 팝업·배너를 모두 닫고 끝난 판 화면을 그대로 유지합니다.
+  function cancelEnd(overlayEl) {
+    endPending = false;
+    hideOverlay(overlayEl || document.getElementById('overlay'));
+    hideEndBanner();
+  }
 
   // =========================================================================
   // 🔍 한 판 되짚기 (복기) 패널 — 오목 · 마작 솔리테어 · 사천성 공통
@@ -1879,9 +1897,9 @@
   }
 
   // =========================================================================
-  // FLIP — 카드가 궤적을 따라 부드럽게 날아 안착하는 이동 애니메이션 (2026-12-24b)
-  //  · 개별 비행 450ms · cubic-bezier(0.22, 1, 0.36, 1)
-  //  · 연속 자동 이동(안전 카드 자동 파운데이션·자동 완성)은 180ms 간격으로 다음 카드가 뒤따라 출발
+  // FLIP — 카드가 궤적을 따라 부드럽게 날아 안착하는 이동 애니메이션 (2026-12-24d)
+  //  · 개별 비행 660ms · cubic-bezier(0.22, 1, 0.36, 1) 부드러운 감속 — 눈으로 궤적을 따라갈 수 있게 '사라락'
+  //  · 연속 자동 이동(안전 카드 자동 파운데이션·자동 완성)은 260ms 간격으로 다음 카드가 뒤따라 출발
   //  · opts.stagger(ms) 를 주면 여러 장이 한 번에 움직일 때도 순차적으로 출발합니다.
   // =========================================================================
   function prefersReducedMotion() {
@@ -1901,9 +1919,9 @@
     return map;
   }
   // 렌더링 직후에 이전 위치 → 새 위치로 부드럽게 이동
-  var FLIP_MS = 450;
+  var FLIP_MS = 660;
   var FLIP_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-  var AUTO_STEP_MS = 180;
+  var AUTO_STEP_MS = 260;
   function playFlip(root, prev, opts) {
     if (!root || !prev || prefersReducedMotion()) return 0;
     opts = opts || {};
@@ -3291,6 +3309,7 @@
     icon: icon, iconLabelHtml: iconLabelHtml, ICON_PATHS: ICON_PATHS, EMOJI_ICON_MAP: EMOJI_ICON_MAP,
     celebrate: celebrate, confetti: confetti, stopCelebrate: stopCelebrate, fxActive: fxActive,
     markEnded: markEnded, clearEnded: clearEnded, isEnded: isEnded, hideEndBanner: hideEndBanner, showEndBanner: showEndBanner,
+    endModalButtons: endModalButtons, cancelEnd: cancelEnd,
     openReview: openReview, closeReview: closeReview, isReviewOpen: isReviewOpen, setReviewStep: setReviewStep,
     cardBoardHeight: cardBoardHeight, cardFanFloor: cardFanFloor,
     // 1단계 기능

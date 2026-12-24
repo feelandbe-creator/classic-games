@@ -28,6 +28,9 @@
   var SEL = window.MD || {};
   var state = null;
   var history = [];
+  var SAVE_KEY = 'spider:save';
+  var HIST_SAVE_MAX = 40; // 자동 저장에 함께 넣는 되돌리기 스택 상한(최근 40수)
+  var suppressDealAnim = false; // 자동 저장 복원 시 초기 배분 애니메이션을 건너뜁니다
   var sel = null;
   var hint = null;
   var lastTap = null;
@@ -250,7 +253,7 @@
     startInitialDealAnimation();
     setDefaultMsg(); stats(); syncSuitButtons();
     if (seedInput) seedInput.value = String(seed);
-    MD.touchProgress('spider', progressInfo);
+    clearSave(); // 새 판 시작 — 이전 판의 자동 저장을 지웁니다(중단 상태는 다음 수부터 다시 저장).
   }
 
   // ---------- 장면 저장 · 이어하기 ----------
@@ -262,27 +265,52 @@
       moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10
     };
   }
+  // 자동 저장용 — 장면 상태 + 되돌리기(undo) 스택
+  function serializeSave() {
+    var s = sceneState();
+    if (!s) return null;
+    s.hist = history.slice(-HIST_SAVE_MAX);
+    s.savedAt = Date.now();
+    return s;
+  }
   function progressInfo() {
     if (!state || state.won || state.moves < 1) return null;
     var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed + ' · ' + SUIT_NAMES[state.suits] + ' ' + state.suits + '수트';
-    return { title: '스파이더', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+    return { title: '스파이더', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: serializeSave() };
+  }
+  // 진행 상태를 localStorage(md:spider:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
+  function persistSave() {
+    if (!state) return;
+    if (state.won) { clearSave(); return; }
+    if (state.moves < 1) { clearSave(); return; } // 아직 한 수도 두지 않은 판(되돌리기로 0수로 돌아온 경우 포함)은 저장하지 않습니다.
+    try { window.localStorage.setItem('md:' + SAVE_KEY, JSON.stringify(serializeSave())); } catch (e) { /* 저장 불가 환경 무시 */ }
+    var pi = progressInfo();
+    if (pi) MD.saveProgressNow('spider', pi); else MD.clearProgress('spider');
+  }
+  function clearSave() {
+    try { window.localStorage.removeItem('md:' + SAVE_KEY); } catch (e) { /* noop */ }
+    MD.clearProgress('spider');
   }
   function restoreFromObject(o) {
     if (!o || typeof o !== 'object' || !Array.isArray(o.tab) || o.tab.length !== 10 || !Array.isArray(o.stock) || !Array.isArray(o.completed)) return false;
     function mk(c, forceDown) { return c ? { id: 'ABCD'[c.s] + c.r + '-s', r: c.r, s: c.s, faceUp: forceDown ? false : (c.faceUp !== false) } : null; }
     suitPref = (o.suits === 2 || o.suits === 4) ? o.suits : 1;
+    clearDealAnimation();
+    suppressDealAnim = true;
     deal(o.seed >>> 0, !!o.daily, o.dailyKey || null);
+    suppressDealAnim = false;
     state.tab = o.tab.map(function (col) { return (col || []).map(function (c) { return mk(c); }); });
     state.stock = o.stock.map(function (c) { return mk(c, true); });
     state.completed = o.completed.slice();
     state.moves = o.moves || 0;
     state.elapsed = (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0;
     state.won = false; state._t0 = state.elapsed > 0 ? Date.now() : null;
-    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    history = Array.isArray(o.hist) ? o.hist.slice() : [];
+    sel = null; hint = null; lastTap = null; lastOneTap = null;
     MD.clearEnded(); MD.hideOverlay(overlay);
     suppressFlip = true; render(); suppressFlip = false; stats(); syncSuitButtons();
     if (seedInput) seedInput.value = String(state.seed);
-    MD.touchProgress('spider', progressInfo);
+    persistSave();
     return true;
   }
 
@@ -372,7 +400,7 @@
     if (removed) { MD.sound('complete'); MD.confetti({ count: 90 }); }
     render();
     if (!removed) setDefaultMsg();
-    MD.touchProgress('spider', progressInfo);
+    persistSave();
     return true;
   }
 
@@ -407,6 +435,7 @@
   //  · 각 카드 출발 지연 16ms(54장 전체 약 1.2초) · 비행 340ms · 앞면 10장은 안착 순서에 맞춰 '톡톡' 배분음
   //  · 배분 중에는 dealing = true 로 카드 조작·덱 클릭을 잠급니다.
   function startInitialDealAnimation() {
+    if (suppressDealAnim) return;
     if (MD.prefersReducedMotion()) return;
     var stockEl = inner.querySelector('.sp-stock');
     if (!stockEl) return;
@@ -537,7 +566,7 @@
     setMsg(removed ? removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)' : '10줄에 새 카드를 1장씩 나눴습니다. 덱에 ' + state.stock.length + '장 남았습니다.');
     if (state.stock.length === 0) MD.toast('마지막 덱까지 나눴습니다.');
     if (animate) startDealAnimation(dealt, stockRect);
-    MD.touchProgress('spider', progressInfo);
+    persistSave();
   }
 
   function undo() {
@@ -548,7 +577,7 @@
     MD.hideOverlay(overlay);
     MD.sound('undo');
     render(); setDefaultMsg(); stats();
-    MD.touchProgress('spider', progressInfo);
+    persistSave();
   }
 
   // ---------- 자동 이동(더블클릭 · 원탭) ----------
@@ -679,7 +708,7 @@
     stopTimer();
     state.won = true; sel = null; hint = null;
     MD.cancelHintFlow && MD.cancelHintFlow();
-    MD.clearProgress('spider');
+    clearSave();
     MD.hideOverlay(overlay);
     render();
     var wonState = state;
@@ -700,23 +729,23 @@
           { label: '이동', value: state.moves + '수' },
           { label: '연승', value: st.streak + '승' }
         ],
-        buttons: (function () {
-          var bs = [
-            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-            { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('spider'), true); } }
-          ];
-          if (state.daily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
-            MD.shareDaily({ game: 'spider', gameName: '스파이더', seed: state.seed, time: t, moves: state.moves, movesLabel: '이동', dateKey: state.dailyKey, extra: SUIT_NAMES[state.suits] + ' ' + state.suits + '수트' });
-          } });
-          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
-          return bs;
-        })()
+        buttons: MD.endModalButtons(overlay, {
+          onNew: function () { newRandom(); },
+          onReplay: function () { replaySame(); },
+          extra: (function () {
+            var ex = [];
+            if (state.daily) ex.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+              MD.shareDaily({ game: 'spider', gameName: '스파이더', seed: state.seed, time: t, moves: state.moves, movesLabel: '이동', dateKey: state.dailyKey, extra: SUIT_NAMES[state.suits] + ' ' + state.suits + '수트' });
+            } });
+            return ex;
+          })()
+        })
       });
       var wasDaily = state.daily;
       MD.markEnded({
         daily: wasDaily,
-        onAgain: function () { if (wasDaily) deal(MD.dailyNumber('spider'), true); else newRandom(); },
-        onNormal: function () { newRandom(); }
+        onNew: function () { newRandom(); },
+        onReplay: function () { replaySame(); }
       });
     };
     MD.celebrate({ cascade: true, onDone: showModal });
@@ -1108,6 +1137,13 @@
   });
 
   function newRandom() { deal(1 + Math.floor(Math.random() * 1000000), false); }
+  // '이 게임 한 번 더' — 방금 끝낸 판과 같은 시드·모드(수트 수·오늘의 도전 포함)로 초기 배치부터 다시 시작
+  function replaySame() {
+    if (!state) return;
+    var sd = state.seed, dl = !!state.daily, dk = state.dailyKey || null, su = state.suits;
+    suitPref = (su === 2 || su === 4) ? su : 1;
+    deal(sd, dl, dk);
+  }
   function goSeed() {
     if (!seedInput) return;
     var n = parseInt(seedInput.value, 10);
@@ -1164,6 +1200,16 @@
       didInit = true;
     }
   }
+  // 자동 저장된 중단 상태(md:spider:save)가 있으면 즉시 이어서 재개
+  if (!didInit) {
+    var savedGame = MD.get(SAVE_KEY, null);
+    if (savedGame && restoreFromObject(savedGame)) {
+      var snote = progressInfo() ? progressInfo().note : '';
+      setMsg('이어서 하기 — 자동 저장해 둔 판을 불러왔습니다' + (snote ? ' (' + snote + ')' : '') + '.');
+      MD.toast('↩ 자동 저장해 둔 판을 이어서 엽니다' + (snote ? ' — ' + snote : ''));
+      didInit = true;
+    }
+  }
   if (!didInit) {
     var initDaily = MD.dailyFromQuery();
     if (initDaily && initDaily !== MD.dateKey()) {
@@ -1185,6 +1231,8 @@
     var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' · ' : '') + SUIT_NAMES[state.suits] + ' ' + state.suits + '수트';
     return { game: 'spider', gameName: '스파이더', seed: state.seed, mode: String(state.suits), modeLabel: label, daily: !!state.daily, dateKey: state.dailyKey || undefined };
   });
+  window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
 
   // 검증용 훅 (?test=1 일 때만)
   function runSolution() {
@@ -1208,6 +1256,10 @@
     window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
       verified: function () { return !!(state && state.dealVerified); },
       sceneState: function () { return sceneState(); },
+      saved: function () { return MD.get(SAVE_KEY, null); },
+      saveState: function () { return serializeSave(); },
+      replaySame: function () { replaySame(); },
+      newRandom: function () { newRandom(); },
       restoreObject: function (o) { return restoreFromObject(o); },
       verifySeed: function (sd, su) { var s = (su === 2 || su === 4) ? su : 1; return !!spBuildDeal(sd, s, 0); },
       solution: function () { return runSolution(); },

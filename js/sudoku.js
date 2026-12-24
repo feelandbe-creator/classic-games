@@ -188,7 +188,8 @@
       puzzle: state.puzzle.slice(), solution: state.solution.slice(), grid: state.grid.slice(),
       notes: state.notes.slice(), wrong: state.wrong.slice(),
       mistakes: state.mistakes, moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10,
-      memo: !!state.memo, mistakeCheck: state.mistakeCheck !== false, savedAt: Date.now()
+      memo: !!state.memo, mistakeCheck: state.mistakeCheck !== false,
+      hist: history.slice(-40), savedAt: Date.now()
     };
   }
   function progressInfo() {
@@ -224,11 +225,11 @@
       mistakes: sv.mistakes || 0, moves: sv.moves || 0, elapsed: (typeof sv.elapsed === 'number' && sv.elapsed >= 0) ? sv.elapsed : 0,
       won: false, _t0: (sv.elapsed > 0 ? Date.now() : null), hint: null
     };
-    history = [];
+    history = Array.isArray(sv.hist) ? sv.hist.slice() : [];
     MD.clearEnded();
     MD.hideOverlay(overlay);
     render();
-    setMsg('이어서 풀기 — 자동 저장해 둔 퍼즐을 불러왔습니다. 입력·메모·실수 횟수·경과 시간이 그대로 복원되었습니다.');
+    setMsg('이어서 풀기 — 자동 저장해 둔 퍼즐을 불러왔습니다. 입력·메모·실수 횟수·경과 시간·되돌리기 기록이 그대로 복원되었습니다.');
     stats(); syncButtons();
     return true;
   }
@@ -348,23 +349,23 @@
           { label: '실수', value: state.mistakes + '회' },
           { label: '이 난이도 최고', value: MD.fmtTime(st.bestTime ? st.bestTime[bestKey] : null) }
         ],
-        buttons: (function () {
-          var bs = [
-            { label: '새 퍼즐', cls: 'primary', onClick: function () { startGame(diffPref, newSeed()); } },
-            { label: '오늘의 퍼즐', cls: '', onClick: startDaily }
-          ];
-          if (state.daily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
-            MD.shareDaily({ game: 'sudoku', gameName: '스도쿠', seed: state.seed, time: t, moves: state.moves, movesLabel: '입력', dateKey: state.dailyKey, extra: state.mistakes ? '실수 ' + state.mistakes + '회' : '실수 0회' });
-          } });
-          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
-          return bs;
-        })()
+        buttons: MD.endModalButtons(overlay, {
+          onNew: function () { startGame(diffPref, newSeed()); },
+          onReplay: function () { replaySame(); },
+          extra: (function () {
+            var ex = [];
+            if (state.daily) ex.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+              MD.shareDaily({ game: 'sudoku', gameName: '스도쿠', seed: state.seed, time: t, moves: state.moves, movesLabel: '입력', dateKey: state.dailyKey, extra: state.mistakes ? '실수 ' + state.mistakes + '회' : '실수 0회' });
+            } });
+            return ex;
+          })()
+        })
       });
       var wasDaily = state.daily;
       MD.markEnded({
         daily: wasDaily,
-        onAgain: function () { if (wasDaily) startDaily(); else startGame(diffPref, newSeed()); },
-        onNormal: function () { startGame(diffPref, newSeed()); }
+        onNew: function () { startGame(diffPref, newSeed()); },
+        onReplay: function () { replaySame(); }
       });
     };
     // 콘페티가 터진 뒤 결과 모달
@@ -372,6 +373,12 @@
   }
 
   function newSeed() { return (Math.floor(Math.random() * 0xFFFFFFFF) >>> 0); }
+  // '이 게임 한 번 더' — 방금 끝낸 퍼즐과 같은 시드·난이도(오늘의 퍼즐 포함)로 처음부터 다시 풀기
+  function replaySame() {
+    if (!state) return;
+    var md = state.mode, sd = state.seed, dk = state.dailyKey || null;
+    startGame(md, sd, dk);
+  }
   function startDaily(dKey) {
     var dk = (typeof dKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dKey)) ? dKey : MD.dateKey();
     startGame('daily', MD.dailySeedInt('sudoku', dk), dk);
@@ -781,6 +788,7 @@
       win: function () { if (state && !state.won) win(); },
       saved: function () { return MD.get(SAVE_KEY, null); },
       sceneState: function () { return serializeSave(); },
+      replaySame: function () { replaySame(); },
       restoreSave: function (sv) { return restoreFromSave(sv); } };
   }
 })();

@@ -24,6 +24,8 @@
 
   var state = null;
   var history = [];
+  var SAVE_KEY = 'klondike:save';
+  var HIST_SAVE_MAX = 40; // 자동 저장에 함께 넣는 되돌리기 스택 상한(최근 40수)
   var sel = null;
   var hint = null;
   var lastTap = null;
@@ -223,7 +225,7 @@
     setDefaultMsg(); stats();
     if (seedInput) seedInput.value = String(seed);
     syncDrawButtons();
-    MD.touchProgress('klondike', progressInfo);
+    clearSave(); // 새 판 시작 — 이전 판의 자동 저장을 지웁니다(중단 상태는 다음 수부터 다시 저장).
   }
 
   // ---------- 장면 저장 · 이어하기 ----------
@@ -235,10 +237,31 @@
       moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10
     };
   }
+  // 자동 저장용 — 장면 상태 + 되돌리기(undo) 스택
+  function serializeSave() {
+    var s = sceneState();
+    if (!s) return null;
+    s.hist = history.slice(-HIST_SAVE_MAX);
+    s.savedAt = Date.now();
+    return s;
+  }
   function progressInfo() {
     if (!state || state.won || state.moves < 1) return null;
     var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' #' : '게임 #') + state.seed + ' · ' + state.drawMode + '장';
-    return { title: '클론다이크', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+    return { title: '클론다이크', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: serializeSave() };
+  }
+  // 진행 상태를 localStorage(md:klondike:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
+  function persistSave() {
+    if (!state) return;
+    if (state.won) { clearSave(); return; }
+    if (state.moves < 1) { clearSave(); return; } // 아직 한 수도 두지 않은 판(되돌리기로 0수로 돌아온 경우 포함)은 저장하지 않습니다.
+    try { window.localStorage.setItem('md:' + SAVE_KEY, JSON.stringify(serializeSave())); } catch (e) { /* 저장 불가 환경 무시 */ }
+    var pi = progressInfo();
+    if (pi) MD.saveProgressNow('klondike', pi); else MD.clearProgress('klondike');
+  }
+  function clearSave() {
+    try { window.localStorage.removeItem('md:' + SAVE_KEY); } catch (e) { /* noop */ }
+    MD.clearProgress('klondike');
   }
   function restoreFromObject(o) {
     if (!o || typeof o !== 'object' || !Array.isArray(o.tab) || o.tab.length !== 7 || !Array.isArray(o.stock) || !Array.isArray(o.waste) || !Array.isArray(o.found)) return false;
@@ -252,11 +275,12 @@
     state.moves = o.moves || 0;
     state.elapsed = (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0;
     state.won = false; state._t0 = state.elapsed > 0 ? Date.now() : null;
-    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    history = Array.isArray(o.hist) ? o.hist.slice() : [];
+    sel = null; hint = null; lastTap = null; lastOneTap = null;
     MD.clearEnded(); MD.hideOverlay(overlay);
     suppressFlip = true; render(); suppressFlip = false; stats(); syncDrawButtons();
     if (seedInput) seedInput.value = String(state.seed);
-    MD.touchProgress('klondike', progressInfo);
+    persistSave();
     return true;
   }
 
@@ -334,7 +358,7 @@
     MD.sound('place');
     if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) win();
     else { render(); setDefaultMsg(); afterMove(); }
-    MD.touchProgress('klondike', progressInfo);
+    persistSave();
     return true;
   }
 
@@ -373,7 +397,7 @@
     MD.sound('draw');
     render(); stats();
     afterMove();
-    MD.touchProgress('klondike', progressInfo);
+    persistSave();
   }
 
   function undo() {
@@ -385,7 +409,7 @@
     MD.hideOverlay(overlay);
     MD.sound('undo');
     render(); setDefaultMsg(); stats();
-    MD.touchProgress('klondike', progressInfo);
+    persistSave();
   }
 
   // ---------- 자동 이동(더블클릭 · 원탭) ----------
@@ -617,7 +641,7 @@
       if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) { clearInterval(autoTimer); autoTimer = null; win(); return; }
       render();
       setMsg('🪄 ' + MD.cardText(best.card) + ' 카드를 파운데이션으로 자동으로 올렸습니다.');
-      MD.touchProgress('klondike', progressInfo);
+      persistSave();
     }, MD.AUTO_STEP_MS || 180);
   }
 
@@ -711,7 +735,7 @@
         state.moves++; startTimer(); moved++; idle = 0; sel = null; hint = null;
         if (state.found[0] === 13 && state.found[1] === 13 && state.found[2] === 13 && state.found[3] === 13) {
           clearInterval(autoTimer); autoTimer = null; win();
-        } else { MD.sound('place'); render(); setMsg('자동 완성 중… (' + moved + '장 정리)'); MD.touchProgress('klondike', progressInfo); }
+        } else { MD.sound('place'); render(); setMsg('자동 완성 중… (' + moved + '장 정리)'); persistSave(); }
         return;
       }
       // 2) 올릴 카드가 없으면, 모든 타블로 카드가 앞면일 때만 덱을 넘겨 다음 카드를 찾습니다
@@ -722,6 +746,7 @@
         if (idle > 160) { clearInterval(autoTimer); autoTimer = null; if (!moved) MD.toast('지금 바로 올릴 수 있는 카드가 없습니다.'); return; }
         MD.sound('draw'); render(); stats();
         setMsg('자동 완성 중… 덱을 넘겨 올릴 카드를 찾습니다.');
+        persistSave();
         return;
       }
       clearInterval(autoTimer); autoTimer = null;
@@ -733,7 +758,7 @@
     stopAuto(); stopTimer();
     state.won = true; sel = null; hint = null;
     MD.cancelHintFlow && MD.cancelHintFlow();
-    MD.clearProgress('klondike');
+    clearSave();
     render();
     var wonState = state;
     var t = Math.round(state.elapsed);
@@ -754,23 +779,23 @@
           { label: '연승', value: st.streak + '승' },
           { label: '최고 기록', value: MD.fmtTime(st.bestTime) }
         ],
-        buttons: (function () {
-          var bs = [
-            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-            { label: '오늘의 도전', cls: '', onClick: function () { deal(MD.dailyNumber('klondike'), true); } }
-          ];
-          if (state.daily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
-            MD.shareDaily({ game: 'klondike', gameName: '클론다이크', seed: state.seed, time: t, moves: state.moves, movesLabel: '이동', dateKey: state.dailyKey });
-          } });
-          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
-          return bs;
-        })()
+        buttons: MD.endModalButtons(overlay, {
+          onNew: function () { newRandom(); },
+          onReplay: function () { replaySame(); },
+          extra: (function () {
+            var ex = [];
+            if (state.daily) ex.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+              MD.shareDaily({ game: 'klondike', gameName: '클론다이크', seed: state.seed, time: t, moves: state.moves, movesLabel: '이동', dateKey: state.dailyKey });
+            } });
+            return ex;
+          })()
+        })
       });
       var wasDaily = state.daily;
       MD.markEnded({
         daily: wasDaily,
-        onAgain: function () { if (wasDaily) deal(MD.dailyNumber('klondike'), true); else newRandom(); },
-        onNormal: function () { newRandom(); }
+        onNew: function () { newRandom(); },
+        onReplay: function () { replaySame(); }
       });
     };
     MD.celebrate({ cascade: true, onDone: showModal });
@@ -1163,6 +1188,13 @@
   });
 
   function newRandom() { deal(1 + Math.floor(Math.random() * 1000000), false); }
+  // '이 게임 한 번 더' — 방금 끝낸 판과 같은 시드·모드(뽑기 장수·오늘의 도전 포함)로 초기 배치부터 다시 시작
+  function replaySame() {
+    if (!state) return;
+    var sd = state.seed, dl = !!state.daily, dk = state.dailyKey || null, dm = state.drawMode === 3 ? 3 : 1;
+    drawPref = dm;
+    deal(sd, dl, dk);
+  }
   function goSeed() {
     if (!seedInput) return;
     var n = parseInt(seedInput.value, 10);
@@ -1221,6 +1253,16 @@
       didInit = true;
     }
   }
+  // 자동 저장된 중단 상태(md:klondike:save)가 있으면 즉시 이어서 재개
+  if (!didInit) {
+    var savedGame = MD.get(SAVE_KEY, null);
+    if (savedGame && restoreFromObject(savedGame)) {
+      var snote = progressInfo() ? progressInfo().note : '';
+      setMsg('이어서 하기 — 자동 저장해 둔 판을 불러왔습니다' + (snote ? ' (' + snote + ')' : '') + '.');
+      MD.toast('↩ 자동 저장해 둔 판을 이어서 엽니다' + (snote ? ' — ' + snote : ''));
+      didInit = true;
+    }
+  }
   if (!didInit) {
     var initDaily = MD.dailyFromQuery();
     if (initDaily && initDaily !== MD.dateKey()) {
@@ -1242,12 +1284,18 @@
     var label = (state.daily ? MD.dailyTag(state.dailyKey) + ' · ' : '') + state.drawMode + '장 뽑기';
     return { game: 'klondike', gameName: '클론다이크', seed: state.seed, mode: String(state.drawMode), modeLabel: label, daily: !!state.daily, dateKey: state.dailyKey || undefined };
   });
+  window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
     window.__mdTest = { state: function () { return state; }, win: function () { win(); }, render: function () { render(); },
       verified: function () { return !!(state && state.dealVerified); },
       sceneState: function () { return sceneState(); },
+      saved: function () { return MD.get(SAVE_KEY, null); },
+      saveState: function () { return serializeSave(); },
+      replaySame: function () { replaySame(); },
+      newRandom: function () { newRandom(); },
       restoreObject: function (o) { return restoreFromObject(o); },
       verifySeed: function (sd, dm) { return !!klBuildDeal(sd, dm === 3 ? 3 : 1, 0); },
       setState: function (patch) {

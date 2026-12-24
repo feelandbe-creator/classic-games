@@ -3,7 +3,7 @@
 //  · 차분한 10×10(넓은 판 12×12) 격자에 주어진 블록 조각 3개를 채워
 //    가로 1줄(10칸) 또는 세로 1줄(10칸)을 꽉 채우면 그 줄이 지워집니다.
 //  · 3조각을 모두 놓으면 새 3조각 세트가 나오고, 남은 조각 중 어떤 것도
-//    놓을 수 없으면 게임이 끝납니다(최종 점수 · 최고 기록 · 한 게임 더).
+//    놓을 수 없으면 게임이 끝납니다(최종 점수 · 최고 기록 · 새 게임 / 이 게임 한 번 더 / 취소).
 //  · 모드: 일반(10×10) / 넓은 판(12×12) / 도전(큰 블록 비중↑) / 오늘의 도전(날짜 시드)
 //  · 조작: 드래그 앤 드롭(터치·마우스, 손가락 위로 살짝 떠서 끌기) +
 //    조각 선택 후 보드 칸 클릭(탭) 배치 · 반투명 미리보기(고스트) ·
@@ -295,7 +295,8 @@
       board: state.board.slice(),
       pieces: state.pieces.map(function (p) { return p ? { shapeId: p.shapeId, color: p.color } : null; }),
       setIndex: state.setIndex, score: state.score, lines: state.lines, moves: state.moves, placed: state.placed,
-      combo: state.combo, elapsed: Math.round(getElapsed() * 10) / 10, savedAt: Date.now()
+      combo: state.combo, elapsed: Math.round(getElapsed() * 10) / 10,
+      hist: history.slice(-MAX_HISTORY), savedAt: Date.now()
     };
   }
   function validPieces(arr) {
@@ -334,7 +335,7 @@
       elapsed: elapsed, _t0: elapsed > 0 ? Date.now() : null, over: false, selected: -1, hint: null,
       clearing: null, pending: null, just: []
     };
-    history = [];
+    history = (Array.isArray(sv.hist) ? sv.hist : []).filter(function (sn) { return sn && Array.isArray(sn.board) && sn.board.length === size * size && Array.isArray(sn.pieces); }).slice(-MAX_HISTORY);
     preview = null;
     drag = null;
     layout();
@@ -463,6 +464,13 @@
     if (!anyPieceFits(state.board, state.pieces, state.size)) { gameOver(); return true; }
     return false;
   }
+  // '이 게임 한 번 더' — 방금 끝낸 판과 같은 모드·시드(오늘의 도전 포함)로 처음부터 다시 시작
+  function replaySame(overState) {
+    if (!overState) return;
+    var wasDaily = !!overState.daily, modeKey = overState.mode, sd = overState.seed, dk = overState.dailyKey || null;
+    if (wasDaily) startDaily(dk);
+    else newGame({ mode: modeKey, seed: sd });
+  }
   function gameOver() {
     if (!state || state.over) return;
     stopTimer();
@@ -488,10 +496,8 @@
     var overState = state;
     var wasDaily = !!state.daily;
     var dailyKey = state.dailyKey;
-    var again = function () {
-      if (wasDaily) startDaily(dailyKey === MD.dateKey() ? null : dailyKey);
-      else newGame({ mode: modeKey, seed: newSeed() });
-    };
+    var againNew = function () { newGame({ mode: modePref, seed: newSeed() }); };
+    var againReplay = function () { if (state === overState) replaySame(overState); };
     MD.showOverlay(overlay, {
       icon: isNewBest ? 'trophy' : 'flag',
       title: isNewBest ? '신기록!' : '게임 종료',
@@ -502,15 +508,15 @@
         { label: '놓은 조각', value: state.moves + '개' },
         { label: '최고', value: MD.commaNum(best) + '점' }
       ],
-      buttons: [
-        { label: '한 게임 더', cls: 'primary', onClick: function () { if (state === overState) again(); } },
-        { label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } }
-      ]
+      buttons: MD.endModalButtons(overlay, {
+        onNew: function () { if (state === overState) againNew(); },
+        onReplay: function () { if (state === overState) replaySame(overState); }
+      })
     });
     MD.markEnded({
       daily: wasDaily,
-      onAgain: again,
-      onNormal: function () { newGame({ mode: modePref, seed: newSeed() }); }
+      onNew: againNew,
+      onReplay: againReplay
     });
   }
 

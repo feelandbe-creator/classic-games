@@ -515,6 +515,7 @@
   var layoutTimer = null;
   var tickTimer = null;
 
+  var SAVE_KEY = 'gomoku:save';
   var modePref = MD.get('gomoku:mode', 'ai') === 'two' ? 'two' : 'ai';
   var levelPref = LEVELS[MD.get('gomoku:level', 'medium')] ? MD.get('gomoku:level', 'medium') : 'medium';
   var colorPref = MD.get('gomoku:color', BLACK) === WHITE ? WHITE : BLACK;
@@ -612,7 +613,7 @@
     syncButtons();
     stats();
     setDefaultMsg();
-    MD.touchProgress('gomoku', progressInfo);
+    clearSave(); // 새 대국 시작 — 이전 대국의 자동 저장을 지웁니다(중단 상태는 첫 수부터 다시 저장).
     if (state.mode === 'ai' && state.playerColor === WHITE) scheduleAi();
   }
   var dailyMode = false;
@@ -628,10 +629,30 @@
       moves: state.moves, elapsed: Math.round(getElapsed() * 10) / 10
     };
   }
+  // 자동 저장용 — 장면 상태(수순 history = 무르기·복기 기록 포함) + 저장 시각
+  function serializeSave() {
+    var s = sceneState();
+    if (!s) return null;
+    s.savedAt = Date.now();
+    return s;
+  }
   function progressInfo() {
     if (!state || state.over || state.moves < 1) return null;
     var label = state.mode === 'two' ? '2인 대전' : 'AI ' + LEVELS[state.level].name;
-    return { title: '오목', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+    return { title: '오목', note: label + ' · ' + state.moves + '수 · ' + MD.fmtTime(getElapsed()), state: serializeSave() };
+  }
+  // 진행 상태를 localStorage(md:gomoku:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
+  function persistSave() {
+    if (!state) return;
+    if (state.over) { clearSave(); return; }
+    if (state.moves < 1) { clearSave(); return; } // 아직 한 수도 두지 않은 대국(무르기로 0수로 돌아온 경우 포함)은 저장하지 않습니다.
+    try { window.localStorage.setItem('md:' + SAVE_KEY, JSON.stringify(serializeSave())); } catch (e) { /* 저장 불가 환경 무시 */ }
+    var pi = progressInfo();
+    if (pi) MD.saveProgressNow('gomoku', pi); else MD.clearProgress('gomoku');
+  }
+  function clearSave() {
+    try { window.localStorage.removeItem('md:' + SAVE_KEY); } catch (e) { /* noop */ }
+    MD.clearProgress('gomoku');
   }
   function restoreFromObject(o) {
     if (!o || typeof o !== 'object' || !Array.isArray(o.grid) || o.grid.length !== SIZE * SIZE) return false;
@@ -652,7 +673,7 @@
     };
     MD.hideOverlay(overlay); MD.clearEnded();
     render(); syncButtons(); stats(); setDefaultMsg();
-    MD.touchProgress('gomoku', progressInfo);
+    persistSave();
     if (state.mode === 'ai' && state.turn !== state.playerColor) scheduleAi();
     return true;
   }
@@ -786,7 +807,7 @@
     render();
     if (line) { finish(p, line); return true; }
     if (state.moves >= SIZE * SIZE) { finish(0, []); return true; }
-    MD.touchProgress('gomoku', progressInfo);
+    persistSave();
     return false;
   }
 
@@ -878,6 +899,7 @@
         MD.sound('undo');
         setMsg('무르기 — 첫 수를 되돌렸습니다. AI가 다시 시작합니다.');
         render();
+        persistSave();
         scheduleAi();
         return;
       }
@@ -888,7 +910,7 @@
     MD.sound('undo');
     setMsg('무르기 — 방금 둔 수를 되돌렸습니다.' + (state.mode === 'ai' ? ' (내 수와 AI 수를 함께)' : ''));
     render();
-    MD.touchProgress('gomoku', progressInfo);
+    persistSave();
   }
 
   function showHint() {
@@ -956,7 +978,7 @@
     state.preview = null;
     state.thinking = false;
     MD.cancelHintFlow && MD.cancelHintFlow();
-    MD.clearProgress('gomoku');
+    clearSave();
     var p = state.playerColor;
     var t = Math.round(state.elapsed);
     var wasDaily = state.daily;
@@ -998,23 +1020,23 @@
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },
           { label: isAi ? '전적' : '모드', value: isAi ? ((st.wins || 0) + '승 ' + (st.losses || 0) + '패') : '2인 대전' }
         ],
-        buttons: (function () {
-          var bs = [
-            { label: '새 게임', cls: 'primary', onClick: function () { newRandom(); } },
-            { label: '오늘의 대결', cls: '', onClick: function () { startDaily(); } }
-          ];
-          if (state && state.history && state.history.length >= 2) bs.push({ label: '🔍 한 판 되짚기', cls: '', onClick: function () { openReview(); } });
-          if (humanWin && wasDaily) bs.push({ label: '📤 결과 공유', cls: '', onClick: function () {
-            MD.shareDaily({ game: 'gomoku', gameName: '오목', seed: null, time: t, moves: state.moves, movesLabel: '수', dateKey: state.dailyKey, extra: 'AI ' + LEVELS[state.level].name + ' 격파' });
-          } });
-          bs.push({ label: '닫기', cls: 'ghost', onClick: function () { MD.hideOverlay(overlay); } });
-          return bs;
-        })()
+        buttons: MD.endModalButtons(overlay, {
+          onNew: function () { newRandom(); },
+          onReplay: function () { replaySame(); },
+          extra: (function () {
+            var ex = [];
+            if (state && state.history && state.history.length >= 2) ex.push({ label: '🔍 한 판 되짚기', cls: '', onClick: function () { openReview(); } });
+            if (humanWin && wasDaily) ex.push({ label: '📤 결과 공유', cls: '', onClick: function () {
+              MD.shareDaily({ game: 'gomoku', gameName: '오목', seed: null, time: t, moves: state.moves, movesLabel: '수', dateKey: state.dailyKey, extra: 'AI ' + LEVELS[state.level].name + ' 격파' });
+            } });
+            return ex;
+          })()
+        })
       });
       MD.markEnded({
         daily: wasDaily,
-        onAgain: function () { if (wasDaily) startDaily(); else newRandom(); },
-        onNormal: function () { newRandom(); },
+        onNew: function () { newRandom(); },
+        onReplay: function () { replaySame(); },
         onReview: function () { openReview(); }
       });
     };
@@ -1025,6 +1047,14 @@
   // ---------- 새 게임 버튼 ----------
   function newRandom() {
     newGame({ mode: modePref, level: levelPref, color: colorPref, daily: false });
+  }
+  // '이 게임 한 번 더' — 방금 끝낸 대국과 같은 모드·난이도·선공 색·렌주룰·시드(오늘의 대결 포함)로 처음부터 다시
+  function replaySame() {
+    if (!state) return;
+    var md = state.mode, lv = state.level, pc = state.mode === 'two' ? BLACK : state.playerColor;
+    var dl = !!state.daily, dk = state.dailyKey || null, sd = state.seed, rj = !!state.renju;
+    if (rj !== renjuPref) { renjuPref = rj; MD.set('gomoku:renju', rj); }
+    newGame({ mode: md, level: lv, color: pc, daily: dl, dailyKey: dk, seed: sd });
   }
 
   // ---------- 이벤트 ----------
@@ -1140,6 +1170,16 @@
       didInit = true;
     }
   }
+  // 자동 저장된 중단 상태(md:gomoku:save)가 있으면 즉시 이어서 재개
+  if (!didInit) {
+    var savedGame = MD.get(SAVE_KEY, null);
+    if (savedGame && restoreFromObject(savedGame)) {
+      var snote = progressInfo() ? progressInfo().note : '';
+      setMsg('이어서 두기 — 자동 저장해 둔 대국을 불러왔습니다' + (snote ? ' (' + snote + ')' : '') + '.');
+      MD.toast('↩ 자동 저장해 둔 대국을 이어서 엽니다' + (snote ? ' — ' + snote : ''));
+      didInit = true;
+    }
+  }
   if (!didInit) {
     var initDaily = MD.dailyFromQuery();
     if (initDaily && initDaily !== MD.dateKey()) {
@@ -1167,6 +1207,8 @@
       rules: rl.join('-') || undefined, daily: !!state.daily, dateKey: state.dailyKey || undefined,
       extra: { moves: state.history.map(function (m) { return (m.r * SIZE + m.c).toString(36); }).join('.') } };
   });
+  window.addEventListener('pagehide', function () { if (state && !state.over) persistSave(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.over) persistSave(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {
