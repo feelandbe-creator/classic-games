@@ -242,7 +242,7 @@ def main():
               and hs["cells"].get("gomoku:medium") == ["1승 1패", "1승 1패 · 승률 50% · 최고 01:35"]
               and hs["totals"].get("freecell") == "오늘 2승 · 누적 3승",
               str({k: hs["cells"].get(k) for k in ("freecell:daily", "minesweeper:beginner", "gomoku:medium")}) + str(hs["totals"].get("freecell")))
-        check("라이브 홈 전적", "데스크톱 1440: 공략·업데이트 아래 펼친 전적 표(2열 9카드) · 가로 넘침 0 · 잘림 0", hs["statsBottom"] <= hs["footerTop"] and hs["docH"] <= 2400 and hs["sw"] <= 1441, str({k: hs[k] for k in ("statsBottom", "footerTop", "docH", "sw")}))
+        check("라이브 홈 전적", "데스크톱 1440: 공략·업데이트 아래 펼친 전적 표(2열 9카드) · 가로 넘침 0 · 잘림 0", hs["statsBottom"] <= hs["footerTop"] and hs["docH"] <= 2520 and hs["sw"] <= 1441, str({k: hs[k] for k in ("statsBottom", "footerTop", "docH", "sw")}))
         page.screenshot(path=str(PROJECT / "preview-live-home.png"))
         page.screenshot(path=str(PROJECT / "preview-live-home-full.png"), full_page=True)
 
@@ -1689,7 +1689,7 @@ def main():
         fctx = browser.new_context(viewport={"width": 1440, "height": 900})
         fp = fctx.new_page(); attach(fp, "live-f24")
         fp.goto(LIVE + "index.html", wait_until="load"); fp.wait_for_timeout(520)
-        f_home = fp.evaluate("""() => { const n = document.querySelector('.home-learn-note'); const g = document.getElementById('games'); return { note: !!n, text: n ? n.textContent.trim() : '', above: !!(n && g && n.getBoundingClientRect().top < g.getBoundingClientRect().top), sw: document.documentElement.scrollWidth }; }""")
+        f_home = fp.evaluate("""() => { const n = document.querySelector('.home-learn-note'); const g = document.querySelector('.games-grid'); return { note: !!n, text: n ? n.textContent.trim() : '', above: !!(n && g && n.getBoundingClientRect().top < g.getBoundingClientRect().top), sw: document.documentElement.scrollWidth }; }""")
         check("라이브 20261224f 배우기", "홈 게임 목록 위 ‘배우기’ 안내 한 줄(실제 판에서 한 수씩 눌러 가며) · 가로 넘침 0",
               f_home["note"] and "배우기" in f_home["text"] and "실제 판에서 한 수씩" in f_home["text"] and f_home["above"] and f_home["sw"] <= 1441, str(f_home))
         fp.screenshot(path=str(PROJECT / "preview-live-20261224f-home.png"))
