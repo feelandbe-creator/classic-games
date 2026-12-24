@@ -190,7 +190,7 @@ def main():
               "큰 글씨" in h0["diff"] and "설명하는 힌트" in h0["diff"] and "가입 없이 바로" in h0["diff"] and h0["updOpen"] is False and h0["updVis"] is False
               and h0["updSum"].startswith("업데이트 소식") and "눌러서 보기" in h0["updSum"] and h0["statsBox"] == 0 and h0["resumeLinks"] == 0
               and "이어하기" not in h0["homeTxt"] and "내 전적" not in h0["homeTxt"]
-              and h0["guide"] and h0["updates"] and h0["first"] and h0["cont"] is False
+              and h0["guide"] and h0["updates"] and h0["first"] and h0["cont"] is None
               and h0["footH"] <= 90 and h0["go"] == 0 and h0["docW"] <= 1441 and h0["footLinks"] == ["사이트 소개", "문의", "개인정보처리방침"], str({k: h0[k] for k in ("diff", "updOpen", "updVis", "updSum", "statsBox", "resumeLinks", "footH", "docW")}))
         meta = page.evaluate("""() => ({ canon: (document.querySelector('link[rel=canonical]') || {}).href || '', og: (document.querySelector('meta[property=\"og:image\"]') || {}).content || '',
             ogt: (document.querySelector('meta[property=\"og:title\"]') || {}).content || '', tw: (document.querySelector('meta[name=\"twitter:card\"]') || {}).content || '' })""")
@@ -247,9 +247,9 @@ def main():
         gs = page.evaluate("""() => ({ block: !!document.querySelector('#gameStats[data-game-stats="freecell"]'), dailyAll: (document.querySelector('[data-gs-cell="daily:all"]') || {}).textContent || '',
             dailyToday: (document.querySelector('[data-gs-cell="daily:today"]') || {}).textContent || '', stdAll: (document.querySelector('[data-gs-cell="standard:all"]') || {}).textContent || '',
             total: (document.querySelector('[data-gs-total]') || {}).textContent || '', backup: !!document.getElementById('btn-backup'), cal: !!document.getElementById('btn-cal') })""")
-        check("라이브 홈 정리", "게임 페이지(프리셀) ‘게임 전적’ 블록: 오늘의 도전 누적 ‘2승 · 최고 01:40’ · 기본 ‘1승 · 최고 05:00’ · 합계 ‘오늘 1승 · 누적 3승’ · 설정에 기록 백업·툴바에 지난 도전",
+        check("라이브 홈 정리", "게임 페이지(프리셀) ‘게임 전적’ 블록: 오늘의 도전 누적 ‘2승 · 최고 01:40’ · 기본 ‘1승 · 최고 05:00’ · 합계 ‘오늘 2승 · 누적 3승’ · 설정에 기록 백업·툴바에 지난 도전",
               gs["block"] and gs["dailyAll"] == "2승 · 최고 01:40" and gs["dailyToday"] == "1승" and gs["stdAll"] == "1승 · 최고 05:00"
-              and gs["total"] == "오늘 1승 · 누적 3승" and gs["backup"] and gs["cal"], str(gs))
+              and gs["total"] == "오늘 2승 · 누적 3승" and gs["backup"] and gs["cal"], str(gs))
 
         # ---- 프리셀 ----
         resp = page.goto(LIVE + "freecell.html", wait_until="load"); page.wait_for_timeout(600)
@@ -906,9 +906,9 @@ def main():
                    resumeLinks: document.querySelectorAll('a[href*="resume=1"]').length, updOpen: document.getElementById('updatesDetails').open, listVis: vis,
                    cards: document.querySelectorAll('.game-card').length, msCard: msEl ? msEl.textContent.trim() : '' };
         }""")
-        check("라이브 모바일 홈 정리", "390px 홈: 내 전적·이어하기 박스 없음 · 업데이트 소식 접힘(목록 비표시) · 게임 카드 9개 · 기록 요약 ‘승리 1 · 패 1’ · 가로 넘침 0",
+        check("라이브 모바일 홈 정리", "390px 홈: 내 전적·이어하기 박스 없음 · 업데이트 소식 접힘(목록 비표시) · 게임 카드 9개 · 기록 요약 ‘승리 1 · 최고 00:41’ · 가로 넘침 0",
               mhs["statsBox"] == 0 and mhs["resumeLinks"] == 0 and mhs["updOpen"] is False and mhs["listVis"] is False and mhs["cards"] == 9
-              and mhs["msCard"] == "승리 1 · 패 1" and mhs["sw"] <= 391, str(mhs))
+              and mhs["msCard"] == "승리 1 · 최고 00:41" and mhs["sw"] <= 391, str(mhs))
         mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-home-full.png"), full_page=True)
         mp.locator("#updatesDetails > summary").tap(); mp.wait_for_timeout(240)
@@ -1567,7 +1567,8 @@ def main():
 
         # 4) 스도쿠 숫자 9칸 완성 순간 피드백 (반짝임 · 상승 완료 음 · '숫자 N 완성!' 배지 · 중복 방지)
         ep.goto(LIVE + "sudoku.html?test=1", wait_until="load"); ep.wait_for_timeout(650)
-        ep.locator("#btn-easy").click(); ep.wait_for_timeout(600)
+        ep.locator("#btn-easy").click()
+        ep.wait_for_function("() => window.__mdTest && window.__mdTest.state().mode === 'easy' && window.__mdTest.state().puzzle.filter(x => x === 0).length > 0", timeout=5000); ep.wait_for_timeout(250)
         e_dig = ep.evaluate("""() => { const st = window.__mdTest.state(); let best = null;
             for (let d = 1; d <= 9; d++) { const todo = []; for (let i = 0; i < 81; i++) if (st.solution[i] === d && st.puzzle[i] === 0) todo.push(i); if (!best || todo.length < best.todo.length) best = { d: d, todo: todo }; }
             return best; }""")
