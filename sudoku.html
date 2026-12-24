@@ -7,12 +7,12 @@
   <meta name="description" content="스도쿠를 무료로 즐기세요. 쉬움·보통·어려움 난이도와 유일해가 보장되는 오늘의 퍼즐, 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.">
   <link rel="canonical" href="https://feelandbe-creator.github.io/classic-games/sudoku.html">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261224e">
+  <link rel="manifest" href="manifest.json?v=20261224f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MindDeck">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224e">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224f">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MindDeck">
   <meta property="og:title" content="스도쿠 (Sudoku) | MindDeck">
@@ -27,9 +27,9 @@
   <meta name="twitter:title" content="스도쿠 (Sudoku) | MindDeck">
   <meta name="twitter:description" content="스도쿠를 무료로 즐기세요. 쉬움·보통·어려움 난이도와 유일해가 보장되는 오늘의 퍼즐, 메모(연필) 모드, 숫자 하이라이트, 실수 체크, 되돌리기, 키보드 입력을 지원합니다.">
   <meta name="twitter:image" content="https://feelandbe-creator.github.io/classic-games/assets/og-cover.png">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261224e">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261224f">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='"1"'||fv==='"true"');var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='"0"'||tv==='"false"');}catch(e3){}document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261224e">
+  <link rel="stylesheet" href="assets/styles.css?v=20261224f">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -176,8 +176,9 @@
       <div class="wrap game-bar-inner">
         <div class="game-bar-title">
           <span class="game-bar-ico teal" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><circle cx="6" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.1" fill="currentColor" stroke="none"/></svg></span>
-          <h1>스도쿠 (Sudoku)</h1>
+          <h1>스도쿠<span class="gb-en"> (Sudoku)</span></h1>
         </div>
+        <button type="button" class="btn small game-bar-learn" id="btn-learn" aria-pressed="false" title="실제 게임판에서 한 수씩 눌러 보며 규칙을 배웁니다"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 9.2 12 5l8.8 4.2L12 13.4 3.2 9.2Z"/><path d="M6.4 11.2v4.2c1.6 1.4 3.4 2.1 5.6 2.1s4-.7 5.6-2.1v-4.2"/><path d="M20.8 9.4v4.6"/></svg> <span class="tb-learn-label">배우기</span></button>
         <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.6C10.2 5.2 8 4.6 4.8 4.6v12.8c3.2 0 5.4.6 7.2 2 1.8-1.4 4-2 7.2-2V4.6c-3.2 0-5.4.6-7.2 2Z"/><path d="M12 6.6v12.8"/></svg> 규칙·FAQ</button>
       </div>
     </section>
@@ -395,8 +396,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261224e" defer></script>
-  <script src="assets/games-common.js?v=20261224e" defer></script>
-  <script src="js/sudoku.js?v=20261224e" defer></script>
+  <script src="assets/site.js?v=20261224f" defer></script>
+  <script src="assets/games-common.js?v=20261224f" defer></script>
+  <script src="js/sudoku.js?v=20261224f" defer></script>
 </body>
 </html>

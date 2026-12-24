@@ -643,6 +643,7 @@
   }
   // 진행 상태를 localStorage(md:gomoku:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
   function persistSave() {
+    if (MD.tutorial && MD.tutorial.active()) return; // 배우기 중에는 자동 저장을 건드리지 않습니다(격리)
     if (!state) return;
     if (state.over) { clearSave(); return; }
     if (state.moves < 1) { clearSave(); return; } // 아직 한 수도 두지 않은 대국(무르기로 0수로 돌아온 경우 포함)은 저장하지 않습니다.
@@ -1230,6 +1231,129 @@
   });
   window.addEventListener('pagehide', function () { if (state && !state.over) persistSave(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.over) persistSave(); });
+
+  // =====================================================================
+  // 📖 배우기 — 오목 실전 인터랙티브 튜토리얼 (2026-12-24f)
+  //  · 15×15 실제 판에서 흑(나)과 백(튜토리얼 응수)이 번갈아 두는 짧은 시나리오로
+  //    돌 두기 → 열린 3 만들기 → 상대 3목 막기 → 열린 4(결정타)까지体験합니다.
+  // =====================================================================
+  var tutBusy = false;
+  var tutTimers = [];
+  function tutBuildState() {
+    return {
+      mode: 'two', level: 'easy', playerColor: BLACK, renju: false,
+      daily: false, dailyKey: null, seed: 0, grid: new Uint8Array(SIZE * SIZE),
+      turn: BLACK, history: [], lastMove: null,
+      moves: 0, elapsed: 0, _t0: null, over: false, winner: 0, winLine: [],
+      thinking: false, hint: null, preview: null, aiMs: 0, tut: true
+    };
+  }
+  function tutClearTimers() {
+    for (var i = 0; i < tutTimers.length; i++) clearTimeout(tutTimers[i]);
+    tutTimers = [];
+  }
+  function tutWhiteReply(r, c) {
+    tutBusy = true;
+    tutTimers.push(setTimeout(function () {
+      if (!state || !state.tut) return;
+      var ended = applyMove(r, c, WHITE);
+      tutBusy = false;
+      if (!ended) { setMsg('상대(백)가 응수했습니다 — 이제 내 차례예요.'); render(); }
+      if (MD.tutorial && MD.tutorial.active()) { try { MD.tutorial.sync && MD.tutorial.sync(); } catch (e) {} }
+    }, 560));
+  }
+  var tutSaved = null;
+  function tutEnter() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    MD.stopCelebrate();
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
+    MD.hideOverlay(overlay);
+    if (MD.hideHintBubble) MD.hideHintBubble();
+    tutClearTimers(); tutBusy = false;
+    tutSaved = { state: state };
+    state = tutBuildState();
+    render(); syncButtons(); stats();
+    setMsg('배우기 — 반짝이는 교차점을 눌러 돌을 놓아 보세요.');
+  }
+  function tutExit() {
+    tutClearTimers(); tutBusy = false;
+    if (tutSaved) { state = tutSaved.state; tutSaved = null; }
+    MD.hideOverlay(overlay); MD.hideHintBubble && MD.hideHintBubble();
+    render(); syncButtons(); stats(); setDefaultMsg();
+  }
+  function tutRestart() {
+    tutClearTimers(); tutBusy = false;
+    state = tutBuildState();
+    render(); syncButtons(); stats();
+    setMsg('배우기 — 반짝이는 교차점을 눌러 돌을 놓아 보세요.');
+  }
+  function tutPlayReal() { newRandom(); }
+  function tutIs(v) { return !!(state && state.tut && v); }
+  function tutPt(r, c) { return goPoints ? goPoints.querySelector('.go-pt[data-r="' + r + '"][data-c="' + c + '"]') : null; }
+  function tutCellOf(r, c) { return r * SIZE + c; }
+  function tutStep2Target() { return tutPt(7, 7); }
+
+  var tutSteps = [
+    {
+      what: '반짝이는 가운데 교차점(H8)을 눌러 흑돌을 놓아 보세요.',
+      why: '오목은 가로·세로·대각선 어느 방향으로든 5목(돌 5개 연속)을 먼저 만드는 사람이 이겨요. 첫 수는 사방으로 길을 열어 주는 가운데(천원)가 가장 좋아요.',
+      targetLabel: '가운데 교차점(H8)',
+      targets: function () { return tutBusy ? [] : tutPt(7, 7); },
+      allow: function (el) { return !tutBusy && !!(el && el.closest && el.closest('.go-pt[data-r="7"][data-c="7"]')); },
+      done: function () { return tutIs(state.grid[tutCellOf(7, 7)] === BLACK); },
+      onDone: function () { tutWhiteReply(12, 5); },
+      wrong: function () { return tutBusy ? '잠시만요 — 상대(백)가 응수하고 있어요.' : '지금은 반짝이는 가운데 교차점(H8)을 눌러 흑돌을 놓아 보세요.'; }
+    },
+    {
+      what: 'H8 바로 오른쪽 교차점(I8)을 눌러 흑돌을 한 개 더 놓아 보세요.',
+      why: '가로로 두 개가 이어졌어요(2목). 이어서 세 개가 되면 상대는 양쪽 끝 중 한 곳을 막을 수밖에 없어요 — 이렇게 양쪽 끝이 트인 3목을 “열린 3”이라고 해요.',
+      targetLabel: 'I8 교차점',
+      targets: function () { return tutBusy ? [] : tutPt(7, 8); },
+      allow: function (el) { return !tutBusy && !!(el && el.closest && el.closest('.go-pt[data-r="7"][data-c="8"]')); },
+      done: function () { return tutIs(state.grid[tutCellOf(7, 8)] === BLACK); },
+      onDone: function () { tutWhiteReply(13, 5); },
+      wrong: function () { return tutBusy ? '잠시만요 — 상대(백)가 응수하고 있어요.' : '지금은 반짝이는 H8 바로 오른쪽 교차점(I8)을 눌러 보세요.'; }
+    },
+    {
+      what: 'H8 바로 왼쪽 교차점(G8)을 눌러 열린 3목을 완성해 보세요.',
+      why: '흑돌 세 개가 가로로 이어지고 양쪽 끝이 모두 비었어요 — 열린 3이에요. 다음에 어느 쪽 끝에 두어도 열린 4가 되어 이길 수 있어요.',
+      targetLabel: 'G8 교차점',
+      targets: function () { return tutBusy ? [] : tutPt(7, 6); },
+      allow: function (el) { return !tutBusy && !!(el && el.closest && el.closest('.go-pt[data-r="7"][data-c="6"]')); },
+      done: function () { return tutIs(state.grid[tutCellOf(7, 6)] === BLACK); },
+      onDone: function () { tutWhiteReply(14, 5); },
+      wrong: function () { return tutBusy ? '잠시만요 — 상대(백)가 응수하고 있어요.' : '지금은 반짝이는 H8 바로 왼쪽 교차점(G8)을 눌러 열린 3목을 만들어 보세요.'; }
+    },
+    {
+      what: '아래쪽의 흰 돌 세 개(세로 3목)를 막아 보세요 — 반짝이는 교차점(F12)을 눌러 흑돌을 놓으세요.',
+      why: '상대(백)가 세로로 3목을 만들었어요. 아래쪽 끝은 판의 벽이라 더 뻗을 수 없고, 위쪽 끝(F12) 한 곳만 막으면 4목이 되지 못해요. 이렇게 상대가 4목을 만들기 전에 끝을 막는 것이 방어예요.',
+      targetLabel: 'F12 교차점',
+      targets: function () { return tutBusy ? [] : tutPt(11, 5); },
+      allow: function (el) { return !tutBusy && !!(el && el.closest && el.closest('.go-pt[data-r="11"][data-c="5"]')); },
+      done: function () { return tutIs(state.grid[tutCellOf(11, 5)] === BLACK); },
+      onDone: function () { tutBusy = false; state.turn = BLACK; render(); },
+      wrong: function () { return tutBusy ? '잠시만요 — 상대(백)가 응수하고 있어요.' : '지금은 반짝이는 아래쪽 흰 돌 3목의 위쪽 끝(F12)을 눌러 막아 보세요.'; }
+    },
+    {
+      what: 'J8 교차점을 눌러 양쪽 끝이 모두 열린 4목을 만들어 보세요.',
+      why: '양 끝이 모두 비어 있는 “열린 4”를 만들면 이겼어요 — 상대가 한쪽을 막아도 다른 쪽에 5목을 완성할 수 있어요. 참고로 렌주룰에서는 흑이 한 수로 열린 3 두 개(3-3)나 4 두 개(4-4)를 만드는 수는 금수(둘 수 없는 자리)예요.',
+      targetLabel: 'J8 교차점',
+      targets: function () { return tutBusy ? [] : tutPt(7, 9); },
+      allow: function (el) { return !tutBusy && !!(el && el.closest && el.closest('.go-pt[data-r="7"][data-c="9"]')); },
+      done: function () { return tutIs(state.grid[tutCellOf(7, 9)] === BLACK); },
+      onDone: function () { tutBusy = false; },
+      wrong: function () { return tutBusy ? '잠시만요 — 상대(백)가 응수하고 있어요.' : '지금은 반짝이는 J8 교차점을 눌러 열린 4목을 만들어 보세요.'; }
+    },
+    { final: true, doneText: '돌 두기, 열린 3 만들기, 상대 3목 막기, 열린 4(결정타) 만들기와 렌주룰 금수까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+  ];
+
+  MD.tutorial.register({
+    game: 'gomoku', steps: tutSteps,
+    mount: function () { return goBoard; },
+    enter: tutEnter, exit: tutExit, restart: tutRestart, playReal: tutPlayReal
+  });
+  var btnLearn = document.getElementById('btn-learn');
+  if (btnLearn) btnLearn.addEventListener('click', function () { MD.tutorial.toggle(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

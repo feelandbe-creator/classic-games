@@ -280,6 +280,7 @@
   }
   // 진행 상태를 localStorage(md:spider:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
   function persistSave() {
+    if (MD.tutorial && MD.tutorial.active()) return; // 배우기 중에는 자동 저장을 건드리지 않습니다(격리)
     if (!state) return;
     if (state.won) { clearSave(); return; }
     if (state.moves < 1) { clearSave(); return; } // 아직 한 수도 두지 않은 판(되돌리기로 0수로 돌아온 경우 포함)은 저장하지 않습니다.
@@ -1266,6 +1267,130 @@
   });
   window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
+
+  // =====================================================================
+  // 📖 배우기 — 스파이더 실전 인터랙티브 튜토리얼 (2026-12-24f)
+  // =====================================================================
+  function tutS(r, s, up) { return { id: 'ABCD'[s] + r + '-s', r: r, s: s, faceUp: up !== false }; }
+  function tutBuildState() {
+    var tab = [[], [], [], [], [], [], [], [], [], []];
+    tab[0] = [tutS(7, 0, true)];                                   // ♠7
+    tab[1] = [tutS(4, 1, false), tutS(6, 0, true)];                 // ♥4(뒤집힘) · ♠6
+    tab[2] = [tutS(2, 0, false), tutS(10, 1, true), tutS(9, 1, true), tutS(8, 1, true)]; // ♠2(뒤집힘) · ♥10♥9♥8
+    tab[3] = [tutS(11, 0, true)];                                   // ♠J
+    tab[4] = [tutS(5, 2, false), tutS(13, 3, true), tutS(12, 3, true), tutS(11, 3, true), tutS(10, 3, true), tutS(9, 3, true),
+      tutS(8, 3, true), tutS(7, 3, true), tutS(6, 3, true), tutS(5, 3, true), tutS(4, 3, true), tutS(3, 3, true), tutS(2, 3, true)]; // ♦5(뒤집힘) · ♣K..♣2
+    tab[5] = [tutS(4, 0, false), tutS(1, 3, true)];                 // ♠4(뒤집힘) · ♣A
+    tab[6] = [tutS(3, 2, true)];                                    // ♦3
+    tab[7] = [tutS(4, 2, true)];                                    // ♦4
+    tab[8] = [tutS(6, 2, true)];                                    // ♦6
+    tab[9] = [tutS(5, 1, true)];                                    // ♥5
+    var stock = [tutS(2, 2, false), tutS(3, 2, false), tutS(2, 3, false), tutS(3, 3, false), tutS(8, 2, false),
+      tutS(8, 3, false), tutS(9, 2, false), tutS(9, 3, false), tutS(10, 2, false), tutS(10, 3, false)];
+    return {
+      seed: 0, daily: false, dailyKey: null, dealVerified: true, suits: 1,
+      stock: stock, tab: tab, completed: [], moves: 0, elapsed: 0, won: false, _t0: null, tut: true
+    };
+  }
+  var tutSaved = null;
+  function tutEnter() {
+    if (typeof clearDealAnimation === 'function') clearDealAnimation();
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
+    MD.hideOverlay(overlay);
+    tutSaved = { state: state, history: history.slice(), sel: sel, hint: hint, lastTap: lastTap, lastOneTap: lastOneTap };
+    state = tutBuildState();
+    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    suppressFlip = true; render(); suppressFlip = false;
+    if (typeof syncSuitButtons === 'function') syncSuitButtons();
+    setMsg('배우기 — 반짝이는 카드를 차례대로 눌러 보세요.');
+    stats();
+  }
+  function tutExit() {
+    if (typeof clearDealAnimation === 'function') clearDealAnimation();
+    if (tutSaved) {
+      state = tutSaved.state; history = tutSaved.history; sel = tutSaved.sel; hint = tutSaved.hint;
+      lastTap = tutSaved.lastTap; lastOneTap = tutSaved.lastOneTap; tutSaved = null;
+    }
+    suppressFlip = true; render(); suppressFlip = false;
+    if (typeof syncSuitButtons === 'function') syncSuitButtons();
+    setDefaultMsg(); stats();
+  }
+  function tutRestart() {
+    if (typeof clearDealAnimation === 'function') clearDealAnimation();
+    state = tutBuildState(); history = []; sel = null; hint = null;
+    suppressFlip = true; render(); suppressFlip = false;
+    setMsg('배우기 — 반짝이는 카드를 차례대로 눌러 보세요.');
+    stats();
+  }
+  function tutPlayReal() { newRandom(); }
+  function tutIs(v) { return !!(state && state.tut && v); }
+  function tutUpCard(c, i) { return document.querySelector('#tabRow .playing-card[data-z="t"][data-c="' + c + '"][data-i="' + i + '"]'); }
+
+  var tutSteps = [
+    {
+      what: '2번째 줄 맨 위의 ♠6을 눌러 1번째 줄 ♠7 아래로 옮겨 보세요.',
+      why: '스파이더에서는 숫자가 1씩 작아지는 내림차순이면 무늬가 달라도 다른 카드 아래로 옮길 수 있어요. ♠7 아래 ♠6이 딱 맞아요.',
+      targetLabel: '♠6 카드',
+      targets: function () {
+        if (sel && sel.z === 't' && sel.c === 1) return document.querySelector('#tabRow .col[data-c="0"]');
+        return tutUpCard(1, 1);
+      },
+      allow: function (el) {
+        if (sel && sel.z === 't' && sel.c === 1) return !!(el && el.closest && el.closest('#tabRow .col[data-c="0"]'));
+        return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="1"][data-i="1"]'));
+      },
+      done: function () { return tutIs(state.tab[0].length === 2 && state.tab[0][1].r === 6 && state.tab[1].length === 1 && state.tab[1][0].faceUp); },
+      wrong: '지금은 반짝이는 ♠6 카드를 눌러 1번째 줄 ♠7 아래로 옮겨 보세요 — 숫자가 1씩 작아지면 옮길 수 있어요.'
+    },
+    {
+      what: '3번째 줄의 ♥10을 눌러 같은 무늬로 이어진 ♥10♥9♥8 세 장을 4번째 줄 ♠J 위로 통째로 옮겨 보세요.',
+      why: '같은 무늬로 내림차순(♥10♥9♥8)으로 이어져 있으면 맨 위 카드를 누를 때 묶음 전체가 함께 움직여요. 무늬가 섞여 있으면 맨 위 한 장만 움직여요.',
+      targetLabel: '♥10 카드',
+      targets: function () {
+        if (sel && sel.z === 't' && sel.c === 2) return document.querySelector('#tabRow .col[data-c="3"]');
+        return tutUpCard(2, 1);
+      },
+      allow: function (el) {
+        if (sel && sel.z === 't' && sel.c === 2) return !!(el && el.closest && el.closest('#tabRow .col[data-c="3"]'));
+        return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="2"][data-i="1"]'));
+      },
+      done: function () { return tutIs(state.tab[3].length === 4 && state.tab[3][1].r === 10 && state.tab[2].length === 1 && state.tab[2][0].faceUp); },
+      wrong: '지금은 반짝이는 ♥10 카드를 눌러 ♥10♥9♥8 묶음을 4번째 줄 ♠J 위로 옮겨 보세요 — 같은 무늬로 이어진 묶음은 통째로 움직여요.'
+    },
+    {
+      what: '6번째 줄의 ♣A를 눌러 5번째 줄 ♣2 아래로 옮겨 보세요.',
+      why: '같은 무늬 K→A 13장이 한 줄에 완성되면 그 세트가 완성 슬롯으로 날아가 사라져요. 목표는 이렇게 8세트(♠♥♦♣ 각 2세트씩)를 모으는 거예요.',
+      targetLabel: '♣A 카드',
+      targets: function () {
+        if (sel && sel.z === 't' && sel.c === 5) return document.querySelector('#tabRow .col[data-c="4"]');
+        return tutUpCard(5, 1);
+      },
+      allow: function (el) {
+        if (sel && sel.z === 't' && sel.c === 5) return !!(el && el.closest && el.closest('#tabRow .col[data-c="4"]'));
+        return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="5"][data-i="1"]'));
+      },
+      done: function () { return tutIs(state.completed.length === 1); },
+      wrong: '지금은 반짝이는 ♣A 카드를 눌러 5번째 줄 ♣2 아래로 옮겨 보세요 — ♣K부터 ♣A까지 13장이 완성돼요.'
+    },
+    {
+      what: '왼쪽 위 덱(뒤집힌 카드 더미)을 눌러 10개 줄에 카드를 1장씩 나눠 받아 보세요.',
+      why: '더 옮길 수 없는 막힌 상황에서는 덱을 눌러 모든 줄에 카드를 1장씩(총 10장) 받아 새 길을 열어요. 단, 빈 줄이 하나라도 있으면 나눌 수 없으니 빈 줄을 먼저 채워야 해요.',
+      targetLabel: '덱(뽑기 더미)',
+      targets: function () { return document.querySelector('.sp-stock'); },
+      allow: function (el) { return !!(el && el.closest && el.closest('.sp-stock')); },
+      done: function () { return tutIs(state.stock.length === 0 && state.completed.length === 1); },
+      wrong: '지금은 반짝이는 덱(왼쪽 위 뒤집힌 카드 더미)을 눌러 10장을 나눠 받아 보세요.'
+    },
+    { final: true, doneText: '내림차순 옮기기, 같은 무늬 묶음 통째로 옮기기, K→A 13장 세트 완성, 덱에서 10장 나눠 받기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+  ];
+
+  MD.tutorial.register({
+    game: 'spider', steps: tutSteps,
+    mount: function () { return inner; },
+    enter: tutEnter, exit: tutExit, restart: tutRestart, playReal: tutPlayReal
+  });
+  var btnLearn = document.getElementById('btn-learn');
+  if (btnLearn) btnLearn.addEventListener('click', function () { MD.tutorial.toggle(); });
 
   // 검증용 훅 (?test=1 일 때만)
   function runSolution() {

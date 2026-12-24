@@ -458,6 +458,7 @@
   }
   // 진행 상태를 localStorage(md:mahjong:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
   function persistSave() {
+    if (MD.tutorial && MD.tutorial.active()) return; // 배우기 중에는 자동 저장을 건드리지 않습니다(격리)
     if (!state) return;
     if (state.won) { clearSave(); return; }
     if (state.moves < 1) { clearSave(); return; } // 아직 한 번도 맞추지 않은 판(되돌리기로 0수로 돌아온 경우 포함)은 저장하지 않습니다.
@@ -1302,6 +1303,163 @@
   });
   window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
+
+  // =====================================================================
+  // 📖 배우기 — 마작 솔리테어 실전 인터랙티브 튜토리얼 (2026-12-24f)
+  //  · 12패짜리 작은 전용 판(양옆 열림·위에 덮인 패·화패/계절패 짝)에서 한 패씩 눌러 가며 배웁니다.
+  // =====================================================================
+  var TUT_KINDS = ['wan1', 'dot2', 'bam3', 'dot2', 'bam3', 'wan1',
+    'flower-mei', 'season-chun', 'season-ha', 'flower-lan',
+    'season-chu', 'season-dong'];
+  var TUT_SLOTS = [
+    { x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }, { x: 6, y: 0, z: 0 }, { x: 8, y: 0, z: 0 }, { x: 10, y: 0, z: 0 },
+    { x: 0, y: 2, z: 0 }, { x: 2, y: 2, z: 0 }, { x: 4, y: 2, z: 0 }, { x: 6, y: 2, z: 0 },
+    { x: 2, y: 2, z: 1 }, { x: 4, y: 2, z: 1 }
+  ];
+  function tutBuildLay() {
+    var slots = TUT_SLOTS.map(function (s) { return { x: s.x, y: s.y, z: s.z }; });
+    var n = slots.length, above = [], left = [], right = [], maxX = 0, maxY = 0, zmax = 0, a, b;
+    for (a = 0; a < n; a++) { above.push([]); left.push([]); right.push([]); }
+    for (a = 0; a < n; a++) {
+      var A = slots[a];
+      if (A.x + 2 > maxX) maxX = A.x + 2;
+      if (A.y + 2 > maxY) maxY = A.y + 2;
+      if (A.z > zmax) zmax = A.z;
+      for (b = 0; b < n; b++) {
+        if (a === b) continue;
+        var B = slots[b];
+        if (B.z > A.z && Math.abs(B.x - A.x) < 2 && Math.abs(B.y - A.y) < 2) above[a].push(b);
+        else if (B.z === A.z && Math.abs(B.y - A.y) < 2) {
+          if (B.x === A.x - 2) left[a].push(b);
+          else if (B.x === A.x + 2) right[a].push(b);
+        }
+      }
+    }
+    return { id: 'tutorial', def: null, slots: slots, above: above, left: left, right: right, cols: maxX / 2, rows: maxY / 2, zmax: zmax };
+  }
+  function tutBuildState() {
+    var lay = tutBuildLay();
+    var n = lay.slots.length;
+    var present = [];
+    for (var i = 0; i < n; i++) present.push(true);
+    return {
+      seed: 0, daily: false, dailyKey: null, layout: 'tutorial', lay: lay, slots: lay.slots,
+      kinds: TUT_KINDS.slice(), initialKinds: TUT_KINDS.slice(), present: present, solution: [],
+      remaining: n, moves: 0, elapsed: 0, _t0: null, won: false,
+      selected: null, hint: null, freeFlags: new Array(n), pairs: [], started: false, tut: true
+    };
+  }
+  var tutSaved = null;
+  var tutProbed = false;
+  function tutEnter() {
+    if (MD.isReviewOpen && MD.isReviewOpen()) MD.closeReview();
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
+    MD.hideOverlay(overlay);
+    clearPopTimers();
+    tutSaved = { state: state, history: history.slice() };
+    state = tutBuildState();
+    history = []; tutProbed = false;
+    buildBoard();
+    setMsg('배우기 — 반짝이는 패를 차례대로 눌러 보세요.');
+    stats(); syncButtons();
+  }
+  function tutExit() {
+    clearPopTimers();
+    if (tutSaved) { state = tutSaved.state; history = tutSaved.history; tutSaved = null; }
+    MD.hideOverlay(overlay);
+    buildBoard();
+    setDefaultMsg(); stats(); syncButtons();
+  }
+  function tutRestart() {
+    clearPopTimers();
+    state = tutBuildState(); history = []; tutProbed = false;
+    buildBoard();
+    setMsg('배우기 — 반짝이는 패를 차례대로 눌러 보세요.');
+    stats(); syncButtons();
+  }
+  function tutPlayReal() { newRandom(); }
+  function tutIs(v) { return !!(state && state.tut && v); }
+  function tutTile(i) { return board ? board.querySelector('.mj-tile[data-i="' + i + '"]') : null; }
+
+  var tutSteps = [
+    {
+      what: '왼쪽 끝의 만수 1 패(반짝이는 패)를 눌러 선택해 보세요.',
+      why: '마작은 양옆이 비어 있는 “열린 패”만 고를 수 있어요. 왼쪽 끝에 있는 만수 1 패는 왼쪽이 비어 있어서 지금 고를 수 있는 열린 패예요. (밝게 빛나는 패가 열린 패예요.)',
+      targetLabel: '만수 1 패',
+      targets: function () { return tutTile(0); },
+      allow: function (el) { return !!(el && el.closest && el.closest('.mj-tile[data-i="0"]')); },
+      done: function () { return tutIs(state.selected === 0); },
+      wrong: '지금은 반짝이는 왼쪽 끝 만수 1 패를 눌러 보세요 — 양옆 중 한쪽이 비어 있는 열린 패만 고를 수 있어요.'
+    },
+    {
+      what: '이제 오른쪽 끝의 만수 1 패를 눌러, 같은 그림 두 패를 맞춰 지워 보세요.',
+      why: '같은 그림의 패 두 장을 차례로 고르면 한 쌍이 되어 사라져요. 오른쪽 끝의 만수 1 패도 오른쪽이 비어 있어 열린 패예요.',
+      targetLabel: '오른쪽 끝 만수 1 패',
+      targets: function () { return tutTile(5); },
+      allow: function (el) { return !!(el && el.closest && el.closest('.mj-tile[data-i="5"]')); },
+      done: function () { return tutIs(!state.present[0] && !state.present[5]); },
+      wrong: '지금은 반짝이는 오른쪽 끝 만수 1 패를 눌러 같은 그림 짝을 지워 보세요.'
+    },
+    {
+      what: '가운데 삭수 3 패를 한번 눌러 보세요 — 아무 일도 일어나지 않고 패가 흔들릴 거예요.',
+      why: '가운데 삭수 3 패는 왼쪽(통수 2)과 오른쪽(통수 2)이 모두 다른 패로 막혀 있어요. 마작은 양옆 중 최소 한쪽이 비어 있어야만 고를 수 있어서, 막힌 패는 눌러도 선택되지 않아요.',
+      targetLabel: '막힌 삭수 3 패',
+      targets: function () { return tutTile(2); },
+      probe: function (el) { return !!(el && el.closest && el.closest('.mj-tile[data-i="2"]')); },
+      onProbe: function () { tutProbed = true; },
+      allow: function () { return false; },
+      done: function () { return tutIs(tutProbed === true); },
+      wrong: '지금은 반짝이는 가운데 삭수 3 패를 눌러 보세요 — 양옆이 막힌 패는 고를 수 없다는 걸 직접 확인해 봐요.'
+    },
+    {
+      what: '아래쪽 위층의 계절 가을 패를 누르고, 이어서 계절 겨울 패를 눌러 두 패를 지워 보세요.',
+      why: '아래층 패 위에 다른 패가 덮여 있으면 위층 패를 먼저 치워야 해요. 또 계절패(봄·여름·가을·겨울)는 그림이 달라도 계절패끼리 짝이 돼요 — 지금은 가을·겨울 두 패가 서로 짝이에요.',
+      targetLabel: '계절 가을 패',
+      targets: function () {
+        if (state.selected === 10) return tutTile(11);
+        return tutTile(10);
+      },
+      allow: function (el) {
+        if (!el || !el.closest) return false;
+        if (state.selected === 10) return !!el.closest('.mj-tile[data-i="11"]');
+        return !!el.closest('.mj-tile[data-i="10"]');
+      },
+      done: function () { return tutIs(!state.present[10] && !state.present[11]); },
+      wrong: function () {
+        if (state.selected === 10) return '이제 반짝이는 계절 겨울 패를 눌러 보세요 — 그림은 달라도 같은 계절 무리라 짝이 돼요.';
+        return '지금은 반짝이는 위층의 계절 가을 패를 눌러 보세요 — 아래층 패를 열려면 덮고 있는 위층 패부터 치워야 해요.';
+      }
+    },
+    {
+      what: '아래쪽 양 끝의 화패 매(梅)와 난(蘭)을 차례로 눌러 지워 보세요.',
+      why: '화패(梅·蘭·菊·竹)는 그림이 달라도 꽃 무리끼리 짝이 돼요. 양 끝의 꽃패를 치우면 그 사이에 있던 계절 봄·여름 패도 양옆이 트여 열린 패가 돼요.',
+      targetLabel: '화패 매(梅)',
+      targets: function () {
+        if (state.selected === 6) return tutTile(9);
+        return tutTile(6);
+      },
+      allow: function (el) {
+        if (!el || !el.closest) return false;
+        if (state.selected === 6) return !!el.closest('.mj-tile[data-i="9"]');
+        return !!el.closest('.mj-tile[data-i="6"]');
+      },
+      done: function () { return tutIs(!state.present[6] && !state.present[9]); },
+      wrong: function () {
+        if (state.selected === 6) return '이제 반짝이는 화패 난(蘭)을 눌러 보세요 — 그림은 달라도 같은 꽃 무리라 짝이 돼요.';
+        return '지금은 반짝이는 화패 매(梅)를 눌러 보세요.';
+      }
+    },
+    { final: true, doneText: '열린 패 고르기, 같은 그림 짝 지우기, 양옆이 막힌 패는 고를 수 없다는 점, 위층 패 먼저 치우기, 화패·계절패는 같은 무리끼리 짝이 된다는 점까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+  ];
+
+  MD.tutorial.register({
+    game: 'mahjong', steps: tutSteps,
+    mount: function () { return board; },
+    enter: tutEnter, exit: tutExit, restart: tutRestart, playReal: tutPlayReal
+  });
+  LAYOUTS.tutorial = { id: 'tutorial', name: '배우기 판', en: 'Tutorial', desc: '배우기용 작은 판', runs: [] };
+  var btnLearn = document.getElementById('btn-learn');
+  if (btnLearn) btnLearn.addEventListener('click', function () { MD.tutorial.toggle(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

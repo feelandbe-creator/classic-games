@@ -236,6 +236,7 @@
   }
   // 진행 상태를 localStorage(md:freecell:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
   function persistSave() {
+    if (MD.tutorial && MD.tutorial.active()) return; // 배우기 중에는 자동 저장을 건드리지 않습니다(격리)
     if (!state) return;
     if (state.won) { clearSave(); return; }
     if (state.moves < 1) { clearSave(); return; } // 아직 한 수도 두지 않은 판(되돌리기로 0수로 돌아온 경우 포함)은 저장하지 않습니다.
@@ -598,6 +599,7 @@
     maybeAuto();
   }
   function maybeAutoFound() {
+    if (state.tut) return false; // 배우기 판에서는 자동 도우미를 멈춥니다
     if (state.won || !MD.autoFoundOn()) return false;
     if (autoTimer) return true; // 이미 자동 이동이 진행 중
     if (!safeCandidates().length) return false;
@@ -649,6 +651,7 @@
     return found[0] === 13 && found[1] === 13 && found[2] === 13 && found[3] === 13;
   }
   function maybeAuto() {
+    if (state.tut) return; // 배우기 판에서는 자동 완성을 멈춥니다
     if (state.won || autoTimer) return;
     if (!MD.autoCompleteOn()) return;
     if (!isAutoCompletable()) return;
@@ -1230,6 +1233,127 @@
   });
   window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
+
+  // =====================================================================
+  // 📖 배우기 — 프리셀 실전 인터랙티브 튜토리얼 (2026-12-24f)
+  //  · 실제 게임판·실제 이동 규칙 그대로, 작은 전용 판에서 한 수씩 눌러 가며 배웁니다.
+  //  · 튜토리얼 중에는 자동 저장(persistSave)을 멈추고, 끝내면 원래 판을 그대로 되돌립니다.
+  // =====================================================================
+  function tutActive() { return !!(MD.tutorial && MD.tutorial.active()); }
+  function tutCard(r, s) { return { id: r + '-' + s, r: r, s: s }; }
+  function tutBuildState() {
+    var tab = [[], [], [], [], [], [], [], []];
+    tab[0] = [tutCard(3, 0), tutCard(1, 0)];  // ♠3(아래) · ♠A(위)
+    tab[1] = [tutCard(7, 0)];               // ♠7
+    tab[2] = [tutCard(9, 1), tutCard(6, 1)];  // ♥9(아래) · ♥6(위)
+    tab[3] = [tutCard(2, 0), tutCard(9, 3)]; // ♠2(아래) · ♣9(위)
+    tab[4] = [tutCard(11, 2)];              // ♦J
+    tab[5] = [tutCard(4, 3)];               // ♣4
+    tab[6] = [tutCard(12, 1)];              // ♥Q
+    tab[7] = [tutCard(8, 2)];               // ♦8
+    return { seed: 0, daily: false, dailyKey: null, dealVerified: true, free: [null, null, null, null], found: [0, 0, 0, 0], tab: tab, moves: 0, elapsed: 0, won: false, _t0: null, tut: true };
+  }
+  var tutSaved = null;
+  function tutEnter() {
+    stopAuto();
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
+    MD.hideOverlay(overlay);
+    tutSaved = { state: state, history: history.slice(), sel: sel, hint: hint, lastTap: lastTap, lastOneTap: lastOneTap };
+    state = tutBuildState();
+    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    suppressFlip = true; render(); suppressFlip = false;
+    setMsg('배우기 — 반짝이는 카드를 차례대로 눌러 보세요.');
+    stats();
+  }
+  function tutExit() {
+    stopAuto();
+    if (tutSaved) {
+      state = tutSaved.state; history = tutSaved.history; sel = tutSaved.sel; hint = tutSaved.hint;
+      lastTap = tutSaved.lastTap; lastOneTap = tutSaved.lastOneTap; tutSaved = null;
+    }
+    suppressFlip = true; render(); suppressFlip = false;
+    setDefaultMsg(); stats();
+  }
+  function tutRestart() {
+    state = tutBuildState(); history = []; sel = null; hint = null;
+    suppressFlip = true; render(); suppressFlip = false;
+    setMsg('배우기 — 반짝이는 카드를 차례대로 눌러 보세요.');
+    stats();
+  }
+  function tutPlayReal() { newRandom(); }
+  function tutIs(v) { return !!(state && state.tut && v); }
+
+  var tutSteps = [
+    {
+      what: '반짝이는 ♠A 카드를 눌러 파운데이션으로 올려 보세요.',
+      why: '파운데이션(오른쪽 위 홈)은 같은 무늬를 A부터 K까지 순서대로 쌓는 곳이에요. A가 올라가야 그 위에 2, 3…을 올릴 수 있어요.',
+      targetLabel: '♠A 카드',
+      targets: function () {
+        if (sel && sel.z === 't' && sel.c === 0) return document.querySelector('.foundation-pile[data-s="0"]');
+        return document.querySelector('#tabRow .playing-card[data-z="t"][data-c="0"][data-i="1"]');
+      },
+      allow: function (el) {
+        if (sel && sel.z === 't' && sel.c === 0) return !!(el && el.closest && el.closest('.foundation-pile'));
+        return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="0"][data-i="1"]'));
+      },
+      done: function () { return tutIs(state.found[0] === 1); },
+      wrong: '지금은 반짝이는 ♠A 카드를 눌러 파운데이션으로 올려 보세요 — A가 올라가야 그 위에 2, 3…을 올릴 수 있어요.'
+    },
+    {
+      what: '2번째 줄의 ♥6을 눌러 ♠7 위로 옮겨 보세요.',
+      why: '캐스케이드 줄에는 숫자가 1씩 작아지면서 빨강(♥♦)과 검정(♠♣)이 번갈아 놓인 카드만 올릴 수 있어요. ♠7 위에는 빨간 ♥6이 딱 맞아요.',
+      targetLabel: '♥6 카드',
+      targets: function () {
+        if (sel && sel.z === 't' && sel.c === 2) return document.querySelector('#tabRow .col[data-c="1"]');
+        return document.querySelector('#tabRow .playing-card[data-z="t"][data-c="2"][data-i="1"]');
+      },
+      allow: function (el) {
+        if (sel && sel.z === 't' && sel.c === 2) return !!(el && el.closest && el.closest('#tabRow .col[data-c="1"]'));
+        return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="2"][data-i="1"]'));
+      },
+      done: function () { return tutIs(state.tab[1].length === 2 && state.tab[2].length === 1); },
+      wrong: '지금은 반짝이는 ♥6 카드를 눌러 ♠7 위로 옮겨 보세요 — 빨강과 검정이 번갈아 내림차순이어야 해요.'
+    },
+    {
+      what: '3번째 줄 맨 위의 ♣9를 눌러 빈 프리셀(왼쪽 위 빈칸)로 잠시 치워 보세요.',
+      why: '아래에 있는 ♠2를 꺼내려면 그 위를 막고 있는 ♣9부터 옮겨야 해요. 프리셀은 카드 한 장을 잠시 넣어 두는 4개의 빈칸이에요.',
+      targetLabel: '♣9 카드',
+      targets: function () {
+        if (sel && sel.z === 't' && sel.c === 3 && sel.i === 1) return document.querySelector('.slot-free[data-i="0"]');
+        return document.querySelector('#tabRow .playing-card[data-z="t"][data-c="3"][data-i="1"]');
+      },
+      allow: function (el) {
+        if (sel && sel.z === 't' && sel.c === 3 && sel.i === 1) return !!(el && el.closest && el.closest('.slot-free[data-i="0"]'));
+        return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="3"][data-i="1"]'));
+      },
+      done: function () { return tutIs(!!(state.free[0] && state.free[0].r === 9 && state.free[0].s === 3)); },
+      wrong: '지금은 반짝이는 ♣9 카드를 눌러 빈 프리셀로 잠시 치워 보세요 — 아래 ♠2를 꺼내려면 위를 막은 카드부터 옮겨야 해요.'
+    },
+    {
+      what: '이제 드러난 ♠2를 눌러 파운데이션으로 올려 보세요.',
+      why: '방해 카드를 치웠더니 아래의 ♠2가 드러났어요. ①에서 올린 ♠A 위에는 같은 무늬 ♠2를 올릴 수 있어요 — 작은 카드부터 올릴수록 판이 시원하게 트여요.',
+      targetLabel: '♠2 카드',
+      targets: function () {
+        if (sel && sel.z === 't' && sel.c === 3) return document.querySelector('.foundation-pile[data-s="0"]');
+        return document.querySelector('#tabRow .playing-card[data-z="t"][data-c="3"][data-i="0"]');
+      },
+      allow: function (el) {
+        if (sel && sel.z === 't' && sel.c === 3) return !!(el && el.closest && el.closest('.foundation-pile'));
+        return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="3"][data-i="0"]'));
+      },
+      done: function () { return tutIs(state.found[0] === 2); },
+      wrong: '지금은 반짝이는 ♠2 카드를 눌러 파운데이션으로 올려 보세요 — ♠A 위에는 같은 무늬 ♠2가 올라가요.'
+    },
+    { final: true, doneText: '파운데이션에 A 올리기, 빨강·검정 번갈아 내림차순 쌓기, 빈 프리셀 활용까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+  ];
+
+  MD.tutorial.register({
+    game: 'freecell', steps: tutSteps,
+    mount: function () { return inner; },
+    enter: tutEnter, exit: tutExit, restart: tutRestart, playReal: tutPlayReal
+  });
+  var btnLearn = document.getElementById('btn-learn');
+  if (btnLearn) btnLearn.addEventListener('click', function () { MD.tutorial.toggle(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

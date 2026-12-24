@@ -1987,7 +1987,9 @@ details[open] > summary .gf-hint::after { content: " ▴"; }
   .game-bar-ico { width: 26px; height: 26px; border-radius: 8px; }
   .game-bar-ico svg { width: 16px; height: 16px; }
   .game-bar h1 { font-size: 16px; }
+  .game-bar h1 .gb-en { display: none; }
   .game-bar-guide { min-height: 30px; padding: 4px 8px; font-size: 11.5px; gap: 3px; }
+  .game-bar-learn { min-height: 30px; padding: 4px 8px; font-size: 11.5px; gap: 3px; }
   .gf-body { padding: 2px 6px 10px; }
   .article-section .guide-faq { margin-top: 0; }
 }
@@ -3114,4 +3116,121 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .s-cell.digit-done, .numpad-btn.digit-done { animation: none; box-shadow: inset 0 0 0 2px #f59e0b; background: var(--gold-soft); }
+}
+
+/* =========================================================================
+   2026-12-24f · 🎓 배우기 — 게임판 위 실전 인터랙티브 튜토리얼
+   · 안내 카드(#tutCard) · 강조 대상(.tut-target) · 홈 안내(.home-learn-note)
+   ========================================================================= */
+.game-bar-learn {
+  flex: none; white-space: nowrap;
+  border-color: rgba(180, 83, 9, 0.45); color: var(--gold);
+  background: var(--gold-soft);
+  font-weight: 800;
+}
+.game-bar-learn:hover { border-color: var(--gold); }
+.game-bar-learn.on { background: var(--gold); color: #fff7e6; border-color: var(--gold); }
+.game-bar-learn .ui-svg { flex: none; }
+
+.tut-card {
+  margin: 8px 0 10px; padding: 10px 14px 9px;
+  border: 1.5px solid rgba(180, 83, 9, 0.42);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--gold-soft), var(--surface) 72%);
+  box-shadow: 0 6px 18px rgba(180, 83, 9, 0.10);
+  color: var(--ink);
+  position: relative;
+}
+:root[data-theme="dark"] .tut-card {
+  background: linear-gradient(180deg, rgba(180, 83, 9, 0.24), var(--surface) 78%);
+  border-color: rgba(251, 191, 36, 0.42);
+}
+.tut-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tut-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--gold); letter-spacing: .01em; }
+.tut-count { font-size: 12px; font-weight: 800; padding: 1px 9px; border-radius: 999px; background: var(--gold); color: #fff; }
+.tut-dots { display: inline-flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 40px; }
+.tut-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(120, 90, 30, 0.22); display: inline-block; }
+.tut-dots i.on { background: rgba(180, 83, 9, 0.65); }
+.tut-dots i.cur { background: var(--brand); transform: scale(1.35); }
+.tut-exit {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+  border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.tut-exit:hover { border-color: var(--gold); color: var(--gold); }
+.tut-main { margin-top: 6px; }
+.tut-what { font-size: 15px; font-weight: 800; line-height: 1.45; color: var(--ink-strong); }
+.tut-why { margin-top: 3px; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+.tut-feedback { margin-top: 5px; font-size: 12.5px; font-weight: 800; color: #b45309; line-height: 1.45; min-height: 0; display: none; }
+.tut-feedback.on { display: block; }
+:root[data-theme="dark"] .tut-feedback { color: #fbbf24; }
+.tut-done { margin-top: 6px; }
+.tut-done-title { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; color: var(--gold); }
+.tut-done-text { margin-top: 3px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.tut-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tut-actions .btn { display: inline-flex; align-items: center; gap: 5px; }
+.tut-card.tut-shake { animation: tutShake 0.4s ease; }
+@keyframes tutShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  45% { transform: translateX(4px); }
+  70% { transform: translateX(-2px); }
+}
+/* 지금 눌러야 할 대상 — 반짝이는 테두리 */
+.tut-target {
+  outline: 3px solid #f59e0b !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 14px 3px rgba(245, 158, 11, 0.65) !important;
+  animation: tutPulse 1.15s ease-in-out infinite;
+  border-radius: 7px;
+  cursor: pointer;
+  position: relative;
+  filter: brightness(1.04);
+}
+.tut-target.tut-nudge { animation: tutNudge 0.55s ease; }
+@keyframes tutPulse {
+  0%, 100% { outline-color: #f59e0b; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 10px 2px rgba(245, 158, 11, 0.45) !important; }
+  50% { outline-color: #fbbf24; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8), 0 0 20px 6px rgba(245, 158, 11, 0.85) !important; }
+}
+@keyframes tutNudge {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.09); }
+  65% { transform: scale(0.98); }
+}
+/* 배우기 진행 중에는 게임판 밖 조작 버튼을 잠근다(오조작으로 튜토리얼 판이 바뀌지 않게). */
+body.tut-active #thumbBar, body.tut-active .game-toolbar { opacity: .6; }
+@media (prefers-reduced-motion: reduce) {
+  .tut-target, .tut-card.tut-shake, .tut-target.tut-nudge { animation: none; }
+  .tut-target { outline: 3px solid #f59e0b !important; }
+}
+
+/* 홈 — 처음이면 ‘배우기’ 안내 한 줄 */
+.home-learn-note {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  margin: 0 0 10px; padding: 7px 12px; border-radius: 12px;
+  background: var(--gold-soft); border: 1px solid rgba(180, 83, 9, 0.28);
+  color: var(--ink-2); font-size: 12.5px; line-height: 1.45;
+}
+.home-learn-note .hln-ico { display: inline-flex; color: var(--gold); }
+.home-learn-note b { color: var(--gold); }
+:root[data-theme="dark"] .home-learn-note { background: rgba(180, 83, 9, 0.2); border-color: rgba(251, 191, 36, 0.35); }
+
+/* 모바일 */
+@media (max-width: 720px) {
+  .tut-card { padding: 8px 10px 8px; margin: 6px 0 8px; border-radius: 12px; }
+  .tut-what { font-size: 13.5px; }
+  .tut-why { font-size: 12px; }
+  .tut-exit { padding: 3px 8px; font-size: 11px; }
+  .tut-actions .btn { flex: 1 1 auto; justify-content: center; min-height: 38px; }
+  .home-learn-note { font-size: 12px; padding: 6px 10px; }
+}
+/* 모바일 가로 몰입 뷰 — 안내 카드는 화면 위에 떠 있게 */
+@media (orientation: landscape) and (max-height: 540px) {
+  .tut-card {
+    position: fixed; left: 6px; right: 6px; top: 4px; z-index: 9500;
+    margin: 0; padding: 6px 10px; max-height: 40vh; overflow: auto;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+  }
+  .tut-what { font-size: 12.5px; }
+  .tut-why { font-size: 11px; }
 }

@@ -2510,12 +2510,12 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261224e",
+    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261224f",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "block-puzzle.html" in sitemap and "daily-puzzle.html" in sitemap and "guides.html" in sitemap
           and "사천성" in man and "오목" in man and "블록 퍼즐" in man and "2026-12-24" in sitemap
           and "shisensho.html" in sw and "gomoku.html" in sw and "block-puzzle.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "js/block-puzzle.js" in sw
           and "daily-puzzle.html" in sw and "guides.html" in sw and "js/daily-puzzle.js" in sw and "js/guides.js" in sw
-          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261224e" in sw)
+          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261224f" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2535,14 +2535,14 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 9 and "v=20261224e" in home_txt)
+          and home_txt.count('data-card-stat=') == 9 and "v=20261224f" in home_txt)
     check(cat, "홈 HTML 개편 요소: 태그라인·큰 버튼·재방문자 영역·차별점·접힌 전적·업데이트",
           "잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다." in home_txt and 'id="btn-3min"' in home_txt and 'href="daily-puzzle.html"' in home_txt
           and 'id="continueArea"' in home_txt and 'id="sceneGrid"' in home_txt and 'class="diff-line"' in home_txt and 'id="statsDetails"' in home_txt
           and 'id="quickPlay"' in home_txt and 'id="quickGo"' in home_txt and 'id="homeStreak"' in home_txt and 'id="homeBadges"' in home_txt
           and 'id="updates"' in home_txt and 'class="gc-preview-svg"' in home_txt and "큰 글씨" in home_txt and "가입 없이 바로" in home_txt)
-    ver_bad = [f.name for f in html_files if "v=20261224e" not in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261224e", not ver_bad, str(ver_bad))
+    ver_bad = [f.name for f in html_files if "v=20261224f" not in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261224f", not ver_bad, str(ver_bad))
     canon_bad, og_bad = [], []
     for f in html_files:
         tx = f.read_text(encoding="utf-8")
@@ -6647,7 +6647,7 @@ def test_20261224e_dopamine(browser):
     digits = page.evaluate("""() => { const st = window.__mdTest.state(); const out = [];
         for (let d = 1; d <= 9; d++) { const todo = []; for (let i = 0; i < 81; i++) if (st.solution[i] === d && st.puzzle[i] === 0) todo.push(i); out.push({ d: d, todo: todo }); }
         out.sort((a, b) => a.todo.length - b.todo.length);
-        return out; }""")
+        return out.filter(o => o.todo.length >= 1); }""")
     da = digits[0]["d"]; todo_a = digits[0]["todo"]
     db = digits[1]["d"]; todo_b = digits[1]["todo"]
 
@@ -7029,6 +7029,185 @@ def test_20261224e_dopamine(browser):
     mp.evaluate("() => MD.setChallengeTimer(false)"); mp.wait_for_timeout(120)
     mc.close()
 
+TUT_GAMES_20261224F = ["freecell", "klondike", "spider", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle"]
+TUT_WRONG_20261224F = {
+    "freecell": '.playing-card[data-z="t"][data-c="4"][data-i="0"]',
+    "klondike": '.playing-card[data-z="t"][data-c="5"][data-i="0"]',
+    "spider": '.playing-card[data-z="t"][data-c="6"][data-i="0"]',
+    "sudoku": '.s-cell[data-i="1"]',
+    "minesweeper": '.ms-cell[data-i="0"]',
+    "mahjong": '.mj-tile[data-i="1"]',
+    "shisensho": '.ss-tile[data-i="2"]',
+    "gomoku": '.go-pt[data-r="0"][data-c="0"]',
+    "block-puzzle": '.bp-cell[data-i="99"]',
+}
+
+
+def _tut_click_target(page, game):
+    loc = page.locator(".tut-target").first
+    if loc.count() == 0:
+        return False
+    bb = loc.bounding_box()
+    if bb and bb["height"] >= 70 and bb["width"] >= 40:
+        loc.click(position={"x": min(24, bb["width"] * 0.4), "y": 8})
+    else:
+        loc.click()
+    return True
+
+
+def _tut_snap(page):
+    return page.evaluate("""() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; }""")
+
+
+def _tut_sig(page):
+    return page.evaluate("""() => { const t = window.__mdTest && window.__mdTest.state ? window.__mdTest.state() : null; return t ? JSON.stringify(t) : null; }""")
+
+
+def _tut_drive(page, game, limit=16):
+    seq = []
+    for i in range(limit):
+        s1 = page.evaluate("() => MD.tutorial.state()")
+        seq.append(s1["idx"])
+        if s1["done"]:
+            break
+        before = s1["idx"]
+        if not _tut_click_target(page, game):
+            seq.append("NO_TARGET")
+            break
+        page.wait_for_timeout(650)
+        s2 = page.evaluate("() => MD.tutorial.state()")
+        if s2["idx"] == before and game == "minesweeper":
+            page.locator("#btn-flag").click(); page.wait_for_timeout(250)
+            _tut_click_target(page, game); page.wait_for_timeout(650)
+    return seq
+
+
+def test_20261224f_tutorial(browser):
+    """2026-12-24f 🎓 배우기 — 9종 게임판 위 실전 인터랙티브 튜토리얼
+    진입 버튼(자체 SVG) · 홈 안내 · 단계 안내 카드(무엇을/왜) · 대상 강조 · 안전 가드(오클릭 차단) ·
+    9종 완주(클릭으로 다음 단계) · 완료 3버튼 · 자동 저장/전적/배지 격리 · 원래 판 복구 · 실전 한 판 시작."""
+    cat = "20261224f 배우기 진입 버튼·홈 안내"
+    gf = [g + ".html" for g in TUT_GAMES_20261224F]
+    badge = []
+    for fn in gf:
+        t = (PROJECT / fn).read_text(encoding="utf-8")
+        a = t.index('id="btn-learn"')
+        seg = t[max(0, a - 420):a + 620]
+        if not ("game-bar-learn" in seg and "tb-learn-label" in seg and ">배우기<" in seg and 'aria-pressed="false"' in seg
+                and 'M3.2 9.2 12 5l8.8 4.2L12 13.4 3.2 9.2Z' in seg and 'fill="none"' in seg and "🎓" not in seg):
+            badge.append(fn)
+    check(cat, "9종 게임 머리(규칙·FAQ 옆)에 ‘배우기’ 버튼: 자체 선형 SVG(learn) + 텍스트 · aria-pressed · 이모지 없음", not badge, str(badge))
+    home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
+    hi = home_txt.index('class="home-learn-note"')
+    hseg = home_txt[hi:hi + 900]
+    check(cat, "홈 게임 목록 위 ‘배우기’ 안내 한 줄(실제 판에서 한 수씩 눌러 가며 규칙·이유 안내 · 이모지 없음)",
+          "처음이신가요?" in hseg and "실제 판에서 한 수씩" in hseg and "🎓" not in hseg, hseg[:100])
+    css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
+    gcom = (PROJECT / "assets" / "games-common.js").read_text(encoding="utf-8")
+    check(cat, "공용 튜토리얼 엔진(MD.tutorial · 캡처 단계 안전 가드 · 튜토리얼 중 배지/전적/연속 달성 격리) + .tut-card/.tut-target 스타일",
+          "tutRegister" in gcom and "tutGuard" in gcom and "tutorial: {" in gcom and "TUT.active) return false" in gcom
+          and ".tut-card" in css and ".tut-target" in css and "tutPulse" in css and ".home-learn-note" in css)
+
+    for g in TUT_GAMES_20261224F:
+        c = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = c.new_page(); attach_listeners(page, "tut-" + g)
+        goto(page, g + ".html?test=1", "tut-" + g); page.wait_for_timeout(460)
+        page.evaluate("""(g) => {
+            localStorage.setItem('md:' + g + ':save', 'SENTINEL-SAVE-' + g);
+            localStorage.setItem('md:progress', JSON.stringify({ [g]: { title: '센티널', note: '하던 판' } }));
+        }""", g)
+        base = _tut_snap(page)
+        sig0 = _tut_sig(page)
+        page.locator("#btn-learn").click(); page.wait_for_timeout(320)
+        sigT = _tut_sig(page)
+        st = page.evaluate("() => MD.tutorial.state()")
+        lab = page.evaluate("""() => ({ t: document.querySelector('#btn-learn .tb-learn-label').textContent.trim(), p: document.getElementById('btn-learn').getAttribute('aria-pressed'), card: !!document.getElementById('tutCard'), count: document.getElementById('tutCount').textContent.trim(), dot: document.body.classList.contains('tut-active'), dots: document.querySelectorAll('#tutDots i').length })""")
+        ok1 = (st["active"] and (4 <= st["total"] <= 6) and st["idx"] == 0 and (not st["done"]) and st["card"] and st["targets"] >= 1
+               and bool(st["what"]) and bool(st["why"]) and st["count"] == "1 / %d" % st["total"]
+               and lab["t"] == "배우기 종료" and lab["p"] == "true" and lab["card"] and lab["dot"] and lab["dots"] == st["total"])
+        check(cat, f"{g}: ‘배우기’ 클릭 → 안내 카드(1 / {st['total']} 단계 · 무엇을/왜) · 대상 강조 {st['targets']}개 · 버튼 ‘배우기 종료’", ok1, str((st, lab)))
+
+        wsel = TUT_WRONG_20261224F[g]
+        page.locator(wsel).first.click(); page.wait_for_timeout(240)
+        w = page.evaluate("""() => ({ fb: document.getElementById('tutFeedback').textContent.trim(), idx: MD.tutorial.state().idx, done: MD.tutorial.state().done })""")
+        sigw = _tut_sig(page)
+        check(cat, f"{g}: 강조 밖 클릭 → 친절 안내 문구 · 단계 유지 · 게임 상태 불변(안전 가드)",
+              bool(w["fb"]) and w["idx"] == st["idx"] and (not w["done"]) and sigw == sigT, str(w))
+
+        seq = _tut_drive(page, g)
+        fin = page.evaluate("""() => ({ st: MD.tutorial.state(), doneShown: !document.getElementById('tutDone').hidden, title: document.querySelector('#tutDone .tut-done-title').textContent.trim(), btns: Array.from(document.querySelectorAll('#tutDone .tut-actions button')).map(b => b.textContent.trim()), count: document.getElementById('tutCount').textContent.trim(), overlayHidden: document.getElementById('overlay').hidden, what: document.getElementById('tutWhat').textContent.trim() })""")
+        step_seq = [x for x in seq if isinstance(x, int)]
+        check(cat, f"{g}: 강조된 대상을 실제로 클릭해 {st['total'] - 1}단계 모두 진행 → 완료 (클릭으로 다음 단계: {step_seq})",
+              fin["st"]["done"] and set(step_seq) == set(range(st["total"])) and "NO_TARGET" not in seq, str((step_seq, fin["st"])))
+        check(cat, f"{g}: 완료 화면 ‘기본 규칙을 모두 익혔어요!’ + [실전 한 판 바로 시작] · [처음부터 다시 배우기] · [닫기] · 카운트 ‘완료’",
+              fin["doneShown"] and "기본 규칙을 모두 익혔어요!" in fin["title"] and fin["btns"] == ["실전 한 판 바로 시작", "처음부터 다시 배우기", "닫기"] and fin["count"] == "완료",
+              str(fin["title"]) + " | " + str(fin["btns"]) + " | " + fin["count"])
+        during = _tut_snap(page)
+        diffk = {k: (base.get(k), during.get(k)) for k in set(list(base) + list(during)) if base.get(k) != during.get(k)}
+        check(cat, f"{g}: 튜토리얼 완주 중 자동 저장·진행·전적·배지·연속 달성(localStorage) 미오염 — 센티널 자동 저장 그대로 · 결과 모달 없음",
+              during == base and during.get("md:" + g + ":save") == "SENTINEL-SAVE-" + g and fin["overlayHidden"], str(diffk))
+        page.locator("#tutAgain").click(); page.wait_for_timeout(280)
+        ag = page.evaluate("() => MD.tutorial.state()")
+        check(cat, f"{g}: [처음부터 다시 배우기] → 1단계부터 다시(진행 0 · 대상 강조 복귀)", ag["idx"] == 0 and (not ag["done"]) and ag["targets"] >= 1 and ag["active"], str(ag))
+        page.locator("#tutExit").click(); page.wait_for_timeout(280)
+        ex = page.evaluate("""() => ({ st: MD.tutorial.state(), card: !!document.getElementById('tutCard'), lab: document.querySelector('#btn-learn .tb-learn-label').textContent.trim(), dot: document.body.classList.contains('tut-active') })""")
+        sigx = _tut_sig(page); snapx = _tut_snap(page)
+        check(cat, f"{g}: [배우기 종료] → 카드 사라짐 · 원래 판 상태 그대로 복구 · 자동 저장/기록 미오염",
+              (not ex["st"]["active"]) and (not ex["card"]) and ex["lab"] == "배우기" and (not ex["dot"]) and sigx == sig0 and snapx == base, str(ex))
+        page.locator("#btn-learn").click(); page.wait_for_timeout(280)
+        _tut_drive(page, g)
+        page.locator("#tutPlay").click(); page.wait_for_timeout(520)
+        pr = page.evaluate("""() => ({ st: MD.tutorial.state(), card: !!document.getElementById('tutCard'), t: window.__mdTest.state(), lab: document.querySelector('#btn-learn .tb-learn-label').textContent.trim() })""")
+        check(cat, f"{g}: [실전 한 판 바로 시작] → 튜토리얼 닫힘 · 새 실전 판 시작(초기 상태 · 튜토리얼 플래그 없음)",
+              (not pr["st"]["active"]) and (not pr["card"]) and pr["t"] and (not pr["t"].get("tut")) and pr["lab"] == "배우기" and pr["t"].get("moves", 0) == 0,
+              str({k: pr[k] for k in ("st", "card", "lab")})[:160])
+        c.close()
+
+    # ================= 스크린샷: 대표 튜토리얼 진행 화면 =================
+    shots = [("mahjong", 1, "preview-20261224f-tut-mahjong.png"), ("freecell", 1, "preview-20261224f-tut-freecell.png"),
+             ("sudoku", 1, "preview-20261224f-tut-sudoku.png"), ("block-puzzle", 1, "preview-20261224f-tut-block-puzzle.png"),
+             ("minesweeper", 1, "preview-20261224f-tut-minesweeper.png"), ("gomoku", 3, "preview-20261224f-tut-gomoku.png"),
+             ("shisensho", 1, "preview-20261224f-tut-shisensho.png"), ("klondike", 1, "preview-20261224f-tut-klondike.png"),
+             ("spider", 2, "preview-20261224f-tut-spider.png")]
+    c = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = c.new_page(); attach_listeners(page, "tut-shot")
+    for g, clicks, out in shots:
+        goto(page, g + ".html?test=1", "tut-shot-" + g); page.wait_for_timeout(400)
+        page.locator("#btn-learn").click(); page.wait_for_timeout(300)
+        for _ in range(clicks):
+            _tut_click_target(page, g); page.wait_for_timeout(700)
+        page.wait_for_timeout(200)
+        page.screenshot(path=str(PROJECT / out))
+    # 마작 완료 화면
+    goto(page, "mahjong.html?test=1", "tut-shot-mj-done"); page.wait_for_timeout(400)
+    page.locator("#btn-learn").click(); page.wait_for_timeout(260)
+    _tut_drive(page, "mahjong"); page.wait_for_timeout(200)
+    page.screenshot(path=str(PROJECT / "preview-20261224f-tut-complete.png"))
+    c.close()
+
+    # ================= 모바일 390×844 =================
+    catm = "20261224f 배우기 모바일 390"
+    mc = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    mp = mc.new_page(); attach_listeners(mp, "tut-mobile")
+    goto(mp, "mahjong.html?test=1", "tut-m-mj"); mp.wait_for_timeout(500)
+    mp.locator("#btn-learn").tap(); mp.wait_for_timeout(320)
+    mm = mp.evaluate("""() => { const c = document.getElementById('tutCard'); const r = c.getBoundingClientRect(); const t = document.querySelector('.tut-target'); const tr = t ? t.getBoundingClientRect() : null;
+        return { active: MD.tutorial.state().active, card: !!c, left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), sw: document.documentElement.scrollWidth, tg: MD.tutorial.state().targets, tw: tr ? Math.round(tr.width) : 0 }; }""")
+    check(catm, "390px 마작 배우기: 안내 카드 화면 안(가로 넘침 0) · 대상 강조 표시 · 카드 버튼 터치 가능",
+          mm["active"] and mm["card"] and mm["left"] >= 0 and mm["right"] <= 390 and mm["sw"] <= 391 and mm["tg"] >= 1, str(mm))
+    _tut_click_target(mp, "mahjong"); mp.wait_for_timeout(700)
+    mp.screenshot(path=str(PROJECT / "preview-20261224f-tut-mobile-mahjong.png"))
+    mp.locator("#tutExit").tap(); mp.wait_for_timeout(250)
+    mt = mp.evaluate("() => ({ active: MD.tutorial.state().active, card: !!document.getElementById('tutCard') })")
+    check(catm, "390px 마작: [배우기 종료] 탭 → 카드 닫힘 · 원래 판 복귀", (not mt["active"]) and (not mt["card"]), str(mt))
+    goto(mp, "sudoku.html?test=1", "tut-m-sd"); mp.wait_for_timeout(500)
+    mp.locator("#btn-learn").tap(); mp.wait_for_timeout(320)
+    msd = mp.evaluate("""() => { const c = document.getElementById('tutCard'); const r = c.getBoundingClientRect(); return { active: MD.tutorial.state().active, left: Math.round(r.left), right: Math.round(r.right), sw: document.documentElement.scrollWidth, tg: MD.tutorial.state().targets }; }""")
+    check(catm, "390px 스도쿠 배우기: 안내 카드 화면 안 · 가로 넘침 0", msd["active"] and msd["left"] >= 0 and msd["right"] <= 390 and msd["sw"] <= 391 and msd["tg"] >= 1, str(msd))
+    _tut_click_target(mp, "sudoku"); mp.wait_for_timeout(500)
+    mp.screenshot(path=str(PROJECT / "preview-20261224f-tut-mobile-sudoku.png"))
+    mc.close()
+
 def main():
     global BASE
     # 개발 중 부분 실행: MD_ONLY=test_freecell,test_klondike 처럼 쉼표로 구분해 지정(비우면 전수 검증)
@@ -7063,7 +7242,7 @@ def main():
                 ctx2.close()
 
             # ---- 모바일 390×844 ----
-            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive", "test_landscape_cards", "test_new_features_20261224", "test_20261224b_icons_motion", "test_block_puzzle", "test_block_puzzle_mobile", "test_20261224d_autosave_modal_motion", "test_20261224e_dopamine"):
+            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive", "test_landscape_cards", "test_new_features_20261224", "test_20261224b_icons_motion", "test_block_puzzle", "test_block_puzzle_mobile", "test_20261224d_autosave_modal_motion", "test_20261224e_dopamine", "test_20261224f_tutorial"):
                 if want(n): globals()[n](browser)
 
             browser.close()

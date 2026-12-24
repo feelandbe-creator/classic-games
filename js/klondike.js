@@ -252,6 +252,7 @@
   }
   // 진행 상태를 localStorage(md:klondike:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
   function persistSave() {
+    if (MD.tutorial && MD.tutorial.active()) return; // 배우기 중에는 자동 저장을 건드리지 않습니다(격리)
     if (!state) return;
     if (state.won) { clearSave(); return; }
     if (state.moves < 1) { clearSave(); return; } // 아직 한 수도 두지 않은 판(되돌리기로 0수로 돌아온 경우 포함)은 저장하지 않습니다.
@@ -615,6 +616,7 @@
     maybeAuto();
   }
   function maybeAutoFound() {
+    if (state.tut) return false; // 배우기 판에서는 자동 도우미를 멈춥니다
     if (state.won || !MD.autoFoundOn()) return false;
     if (autoTimer) return true;
     if (!safeCandidates().length) return false;
@@ -689,6 +691,7 @@
     return false;
   }
   function maybeAuto() {
+    if (state.tut) return; // 배우기 판에서는 자동 완성을 멈춥니다
     if (state.won || autoTimer) return;
     if (!MD.autoCompleteOn()) return;
     if (!isAutoCompletable()) return;
@@ -1305,6 +1308,138 @@
   });
   window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
+
+  // =====================================================================
+  // 📖 배우기 — 클론다이크 실전 인터랙티브 튜토리얼 (2026-12-24f)
+  // =====================================================================
+  function tutK(r, s, up) { return { id: r + '-' + s, r: r, s: s, faceUp: up !== false }; }
+  function tutBuildState() {
+    var tab = [[], [], [], [], [], [], []];
+    tab[0] = [tutK(5, 3, false), tutK(1, 0, true)];   // ♣5(뒤집힘) · ♠A
+    tab[1] = [tutK(8, 0, true)];                      // ♠8
+    tab[2] = [tutK(5, 2, false), tutK(7, 1, true)];   // ♦5(뒤집힘) · ♥7
+    tab[3] = [tutK(13, 2, true)];                     // ♦K
+    tab[4] = [tutK(7, 3, true)];                      // ♣7
+    tab[5] = [tutK(11, 1, true)];                     // ♥J
+    tab[6] = [];                                      // 비어 있는 줄 (K 자리)
+    return {
+      seed: 0, daily: false, dailyKey: null, dealVerified: true, drawMode: 1,
+      stock: [tutK(6, 2, false)], waste: [], found: [0, 0, 0, 0], tab: tab,
+      moves: 0, elapsed: 0, won: false, _t0: null, tut: true
+    };
+  }
+  var tutSaved = null;
+  function tutEnter() {
+    stopAuto();
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
+    MD.hideOverlay(overlay);
+    tutSaved = { state: state, history: history.slice(), sel: sel, hint: hint, lastTap: lastTap, lastOneTap: lastOneTap };
+    state = tutBuildState();
+    history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    suppressFlip = true; render(); suppressFlip = false;
+    if (typeof syncDrawButtons === 'function') syncDrawButtons();
+    setMsg('배우기 — 반짝이는 카드를 차례대로 눌러 보세요.');
+    stats();
+  }
+  function tutExit() {
+    stopAuto();
+    if (tutSaved) {
+      state = tutSaved.state; history = tutSaved.history; sel = tutSaved.sel; hint = tutSaved.hint;
+      lastTap = tutSaved.lastTap; lastOneTap = tutSaved.lastOneTap; tutSaved = null;
+    }
+    suppressFlip = true; render(); suppressFlip = false;
+    if (typeof syncDrawButtons === 'function') syncDrawButtons();
+    setDefaultMsg(); stats();
+  }
+  function tutRestart() {
+    state = tutBuildState(); history = []; sel = null; hint = null;
+    suppressFlip = true; render(); suppressFlip = false;
+    if (typeof syncDrawButtons === 'function') syncDrawButtons();
+    setMsg('배우기 — 반짝이는 카드를 차례대로 눌러 보세요.');
+    stats();
+  }
+  function tutPlayReal() { newRandom(); }
+  function tutIs(v) { return !!(state && state.tut && v); }
+  function tutUpCard(c, i) { return document.querySelector('#tabRow .playing-card[data-z="t"][data-c="' + c + '"][data-i="' + i + '"]'); }
+
+  var tutSteps = [
+    {
+      what: '반짝이는 ♠A 카드를 눌러 파운데이션으로 올려 보세요.',
+      why: '파운데이션(오른쪽 위 홈)은 같은 무늬를 A부터 K까지 쌓는 곳이에요. A가 빠지면 그 아래에 뒤집혀 있던 카드가 앞면으로 열려요.',
+      targetLabel: '♠A 카드',
+      targets: function () {
+        if (sel && sel.z === 't' && sel.c === 0) return document.querySelector('.foundation-pile[data-s="0"]');
+        return tutUpCard(0, 1);
+      },
+      allow: function (el) {
+        if (sel && sel.z === 't' && sel.c === 0) return !!(el && el.closest && el.closest('.foundation-pile'));
+        return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="0"][data-i="1"]'));
+      },
+      done: function () { return tutIs(state.found[0] === 1 && state.tab[0].length === 1 && state.tab[0][0].faceUp); },
+      wrong: '지금은 반짝이는 ♠A 카드를 눌러 파운데이션으로 올려 보세요 — A가 올라가야 그 아래 뒤집힌 카드가 열려요.'
+    },
+    {
+      what: '3번째 줄의 ♥7을 눌러 ♠8 위로 옮겨 보세요.',
+      why: '타블로에는 숫자가 1씩 작아지면서 빨강(♥♦)과 검정(♠♣)이 번갈아 놓인 카드만 올릴 수 있어요. ♥7을 ♠8 위로 옮기면, ♥7이 있던 3번째 줄 아래에 뒤집혀 있던 ♦5가 앞면으로 열려요.',
+      targetLabel: '♥7 카드',
+      targets: function () {
+        if (sel && sel.z === 't' && sel.c === 2) return document.querySelector('#tabRow .col[data-c="1"]');
+        return tutUpCard(2, 1);
+      },
+      allow: function (el) {
+        if (sel && sel.z === 't' && sel.c === 2) return !!(el && el.closest && el.closest('#tabRow .col[data-c="1"]'));
+        return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="2"][data-i="1"]'));
+      },
+      done: function () { return tutIs(state.tab[1].length === 2 && state.tab[2].length === 1 && state.tab[2][0].faceUp); },
+      wrong: '지금은 반짝이는 ♥7 카드를 눌러 ♠8 위로 옮겨 보세요 — 빨강과 검정이 번갈아 내림차순이어야 해요.'
+    },
+    {
+      what: '왼쪽 위 덱(뒤집힌 카드 더미)을 눌러 카드를 뽑고, 뽑힌 카드를 이을 수 있는 줄로 옮겨 보세요.',
+      why: '덱을 누르면 카드가 버린 카드 더미로 한 장 나와요. 버린 더미 맨 위의 카드도 타블로 규칙(내림차순·색 교차)에 맞으면 줄에 이어 붙일 수 있어요.',
+      targetLabel: '덱(뽑기 더미)',
+      targets: function () {
+        if (state.waste.length === 0) return document.querySelector('.stock-pile');
+        return document.querySelector('.waste-pile .playing-card[data-z="waste"]');
+      },
+      allow: function (el) {
+        if (state.waste.length === 0) return !!(el && el.closest && el.closest('.stock-pile'));
+        return !!(el && el.closest && el.closest('.waste-pile .playing-card[data-z="waste"]'));
+      },
+      done: function () { return tutIs(state.tab[4].length === 2 && state.tab[4][1].r === 6 && state.tab[4][1].s === 2); },
+      wrong: function () {
+        return state.waste.length === 0
+          ? '지금은 반짝이는 덱(뒤집힌 카드 더미)을 눌러 카드를 뽑아 보세요.'
+          : '뽑은 ♦6 카드는 5번째 줄의 ♣7 위로 이어 붙일 수 있어요 — 반짝이는 카드를 눌러 보세요.';
+      }
+    },
+    {
+      what: '4번째 줄의 ♦K를 누른 뒤, 비어 있는 7번째 줄을 눌러 보세요.',
+      why: '비어 있는 타블로 줄에는 K(킹)만 놓을 수 있어요. 빈 줄에 ♦K를 옮기면 그 위로 Q, J…를 차례로 쌓을 자리가 생겨요. (맨 아래 카드가 K일 때만 빈 줄을 쓸 수 있어요.)',
+      targetLabel: '♦K 카드',
+      targets: function () {
+        if (sel && sel.z === 't' && sel.c === 3) return document.querySelector('#tabRow .col[data-c="6"]');
+        return tutUpCard(3, 0);
+      },
+      allow: function (el) {
+        if (sel && sel.z === 't' && sel.c === 3) return !!(el && el.closest && el.closest('#tabRow .col[data-c="6"]'));
+        return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="3"][data-i="0"]'));
+      },
+      done: function () { return tutIs(state.tab[6].length === 1 && state.tab[6][0].r === 13); },
+      wrong: function () {
+        if (sel && sel.z === 't' && sel.c === 3) return '이제 비어 있는 7번째 줄(반짝이는 칸)을 눌러 ♦K를 옮겨 보세요 — 빈 줄에는 K만 놓을 수 있어요.';
+        return '지금은 반짝이는 ♦K 카드를 눌러 선택해 보세요 — 빈 줄에는 K만 놓을 수 있어요.';
+      }
+    },
+    { final: true, doneText: 'A 올리기, 색 교차 내림차순으로 옮겨 뒤집힌 카드 열기, 덱에서 뽑아 잇기, 빈 줄에 K 놓기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+  ];
+
+  MD.tutorial.register({
+    game: 'klondike', steps: tutSteps,
+    mount: function () { return inner; },
+    enter: tutEnter, exit: tutExit, restart: tutRestart, playReal: tutPlayReal
+  });
+  var btnLearn = document.getElementById('btn-learn');
+  if (btnLearn) btnLearn.addEventListener('click', function () { MD.tutorial.toggle(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

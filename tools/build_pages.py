@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = "MindDeck"
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261224e"
+VERSION = "20261224f"
 MAIL = "j2doc@naver.com"
 OG_IMAGE = SITE + "assets/og-cover.png"
 DESC_SITE = "프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목, 블록 퍼즐 9종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
@@ -112,7 +112,8 @@ UI_PATHS = {
     "mahjong": '<rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/>',
     "shisensho": '<rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/>',
     "gomoku": '<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>',
-    "blockpuzzle": '<rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8" fill="currentColor" stroke="none"/>'
+    "blockpuzzle": '<rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8" fill="currentColor" stroke="none"/>',
+    "learn": '<path d="M3.2 9.2 12 5l8.8 4.2L12 13.4 3.2 9.2Z"/><path d="M6.4 11.2v4.2c1.6 1.4 3.4 2.1 5.6 2.1s4-.7 5.6-2.1v-4.2"/><path d="M20.8 9.4v4.6"/>'
 }
 
 
@@ -471,12 +472,19 @@ def page_html(page, title, desc, main_html, jsonld=None):
 # 게임 페이지 부품
 # ---------------------------------------------------------------------------
 def game_bar(g):
+    tt = g['title']
+    if ' (' in tt:
+        ko_t, en_t = tt.split(' (', 1)
+        title_html = f'{ko_t}<span class="gb-en"> ({en_t}</span>'
+    else:
+        title_html = tt
     return f"""<section class="game-bar" id="gameBar" aria-label="{g['short']} 게임 머리">
       <div class="wrap game-bar-inner">
         <div class="game-bar-title">
           <span class="game-bar-ico {g['icoClass']}" aria-hidden="true">{ICONS[g['ico']]}</span>
-          <h1>{g['title']}</h1>
+          <h1>{title_html}</h1>
         </div>
+        <button type="button" class="btn small game-bar-learn" id="btn-learn" aria-pressed="false" title="실제 게임판에서 한 수씩 눌러 보며 규칙을 배웁니다">{ui('learn', 14)} <span class="tb-learn-label">배우기</span></button>
         <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false">{ui('book', 14)} 규칙·FAQ</button>
       </div>
     </section>"""
@@ -1828,6 +1836,7 @@ def build_home():
 
     <section class="home-games" id="games" aria-label="게임 9종">
       <div class="wrap">
+        <p class="home-learn-note"><span class="hln-ico" aria-hidden="true">{ui('learn', 15)}</span><span>처음이신가요? 게임 화면 위의 <b>배우기</b> 버튼을 누르면 실제 판에서 한 수씩 직접 눌러 가며 규칙과 이유를 차근차근 알려드려요.</span></p>
         <div class="games-grid">
         {cards_html}
         </div>

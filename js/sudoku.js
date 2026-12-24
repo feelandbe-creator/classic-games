@@ -200,6 +200,7 @@
     return { title: '스도쿠', note: label + ' · ' + filled + ' / 81칸 · ' + MD.fmtTime(getElapsed()), state: null };
   }
   function persistSave() {
+    if (MD.tutorial && MD.tutorial.active()) return; // 배우기 중에는 자동 저장을 건드리지 않습니다(격리)
     if (!state) return;
     if (state.won) { clearSave(); return; }
     try { window.localStorage.setItem('md:' + SAVE_KEY, JSON.stringify(serializeSave())); } catch (e) { /* 저장 불가 환경 무시 */ }
@@ -852,6 +853,161 @@
   });
   window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
+
+  // =====================================================================
+  // 📖 배우기 — 스도쿠 실전 인터랙티브 튜토리얼 (2026-12-24f)
+  //  · 작은 전용 판(대부분 채워진 판)에서 빈칸 채우기·소거법·메모·숫자 완성 피드백을 직접 체험합니다.
+  // =====================================================================
+  var TUT_SOL = [
+    5, 3, 4, 6, 7, 8, 9, 1, 2,
+    6, 7, 2, 1, 9, 5, 3, 4, 8,
+    1, 9, 8, 3, 4, 2, 5, 6, 7,
+    8, 5, 9, 7, 6, 1, 4, 2, 3,
+    4, 2, 6, 8, 5, 3, 7, 9, 1,
+    7, 1, 3, 9, 2, 4, 8, 5, 6,
+    9, 6, 1, 5, 3, 7, 2, 8, 4,
+    2, 8, 7, 4, 1, 9, 6, 3, 5,
+    3, 4, 5, 2, 8, 6, 1, 7, 9
+  ];
+  function tutBuildState() {
+    var sol = TUT_SOL.slice();
+    var puzzle = sol.slice();
+    // 빈칸: (0,3)=6 [1단계] · (4,0)=4,(4,5)=3 [2단계 소거법] · (7,0)=2,(7,1)=8,(3,0)=8 [3단계 메모] · (8,8)=9 [4단계 마지막 9]
+    [3, 36, 41, 63, 64, 27, 80].forEach(function (i) { puzzle[i] = 0; });
+    return {
+      mode: 'easy', daily: false, dailyKey: null, seed: 0,
+      puzzle: puzzle, solution: sol, grid: puzzle.slice(),
+      notes: new Array(81).fill(0), wrong: new Array(81).fill(false),
+      selected: -1, memo: false, mistakeCheck: true, mistakes: 0,
+      moves: 0, elapsed: 0, won: false, _t0: null, hint: null, digitDone: {}, lastDigitFx: null, tut: true
+    };
+  }
+  var tutSaved = null;
+  function tutEnter() {
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
+    MD.hideOverlay(overlay);
+    tutSaved = { state: state, history: history.slice(), hintExecuting: hintExecuting };
+    state = tutBuildState();
+    history = [];
+    render();
+    setMsg('배우기 — 반짝이는 칸을 누르고 안내에 따라 숫자를 넣어 보세요.');
+    stats(); syncButtons();
+  }
+  function tutExit() {
+    if (tutSaved) { state = tutSaved.state; history = tutSaved.history; tutSaved = null; }
+    MD.hideOverlay(overlay);
+    render(); stats(); syncButtons();
+  }
+  function tutRestart() {
+    state = tutBuildState(); history = [];
+    render(); setMsg('배우기 — 반짝이는 칸을 누르고 안내에 따라 숫자를 넣어 보세요.'); stats(); syncButtons();
+  }
+  function tutPlayReal() { startGame(diffPref, newSeed()); }
+  function tutIs(v) { return !!(state && state.tut && v); }
+  function tutCell(i) { return gridEl ? gridEl.querySelector('.s-cell[data-i="' + i + '"]') : null; }
+  function tutNum(n) { return numpadEl ? numpadEl.querySelector('.numpad-btn[data-n="' + n + '"]') : null; }
+
+  var tutSteps = [
+    {
+      what: '1번째 줄(가로)을 보면 1~9 중 하나만 비어 있어요. 반짝이는 빈칸을 누르고 빠진 숫자를 넣어 보세요.',
+      why: '스도쿠는 가로 줄·세로 줄·3×3 박스마다 1~9가 한 번씩만 들어가야 해요. 1번째 줄에는 5,3,4,7,8,9,1,2가 있으니 — 빠진 숫자는 6 하나예요.',
+      targetLabel: '빈칸(1번째 줄)',
+      targets: function () {
+        if (state.selected !== 3) return tutCell(3);
+        return tutNum(6);
+      },
+      allow: function (el) {
+        if (!el || !el.closest) return false;
+        if (state.selected !== 3) return !!el.closest('.s-cell[data-i="3"]');
+        return !!el.closest('.numpad-btn[data-n="6"]');
+      },
+      key: function (e) { return state.selected === 3 && e.key === '6'; },
+      done: function () { return tutIs(state.grid[3] === 6); },
+      wrong: function () {
+        if (state.selected !== 3) return '지금은 반짝이는 1번째 줄의 빈칸을 먼저 눌러 보세요 — 1~9 중 빠진 숫자를 찾아야 해요.';
+        return '1번째 줄에 빠진 숫자는 6이에요 — 숫자 6을 눌러 보세요.';
+      }
+    },
+    {
+      what: '5번째 줄의 왼쪽 빈칸을 누르고 들어갈 숫자를 넣어 보세요.',
+      why: '가로 줄만 보면 3과 4가 후보인데, 그 칸의 세로 줄과 3×3 박스에 이미 3이 있어요. 그래서 3은 들어갈 수 없고 — 남은 건 4 하나예요. 이것이 소거법이에요.',
+      targetLabel: '빈칸(5번째 줄)',
+      targets: function () {
+        if (state.selected !== 36) return tutCell(36);
+        return tutNum(4);
+      },
+      allow: function (el) {
+        if (!el || !el.closest) return false;
+        if (state.selected !== 36) return !!el.closest('.s-cell[data-i="36"]');
+        return !!el.closest('.numpad-btn[data-n="4"]');
+      },
+      key: function (e) { return state.selected === 36 && e.key === '4'; },
+      done: function () { return tutIs(state.grid[36] === 4); },
+      wrong: function () {
+        if (state.selected !== 36) return '지금은 반짝이는 5번째 줄의 왼쪽 빈칸을 먼저 눌러 보세요.';
+        return '이 칸에 들어갈 숫자는 4예요 — 3은 세로 줄과 박스에 이미 있어요. 숫자 4를 눌러 보세요.';
+      }
+    },
+    {
+      what: '8번째 줄의 왼쪽 빈칸을 누르고, 메모(연필)를 켠 뒤 후보 숫자 두 개를 작게 적어 보세요.',
+      why: '후보가 2개로 좁혀진 칸은 바로 정하지 말고 메모(연필)로 후보를 적어 두면 좋아요. 이 칸은 가로·세로·박스를 봐도 2와 8이 둘 다 가능해서, 아직 정답을 단정할 수 없어요.',
+      targetLabel: '빈칸(8번째 줄)',
+      targets: function () {
+        if (state.selected !== 63) return tutCell(63);
+        if (!state.memo) return document.getElementById('btn-memo');
+        var out = [];
+        if (!(state.notes[63] & (1 << 1))) out.push(tutNum(2));
+        if (!(state.notes[63] & (1 << 7))) out.push(tutNum(8));
+        return out;
+      },
+      allow: function (el) {
+        if (!el || !el.closest) return false;
+        if (state.selected !== 63) return !!el.closest('.s-cell[data-i="63"]');
+        if (!state.memo) return !!el.closest('#btn-memo');
+        return !!(el.closest('.numpad-btn[data-n="2"]') || el.closest('.numpad-btn[data-n="8"]'));
+      },
+      key: function (e) {
+        if (state.selected !== 63 || !state.memo) return false;
+        return e.key === '2' || e.key === '8';
+      },
+      done: function () { return tutIs((state.notes[63] & ((1 << 1) | (1 << 7))) === ((1 << 1) | (1 << 7))); },
+      wrong: function () {
+        if (state.selected !== 63) return '지금은 반짝이는 8번째 줄의 왼쪽 빈칸을 먼저 눌러 보세요.';
+        if (!state.memo) return '메모(연필) 버튼을 눌러 메모 모드를 켜 보세요 — 후보 숫자를 작게 적을 수 있어요.';
+        return '메모 모드에서 이 칸의 후보 숫자 2와 8을 차례로 눌러 적어 보세요.';
+      },
+      onDone: function () { state.memo = false; }
+    },
+    {
+      what: '마지막으로 오른쪽 아래 빈칸을 눌러 9를 넣어 보세요.',
+      why: '이 칸에 9를 넣으면 판 위의 9 아홉 칸이 모두 채워져요. 그 순간 9칸이 반짝이며 “숫자 9 완성!” 배지와 상승음이 터져요 — 스도쿠의 작은 성취감이에요.',
+      targetLabel: '빈칸(오른쪽 아래)',
+      targets: function () {
+        if (state.selected !== 80) return tutCell(80);
+        return tutNum(9);
+      },
+      allow: function (el) {
+        if (!el || !el.closest) return false;
+        if (state.selected !== 80) return !!el.closest('.s-cell[data-i="80"]');
+        return !!el.closest('.numpad-btn[data-n="9"]');
+      },
+      key: function (e) { return state.selected === 80 && e.key === '9'; },
+      done: function () { return tutIs(!!(state.digitDone && state.digitDone[9])); },
+      wrong: function () {
+        if (state.selected !== 80) return '지금은 반짝이는 오른쪽 아래 빈칸을 먼저 눌러 보세요.';
+        return '9번째 줄에 빠진 숫자는 9예요 — 숫자 9를 눌러 보세요.';
+      }
+    },
+    { final: true, doneText: '가로·세로·박스에 1~9를 겹치지 않게 채우기, 소거법, 메모(연필), 숫자 완성 피드백까지 모두 해 봤어요. 이제 실전 퍼즐에 도전해 보세요!' }
+  ];
+
+  MD.tutorial.register({
+    game: 'sudoku', steps: tutSteps,
+    mount: function () { return gridEl; },
+    enter: tutEnter, exit: tutExit, restart: tutRestart, playReal: tutPlayReal
+  });
+  var btnLearn = document.getElementById('btn-learn');
+  if (btnLearn) btnLearn.addEventListener('click', function () { MD.tutorial.toggle(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

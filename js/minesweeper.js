@@ -108,6 +108,7 @@
   }
   // 진행 상태를 localStorage(md:minesweeper:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
   function persistSave() {
+    if (MD.tutorial && MD.tutorial.active()) return; // 배우기 중에는 자동 저장을 건드리지 않습니다(격리)
     if (!state) return;
     if (state.over) { clearSave(); return; }
     if (!state.started) { clearSave(); return; } // 첫 클릭 전에는 저장할 배치가 없습니다.
@@ -1042,6 +1043,118 @@
   });
   window.addEventListener('pagehide', function () { if (state && !state.over) persistSave(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.over) persistSave(); });
+
+  // =====================================================================
+  // 📖 배우기 — 지뢰찾기 실전 인터랙티브 튜토리얼 (2026-12-24f)
+  //  · 9×9 고정 지뢰 배치에서 첫 칸 열기 → '1' 주변 마지막 닫힌 칸은 100% 지뢰 → 깃발 →
+  //    깃발이 채워진 숫자 주변의 안전한 칸 열기(직접 클릭 또는 더블클릭)를 체험합니다.
+  // =====================================================================
+  var TUT_MINES = { 10: 1, 13: 1, 16: 1, 40: 1, 48: 1, 61: 1, 69: 1, 70: 1, 78: 1, 79: 1 };
+  var TUT_REVEALED = { 22: 1, 23: 1, 24: 1, 29: 1, 30: 1, 31: 1, 32: 1, 38: 1, 39: 1, 41: 1 };
+  function tutBuildState() {
+    var w = 9, h = 9, cells = [], i;
+    for (i = 0; i < w * h; i++) cells.push({ mine: !!TUT_MINES[i], adj: 0, revealed: !!TUT_REVEALED[i], flagged: false });
+    for (i = 0; i < w * h; i++) {
+      var r = Math.floor(i / w), c = i % w, cnt = 0;
+      for (var dr = -1; dr <= 1; dr++) {
+        for (var dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          var nr = r + dr, nc = c + dc;
+          if (nr < 0 || nr >= h || nc < 0 || nc >= w) continue;
+          if (TUT_MINES[nr * w + nc]) cnt++;
+        }
+      }
+      cells[i].adj = cnt;
+    }
+    var rev = 0;
+    for (i = 0; i < w * h; i++) if (cells[i].revealed) rev++;
+    return {
+      mode: 'beginner', w: w, h: h, mines: 10, cells: cells, seed: 0,
+      started: true, over: false, won: false, flags: 0, revealedCount: rev,
+      exploded: -1, elapsed: 0, _t0: null, flagMode: false, hint: -1, hintAction: 'safe',
+      noguess: false, noguessMode: false, genAttempts: 0, genMs: 0, firstIdx: 12, poolUsed: false, tut: true
+    };
+  }
+  var tutSaved = null;
+  function tutEnter() {
+    if (MD.cancelHintFlow) MD.cancelHintFlow();
+    MD.hideOverlay(overlay);
+    tutSaved = { state: state, flagModeVal: state ? state.flagMode : false };
+    state = tutBuildState();
+    render(); stats(); syncButtons();
+    setMsg('배우기 — 반짝이는 칸을 차례대로 눌러 보세요.');
+  }
+  function tutExit() {
+    if (tutSaved) { state = tutSaved.state; tutSaved = null; }
+    MD.hideOverlay(overlay);
+    render(); stats(); syncButtons();
+  }
+  function tutRestart() {
+    state = tutBuildState();
+    render(); stats(); syncButtons();
+    setMsg('배우기 — 반짝이는 칸을 차례대로 눌러 보세요.');
+  }
+  function tutPlayReal() { newGame(modePref); }
+  function tutIs(v) { return !!(state && state.tut && v); }
+  function tutCell(i) { return msBoard ? msBoard.querySelector('.ms-cell[data-i="' + i + '"]') : null; }
+
+  var tutSteps = [
+    {
+      what: '반짝이는 칸(2번째 줄·4번째 칸)을 눌러 열어 보세요.',
+      why: '첫 칸은 지뢰가 아니에요. 열린 칸에 숫자가 있으면 그 칸 주변 8칸에 지뢰가 몇 개 있는지 알려줘요 — 숫자 1은 “주변에 지뢰가 1개”라는 뜻이에요.',
+      targetLabel: '열 칸',
+      targets: function () { return tutCell(12); },
+      allow: function (el) { return !!(el && el.closest && el.closest('.ms-cell[data-i="12"]')); },
+      done: function () { return tutIs(state.cells[12].revealed); },
+      wrong: '지금은 반짝이는 칸(2번째 줄·4번째 칸)을 눌러 열어 보세요.'
+    },
+    {
+      what: '4번째 줄·5번째 칸의 숫자 1 주위를 보세요 — 아직 닫힌 칸이 딱 1개예요. 그 칸(5번째 줄·5번째 칸)에 깃발을 꽂아 보세요.',
+      why: '숫자 1은 주변 8칸에 지뢰가 1개 있다는 뜻이에요. 주변 8칸 중 닫힌 칸이 하나뿐이면 그 칸은 100% 지뢰예요. [깃발] 버튼을 눌러 깃발 모드로 바꾼 뒤 그 칸을 누르거나, 그 칸을 우클릭(스마트폰은 길게 누르기)하면 깃발을 꽂을 수 있어요.',
+      targetLabel: '지뢰 칸(5번째 줄·5번째 칸)',
+      targets: function () { return tutCell(40); },
+      allow: function (el, kind) {
+        if (!el || !el.closest) return false;
+        if (el.closest('#btn-flag')) return true;                 // 깃발 모드 켜고 끄기
+        if (!el.closest('.ms-cell[data-i="40"]')) return false;
+        return kind === 'contextmenu' || state.flagMode === true || kind === 'hold';
+      },
+      done: function () { return tutIs(state.cells[40].flagged === true); },
+      wrong: '지뢰가 확실한 칸을 그냥 누르면 펑! 하고 터져요. [깃발] 버튼을 눌러 깃발 모드를 켠 뒤 그 칸을 누르거나, 그 칸을 우클릭(스마트폰은 길게 누르기)해서 깃발을 꽂아 보세요.'
+    },
+    {
+      what: '이제 4번째 줄·4번째 칸의 숫자 1 주변에 남은 안전한 두 칸(3번째 줄·3번째 칸과 4번째 칸)을 열어 보세요.',
+      why: '그 숫자 1 주변의 지뢰 1개에 이미 깃발을 꽂았으니, 나머지 닫힌 두 칸은 모두 안전해요. 반짝이는 칸을 하나씩 눌러도 되고, 숫자 1 칸(4번째 줄·4번째 칸)을 더블클릭하면 주변의 안전한 칸을 한 번에 열 수도 있어요.',
+      targetLabel: '안전한 칸',
+      targets: function () {
+        var out = [];
+        if (!state.cells[20].revealed) out.push(tutCell(20));
+        if (!state.cells[21].revealed) out.push(tutCell(21));
+        return out;
+      },
+      allow: function (el, kind) {
+        if (!el || !el.closest) return false;
+        if (el.closest('.ms-cell[data-i="20"]') || el.closest('.ms-cell[data-i="21"]')) return kind !== 'contextmenu';
+        if (el.closest('.ms-cell[data-i="30"]') && kind === 'dblclick') return true;
+        return false;
+      },
+      enter: function () { if (state.flagMode) { state.flagMode = false; syncButtons(); render(); } },
+      done: function () { return tutIs(state.cells[20].revealed && state.cells[21].revealed); },
+      wrong: function () {
+        var msg = '지금은 반짝이는 안전한 칸을 눌러 열어 보세요 — 깃발을 꽂은 지뢰 옆의 나머지 칸은 모두 안전해요.';
+        return msg;
+      }
+    },
+    { final: true, doneText: '첫 칸 열기, 숫자 1 주변의 마지막 닫힌 칸은 100% 지뢰라는 점, 깃발 꽂기, 깃발이 채워진 숫자 주변의 안전한 칸 열기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+  ];
+
+  MD.tutorial.register({
+    game: 'minesweeper', steps: tutSteps,
+    mount: function () { return msBoard; },
+    enter: tutEnter, exit: tutExit, restart: tutRestart, playReal: tutPlayReal
+  });
+  var btnLearn = document.getElementById('btn-learn');
+  if (btnLearn) btnLearn.addEventListener('click', function () { MD.tutorial.toggle(); });
 
   // 검증용 훅 (?test=1 일 때만)
   if (/[?&]test=1\b/.test(window.location.search)) {

@@ -300,7 +300,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261224e 배포 반영", "v=20261224e" in up["css"] and "v=20261224e" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261224f 배포 반영", "v=20261224f" in up["css"] and "v=20261224f" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -1684,6 +1684,91 @@ def main():
         emp.locator("#cm-cancel").tap(); emp.wait_for_timeout(200)
         emp.evaluate("() => MD.setChallengeTimer(false)"); emp.wait_for_timeout(120)
         emctx.close()
+
+        # ---- 라이브 20261224f: 🎓 배우기 — 9종 게임판 위 실전 인터랙티브 튜토리얼 ----
+        fctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        fp = fctx.new_page(); attach(fp, "live-f24")
+        fp.goto(LIVE + "index.html", wait_until="load"); fp.wait_for_timeout(520)
+        f_home = fp.evaluate("""() => { const n = document.querySelector('.home-learn-note'); const g = document.getElementById('games'); return { note: !!n, text: n ? n.textContent.trim() : '', above: !!(n && g && n.getBoundingClientRect().top < g.getBoundingClientRect().top), sw: document.documentElement.scrollWidth }; }""")
+        check("라이브 20261224f 배우기", "홈 게임 목록 위 ‘배우기’ 안내 한 줄(실제 판에서 한 수씩 눌러 가며) · 가로 넘침 0",
+              f_home["note"] and "배우기" in f_home["text"] and "실제 판에서 한 수씩" in f_home["text"] and f_home["above"] and f_home["sw"] <= 1441, str(f_home))
+        fp.screenshot(path=str(PROJECT / "preview-live-20261224f-home.png"))
+
+        FG = ["freecell", "klondike", "spider", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle"]
+        def _flive_click(page, game):
+            loc = page.locator(".tut-target").first
+            if loc.count() == 0: return False
+            bb = loc.bounding_box()
+            if bb and bb["height"] >= 70 and bb["width"] >= 40:
+                loc.click(position={"x": min(24, bb["width"] * 0.4), "y": 8})
+            else:
+                loc.click()
+            return True
+        for fg in FG:
+            fp.goto(LIVE + fg + ".html", wait_until="load"); fp.wait_for_timeout(560)
+            try:
+                if fp.locator(".deal-fly").count() > 0:
+                    fp.wait_for_function("() => document.querySelectorAll('.deal-fly').length === 0", timeout=4000)
+                    fp.wait_for_timeout(60)
+            except Exception:
+                pass
+            fp.evaluate("""(g) => { try { localStorage.setItem('md:' + g + ':save', 'LIVE-SENTINEL-' + g); } catch (e) {} }""", fg)
+            fp.locator("#btn-learn").click(); fp.wait_for_timeout(340)
+            st = fp.evaluate("() => MD.tutorial.state()")
+            lab = fp.evaluate("""() => ({ t: document.querySelector('#btn-learn .tb-learn-label').textContent.trim(), p: document.getElementById('btn-learn').getAttribute('aria-pressed'), card: !!document.getElementById('tutCard') })""")
+            check("라이브 20261224f 배우기", f"라이브 {fg}: ‘배우기’ 클릭 → 안내 카드(1 / {st['total']} · 무엇을/왜) · 대상 강조 {st['targets']}개 · 버튼 ‘배우기 종료’",
+                  st["active"] and (4 <= st["total"] <= 6) and st["targets"] >= 1 and st["count"] == "1 / %d" % st["total"] and bool(st["what"]) and bool(st["why"]) and lab["t"] == "배우기 종료" and lab["p"] == "true" and lab["card"], str((st, lab)))
+            seq = []
+            for i in range(16):
+                s1 = fp.evaluate("() => MD.tutorial.state()"); seq.append(s1["idx"])
+                if s1["done"]: break
+                before = s1["idx"]
+                if not _flive_click(fp, fg): seq.append("NO_TARGET"); break
+                fp.wait_for_timeout(650)
+                s2 = fp.evaluate("() => MD.tutorial.state()")
+                if s2["idx"] == before and fg == "minesweeper":
+                    fp.locator("#btn-flag").click(); fp.wait_for_timeout(250); _flive_click(fp, fg); fp.wait_for_timeout(650)
+            fin = fp.evaluate("""(g) => ({ st: MD.tutorial.state(), done: !document.getElementById('tutDone').hidden, title: document.querySelector('#tutDone .tut-done-title').textContent.trim(), btns: Array.from(document.querySelectorAll('#tutDone .tut-actions button')).map(b => b.textContent.trim()), save: localStorage.getItem('md:' + g + ':save') })""", fg)
+            sseq = [x for x in seq if isinstance(x, int)]
+            check("라이브 20261224f 배우기", f"라이브 {fg}: 클릭으로 {st['total'] - 1}단계 진행 → 완료 화면(‘기본 규칙을 모두 익혔어요!’ + 3버튼) · 자동 저장 미오염({seq})",
+                  fin["st"]["done"] and set(sseq) == set(range(st["total"])) and "NO_TARGET" not in seq and fin["done"] and "기본 규칙을 모두 익혔어요!" in fin["title"]
+                  and fin["btns"] == ["실전 한 판 바로 시작", "처음부터 다시 배우기", "닫기"] and fin["save"] == "LIVE-SENTINEL-" + fg, str((seq, fin["btns"], fin["save"])))
+            fp.locator("#tutAgain").click(); fp.wait_for_timeout(260)
+            ag = fp.evaluate("() => MD.tutorial.state()")
+            fp.locator("#tutExit").click(); fp.wait_for_timeout(280)
+            ex = fp.evaluate("""(g) => ({ st: MD.tutorial.state(), card: !!document.getElementById('tutCard'), lab: document.querySelector('#btn-learn .tb-learn-label').textContent.trim(), save: localStorage.getItem('md:' + g + ':save') })""", fg)
+            check("라이브 20261224f 배우기", f"라이브 {fg}: [처음부터 다시 배우기]→1단계 복귀 · [배우기 종료]→카드 닫힘 · 버튼 ‘배우기’ 복귀 · 자동 저장 그대로",
+                  ag["idx"] == 0 and (not ag["done"]) and (not ex["st"]["active"]) and (not ex["card"]) and ex["lab"] == "배우기" and ex["save"] == "LIVE-SENTINEL-" + fg, str((ag["idx"], ex)))
+
+        # 라이브 진행 화면 스크린샷 (대표 4종)
+        for fg, out in [("mahjong", "preview-live-20261224f-tut-mahjong.png"), ("freecell", "preview-live-20261224f-tut-freecell.png"),
+                        ("sudoku", "preview-live-20261224f-tut-sudoku.png"), ("block-puzzle", "preview-live-20261224f-tut-block-puzzle.png")]:
+            fp.goto(LIVE + fg + ".html", wait_until="load"); fp.wait_for_timeout(560)
+            try:
+                if fp.locator(".deal-fly").count() > 0:
+                    fp.wait_for_function("() => document.querySelectorAll('.deal-fly').length === 0", timeout=4000)
+                    fp.wait_for_timeout(60)
+            except Exception:
+                pass
+            fp.locator("#btn-learn").click(); fp.wait_for_timeout(320)
+            _flive_click(fp, fg); fp.wait_for_timeout(720)
+            fp.screenshot(path=str(PROJECT / out))
+        fctx.close()
+
+        # 라이브 모바일 390×844 — 마작 배우기
+        fmc = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        fmp = fmc.new_page(); attach(fmp, "live-f24-mobile")
+        fmp.goto(LIVE + "mahjong.html", wait_until="load"); fmp.wait_for_timeout(560)
+        fmp.locator("#btn-learn").tap(); fmp.wait_for_timeout(340)
+        fmm = fmp.evaluate("""() => { const c = document.getElementById('tutCard'); const r = c.getBoundingClientRect(); return { active: MD.tutorial.state().active, left: Math.round(r.left), right: Math.round(r.right), sw: document.documentElement.scrollWidth, tg: MD.tutorial.state().targets }; }""")
+        check("라이브 20261224f 배우기(모바일)", "390px 마작 배우기: 안내 카드 화면 안(가로 넘침 0) · 대상 강조 표시",
+              fmm["active"] and fmm["left"] >= 0 and fmm["right"] <= 390 and fmm["sw"] <= 391 and fmm["tg"] >= 1, str(fmm))
+        _flive_click(fmp, "mahjong"); fmp.wait_for_timeout(720)
+        fmp.screenshot(path=str(PROJECT / "preview-live-20261224f-tut-mobile-mahjong.png"))
+        fmp.locator("#tutExit").tap(); fmp.wait_for_timeout(250)
+        fmt = fmp.evaluate("() => ({ active: MD.tutorial.state().active, card: !!document.getElementById('tutCard') })")
+        check("라이브 20261224f 배우기(모바일)", "390px 마작: [배우기 종료] 탭 → 카드 닫힘 · 원래 판 복귀", (not fmt["active"]) and (not fmt["card"]), str(fmt))
+        fmc.close()
 
         mctx.close()
         browser.close()
