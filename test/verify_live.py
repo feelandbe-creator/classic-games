@@ -404,7 +404,7 @@ def main():
         check("라이브 차별화", "단계별 힌트 1단계: ‘어디를 볼지’ 말풍선 + 다음 단계 버튼", hb1["show"] and hb1["step"] == 1 and "1단계" in hb1["text"] and "힌트" in hb1["msg"] and page.locator("#hintBubble .hb-next").is_visible(), hb1["text"][:64])
         page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(160)
         hb = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', step: Number(document.getElementById('hintBubble').dataset.step || 0) })")
-        check("라이브 차별화", "단계별 힌트 2단계: ‘왜 그런지’ 이유 말풍선 표시", hb["show"] and hb["step"] == 2 and "2단계" in hb["text"] and ("홈(파운데이션)" in hb["text"] or "보세요" in hb["text"] or "카드를" in hb["text"] or "옮길 수 있어요" in hb["text"]) and len(hb["text"]) > 20, hb["text"][:70])
+        check("라이브 차별화", "단계별 힌트 2단계: ‘왜 그런지’ 이유 말풍선 표시", hb["show"] and hb["step"] == 2 and "2단계" in hb["text"] and any(k in hb["text"] for k in ("홈(파운데이션)", "보세요", "카드를", "옮길 수 있어요", "올릴 수 있어요", "만들 수 있어요", "임시 공간")) and len(hb["text"]) > 20, hb["text"][:70])
         page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(150)
         hb3 = page.evaluate("() => ({ text: document.getElementById('hintBubble').textContent || '', step: Number(document.getElementById('hintBubble').dataset.step || 0), final: document.getElementById('hintBubble').classList.contains('hint-final') })")
         check("라이브 차별화", "단계별 힌트 3단계: 정답 안내 말풍선(강조 테두리)", hb3["step"] == 3 and hb3["final"] and "3단계" in hb3["text"], hb3["text"][:64])
@@ -1365,6 +1365,7 @@ def main():
         dp.goto(LIVE + "freecell.html?test=1", wait_until="load"); dp.wait_for_timeout(500)
         fcmv = dp.evaluate("""() => { const st = window.__mdTest.state();
             for (let c = 0; c < 8; c++) for (let d = 0; d < 8; d++) if (c !== d) { const i = st.tab[c].length - 1; if (i >= 0 && window.__mdTest.move({ z: 't', c: c, i: i }, { z: 't', c: d })) return { c: c, d: d }; }
+            for (let c = 0; c < 8; c++) { const i = st.tab[c].length - 1; for (let f = 0; f < 4; f++) if (i >= 0 && window.__mdTest.move({ z: 't', c: c, i: i }, { z: 'f', i: f })) return { c: c, f: f }; }
             return null; }""")
         dp.wait_for_timeout(320)
         d0 = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:freecell:save') || 'null'); return { seed: s.seed, moves: s.moves, svMoves: sv && sv.moves, svHist: sv && Array.isArray(sv.hist) ? sv.hist.length : -1, prog: !!(JSON.parse(localStorage.getItem('md:progress') || '{}').freecell) }; }")
@@ -1637,7 +1638,7 @@ def main():
         check("라이브 20261224e", "타임어택 끄기 → 시계 사라짐 · 기본 플레이 복귀", (not e_off["timer"]) and (not e_off["clock"]), str(e_off))
 
         # 6) 하던 게임: 홈 배너는 추천 그대로(이어하기 박스 없음) · 게임 카드로 들어가면 자동 이어서 · 스트릭/배지 반영 화면
-        ep.evaluate("() => { const st = window.__mdTest.state(); for (let c = 0; c < 8; c++) for (let d = 0; d < 8; d++) if (c !== d) { const i = st.tab[c].length - 1; if (i >= 0 && window.__mdTest.move({ z: 't', c: c, i: i }, { z: 't', c: d })) return true; } return false; }")
+        ep.evaluate("() => { const st = window.__mdTest.state(); for (let c = 0; c < 8; c++) for (let d = 0; d < 8; d++) if (c !== d) { const i = st.tab[c].length - 1; if (i >= 0 && window.__mdTest.move({ z: 't', c: c, i: i }, { z: 't', c: d })) return true; } for (let c = 0; c < 8; c++) { const i = st.tab[c].length - 1; for (let f = 0; f < 4; f++) if (i >= 0 && window.__mdTest.move({ z: 't', c: c, i: i }, { z: 'f', i: f })) return true; } return false; }")
         ep.wait_for_timeout(700)
         ep.goto(LIVE + "index.html", wait_until="load"); ep.wait_for_timeout(650)
         e_q1 = ep.evaluate("""() => ({ cont: document.getElementById('quickCard').classList.contains('is-continue'), kicker: document.getElementById('quickKicker').textContent, title: document.getElementById('quickTitle').textContent,

@@ -1,12 +1,12 @@
 {
   "url": "https://feelandbe-creator.github.io/classic-games/",
-  "passed": 319,
+  "passed": 331,
   "failed": 0,
-  "total": 319,
+  "total": 331,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-25 18:14:06",
-  "note": "v=20261225d — 라이브 검증을 2개 배치(A: 300항목 · B: 20261225c/d 19항목)로 나눠 실행, 모두 ALL PASS(콘솔 에러 0 · 요청 실패 0 · 외부 요청 0). 신규 8항목: 844×390·667×375 가로모드 클론다이크 클리어 팝업 상하 잘림 0 · 버튼 클릭 가능 · 배지 토스트 겹침 0 · 종료 배너 · 내 배지 모달."
+  "timestamp": "2026-12-25 18:54:17",
+  "note": "v=20261225e — 라이브 검증을 3개 배치(A: HTTP·데스크톱 161항목 · B: 모바일·태그라인 140항목 · C: 20261225c/d/e 30항목)로 나눠 실행, 모두 ALL PASS(콘솔 에러 0 · 요청 실패 0 · 외부 요청 0). 신규 12항목(20261225e 아이콘 3안): icon-512·192·apple-touch-icon·favicon.svg HTTP 200·로컬 바이트 일치·규격 · icon-512 라이브 픽셀 색 · manifest 5항목 · sw.js VERSION/프리캐시 · 15개 페이지 ?v=20261225e 링크 · og-cover.png 일치 · 홈 브라우저 파비콘 로드 · 64×64 캔버스 렌더. 보정: 랜덤 판에 따라 달라지는 라이브 힌트 2단계 이유 문구·프리셀 이동 시도에 프리셀 이동 대체 경로 추가."
 }
