@@ -7,12 +7,12 @@
   <meta name="description" content="마작 솔리테어를 무료로 즐기세요. 전통 마작패 144장(만수·통수·삭수·바람·삼원·화패·계절), 거북이·성·피라미드 레이아웃, 항상 풀 수 있는 패 배치, 무제한 되돌리기, 힌트, 섞기, 게임 번호와 오늘의 도전을 지원합니다.">
   <link rel="canonical" href="https://feelandbe-creator.github.io/classic-games/mahjong.html">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261225a">
+  <link rel="manifest" href="manifest.json?v=20261225b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hey, My Brain!">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261225a">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261225b">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Hey, My Brain!">
   <meta property="og:title" content="마작 솔리테어 (Mahjong Solitaire) | Hey, My Brain!">
@@ -27,9 +27,9 @@
   <meta name="twitter:title" content="마작 솔리테어 (Mahjong Solitaire) | Hey, My Brain!">
   <meta name="twitter:description" content="마작 솔리테어를 무료로 즐기세요. 전통 마작패 144장(만수·통수·삭수·바람·삼원·화패·계절), 거북이·성·피라미드 레이아웃, 항상 풀 수 있는 패 배치, 무제한 되돌리기, 힌트, 섞기, 게임 번호와 오늘의 도전을 지원합니다.">
   <meta name="twitter:image" content="https://feelandbe-creator.github.io/classic-games/assets/og-cover.png">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261225a">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261225b">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='"1"'||fv==='"true"');var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='"0"'||tv==='"false"');}catch(e3){}document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261225a">
+  <link rel="stylesheet" href="assets/styles.css?v=20261225b">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -231,7 +231,7 @@
           <span class="stat-pill green tb-wide" id="stat-layout">거북이 · 144패</span>
           <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
           <span class="stat-pill tb-wide">쌍 <b id="stat-pairs">0</b></span>
-          <span class="stat-pill tb-core"><span class="tb-hide">남은 </span>패 <b id="stat-left">144</b></span>
+          <span class="stat-pill tb-core tb-m-hide"><span class="tb-hide">남은 </span>패 <b id="stat-left">144</b></span>
           <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
           <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
         </div>
@@ -308,7 +308,7 @@
         <span class="rc-text"><svg class="ui-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="M8.4 16a4.5 4.5 0 0 1 7.2 0"/><circle cx="9" cy="9.8" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.8" r="1" fill="currentColor" stroke="none"/></svg> 더 이상 맞출 수 있는 쌍이 없어 막혔어요</span>
         <button type="button" class="btn small primary" id="btn-review"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.4 4.4"/></svg> 한 판 되짚기</button>
       </div>
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span></div>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span><span class="status-stats" id="statusStats"></span></div>
         <div class="game-stats" id="gameStats" data-game-stats="mahjong" aria-label="마작 솔리테어 오늘·누적 전적">
         <div class="gs-head">
           <h2>게임 전적</h2>
@@ -413,8 +413,8 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261225a" defer></script>
-  <script src="assets/games-common.js?v=20261225a" defer></script>
-  <script src="js/mahjong.js?v=20261225a" defer></script>
+  <script src="assets/site.js?v=20261225b" defer></script>
+  <script src="assets/games-common.js?v=20261225b" defer></script>
+  <script src="js/mahjong.js?v=20261225b" defer></script>
 </body>
 </html>

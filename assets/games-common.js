@@ -2419,6 +2419,72 @@
     });
   }
 
+  // ---- 20261225b · 모바일 툴바 정리: 통계·보조 조작을 게임판 아래로 분산 ----
+  //  · 모바일(≤720px)에서 상단 툴바가 좌아 ⋯ 버튼이 전구·힌트 버튼 위로 겹치고 시간 알약이 잘리던 문제를 막습니다.
+  //  · 이동(수) 숫자 알약은 맨 아래 상태 줄(.status-line) 오른쪽(#statusStats)으로,
+  //    지뢰찾기 난이도 메뉴·깃발 버튼은 게임판 바로 아래(#belowBar)로 옮깁니다.
+  //  · 넓은 화면(>720px)으로 돌아오면 원래 자리(.tb-stats / 툴바)로 되돌립니다. 같은 DOM 노드를 옮겨 붙이므로 ID·기능은 그대로입니다.
+  var MOBILE_STATUS_STATS = {
+    freecell: ['stat-moves'], klondike: ['stat-moves'], spider: ['stat-moves'],
+    gomoku: ['stat-moves'], 'block-puzzle': ['stat-score', 'stat-lines']
+  };
+  var MOBILE_BELOW_BAR = {
+    minesweeper: ['btn-flag', '.game-toolbar .seg[aria-label="난이도"]']
+  };
+  var mobileMoveBook = [];   // { el, parent, next }
+  function mobileToolbarWanted() {
+    try { return !!(window.matchMedia && window.matchMedia('(max-width: 720px)').matches); } catch (e) { return false; }
+  }
+  function restoreMobileMoved() {
+    for (var i = mobileMoveBook.length - 1; i >= 0; i--) {
+      var m = mobileMoveBook[i];
+      if (!m.parent) continue;
+      try {
+        if (m.next && m.next.parentNode === m.parent) m.parent.insertBefore(m.el, m.next); else m.parent.appendChild(m.el);
+      } catch (eR) { /* noop */ }
+      m.el.classList.remove('in-status', 'in-below');
+    }
+    mobileMoveBook = [];
+    var bar = document.getElementById('belowBar');
+    if (bar) bar.hidden = true;
+  }
+  function applyMobileToolbarLayout() {
+    if (!document.body || document.body.dataset.tab !== 'play') return false;
+    var page = document.body.dataset.page;
+    if (!mobileToolbarWanted()) { if (mobileMoveBook.length) restoreMobileMoved(); return false; }
+    if (mobileMoveBook.length) return true;
+    var statsHost = document.getElementById('statusStats');
+    var barHost = document.getElementById('belowBar');
+    function moveTo(el, host, cls) {
+      if (!el || !host || host.contains(el)) return;
+      mobileMoveBook.push({ el: el, parent: el.parentNode, next: el.nextSibling });
+      el.classList.add(cls);
+      host.appendChild(el);
+    }
+    var ids = MOBILE_STATUS_STATS[page] || [];
+    for (var i = 0; i < ids.length; i++) {
+      var b = document.getElementById(ids[i]);
+      var pill = b && b.closest ? b.closest('.stat-pill') : null;
+      moveTo(pill, statsHost, 'in-status');
+    }
+    var sels = MOBILE_BELOW_BAR[page] || [];
+    for (var k = 0; k < sels.length; k++) {
+      var s = sels[k];
+      var el = (s.indexOf(' ') < 0 && s.indexOf('.') < 0 && s.indexOf('[') < 0) ? document.getElementById(s) : document.querySelector(s);
+      moveTo(el, barHost, 'in-below');
+    }
+    if (barHost && barHost.children.length) barHost.hidden = false;
+    return true;
+  }
+  try {
+    var mqMobile720 = window.matchMedia ? window.matchMedia('(max-width: 720px)') : null;
+    if (mqMobile720) {
+      var mqMobile720Handler = function () { applyMobileToolbarLayout(); };
+      if (mqMobile720.addEventListener) mqMobile720.addEventListener('change', mqMobile720Handler);
+      else if (mqMobile720.addListener) mqMobile720.addListener(mqMobile720Handler);
+    }
+  } catch (eMq720) { /* noop */ }
+
   // ---- 모바일 가로 몰입 뷰: 우상단(스도쿠는 우하단) 아주 작은 반투명 미니 칩 ----
   //  · 가로(landscape · height ≤ 540px)에서만 CSS로 보입니다. 세로로 돌리면 자동으로 숨습니다.
   var landChipsBox = null;
@@ -3845,6 +3911,7 @@
   // 초기 적용: 큰 글씨 모드 · 테이블 테마 · 4색 카드 · 엄지 조작 바 · 챌린지 UI
   try { applyBigFont(); document.documentElement.dataset.tableTheme = tableTheme(); } catch (e) { /* noop */ }
   try { applyFourColor(); applyThumbBar(); buildThumbBar(); buildLandscapeChips(); } catch (eFc) { /* noop */ }
+  try { applyMobileToolbarLayout(); } catch (eMt) { /* noop */ }
   try { applyChallengeUI(); if (challengeTimerOn() && document.body && document.body.dataset && document.body.dataset.tab === 'play') challengeStart(); } catch (eCh0) { /* noop */ }
   // 게임 페이지 전적 블록 첫 렌더 + 뒤로 가기 복귀 시 갱신 (+ 백업 복원·기록 변경 시 즉시 갱신)
   try { renderGameStats(); } catch (eGs) { /* noop */ }
@@ -4369,6 +4436,7 @@
     // 1단계 기능
     fourColorOn: fourColorOn, setFourColor: setFourColor,
     thumbbarOn: thumbbarOn, applyThumbBar: applyThumbBar,
+    applyMobileToolbarLayout: applyMobileToolbarLayout,
     setRestartGuard: setRestartGuard,
     copyText: copyText,
     buildBackupCode: buildBackupCode, parseBackupCode: parseBackupCode, mergeStats: mergeStats,

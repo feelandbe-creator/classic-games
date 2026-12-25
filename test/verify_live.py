@@ -305,7 +305,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261225a 배포 반영", "v=20261225a" in up["css"] and "v=20261225a" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261225b 배포 반영", "v=20261225b" in up["css"] and "v=20261225b" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -1387,7 +1387,7 @@ def main():
         kd = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:klondike:save') || 'null'); return { seed: s.seed, moves: s.moves, stock: s.stock.length, waste: s.waste.length, found: s.found.reduce((a, b) => a + b, 0), svMoves: sv && sv.moves, hist: sv && Array.isArray(sv.hist) }; }")
         dp.reload(wait_until="load"); dp.wait_for_timeout(540)
         kd1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, moves: s.moves, stock: s.stock.length, waste: s.waste.length, found: s.found.reduce((a, b) => a + b, 0), msg: document.getElementById('status-msg').textContent, undoDisabled: document.getElementById('btn-undo').disabled }; }")
-        # 20261225a · 뽑은 카드가 A·2 같은 안전한 카드면 자동 올리기로 파운데이션에 올라가 버린 더미가 비어 있을 수 있다 → 새로고침 전 상태(버린 더미·파운데이션·덱·이동 수) 그대로 복원됐는지로 판정
+        # 20261225b · 뽑은 카드가 A·2 같은 안전한 카드면 자동 올리기로 파운데이션에 올라가 버린 더미가 비어 있을 수 있다 → 새로고침 전 상태(버린 더미·파운데이션·덱·이동 수) 그대로 복원됐는지로 판정
         check("라이브 20261224d", "클론다이크: 카드 뽑기 후 자동 저장 → 새로고침 복원(덱·버린 패·이동 수·undo)",
               kd1["seed"] == kd["seed"] and kd1["moves"] == kd["moves"] and kd1["stock"] == kd["stock"] == 23 and kd1["waste"] == kd["waste"] and kd1["found"] == kd["found"] and (kd1["waste"] + kd1["found"] >= 1) and "이어서" in kd1["msg"] and not kd1["undoDisabled"], str(kd1))
 
@@ -1839,8 +1839,8 @@ def main():
             return { wrap: !!document.querySelector('.game-toolbar .tb-main') && !!document.querySelector('.game-toolbar .tb-extra-panel'), nowrap: cs ? cs.flexWrap : null, minH: cs ? cs.minHeight : null,
               tabular: cb ? cb.fontVariantNumeric : null, timeMin: cb ? parseFloat(cb.minWidth) : 0, cssRule: css.indexOf('flex-wrap: nowrap') >= 0 && css.indexOf('tabular-nums') >= 0,
               vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ') }; }""")
-        check(g_cat, "라이브 CSS·구조: v=20261225a · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
-              ("v=20261225a" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
+        check(g_cat, "라이브 CSS·구조: v=20261225b · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
+              ("v=20261225b" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
               and g_live["tabular"] == "tabular-nums" and g_live["timeMin"] > 20 and g_live["cssRule"], str(g_live))
         for gg in ("freecell", "sudoku", "minesweeper", "mahjong", "gomoku"):
             gp.goto(LIVE + gg + ".html?test=1", wait_until="load"); gp.wait_for_timeout(460)
@@ -1913,8 +1913,8 @@ def main():
         hp.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
         hp.goto(LIVE + "daily-puzzle.html", wait_until="load"); hp.wait_for_timeout(600)
         hdp = hp.evaluate(HCELL)
-        check(h_cat, "라이브 daily-puzzle 다크: v=20261225a 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
-              ("v=20261225a" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
+        check(h_cat, "라이브 daily-puzzle 다크: v=20261225b 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
+              ("v=20261225b" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
               and hdp["n"] == 81 and hdp["givens"] >= 22 and hdp["minG"] >= 7.0 and hdp["gBg"] == "rgb(24, 35, 58)" and hdp["gFg"] == "rgb(241, 245, 249)"
               and hdp["eBg"] == "rgb(19, 28, 46)" and hdp["eCr"] >= 7.0 and hdp["gBorder"] in ("rgb(51, 69, 106)", "rgb(203, 213, 225)") and hdp["sw"] <= 1441,
               str(hdp)[:420])
@@ -2003,8 +2003,8 @@ def main():
               idr["brand"] == "Hey, My Brain!" and idr["slogan"] == "잠든 뇌를 깨우다." and idr["vis"] and not idr["clip"] and idr["right"] <= idr["closeLeft"], str(idr))
         imctx.close()
 
-        # ---- 라이브 20261225a: 홈 태그라인 문구 교체 — 가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지. ----
-        t_cat = "라이브 20261225a 태그라인"
+        # ---- 라이브 20261225b: 홈 태그라인 문구 교체 — 가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지. ----
+        t_cat = "라이브 20261225b 태그라인"
         TAG_NEW = "가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지."
         tctx = browser.new_context(viewport={"width": 1440, "height": 900})
         tp = tctx.new_page(); attach(tp, "live-25a"); tp.set_default_timeout(9000)
@@ -2014,14 +2014,14 @@ def main():
                      vis: !!(t && cs.display !== 'none' && r.width > 0), old: document.body.innerText.indexOf('잠깐 쉬어가는 한 판') >= 0,
                      vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' '),
                      kicker: (document.getElementById('quickKicker') || {}).textContent || '', sw: document.documentElement.scrollWidth }; }""")
-        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225a 반영 · ‘지금 바로 한 판’ 유지",
-              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225a" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
+        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225b 반영 · ‘지금 바로 한 판’ 유지",
+              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225b" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
         sw_txt = tp.evaluate("() => fetch('sw.js').then(r => r.text())")
-        check(t_cat, "라이브 sw.js 캐시 버전 20261225a", "const VERSION = '20261225a'" in sw_txt, sw_txt[:80])
+        check(t_cat, "라이브 sw.js 캐시 버전 20261225b", "const VERSION = '20261225b'" in sw_txt, sw_txt[:80])
         og_bytes = tp.evaluate("() => fetch('assets/og-cover.png', {cache: 'no-store'}).then(r => r.blob()).then(b => b.size)")
         check(t_cat, "라이브 OG 이미지(og-cover.png) 재생성 반영 · 1200×630 PNG", isinstance(og_bytes, int) and og_bytes > 20000, str(og_bytes))
         tp.evaluate("() => window.scrollTo(0, 0)"); tp.wait_for_timeout(150)
-        tp.screenshot(path=str(PROJECT / "preview-live-20261225a-home-desktop.png"))
+        tp.screenshot(path=str(PROJECT / "preview-live-20261225b-home-desktop.png"))
         tctx.close()
 
         tmctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -2032,7 +2032,7 @@ def main():
                      vis: !!(t && r.width > 0), old: document.body.innerText.indexOf('잠깐 쉬어가는 한 판') >= 0, sw: document.documentElement.scrollWidth }; }""")
         check(t_cat, "라이브 모바일 390 홈: 새 태그라인 표시·잘림 없음·화면 안 · 옛 태그라인 0건 · 가로 넘침 0",
               tm["tag"] == TAG_NEW and tm["vis"] and not tm["clip"] and tm["right"] <= 390 and not tm["old"] and tm["sw"] <= 391, str(tm))
-        tmp.screenshot(path=str(PROJECT / "preview-live-20261225a-home-mobile.png"))
+        tmp.screenshot(path=str(PROJECT / "preview-live-20261225b-home-mobile.png"))
         tmctx.close()
 
         mctx.close()

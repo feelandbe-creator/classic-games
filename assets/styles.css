@@ -514,6 +514,17 @@ a { color: inherit; }
 }
 .status-line .hint-msg { color: var(--brand-text); font-weight: 700; }
 .status-line .win-msg { color: var(--gold); font-weight: 800; }
+/* ---- 20261225b · 게임판 아래 보조 줄 — 모바일에서 옮여 온 통계 · 조작 ---- */
+.status-line .status-stats { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; font-weight: 700; }
+.status-line .status-stats:empty { display: none; }
+.status-line .stat-pill { min-height: 28px; padding: 3px 9px; font-size: 12px; flex: 0 0 auto; }
+.status-line .stat-pill b { display: inline-block; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.below-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.below-bar[hidden] { display: none; }
+.below-bar .seg { flex: 1 1 auto; flex-wrap: nowrap; }
+.below-bar .seg-btn { flex: 1 1 0; white-space: nowrap; }
+.below-bar .toggle-btn { flex: none; white-space: nowrap; }
+.below-bar .tb-hide, .below-bar .seg-dim { display: inline; }
 
 /* ---- 카드 (100% CSS/SVG) ---- */
 .playing-card {
@@ -948,7 +959,7 @@ a { color: inherit; }
 .toggle-btn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px;
   border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
-  font-size: 13px; font-weight: 700; cursor: pointer;
+  font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
 }
 .toggle-btn:hover { border-color: var(--brand); color: var(--brand-text); }
 .toggle-btn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 3px 10px rgba(21, 128, 61, 0.25); }
@@ -1364,6 +1375,17 @@ a { color: inherit; }
   .game-toolbar .ms-face { width: 36px; height: 32px; border-radius: 9px; }
   .game-toolbar .num-input { height: 32px; width: 88px; padding: 4px 8px; font-size: 12px; }
   .tb-hide, .seg-dim { display: none; }
+  /* 20261225b · 툴바 버튼은 찌그러지지 않고(세로 줄바꿈·겹침 0) 통계 알약만 양보 */
+  .game-toolbar .tb-primary { flex: 0 0 auto; }
+  .game-toolbar .tb-primary > * { flex: 0 0 auto; }
+  .game-toolbar .tb-stats { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+  .game-toolbar .tb-stats .stat-pill { flex: 0 0 auto; }
+  .game-toolbar .tb-m-hide { display: none; }
+  .game-toolbar.expanded .tb-m-hide { display: inline-flex; }
+  .game-toolbar .stat-pill b#stat-time { display: inline-block; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
+  .game-toolbar .stat-pill b#stat-moves { display: inline-block; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+  .game-toolbar .stat-pill b#stat-score { display: inline-block; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
+  .game-toolbar .stat-pill b#stat-lines { display: inline-block; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
 
   /* 지뢰찾기: 보드 테두리 여백 최소화(칸 크기 최대) */
   .ms-board-shell { padding: 2px; border-radius: 12px; }
@@ -1402,6 +1424,15 @@ a { color: inherit; }
   .theme-switch-btn { padding: 0 6.5px; font-size: 11.5px; }
   .logo-text strong { font-size: 16px; }
   .game-title-ico { display: none; }
+}
+
+/* 20261225b · 아주 좁은 화면(≤360px)에서도 상단 툴바가 한 줄에 — 여백만 살짝 줄입니다 */
+@media (max-width: 360px) {
+  .game-toolbar { gap: 3px; }
+  .game-toolbar .tb-primary, .game-toolbar .tb-stats { gap: 3px; }
+  .game-toolbar .btn.small { padding: 4px 6px; }
+  .game-toolbar .stat-pill { padding: 3px 6px; }
+  .game-toolbar .tb-more { padding: 4px 5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

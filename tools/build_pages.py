@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BRAND = "Hey, My Brain!"
 SLOGAN = "잠든 뇌를 깨우다."
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261225a"
+VERSION = "20261225b"
 MAIL = "j2doc@naver.com"
 MAIL_SUBJECT = quote(BRAND + " 문의")
 OG_IMAGE = SITE + "assets/og-cover.png"
@@ -1155,7 +1155,7 @@ PLAY["freecell"] = f"""
       </div>
       {SETTINGS_POP}
 {BOARD_CARD.format(cls='freecell')}
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
 
 PLAY["klondike"] = f"""
       <div class="game-toolbar">
@@ -1196,7 +1196,7 @@ PLAY["klondike"] = f"""
       </div>
       {SETTINGS_POP}
 {BOARD_CARD.format(cls='klondike')}
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
 
 PLAY["spider"] = f"""
       <div class="game-toolbar">
@@ -1239,7 +1239,7 @@ PLAY["spider"] = f"""
       </div>
       {SETTINGS_POP}
 {BOARD_CARD.format(cls='spider')}
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
 
 PLAY["sudoku"] = f"""
       <div class="game-toolbar">
@@ -1288,7 +1288,7 @@ PLAY["sudoku"] = f"""
           </div>
         </aside>
       </div>
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
 
 PLAY["minesweeper"] = f"""
       <div class="game-toolbar">
@@ -1321,7 +1321,8 @@ PLAY["minesweeper"] = f"""
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
+      <div class="below-bar" id="belowBar" hidden></div>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
 
 
 PLAY["mahjong"] = f"""
@@ -1360,7 +1361,7 @@ PLAY["mahjong"] = f"""
           <span class="stat-pill green tb-wide" id="stat-layout">거북이 · 144패</span>
           <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
           <span class="stat-pill tb-wide">쌍 <b id="stat-pairs">0</b></span>
-          <span class="stat-pill tb-core"><span class="tb-hide">남은 </span>패 <b id="stat-left">144</b></span>
+          <span class="stat-pill tb-core tb-m-hide"><span class="tb-hide">남은 </span>패 <b id="stat-left">144</b></span>
           <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
           <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
         </div>
@@ -1376,7 +1377,7 @@ PLAY["mahjong"] = f"""
         <span class="rc-text">{ui('faceSad', 16)} 더 이상 맞출 수 있는 쌍이 없어 막혔어요</span>
         <button type="button" class="btn small primary" id="btn-review">{ui('search', 14)} 한 판 되짚기</button>
       </div>
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span></div>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="mj-live" id="stat-live"></span><span class="status-stats" id="statusStats"></span></div>"""
 
 
 PLAY["shisensho"] = f"""
@@ -1406,7 +1407,7 @@ PLAY["shisensho"] = f"""
           <span class="stat-pill green tb-wide" id="stat-shape">가로 18×8 · 144패</span>
           <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
           <span class="stat-pill tb-wide">쌍 <b id="stat-pairs">0</b></span>
-          <span class="stat-pill tb-core"><span class="tb-hide">남은 </span>패 <b id="stat-left">144</b></span>
+          <span class="stat-pill tb-core tb-m-hide"><span class="tb-hide">남은 </span>패 <b id="stat-left">144</b></span>
           <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
           <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
         </div>
@@ -1424,7 +1425,7 @@ PLAY["shisensho"] = f"""
         <span class="rc-text">{ui('faceSad', 16)} 더 이상 이을 수 있는 쌍이 없어 막혔어요</span>
         <button type="button" class="btn small primary" id="btn-review">{ui('search', 14)} 한 판 되짚기</button>
       </div>
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="ss-live" id="stat-live"></span></div>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="ss-live" id="stat-live"></span><span class="status-stats" id="statusStats"></span></div>"""
 
 PLAY["gomoku"] = f"""
       <div class="game-toolbar">
@@ -1482,7 +1483,7 @@ PLAY["gomoku"] = f"""
         </div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
 
 PLAY["block-puzzle"] = f"""
       <div class="game-toolbar">
@@ -1524,7 +1525,7 @@ PLAY["block-puzzle"] = f"""
         </div>
         <div class="bp-tray" id="bpTray" role="group" aria-label="블록 조각 3개"></div>
       </div>
-      <div class="status-line"><span class="hint-msg" id="status-msg"></span></div>"""
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
 
 # 일반 문자열 PLAY에도 공통 설정 UI · 더 보기 · 저장/공유 주입
 #  (PLAY f-문자열은 정의 시점에 SETTINGS_BTN · MORE_BTN이 이미 치환되어 있으므로 실제 HTML로 치환한다)
@@ -1649,157 +1650,615 @@ def build_game_page(gid):
 # ---------------------------------------------------------------------------
 # 홈 — 게임판 미리보기 SVG (100% 자체 제작 · 외부 이미지 없음)
 # ---------------------------------------------------------------------------
-def mini_card(x, y, w, h, color):
-    return (f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="1.6" fill="#fbfdff" stroke="#c8d3df" stroke-width="0.6"/>'
-            f'<circle cx="{x + w / 2:.1f}" cy="{y + h / 2:.1f}" r="{min(w, h) * 0.17:.1f}" fill="{color}"/>')
+PV_W, PV_H = 320, 184
+PV_SUIT = {"S": "♠", "H": "♥", "D": "♦", "C": "♣"}
+PV_RED = {"H", "D"}
+
+
+def _pv_back_pattern(pid):
+    return ('<pattern id="%s-bk" width="5" height="5" patternUnits="userSpaceOnUse">'
+            '<rect width="5" height="5" fill="#2a4f96"/>'
+            '<path d="M0 0 5 5M5 0 0 5" stroke="#7d9bd6" stroke-width="0.6" opacity="0.55"/>'
+            '<circle cx="2.5" cy="2.5" r="0.7" fill="#b7c9ec" opacity="0.45"/>'
+            '</pattern>') % pid
+
+
+def _pv_shell(pid, extra_defs=""):
+    """초록 펠트 배경(+윗쪽 빛) 공통 껍데기."""
+    return ('<defs>'
+            '<linearGradient id="%s-felt" x1="0" y1="0" x2="0" y2="1">'
+            '<stop offset="0" stop-color="#237d5e"/><stop offset="0.55" stop-color="#1a674b"/><stop offset="1" stop-color="#0f4c37"/>'
+            '</linearGradient>'
+            '<radialGradient id="%s-glow" cx="0.5" cy="0.06" r="0.9">'
+            '<stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>'
+            '</radialGradient>%s</defs>'
+            '<rect width="%d" height="%d" rx="10" fill="url(#%s-felt)"/>'
+            '<rect width="%d" height="%d" rx="10" fill="url(#%s-glow)"/>') % (pid, pid, extra_defs, PV_W, PV_H, pid, PV_W, PV_H, pid)
+
+
+def _pv_card(x, y, w, h, rank, suit, lift=True):
+    """앞면 카드 한 장: 종이 + 그림자 + 좌상단 랭크·무늬 인덱스 + 가운데 큰 무늬."""
+    red = suit in PV_RED
+    col = "#c8283c" if red else "#1e293b"
+    r = round(w * 0.115, 2)
+    o = []
+    if lift:
+        o.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" fill="#000" opacity="0.26"/>'
+                 % (x + 0.9, y + 1.3, w, h, r))
+    o.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" fill="#fcfdf7" stroke="#b9c7d2" stroke-width="%.2f"/>'
+             % (x, y, w, h, r, max(0.6, w * 0.03)))
+    o.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="0.55"/>'
+             % (x + 0.6, y + 0.6, w - 1.2, h - 1.2, max(1.2, r - 0.5)))
+    ch = str(rank)
+    fr = h * 0.30
+    fs = fr if len(ch) == 1 else fr * 0.76
+    o.append('<text x="%.2f" y="%.2f" font-size="%.2f" font-weight="800" fill="%s">%s</text>'
+             % (x + w * 0.09, y + h * 0.30, fs, col, ch))
+    o.append('<text x="%.2f" y="%.2f" font-size="%.2f" fill="%s" text-anchor="middle">%s</text>'
+             % (x + w * (0.60 if len(ch) == 1 else 0.66), y + h * 0.305, h * 0.25, col, PV_SUIT[suit]))
+    if ch in ("J", "Q", "K"):
+        o.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" fill="none" stroke="#c9a44a" stroke-width="0.7" opacity="0.85"/>'
+                 % (x + w * 0.30, y + h * 0.24, w * 0.62, h * 0.62, max(1.0, r * 0.45)))
+    o.append('<text x="%.2f" y="%.2f" font-size="%.2f" fill="%s" text-anchor="middle" opacity="0.96">%s</text>'
+             % (x + w / 2 + w * 0.05, y + h * 0.715, h * 0.40, col, PV_SUIT[suit]))
+    return "".join(o)
+
+
+def _pv_back(x, y, w, h, pid, lift=True):
+    """뒷면 카드: 남색 격자 패턴 + 흰 테두리 + 가운데 다이아몬드."""
+    r = round(w * 0.115, 2)
+    cx, cy = x + w / 2, y + h / 2
+    d = min(w, h) * 0.26
+    o = []
+    if lift:
+        o.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" fill="#000" opacity="0.24"/>'
+                 % (x + 0.8, y + 1.2, w, h, r))
+    o.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" fill="url(#%s-bk)" stroke="#dbe4f4" stroke-width="%.2f"/>'
+             % (x, y, w, h, r, pid, max(0.6, w * 0.035)))
+    o.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" fill="none" stroke="#e8eefb" stroke-opacity="0.6" stroke-width="0.55"/>'
+             % (x + w * 0.14, y + h * 0.12, w * 0.72, h * 0.76, max(0.9, r * 0.5)))
+    o.append('<path d="M%.2f %.2fL%.2f %.2fL%.2f %.2fL%.2f %.2fZ" fill="#d9c58e" opacity="0.92"/>'
+             % (cx, cy - d, cx + d * 0.72, cy, cx, cy + d, cx - d * 0.72, cy))
+    o.append('<path d="M%.2f %.2fL%.2f %.2fL%.2f %.2fL%.2f %.2fZ" fill="#2a4f96"/>'
+             % (cx, cy - d * 0.5, cx + d * 0.36, cy, cx, cy + d * 0.5, cx - d * 0.36, cy))
+    return "".join(o)
+
+
+def _pv_suit_slot(x, y, w, h, s):
+    """빈 홈칸: 무늬 워터마크 + A."""
+    o = ['<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="#11523a" stroke="#2f8a67" stroke-width="1"/>' % (x, y, w, h),
+         '<text x="%.1f" y="%.1f" font-size="%.1f" text-anchor="middle" fill="#ffffff" opacity="0.20">%s</text>'
+         % (x + w / 2, y + h * 0.63, h * 0.46, PV_SUIT[s]),
+         '<text x="%.1f" y="%.1f" font-size="8.5" font-weight="800" text-anchor="end" fill="#ffffff" opacity="0.40">A</text>'
+         % (x + w - 4.5, y + h - 4.5)]
+    return "".join(o)
+
+
+def _pv_freecell():
+    pid = "pvfc"
+    p = [_pv_shell(pid, _pv_back_pattern(pid))]
+    cw, ch, gap = 32, 44, 4
+    x0 = (PV_W - (8 * cw + 7 * gap)) / 2
+    ytop = 9
+    for i in range(4):
+        x = x0 + i * (cw + gap)
+        p.append('<rect x="%.1f" y="%d" width="%d" height="%d" rx="4" fill="#11523a" stroke="#2f8a67" stroke-width="1"/>' % (x, ytop, cw, ch))
+        p.append('<path d="M%.1f %d h9 M%.1f %d v9" stroke="#3f9e78" stroke-width="1.7" stroke-linecap="round"/>'
+                 % (x + cw / 2 - 4.5, ytop + ch // 2, x + cw / 2, ytop + ch // 2 - 4.5))
+    for i, s in enumerate("SHDC"):
+        p.append(_pv_suit_slot(x0 + (4 + i) * (cw + gap), ytop, cw, ch, s))
+    cols = [
+        [("7", "S"), ("4", "S"), ("3", "D"), ("4", "C"), ("2", "D")],
+        [("8", "S"), ("K", "D"), ("10", "C"), ("A", "C"), ("K", "H")],
+        [("3", "C"), ("A", "D"), ("10", "D"), ("9", "C"), ("5", "S")],
+        [("5", "D"), ("10", "S"), ("9", "D"), ("8", "H"), ("6", "H")],
+        [("7", "H"), ("10", "H"), ("J", "S"), ("9", "S"), ("4", "H"), ("J", "H")],
+        [("5", "H"), ("K", "S"), ("2", "H"), ("Q", "D"), ("Q", "C")],
+        [("Q", "S"), ("7", "D"), ("K", "C"), ("2", "C"), ("6", "D"), ("A", "S")],
+        [("4", "D"), ("5", "C"), ("6", "S"), ("7", "C"), ("2", "S")],
+    ]
+    ytab, off = 62, 11
+    for c, col in enumerate(cols):
+        x = x0 + c * (cw + gap)
+        for k, (rk, st) in enumerate(col):
+            p.append(_pv_card(x, ytab + k * off, cw, ch, rk, st))
+    return "".join(p)
+
+
+def _pv_klondike():
+    pid = "pvkl"
+    p = [_pv_shell(pid, _pv_back_pattern(pid))]
+    cw, ch, gap = 36, 50, 5
+    x0 = (PV_W - (7 * cw + 6 * gap)) / 2
+    ytop = 8
+    # 스톡(뒤집힌 더미) + 남은 장수 배지
+    p.append(_pv_back(x0 - 1.6, ytop - 1.6, cw, ch, pid, lift=False))
+    p.append(_pv_back(x0, ytop, cw, ch, pid))
+    p.append('<rect x="%.1f" y="%.1f" width="17" height="13" rx="4" fill="#1e3a6e" stroke="#9fbbe6" stroke-width="0.6"/>'
+             % (x0 + cw - 16.5, ytop + ch - 14.5))
+    p.append('<text x="%.1f" y="%.1f" font-size="8.2" font-weight="800" text-anchor="middle" fill="#ffffff">24</text>'
+             % (x0 + cw - 8, ytop + ch - 5.2))
+    # 버린 더미(앞면 1장)
+    p.append(_pv_card(x0 + (cw + gap), ytop, cw, ch, "7", "H"))
+    # 빈칸 자리(점선)
+    p.append('<rect x="%.1f" y="%d" width="%d" height="%d" rx="4" fill="none" stroke="#5aa386" stroke-width="1.1" stroke-dasharray="3 2.4"/>'
+             % (x0 + 2 * (cw + gap), ytop, cw, ch))
+    for i, s in enumerate("SHDC"):
+        p.append(_pv_suit_slot(x0 + (3 + i) * (cw + gap), ytop, cw, ch, s))
+    tab = [
+        (0, [("7", "D")]),
+        (0, [("J", "S")]),
+        (2, [("10", "C")]),
+        (3, [("4", "C")]),
+        (4, [("3", "D")]),
+        (5, [("4", "S")]),
+        (6, [("5", "D")]),
+    ]
+    ytab = 66
+    for c, (nd, ups) in enumerate(tab):
+        x = x0 + c * (cw + gap)
+        y = ytab
+        for _ in range(nd):
+            p.append(_pv_back(x, y, cw, ch, pid))
+            y += 6.5
+        for (rk, st) in ups:
+            p.append(_pv_card(x, y, cw, ch, rk, st))
+            y += 12.5
+    return "".join(p)
+
+
+def _pv_spider():
+    pid = "pvsp"
+    p = [_pv_shell(pid, _pv_back_pattern(pid))]
+    cw, ch, gap = 28, 41, 3
+    x0 = (PV_W - (10 * cw + 9 * gap)) / 2
+    # 왼쪽 위 스톡 더미(뒷면 겹침)
+    for i in range(4):
+        p.append(_pv_back(x0 - 0.9 + i * 1.4, 6.2 - i * 1.3, cw, ch, pid, lift=(i == 0)))
+    downs = [4, 4, 4, 4, 5, 4, 4, 4, 4, 4]
+    ups = [
+        [("Q", "S")], [("5", "S")], [("A", "S")], [("9", "S")], [("J", "S")],
+        [("2", "S")], [("10", "S"), ("9", "S"), ("8", "S")], [("2", "S")], [("Q", "S")], [("A", "S")],
+    ]
+    ytab = 54
+    for c in range(10):
+        x = x0 + c * (cw + gap)
+        y = ytab
+        for _ in range(downs[c]):
+            p.append(_pv_back(x, y, cw, ch, pid))
+            y += 6.2
+        for (rk, st) in ups[c]:
+            p.append(_pv_card(x, y, cw, ch, rk, st))
+            y += 10.5
+    return "".join(p)
+
+
+def _pv_sudoku():
+    pid = "pvsu"
+    s = 19.4
+    bx = (PV_W - s * 9) / 2
+    by = (PV_H - s * 9) / 2
+    p = ['<defs><linearGradient id="%s-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef7f4"/><stop offset="1" stop-color="#d6ebe3"/></linearGradient></defs>' % pid,
+         '<rect width="%d" height="%d" rx="10" fill="url(#%s-bg)"/>' % (PV_W, PV_H, pid)]
+    p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="7" fill="#ffffff" stroke="#9fc9bd" stroke-width="1.4"/>'
+             % (bx - 5, by - 5, s * 9 + 10, s * 9 + 10))
+    # 3×3 상자 옅은 음영
+    for br in range(3):
+        for bc in range(3):
+            if (br + bc) % 2 == 0:
+                p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="#f2f9f7"/>'
+                         % (bx + bc * 3 * s, by + br * 3 * s, 3 * s, 3 * s))
+    # 선택 칸 (2,3) — 행·열 옅은 파랑 + 칸 강조
+    sel_r, sel_c = 2, 3
+    p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="#dbeafe"/>' % (bx, by + sel_r * s, 9 * s, s))
+    p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="#dbeafe"/>' % (bx + sel_c * s, by, s, 9 * s))
+    p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="#93c5fd"/>' % (bx + sel_c * s, by + sel_r * s, s, s))
+    p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="none" stroke="#1d4ed8" stroke-width="1.7"/>'
+             % (bx + sel_c * s, by + sel_r * s, s, s))
+    # 격자선
+    for i in range(1, 9):
+        w = 1.5 if i % 3 == 0 else 0.5
+        op = 0.95 if i % 3 == 0 else 0.55
+        p.append('<path d="M%.2f %.2fV%.2fM%.2f %.2fH%.2f" stroke="#42786e" stroke-width="%.2f" opacity="%.2f"/>'
+                 % (bx + s * i, by, by + s * 9, bx, by + s * i, bx + s * 9, w, op))
+    p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="none" stroke="#2d5f56" stroke-width="1.7"/>' % (bx, by, s * 9, s * 9))
+    rows = [
+        ["u4", "u2", "", "9", "", "", "3", "7", ""],
+        ["", "1", "", "", "", "", "5", "", "8"],
+        ["3", "u7", "5", "", "6", "", "", "", "2"],
+        ["", "", "", "", "4", "", "", "9", "7"],
+        ["7", "", "3", "", "1", "", "8", "", "4"],
+        ["9", "4", "", "5", "", "", "", "", ""],
+        ["4", "", "", "", "5", "", "7", "", "3"],
+        ["6", "", "7", "", "", "", "", "8", ""],
+        ["", "8", "1", "", "", "", "7", "", ""],
+    ]
+    for r, row in enumerate(rows):
+        for c, v in enumerate(row):
+            cx = bx + (c + 0.5) * s
+            cy = by + (r + 0.86) * s
+            if v == "":
+                continue
+            if v.startswith("u"):
+                p.append('<text x="%.2f" y="%.2f" font-size="13.2" font-weight="800" text-anchor="middle" fill="#2563eb">%s</text>'
+                         % (cx, cy, v[1:]))
+            else:
+                p.append('<text x="%.2f" y="%.2f" font-size="13.2" font-weight="800" text-anchor="middle" fill="#1e293b">%s</text>'
+                         % (cx, cy, v))
+    # 메모(연필) 칸 (8,4): 작은 숫자 1·4·5·6
+    nr, nc = 8, 4
+    for txt, dr, dc in (("1", 0, 0), ("4", 0, 2), ("5", 1, 1), ("6", 2, 2)):
+        p.append('<text x="%.2f" y="%.2f" font-size="6.2" font-weight="700" text-anchor="middle" fill="#64748b">%s</text>'
+                 % (bx + nc * s + (dc + 0.5) * s / 3, by + nr * s + (dr + 0.92) * s / 3, txt))
+    return "".join(p)
+
+
+def _pv_minesweeper():
+    pid = "pvms"
+    p = ['<defs><linearGradient id="%s-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbe4f1"/><stop offset="1" stop-color="#adbbd2"/></linearGradient></defs>' % pid,
+         '<rect width="%d" height="%d" rx="10" fill="#e6ecf7"/>' % (PV_W, PV_H)]
+    n, cs, gp = 9, 17.2, 1.8
+    side = n * cs + (n - 1) * gp
+    x0 = (PV_W - side) / 2
+    y0 = (PV_H - side) / 2
+    mines = {(0, 1), (0, 5), (0, 7), (1, 4), (1, 5), (2, 2), (2, 6), (4, 0), (4, 3), (5, 0), (5, 6), (6, 8), (7, 2), (8, 5)}
+    flags = {(1, 4), (6, 8), (8, 5)}
+    exploded = (4, 3)
+    opened = set()
+    for r in range(4):
+        for c in range(9):
+            opened.add((r, c))
+    for cell in [(4, 0), (4, 1), (4, 2), (4, 4), (4, 5), (5, 1), (5, 2), (5, 4), (5, 5),
+                 (6, 1), (6, 2), (7, 0), (7, 1), (7, 6), (7, 7), (8, 6), (8, 7)]:
+        opened.add(cell)
+    opened -= mines
+    opened.add(exploded)
+    numcol = {1: "#1d4ed8", 2: "#15803d", 3: "#dc2626", 4: "#6d28d9", 5: "#b91c1c", 6: "#0e7490", 7: "#374151", 8: "#64748b"}
+
+    def count(r, c):
+        k = 0
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                if dr == 0 and dc == 0:
+                    continue
+                if (r + dr, c + dc) in mines:
+                    k += 1
+        return k
+
+    for r in range(n):
+        for c in range(n):
+            x = x0 + c * (cs + gp)
+            y = y0 + r * (cs + gp)
+            if (r, c) in opened:
+                if (r, c) == exploded:
+                    p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2.6" fill="#f87171" stroke="#dc2626" stroke-width="0.7"/>' % (x, y, cs, cs))
+                    mx, my = x + cs / 2, y + cs / 2
+                    p.append('<path d="M%.2f %.2fV%.2fM%.2f %.2fH%.2fM%.2f %.2fL%.2f %.2fM%.2f %.2fL%.2f %.2f" stroke="#1f2937" stroke-width="1.9" stroke-linecap="round"/>'
+                             % (mx, my - 5.4, my + 5.4, mx - 5.4, my, mx + 5.4,
+                                mx - 3.8, my - 3.8, mx + 3.8, my + 3.8, mx + 3.8, my - 3.8, mx - 3.8, my + 3.8))
+                    p.append('<circle cx="%.2f" cy="%.2f" r="3.6" fill="#111827"/>' % (mx, my))
+                    p.append('<circle cx="%.2f" cy="%.2f" r="1.1" fill="#ffffff" opacity="0.85"/>' % (mx - 1.2, my - 1.3))
+                else:
+                    p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2.2" fill="#f2f5fb" stroke="#c3cfe0" stroke-width="0.7"/>' % (x, y, cs, cs))
+                    k = count(r, c)
+                    if k:
+                        p.append('<text x="%.2f" y="%.2f" font-size="11.4" font-weight="800" text-anchor="middle" fill="%s">%d</text>'
+                                 % (x + cs / 2, y + cs * 0.76, numcol[k], k))
+            else:
+                p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2.6" fill="url(#%s-t)" stroke="#8ea1bd" stroke-width="0.8"/>' % (x, y, cs, cs, pid))
+                # 베벨 하이라이트(왼쪽·위 흰 선 / 오른쪽·아래 짙은 선)
+                p.append('<path d="M%.2f %.2fV%.2fH%.2f" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.85" stroke-linecap="round"/>'
+                         % (x + 1.6, y + cs - 1.8, y + 1.6, x + cs - 1.8))
+                p.append('<path d="M%.2f %.2fV%.2fH%.2f" fill="none" stroke="#7f93b2" stroke-width="1.2" stroke-opacity="0.55" stroke-linecap="round"/>'
+                         % (x + cs - 1.6, y + 2.0, y + cs - 1.6, x + 2.0))
+            if (r, c) in flags:
+                fx, fy = x + cs / 2, y + cs / 2
+                p.append('<path d="M%.2f %.2fV%.2f" stroke="#1f2937" stroke-width="1.6" stroke-linecap="round"/>' % (fx - 2.4, fy - 5.4, fy + 5.4))
+                p.append('<path d="M%.2f %.2fL%.2f %.2fL%.2f %.2fZ" fill="#dc2626"/>' % (fx - 2.4, fy - 5.4, fx + 5.0, fy - 2.6, fx - 2.4, fy + 0.2))
+                p.append('<path d="M%.2f %.2fH%.2f" stroke="#1f2937" stroke-width="1.7" stroke-linecap="round"/>' % (fx - 5.0, fy + 5.4, fx + 0.6))
+    return "".join(p)
+
+
+_PV_PIN_POS = {
+    1: [(0, 0)],
+    2: [(0, -0.55), (0, 0.55)],
+    3: [(-0.55, -0.5), (0, 0), (0.55, 0.5)],
+    4: [(-0.5, -0.5), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5)],
+    5: [(-0.5, -0.5), (0.5, -0.5), (0, 0), (-0.5, 0.5), (0.5, 0.5)],
+    6: [(-0.45, -0.6), (0.45, -0.6), (-0.45, 0), (0.45, 0), (-0.45, 0.6), (0.45, 0.6)],
+    7: [(-0.45, -0.62), (0.45, -0.62), (-0.45, -0.2), (0.45, -0.2), (0, 0.2), (-0.45, 0.62), (0.45, 0.62)],
+    8: [(-0.42, -0.66), (0.42, -0.66), (-0.42, -0.22), (0.42, -0.22), (-0.42, 0.22), (0.42, 0.22), (-0.42, 0.66), (0.42, 0.66)],
+    9: [(-0.52, -0.55), (0, -0.55), (0.52, -0.55), (-0.52, 0), (0, 0), (0.52, 0), (-0.52, 0.55), (0, 0.55), (0.52, 0.55)],
+}
+_PV_PIN_COL = {1: "#b91c1c", 2: "#15803d", 3: "#1d4ed8", 4: "#1d4ed8", 5: "#b91c1c", 6: "#15803d", 7: "#1d4ed8", 8: "#1d4ed8", 9: "#b91c1c"}
+
+
+def _pv_mj_face(x, y, w, h, kind, val):
+    """마작패 앞면 그림 — kind: wan(만수)·pin(통수)·sou(삭수)·honor(자패)·flower(화패)."""
+    cx = x + w / 2
+    o = []
+    if kind == "wan":
+        o.append('<text x="%.1f" y="%.1f" font-size="11.6" font-weight="800" text-anchor="middle" fill="#23408f">%s</text>' % (cx, y + h * 0.44, val))
+        o.append('<text x="%.1f" y="%.1f" font-size="12.2" font-weight="800" text-anchor="middle" fill="#c8283c">萬</text>' % (cx, y + h * 0.84))
+    elif kind == "pin":
+        n = int(val)
+        col = _PV_PIN_COL.get(n, "#1d4ed8")
+        rad = 6.3 if n == 1 else (2.9 if n <= 4 else 2.3)
+        for (ux, uy) in _PV_PIN_POS[n]:
+            px = cx + ux * (w * 0.33)
+            py = y + h * 0.5 + uy * (h * 0.36)
+            o.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="none" stroke="%s" stroke-width="%.1f"/>' % (px, py, rad, col, 1.15))
+            o.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/>' % (px, py, rad * 0.42, col))
+    elif kind == "sou":
+        n = int(val)
+        col = "#15803d" if n % 2 else "#1e40af"
+        layout = {2: [(0, -0.5), (0, 0.5)], 3: [(-0.45, -0.42), (0.45, -0.42), (0, 0.42)],
+                  4: [(-0.45, -0.45), (0.45, -0.45), (-0.45, 0.45), (0.45, 0.45)],
+                  5: [(-0.45, -0.55), (0.45, -0.55), (0, 0), (-0.45, 0.55), (0.45, 0.55)]}.get(n, [(0, 0)])
+        for (ux, uy) in layout:
+            px = cx + ux * (w * 0.34)
+            py = y + h * 0.5 + uy * (h * 0.34)
+            o.append('<rect x="%.1f" y="%.1f" width="3.4" height="%.1f" rx="1.5" fill="%s"/>' % (px - 1.7, py - 5.2, 10.4 if n != 5 else 7.4, col))
+            o.append('<path d="M%.1f %.1fV%.1f" stroke="#ffffff" stroke-width="0.8" opacity="0.5"/>' % (px, py - 3.6, py + (2.4 if n != 5 else 0.6)))
+    elif kind == "honor":
+        if val == "白":
+            o.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="2.2" fill="none" stroke="#1e40af" stroke-width="1.9"/>'
+                     % (x + w * 0.23, y + h * 0.17, w * 0.54, h * 0.66))
+            o.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1.2" fill="none" stroke="#1e40af" stroke-width="0.8"/>'
+                     % (x + w * 0.32, y + h * 0.26, w * 0.36, h * 0.48))
+        else:
+            col = "#c8283c" if val == "中" else ("#15803d" if val == "發" else "#1e3a8a")
+            o.append('<text x="%.1f" y="%.1f" font-size="17.5" font-weight="800" text-anchor="middle" fill="%s">%s</text>' % (cx, y + h * 0.70, col, val))
+    elif kind == "flower":
+        col = "#15803d" if val in ("春", "竹", "蘭") else ("#c8283c" if val in ("夏", "梅", "菊") else "#b45309")
+        o.append('<text x="%.1f" y="%.1f" font-size="14.5" font-weight="800" text-anchor="middle" fill="%s">%s</text>' % (cx, y + h * 0.66, col, val))
+        o.append('<circle cx="%.1f" cy="%.1f" r="1.5" fill="#f59e0b"/>' % (x + w * 0.24, y + h * 0.2))
+    return "".join(o)
+
+
+def _pv_mj_tile(x, y, w, h, kind, val):
+    r = w * 0.16
+    o = ['<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="#000" opacity="0.32"/>' % (x + 1.7, y + 2.4, w, h, r),
+         '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="#9a8f6f"/>' % (x + 1.1, y + 1.5, w, h, r),
+         '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="#f7f3e3" stroke="#a99d7c" stroke-width="0.8"/>' % (x, y, w, h, r),
+         '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="none" stroke="#ffffff" stroke-width="0.6" opacity="0.9"/>'
+         % (x + 0.9, y + 0.9, w - 1.8, h - 1.8, max(1.0, r - 0.7))]
+    o.append(_pv_mj_face(x, y, w, h, kind, val))
+    return "".join(o)
+
+
+def _pv_mahjong():
+    pid = "pvmj"
+    p = [_pv_shell(pid)]
+    tw, th = 26, 33
+    # (앞면) 목록 — 자패·만수·통수·삭수·화패를 고루
+    faces = [
+        ("sou", 3), ("sou", 5), ("pin", 6), ("pin", 9), ("wan", 9), ("pin", 8), ("flower", "春"), ("pin", 5), ("wan", 5), ("sou", 2),
+        ("pin", 4), ("wan", 2), ("wan", 8), ("honor", "北"), ("wan", 6), ("sou", 3), ("honor", "中"), ("wan", 4), ("pin", 9),
+        ("wan", 7), ("wan", 9), ("pin", 2), ("honor", "中"), ("pin", 4), ("wan", 2), ("pin", 3), ("honor", "南"), ("pin", 1), ("wan", 6),
+        ("wan", 8), ("sou", 8), ("honor", "發"), ("wan", 4), ("wan", 6), ("pin", 3), ("honor", "東"), ("honor", "東"), ("honor", "白"),
+        ("wan", 4), ("honor", "發"), ("pin", 7), ("honor", "白"), ("honor", "北"), ("flower", "秋"), ("honor", "白"),
+        ("honor", "發"), ("honor", "中"), ("wan", 3), ("wan", 4), ("honor", "北"), ("pin", 5), ("flower", "秋"), ("honor", "白"), ("honor", "北"), ("pin", 8),
+    ]
+    fi = [0]
+
+    def nxt():
+        f = faces[fi[0] % len(faces)]
+        fi[0] += 1
+        return f
+
+    # 아래층(맨 밑) — 위(먼) 행부터 그려 아래(가까운) 행이 겹쳐 보이게
+    layer0_rows = [(34, 6), (62, 7), (90, 7), (118, 6)]
+    for (ry, cnt) in layer0_rows:
+        wid = (cnt - 1) * 27.5 + tw
+        rx0 = (PV_W - wid) / 2
+        for k in range(cnt):
+            kind, val = nxt()
+            p.append(_pv_mj_tile(rx0 + k * 27.5, ry, tw, th, kind, val))
+    # 가운데층
+    layer1_rows = [(30, 4), (58, 5), (86, 4)]
+    for (ry, cnt) in layer1_rows:
+        wid = (cnt - 1) * 27.5 + tw
+        rx0 = (PV_W - wid) / 2 - 3
+        for k in range(cnt):
+            kind, val = nxt()
+            p.append(_pv_mj_tile(rx0 + k * 27.5, ry, tw, th, kind, val))
+    # 꼭대기층
+    p.append(_pv_mj_tile(PV_W / 2 - tw / 2 - 3, 52, tw, th, "honor", "中"))
+    p.append(_pv_mj_tile(PV_W / 2 - tw / 2 - 3 + 27.5, 52, tw, th, "honor", "發"))
+    return "".join(p)
+
+
+def _pv_ss_tile(x, y, tw, th, kind, val, hi=None):
+    """사천성 패 한 장 — 입체 베벨(i아이보리) + 무늬. hi: 'sel' | 'match' | None"""
+    r = 3.4
+    o = ['<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="#000" opacity="0.30"/>' % (x + 1.8, y + 2.2, tw, th, r),
+         '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="#b6a983"/>' % (x + 1.2, y + 1.5, tw, th, r),
+         '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="#faf5e6" stroke="#a99b77" stroke-width="0.8"/>' % (x, y, tw, th, r),
+         '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="none" stroke="#ffffff" stroke-width="0.6" opacity="0.85"/>'
+         % (x + 0.9, y + 0.9, tw - 1.8, th - 1.8, r - 0.6)]
+    o.append(_pv_mj_face(x, y, tw, th, kind, val))
+    if hi == "sel":
+        o.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="none" stroke="#f59e0b" stroke-width="2.4"/>' % (x - 0.8, y - 0.8, tw + 1.6, th + 1.6, r + 0.6))
+    elif hi == "match":
+        o.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="none" stroke="#22c55e" stroke-width="2.2"/>' % (x - 0.8, y - 0.8, tw + 1.6, th + 1.6, r + 0.6))
+    return "".join(o)
+
+
+def _pv_shisensho():
+    pid = "pvss"
+    p = [_pv_shell(pid)]
+    tw, th, gp = 32, 30, 2.4
+    cols, rows = 8, 5
+    wid = cols * tw + (cols - 1) * gp
+    hgt = rows * th + (rows - 1) * gp
+    x0 = (PV_W - wid) / 2
+    y0 = (PV_H - hgt) / 2
+    holes = {(1, 3), (1, 4), (2, 4), (3, 4), (1, 5), (3, 6)}
+    grid = [
+        [("wan", 5), ("wan", 8), ("wan", 9), ("flower", "冬"), ("flower", "春"), ("pin", 1), ("pin", 1), ("wan", 9)],
+        [("sou", 2), ("wan", 8), ("honor", "中"), ("", ""), ("", ""), ("honor", "西"), ("pin", 6), ("wan", 3)],
+        [("honor", "白"), ("wan", 5), ("wan", 5), ("pin", 2), ("", ""), ("pin", 3), ("wan", 8), ("wan", 8)],
+        [("flower", "秋"), ("flower", "夏"), ("honor", "中"), ("wan", 7), ("", ""), ("wan", 7), ("honor", "白"), ("wan", 4)],
+        [("wan", 4), ("sou", 2), ("honor", "北"), ("pin", 3), ("pin", 6), ("honor", "發"), ("wan", 7), ("wan", 2)],
+    ]
+    # 연결선(2번 꺾임): A(1,2) → 오른쪽 → 아래 → 오른쪽 → B(3,5)
+    ax = x0 + 2 * (tw + gp) + tw
+    acx = x0 + 2 * (tw + gp) + tw / 2
+    acy = y0 + 1 * (th + gp) + th / 2
+    bcx = x0 + 5 * (tw + gp) + tw / 2
+    bcy = y0 + 3 * (th + gp) + th / 2
+    midx = x0 + 4 * (tw + gp) + tw / 2
+    for r in range(rows):
+        for c in range(cols):
+            kind, val = grid[r][c]
+            if not kind:
+                continue
+            x = x0 + c * (tw + gp)
+            y = y0 + r * (th + gp)
+            hi = None
+            if (r, c) == (1, 2):
+                hi = "sel"
+            if (r, c) == (3, 5):
+                hi = "match"
+            p.append(_pv_ss_tile(x, y, tw, th, kind, val, hi))
+    # 초록 꺾은선 + 빛무리 (2번 꺾임)
+    path = "M%.1f %.1fH%.1fV%.1fH%.1f" % (ax - 1, acy, midx, bcy, bcx - tw / 2 - 1.5)
+    p.append('<path d="%s" fill="none" stroke="#fde047" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>' % path)
+    p.append('<path d="%s" fill="none" stroke="#16a34a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' % path)
+    p.append('<circle cx="%.1f" cy="%.1f" r="3.4" fill="#16a34a" stroke="#fde047" stroke-width="1.2"/>' % (ax - 1, acy))
+    p.append('<circle cx="%.1f" cy="%.1f" r="3.4" fill="#16a34a" stroke="#fde047" stroke-width="1.2"/>' % (bcx - tw / 2 - 1.5, bcy))
+    return "".join(p)
+
+
+def _pv_gomoku():
+    pid = "pvgo"
+    side = 172
+    bx = (PV_W - side) / 2
+    by = (PV_H - side) / 2
+    defs = ('<defs>'
+            '<linearGradient id="pvgo-wood" x1="0" y1="0" x2="1" y2="1">'
+            '<stop offset="0" stop-color="#e6b25e"/><stop offset="0.5" stop-color="#dba245"/><stop offset="1" stop-color="#c98c31"/></linearGradient>'
+            '<radialGradient id="pvgo-b" cx="0.36" cy="0.3" r="0.85">'
+            '<stop offset="0" stop-color="#5d6878"/><stop offset="0.5" stop-color="#232a35"/><stop offset="1" stop-color="#0a0e14"/></radialGradient>'
+            '<radialGradient id="pvgo-w" cx="0.36" cy="0.3" r="0.9">'
+            '<stop offset="0" stop-color="#ffffff"/><stop offset="0.62" stop-color="#eef1f5"/><stop offset="1" stop-color="#b3bcc9"/></radialGradient>'
+            '</defs>')
+    p = [defs,
+         '<rect width="%d" height="%d" rx="10" fill="#1a5d46"/>' % (PV_W, PV_H),
+         '<rect x="%.1f" y="%.1f" width="%d" height="%d" rx="8" fill="url(#pvgo-wood)" stroke="#9c6a22" stroke-width="1.6"/>' % (bx - 1, by - 1, side + 2, side + 2)]
+    cell = side / 15.0
+    gx0 = bx + cell * 0.5
+    gy0 = by + cell * 0.5
+    # 나뭇결
+    for i, off in enumerate((0.16, 0.34, 0.52, 0.71, 0.86)):
+        yy = by + side * off
+        p.append('<path d="M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f" fill="none" stroke="#b97e26" stroke-width="0.8" opacity="0.35"/>'
+                 % (bx + 4, yy, bx + side * 0.3, yy - 4 + i, bx + side * 0.65, yy + 5 - i, bx + side - 4, yy))
+    # 격자
+    for i in range(15):
+        p.append('<path d="M%.2f %.2fV%.2fM%.2f %.2fH%.2f" stroke="#6b4318" stroke-width="0.72" opacity="0.82"/>'
+                 % (gx0 + i * cell, gy0, gy0 + 14 * cell, gx0, gy0 + i * cell, gx0 + 14 * cell))
+    # 화점 5개
+    for (sr, sc) in ((3, 3), (3, 11), (7, 7), (11, 3), (11, 11)):
+        p.append('<circle cx="%.2f" cy="%.2f" r="2.3" fill="#4a2c0c"/>' % (gx0 + sc * cell, gy0 + sr * cell))
+    black = [(7, 5), (7, 6), (7, 7), (7, 8), (5, 5), (6, 6), (8, 6), (6, 9), (9, 5), (4, 7)]
+    white = [(7, 4), (7, 9), (6, 5), (8, 5), (5, 6), (9, 7), (8, 8), (6, 3), (10, 6)]
+    last = (7, 8)
+    r = cell * 0.43
+    for (sr, sc) in black + white:
+        cx, cy = gx0 + sc * cell, gy0 + sr * cell
+        p.append('<circle cx="%.2f" cy="%.2f" r="%.2f" fill="#000" opacity="0.28"/>' % (cx + 0.5, cy + 0.9, r))
+        fill = "url(#pvgo-b)" if (sr, sc) in black else "url(#pvgo-w)"
+        p.append('<circle cx="%.2f" cy="%.2f" r="%.2f" fill="%s" stroke="%s" stroke-width="%.2f"/>'
+                 % (cx, cy, r, fill, "#0b1017" if (sr, sc) in black else "#8f99a8", 0.5))
+    lx, ly = gx0 + last[1] * cell, gy0 + last[0] * cell
+    p.append('<circle cx="%.2f" cy="%.2f" r="%.2f" fill="none" stroke="#ef4444" stroke-width="1.9"/>' % (lx, ly, r * 0.52))
+    p.append('<circle cx="%.2f" cy="%.2f" r="1.5" fill="#ef4444"/>' % (lx, ly))
+    return "".join(p)
+
+
+_PV_BP = {1: ("#8fc0a3", "#67a184"), 2: ("#8fb0d8", "#6a8dbb"), 3: ("#e0b579", "#c2924f"), 4: ("#d69cb0", "#b2778e"),
+          5: ("#a9c17f", "#86a35b"), 6: ("#aa9fd8", "#887cc0"), 7: ("#e2a08a", "#c47d65")}
+
+
+def _pv_bp_block(x, y, c, col, hi=False):
+    c1, c2 = _PV_BP[col]
+    o = ['<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2.6" fill="%s"/>' % (x, y, c, c, c2),
+         '<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2.6" fill="%s"/>' % (x, y, c, c * 0.72, c1),
+         '<rect x="%.2f" y="%.2f" width="%.2f" height="1.5" rx="0.75" fill="#ffffff" opacity="0.45"/>' % (x + 2, y + 1.6, c - 4)]
+    if hi:
+        o.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2.8" fill="none" stroke="#fde047" stroke-width="1.6"/>' % (x - 0.6, y - 0.6, c + 1.2, c + 1.2))
+    return "".join(o)
+
+
+def _pv_block_puzzle():
+    pid = "pvbp"
+    p = [_pv_shell(pid)]
+    n, cs, gp = 10, 12.6, 1.6
+    bw = n * cs + (n - 1) * gp
+    bx = (PV_W - bw) / 2
+    by = 5
+    p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="6" fill="#0c3a29" opacity="0.72"/>' % (bx - 3.4, by - 3.4, bw + 6.8, bw + 6.8))
+    filled = {
+        (2, 3): 3, (2, 4): 3, (2, 5): 3,
+        (3, 2): 1, (3, 3): 1, (4, 2): 1, (4, 3): 1,
+        (5, 6): 6, (5, 7): 6, (6, 5): 6, (6, 6): 6, (6, 7): 6, (7, 5): 4, (7, 6): 4,
+        (8, 0): 5, (8, 1): 5, (8, 2): 5, (8, 5): 3, (8, 6): 3, (8, 7): 3, (8, 8): 3,
+        (9, 0): 2, (9, 1): 2, (9, 2): 2, (9, 3): 2, (9, 4): 2, (9, 5): 2, (9, 6): 2,
+        (9, 7): 7, (9, 8): 7, (9, 9): 7,
+    }
+    full_row = 9
+    for i in range(100):
+        r, c = divmod(i, 10)
+        x = bx + c * (cs + gp)
+        y = by + r * (cs + gp)
+        col = filled.get((r, c))
+        if col is None:
+            p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2.4" fill="#ffffff" opacity="0.085"/>' % (x, y, cs, cs))
+        else:
+            p.append(_pv_bp_block(x, y, cs, col, hi=(r == full_row)))
+    # 한 줄 완성 하이라이트 띠
+    p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="4" fill="#fde047" opacity="0.20"/>' % (bx - 3.2, by + full_row * (cs + gp) - 2.6, bw + 6.4, cs + 5.2))
+    # 아래 조각대(3조각)
+    ty = by + bw + 8
+    tcs, tgp = 8.0, 1.5
+    pieces = [
+        ([(0, 0, 2), (1, 0, 2), (2, 0, 2)], 2),
+        ([(0, 0, 4), (0, 1, 4), (1, 1, 4)], 4),
+        ([(0, 0, 3), (0, 1, 3), (1, 0, 3), (1, 1, 3)], 3),
+    ]
+    card_w = 46
+    gapc = 7
+    all_w = 3 * card_w + 2 * gapc
+    cx0 = (PV_W - all_w) / 2
+    for i, (cells, col) in enumerate(pieces):
+        px = cx0 + i * (card_w + gapc)
+        p.append('<rect x="%.2f" y="%.2f" width="%d" height="%.2f" rx="6" fill="#ffffff" opacity="0.92" stroke="#cbd5e1" stroke-width="0.7"/>'
+                 % (px, ty, card_w, PV_H - ty - 4))
+        # 조각을 카드 가운데에
+        minr = min(r for r, _, _ in cells)
+        maxr = max(r for r, _, _ in cells)
+        minc = min(c for _, c, _ in cells)
+        maxc = max(c for _, c, _ in cells)
+        pw = (maxc - minc + 1) * (tcs + tgp) - tgp
+        ph = (maxr - minr + 1) * (tcs + tgp) - tgp
+        ox = px + (card_w - pw) / 2
+        oy = ty + (PV_H - ty - 4 - ph) / 2
+        for (r, c, cc) in cells:
+            p.append(_pv_bp_block(ox + (c - minc) * (tcs + tgp), oy + (r - minr) * (tcs + tgp), tcs, cc))
+    return "".join(p)
 
 
 def game_preview_svg(gid):
-    """작은 실제 게임판 미리보기 (홈 카드용 · 160×92)"""
-    W, H = 160, 92
-    p = []
-    if gid == "freecell":
-        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#1a6b4d"/>')
-        for i in range(4):
-            p.append(f'<rect x="{8 + i * 15}" y="6" width="11" height="15" rx="2" fill="#14573f" stroke="#2f8a67" stroke-width="0.8"/>')
-            p.append(f'<rect x="{91 + i * 15}" y="6" width="11" height="15" rx="2" fill="#f2f7fb" stroke="#c8d3df" stroke-width="0.8"/>')
-        cols = [["r", "k", "r"], ["k", "r"], ["r", "k", "r", "k"], ["k", "r", "k"], ["r", "k", "r"], ["k", "r"], ["r", "k", "r", "k"], ["k", "r"]]
-        for c, col in enumerate(cols):
-            x = 8 + c * 18.5
-            for k, color in enumerate(col):
-                p.append(mini_card(x, 28 + k * 11, 13, 18, "#c8283c" if color == "r" else "#1f2937"))
-    elif gid == "klondike":
-        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#1a6b4d"/>')
-        p.append('<rect x="8" y="6" width="12" height="17" rx="2" fill="#2d5b9e" stroke="#9fbbe6" stroke-width="0.8"/>')
-        p.append('<rect x="24" y="6" width="12" height="17" rx="2" fill="#14573f" stroke="#2f8a67" stroke-width="0.8" stroke-dasharray="2 1.5"/>')
-        for i in range(4):
-            p.append(f'<rect x="{92 + i * 16}" y="6" width="12" height="17" rx="2" fill="#f2f7fb" stroke="#c8d3df" stroke-width="0.8"/>')
-        for c in range(7):
-            x = 10 + c * 20.4
-            for k in range(c):
-                p.append(f'<rect x="{x}" y="{29 + k * 6}" width="14" height="20" rx="1.8" fill="#2d5b9e" stroke="#9fbbe6" stroke-width="0.6"/>')
-            p.append(mini_card(x, 29 + c * 6, 14, 20, "#c8283c" if c % 2 else "#1f2937"))
-    elif gid == "spider":
-        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#1a6b4d"/>')
-        p.append('<rect x="7" y="5" width="10" height="14" rx="1.6" fill="#4b3f8a" stroke="#a99ee0" stroke-width="0.7"/>')
-        p.append('<rect x="140" y="5" width="12" height="15" rx="1.6" fill="#14573f" stroke="#2f8a67" stroke-width="0.7"/>')
-        lens = [5, 4, 5, 4, 5, 4, 5, 4, 5, 4]
-        for c, n in enumerate(lens):
-            x = 7 + c * 14.6
-            for k in range(n):
-                col = "#c8283c" if (k + c) % 2 else "#1f2937"
-                p.append(mini_card(x, 24 + k * 12, 10.5, 15, col))
-    elif gid == "sudoku":
-        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#e7f5f1"/>')
-        bx, by, s = 45, 4, 84
-        p.append(f'<rect x="{bx}" y="{by}" width="{s}" height="{s}" rx="4" fill="#ffffff" stroke="#6aa79c" stroke-width="1"/>')
-        for i in range(1, 9):
-            lw = 1.3 if i % 3 == 0 else 0.45
-            x = bx + s * i / 9
-            y = by + s * i / 9
-            p.append(f'<path d="M{x:.1f} {by}V{by + s}M{bx} {y:.1f}H{bx + s}" stroke="#4d7f76" stroke-width="{lw}" opacity="{0.9 if i % 3 == 0 else 0.45}"/>')
-        nums = "53.7.6.4..2...8.7..46.9....1..924.85.7...8....3..1.6..9.....4.2....3.65.8.7.9..3"
-        for i in range(81):
-            ch = nums[i] if i < len(nums) else "."
-            if ch != ".":
-                r, c = divmod(i, 9)
-                p.append(f'<text x="{bx + s * (c + 0.5) / 9:.1f}" y="{by + s * (r + 0.78) / 9:.1f}" font-size="6.6" font-weight="800" text-anchor="middle" fill="#12463d">{ch}</text>')
-        p.append('<rect x="112" y="26" width="40" height="40" rx="8" fill="#ffffff" stroke="#a9d5cc" stroke-width="1"/>')
-        for i, d in enumerate("123456789"):
-            r, c = divmod(i, 3)
-            p.append(f'<text x="{116 + 15 + c * 11}" y="{37 + r * 12}" font-size="8" font-weight="800" text-anchor="middle" fill="#12463d">{d}</text>')
-    elif gid == "minesweeper":
-        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#e9eef8"/>')
-        gx, gy, cs = 43, 4, 9.3
-        mined = {5, 14, 22, 37, 48, 66, 71, 28, 58, 19}
-        rev = {0, 1, 2, 3, 4, 8, 10, 11, 12, 13, 16, 17, 18, 20, 21, 26, 27, 29, 30, 31, 32, 38, 39, 40, 41, 44, 45, 46, 47, 54, 62, 63, 64}
-        num_at = {0: "", 1: "1", 2: "1", 4: "1", 8: "2", 10: "1", 11: "1", 12: "2", 16: "1", 17: "2", 26: "2", 29: "1", 30: "2", 32: "1", 38: "1", 41: "2", 46: "1", 54: "1", 63: "1"}
-        for i in range(81):
-            r, c = divmod(i, 9)
-            x, y = gx + c * (cs + 0.7), gy + r * (cs + 0.7)
-            if i in rev:
-                p.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cs}" height="{cs}" rx="1.4" fill="#ffffff" stroke="#c5d0e3" stroke-width="0.5"/>')
-                if num_at.get(i):
-                    p.append(f'<text x="{x + cs / 2:.1f}" y="{y + cs * 0.76:.1f}" font-size="6" font-weight="800" text-anchor="middle" fill="#2f5fb3">{num_at[i]}</text>')
-            else:
-                p.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cs}" height="{cs}" rx="1.4" fill="#b7c4dc" stroke="#96a6c4" stroke-width="0.5"/>')
-        p.append('<path d="M124 14v12M118 20h12M119.5 15.5l9 9M128.5 15.5l-9 9" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round"/><circle cx="124" cy="20" r="3" fill="#1f2937"/>')
-        p.append('<path d="M128 42v13M128 40l9 3.2-9 3.2" fill="#c8283c" stroke="#c8283c" stroke-width="1.6" stroke-linejoin="round"/>')
-    elif gid == "mahjong":
-        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#1a6b4d"/>')
-        rows = [(14, 0, 9), (11, 1, 8), (8, 2, 7), (5, 3, 6), (2, 4, 4)]
-        glyph = ["一", "二", "三", "中", "發", "白", "東", "南"]
-        idx = 0
-        for y, z, n in rows:
-            x0 = (W - n * 13) / 2
-            for k in range(n):
-                x = x0 + k * 13
-                yy = 12 + y + (z * 1.6)
-                p.append(f'<rect x="{x:.1f}" y="{yy:.1f}" width="11.5" height="15" rx="2" fill="#f4f7f2" stroke="#b7c8bf" stroke-width="0.7"/>')
-                p.append(f'<rect x="{x + 0.8:.1f}" y="{yy + 0.8:.1f}" width="9.9" height="2.4" rx="1" fill="#d8e4dc"/>')
-                p.append(f'<text x="{x + 5.7:.1f}" y="{yy + 12.2:.1f}" font-size="7.2" font-weight="800" text-anchor="middle" fill="#155e45">{glyph[(idx + k) % len(glyph)]}</text>')
-            idx += 1
-    elif gid == "shisensho":
-        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#f3ead8"/>')
-        cols, rows, ts = 6, 4, 16
-        x0, y0 = 20, 12
-        for r in range(rows):
-            for c in range(cols):
-                if (r == 1 and c == 2) or (r == 1 and c == 3) or (r == 2 and c == 1) or (r == 0 and c == 4):
-                    continue
-                x, y = x0 + c * (ts + 2), y0 + r * (ts + 2)
-                p.append(f'<rect x="{x}" y="{y}" width="{ts}" height="{ts}" rx="3" fill="#fffdf6" stroke="#c9b893" stroke-width="0.8"/>')
-                p.append(f'<circle cx="{x + ts / 2:.1f}" cy="{y + ts / 2:.1f}" r="4" fill="none" stroke="#2f6f5b" stroke-width="1.3"/>')
-        p.append(f'<path d="M{x0 + ts / 2:.1f} {y0 + ts + 1.6:.1f}V{y0 + ts + 2 - 4:.1f}h{2 * (ts + 2):.1f}V{4:.1f}" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>')
-        p.append(f'<circle cx="{x0 + ts / 2:.1f}" cy="{y0 + ts + 1.6:.1f}" r="3" fill="#15803d"/>')
-    elif gid == "gomoku":
-        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#d8a55f"/>')
-        gx, gy, cs = 26, 4, 9.2
-        for i in range(11):
-            p.append(f'<path d="M{gx + i * cs:.1f} {gy}V{gy + 10 * cs:.1f}M{gx} {gy + i * cs:.1f}H{gx + 10 * cs:.1f}" stroke="#7a5322" stroke-width="0.55" opacity="0.75"/>')
-        blacks = [(3, 3), (4, 4), (5, 5), (5, 3), (6, 4), (4, 6)]
-        whites = [(4, 3), (5, 4), (6, 5), (3, 4), (6, 3), (7, 6)]
-        for r, c in blacks:
-            p.append(f'<circle cx="{gx + c * cs:.1f}" cy="{gy + r * cs:.1f}" r="3.7" fill="#1f2937"/>')
-        for r, c in whites:
-            p.append(f'<circle cx="{gx + c * cs:.1f}" cy="{gy + r * cs:.1f}" r="3.7" fill="#fbfdff" stroke="#94a3b8" stroke-width="0.6"/>')
-        p.append(f'<circle cx="{gx + 3 * cs:.1f}" cy="{gy + 3 * cs:.1f}" r="1.1" fill="#fbbf24"/>')
-    elif gid == "block-puzzle":
-        p.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#1a6b4d"/>')
-        cs, gp = 5.2, 0.9
-        bw = 10 * cs + 9 * gp
-        bx0, by0 = (W - bw) / 2, 4
-        p.append(f'<rect x="{bx0 - 1.6:.1f}" y="{by0 - 1.6:.1f}" width="{bw + 3.2:.1f}" height="{bw + 3.2:.1f}" rx="3.2" fill="#0d3f2c" opacity="0.75"/>')
-        bp_cols = {1: "#8fc0a3", 2: "#8fb0d8", 3: "#e0b579", 4: "#d69cb0", 5: "#a9c17f", 6: "#aa9fd8", 7: "#e2a08a"}
-        bp_filled = [
-            (2, 3, 3), (2, 4, 3), (2, 5, 3),
-            (3, 2, 1), (3, 3, 1), (4, 2, 1), (4, 3, 1),
-            (5, 6, 6), (5, 7, 6), (6, 5, 6), (6, 6, 6), (6, 7, 6), (7, 5, 4), (7, 6, 4),
-            (8, 0, 5), (8, 1, 5), (8, 2, 5), (8, 5, 3), (8, 6, 3), (8, 7, 3), (8, 8, 3),
-            (9, 0, 2), (9, 1, 2), (9, 2, 2), (9, 3, 2), (9, 4, 2), (9, 5, 2), (9, 6, 2),
-        ]
-        bp_map = {(r, c): col for r, c, col in bp_filled}
-        for i in range(100):
-            r, c = divmod(i, 10)
-            x = bx0 + c * (cs + gp); y = by0 + r * (cs + gp)
-            col = bp_map.get((r, c))
-            if col is None:
-                p.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{cs:.2f}" height="{cs:.2f}" rx="1.1" fill="rgba(255,255,255,0.09)"/>')
-            else:
-                p.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{cs:.2f}" height="{cs:.2f}" rx="1.1" fill="{bp_cols[col]}"/>')
-        # 아래 조각대: 2×2 정사각형 · 가로 세 칸 · 꺾인 세 칸
-        ty = by0 + bw + 5.2
-        tcs, tgp = 4.0, 0.6
-        bp_cells = [
-            (52.0, [(0, 0, 3), (0, 1, 3), (1, 0, 3), (1, 1, 3)]),
-            (70.0, [(0, 0, 5), (0, 1, 5), (0, 2, 5)]),
-            (91.0, [(0, 0, 4), (1, 0, 4), (1, 1, 4)]),
-        ]
-        for px, cells_p in bp_cells:
-            p.append(f'<rect x="{px - 3.2:.1f}" y="{ty - 2.2:.1f}" width="{3 * (tcs + tgp) + 5.2:.1f}" height="{3 * (tcs + tgp) + 3.4:.1f}" rx="2.4" fill="#0d3f2c" opacity="0.55"/>')
-            for rr, cc, col in cells_p:
-                p.append(f'<rect x="{px + cc * (tcs + tgp):.2f}" y="{ty + rr * (tcs + tgp):.2f}" width="{tcs:.2f}" height="{tcs:.2f}" rx="0.9" fill="{bp_cols[col]}"/>')
-    return f'<svg class="gc-preview-svg" viewBox="0 0 {W} {H}" role="img" aria-label="{gid} 판 미리보기">{chr(10).join(p)}</svg>'
+    """홈 카드용 — 실제 게임 화면을 축소한 320×184 미리보기 SVG (표시 비율 160/92와 동일)."""
+    builders = {
+        "freecell": _pv_freecell, "klondike": _pv_klondike, "spider": _pv_spider, "sudoku": _pv_sudoku,
+        "minesweeper": _pv_minesweeper, "mahjong": _pv_mahjong, "shisensho": _pv_shisensho,
+        "gomoku": _pv_gomoku, "block-puzzle": _pv_block_puzzle,
+    }
+    inner = builders[gid]()
+    return f'<svg class="gc-preview-svg" viewBox="0 0 {PV_W} {PV_H}" role="img" aria-label="{gid} 판 미리보기">{inner}</svg>'
 
 
 # ---------------------------------------------------------------------------
