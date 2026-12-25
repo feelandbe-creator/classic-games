@@ -1,11 +1,12 @@
 {
   "url": "https://feelandbe-creator.github.io/classic-games/",
-  "passed": 311,
+  "passed": 319,
   "failed": 0,
-  "total": 311,
+  "total": 319,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-25 15:40:03"
+  "timestamp": "2026-12-25 18:14:06",
+  "note": "v=20261225d — 라이브 검증을 2개 배치(A: 300항목 · B: 20261225c/d 19항목)로 나눠 실행, 모두 ALL PASS(콘솔 에러 0 · 요청 실패 0 · 외부 요청 0). 신규 8항목: 844×390·667×375 가로모드 클론다이크 클리어 팝업 상하 잘림 0 · 버튼 클릭 가능 · 배지 토스트 겹침 0 · 종료 배너 · 내 배지 모달."
 }
