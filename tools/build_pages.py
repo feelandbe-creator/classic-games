@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BRAND = "Hey, My Brain!"
 SLOGAN = "잠든 뇌를 깨우다."
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261225g"
+VERSION = "20261225h"
 MAIL = "j2doc@naver.com"
 MAIL_SUBJECT = quote(BRAND + " 문의")
 OG_IMAGE = SITE + "assets/og-cover.png"
@@ -377,9 +377,10 @@ def theme_script():
             "var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);"
             "var c=d?'dark':'light';"
             "document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;"
-            "var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}"
-            "if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}"
-            "document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;"
+            "var bf=false,tt='green',cb='classic';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';cb=localStorage.getItem('md:cardback')||'classic';}catch(e2){}"
+            "if(['green','navy','emerald','wood','sky','white','gold'].indexOf(tt)===-1){tt='green';}"
+            "if(['classic','hanji','emerald','nightsky','gold'].indexOf(cb)===-1){cb='classic';}"
+            "document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;document.documentElement.dataset.cardback=cb;"
             "var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='\"1\"'||fv==='\"true\"');"
             "var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='\"0\"'||tv==='\"false\"');}catch(e3){}"
             "document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>")
@@ -1308,13 +1309,28 @@ SETTINGS_POP = f"""<div class="settings-pop" id="settingsPop" hidden role="dialo
           <p class="sp-desc">모바일(720px 이하) 화면 아래에 되돌리기·힌트·새 게임 버튼을 고정해 엄지로 바로 누를 수 있게 합니다.</p>
         </div>
         <div class="sp-row">
-          <div class="sp-label">{ui('palette', 14)} 테이블 테마</div>
+          <div class="sp-label">{ui('palette', 14)} 테이블 테마 <span class="sp-sub">(승리·연속 달성으로 해금)</span></div>
           <div class="theme-swatches" role="radiogroup" aria-label="테이블 테마">
             <button type="button" class="theme-swatch" data-table-theme="green" data-label="클래식 그린" role="radio" aria-checked="true"><span class="sw-dot green"></span>클래식 그린</button>
             <button type="button" class="theme-swatch" data-table-theme="navy" data-label="미드나잇 네이비" role="radio" aria-checked="false"><span class="sw-dot navy"></span>미드나잇 네이비</button>
+            <button type="button" class="theme-swatch" data-table-theme="emerald" data-label="다크 에메랄드" role="radio" aria-checked="false"><span class="sw-dot emerald"></span>다크 에메랄드</button>
             <button type="button" class="theme-swatch" data-table-theme="wood" data-label="원목 우드" role="radio" aria-checked="false"><span class="sw-dot wood"></span>원목 우드</button>
+            <button type="button" class="theme-swatch" data-table-theme="sky" data-label="밤하늘" role="radio" aria-checked="false"><span class="sw-dot sky"></span>밤하늘</button>
             <button type="button" class="theme-swatch" data-table-theme="white" data-label="미니멀 화이트" role="radio" aria-checked="false"><span class="sw-dot white"></span>미니멀 화이트</button>
+            <button type="button" class="theme-swatch" data-table-theme="gold" data-label="로얄 골드" role="radio" aria-checked="false"><span class="sw-dot gold"></span>로얄 골드</button>
           </div>
+          <p class="sp-desc">기본 ‘클래식 그린’은 바로 쓸 수 있고, 나머지 테마는 누적 승리·3일 연속·5종 클리어·골드 티어를 달성하면 해금됩니다. 잠긴 테마에는 해금 조건과 현재 진행도가 보여요.</p>
+        </div>
+        <div class="sp-row sp-cardback-row">
+          <div class="sp-label">{ui('sparkle', 14)} 카드 뒷면 <span class="sp-sub">(보상 해금)</span></div>
+          <div class="theme-swatches back-swatches" role="radiogroup" aria-label="카드 뒷면">
+            <button type="button" class="theme-swatch back-swatch" data-cardback="classic" data-label="클래식 블루" role="radio" aria-checked="true"><span class="sw-dot cb-classic"></span>클래식 블루</button>
+            <button type="button" class="theme-swatch back-swatch" data-cardback="hanji" data-label="한지 아이보리" role="radio" aria-checked="false"><span class="sw-dot cb-hanji"></span>한지 아이보리</button>
+            <button type="button" class="theme-swatch back-swatch" data-cardback="emerald" data-label="다크 에메랄드" role="radio" aria-checked="false"><span class="sw-dot cb-emerald"></span>다크 에메랄드</button>
+            <button type="button" class="theme-swatch back-swatch" data-cardback="nightsky" data-label="밤하늘" role="radio" aria-checked="false"><span class="sw-dot cb-nightsky"></span>밤하늘</button>
+            <button type="button" class="theme-swatch back-swatch" data-cardback="gold" data-label="로얄 골드" role="radio" aria-checked="false"><span class="sw-dot cb-gold"></span>로얄 골드</button>
+          </div>
+          <p class="sp-desc">카드 뒤집힌 면의 무늬를 바꿉니다. 누적 3승(한지) · 3일 연속(다크 에메랄드) · 누적 7승(밤하늘) · 누적 10승(로얄 골드)에 차례로 열립니다.</p>
         </div>
         <div class="sp-row">
           <div class="sp-label">{ui('soundOn', 14)} 집중 사운드 (100% Web Audio 합성)</div>
@@ -1830,6 +1846,7 @@ PLAY["nonogram"] = f"""
           <button type="button" class="toggle-btn on" id="btn-fill" aria-pressed="true">{ui('pencil', 14)} 채우기</button>
           <button type="button" class="toggle-btn" id="btn-cross" aria-pressed="false">{ui('close', 14)} X 표시</button>
           <button type="button" class="toggle-btn" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
+          <button type="button" class="btn small ng-gallery-btn" id="btn-ng-gallery" aria-haspopup="dialog">{ui('gallery', 14)} 그림 도감 <span id="ngGalleryCount">0 / 29</span></button>
           <span class="ng-tools-note">PC: 왼쪽 클릭 채우기 · 오른쪽 클릭 X · 드래그로 연속 칠하기</span>
         </div>
       </div>
@@ -1986,6 +2003,7 @@ def game_stats_block(gid):
           <div class="gs-row gs-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
           {rows_html}
         </div>
+        <div class="gs-brain" data-gs-brain aria-label="두뇌 점수와 티어"></div>
       </div>"""
 
 
@@ -2816,6 +2834,7 @@ def build_home():
           <a class="quick-chip" id="quickDaily" href="freecell.html?daily=TODAY">{ui('calendar', 13)} <span id="quickDailyText">오늘의 도전</span></a>
           <span class="quick-chip streak" id="homeStreak">{ui('flame', 13)} <span id="homeStreakText">0일 연속</span></span>
           <button type="button" class="quick-chip badges" id="homeBadges" aria-haspopup="dialog">{ui('trophy', 13)} 배지 <span class="qc-n" id="homeBadgesText">0 / 12</span></button>
+          <button type="button" class="quick-chip tier" id="homeTier" aria-haspopup="dialog" title="두뇌 점수와 티어"><span class="qc-ico" aria-hidden="true">{ui('brain', 13)}</span> <span id="homeTierText">브론즈</span> <span class="qc-n" id="homeTierScore">0점</span> <span class="qc-bar" aria-hidden="true"><i id="homeTierBar" style="width:0%"></i></span></button>
         </div>
       </div>
     </section>
@@ -2872,6 +2891,7 @@ def build_home():
               <span class="ud-arrow" aria-hidden="true">{ui('next', 14)}</span>
             </summary>
             <ul class="update-list">
+              <li><b>2026-12-25</b><span>도파민 보상 4종 — 🧠 두뇌 점수·티어 승급(브론즈→실버→골드→플래티넘→마스터), 승리·연속 달성으로 여는 카드 뒷면·보드 테마 12종 해금, 노노그램 완성 그림 도감(29종), 직전 기록을 넘어서면 ‘신기록 갱신! 👑’ 크라운 배지·보드 반짝임·실시간 페이스 비교까지 더했어요. 기록 백업에 두뇌 점수·해금 테마·도감을 모두 담고, 백업 파일(.json) 저장·불러오기도 추가했어요.</span></li>
               <li><b>2026-12-25</b><span>새 게임 3종 — 피라미드 솔리테어(합이 13이 되는 짝 맞추기), 노노그램(숫자 단서로 픽셀 그림 완성), 2048(숫자 타일 합치기)을 더해 카드 게임 4종·두뇌 퍼즐 8종, 모두 12종이 되었어요.</span></li>
               <li><b>2026-12-25</b><span>문구 다듬기 — 홈 태그라인을 새 문구로 바꾸고, 사이트 곳곳의 안내 문구를 더 쉽고 간단하게 다듬었어요. 휴대폰 가로 화면에서도 공략·소개·문의·개인정보 페이지를 그대로 볼 수 있어요.</span></li>
               <li><b>2026-12-24</b><span>도파민 업그레이드 — 승리 카드 폭포·팡파레, 콤보 음정 상승·플로팅 점수(+스도쿠 숫자 9칸 완성 반짝임·‘숫자 N 완성!’ 배지), 연속 달성(스트릭)·배지 12종, 새 최고 기록 강조·‘아깝다’ 격려, 선택형 무힌트 챌린지·3분 타임어택.</span></li>

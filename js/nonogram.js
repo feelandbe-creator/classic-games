@@ -35,6 +35,8 @@
   var btnFill = document.getElementById('btn-fill');
   var btnCross = document.getElementById('btn-cross');
   var btnXMode = document.getElementById('btn-xmode');
+  var btnGallery = document.getElementById('btn-ng-gallery');
+  var elGalleryCount = document.getElementById('ngGalleryCount');
   if (!gridEl || !layoutEl) return;
 
   var SAVE_KEY = 'nonogram:save';
@@ -195,7 +197,10 @@
     else if (opts.seed != null) idx = (((opts.seed | 0) - 1) % list.length + list.length) % list.length;
     else {
       idx = Math.floor(Math.random() * list.length);
-      if (state && state.sizeKey === sk && state.puzzleIdx === idx && list.length > 1) idx = (idx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+      // 20261225h · 이미 완성한 도안(클리어한 시드)과 방금 푼 도안은 새 판에서 피합니다(재진입 중복 방지).
+      for (var tr = 0; tr < 40 && list.length > 1 && (MD.seedWasCleared('nonogram', idx + 1) || (state && state.sizeKey === sk && state.puzzleIdx === idx)); tr++) {
+        idx = (idx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+      }
     }
     resetFx();
     state = {
@@ -402,6 +407,13 @@
     });
     MD.markClearedSeed('nonogram', state.seed);
     clearSave();
+    // 20261225h · 완성한 도안을 그림 도감(컬러 픽셀 갤러리)에 등록
+    var galKey = state.sizeKey + ':' + state.puzzleIdx;
+    var galEntry = null;
+    if (MD.recordGalleryEntry) {
+      galEntry = MD.recordGalleryEntry(galKey, { at: state.dailyKey || MD.dateKey(), time: t, moves: state.moves });
+      updateGalleryCount();
+    }
     var st = MD.getStats().nonogram || { wins: 0, bestTime: {} };
     var best = MD.bestSummary(winInfo);
     var wonState = state;
@@ -418,14 +430,18 @@
           { label: '시간', value: MD.fmtTime(t) },
           { label: '칠한 횟수', value: state.moves + '수' },
           { label: '난이도', value: n + '×' + n },
-          { label: '승리', value: (st.wins || 0) + '승' }
+          { label: '승리', value: (st.wins || 0) + '승' },
+          { label: '도감', value: (MD.galleryCount ? MD.galleryCount() : 0) + ' / ' + (MD.GALLERY_TOTAL || 29) }
         ],
         buttons: MD.endModalButtons(overlay, {
           onNew: function () { newGame({ mode: modePref }); },
           onReplay: function () { if (state === wonState) replaySame(wonState); },
-          extra: [{ label: '📤 결과 공유', cls: '', onClick: function () {
-            MD.shareDaily({ game: 'nonogram', gameName: '노노그램', seed: wonState.seed, time: t, moves: wonState.moves, movesLabel: '칠한 횟수', dateKey: wonState.dailyKey || undefined });
-          } }]
+          extra: [
+            { label: '🖼️ 그림 도감 보기', cls: '', onClick: function () { openGallery(); } },
+            { label: '📤 결과 공유', cls: '', onClick: function () {
+              MD.shareDaily({ game: 'nonogram', gameName: '노노그램', seed: wonState.seed, time: t, moves: wonState.moves, movesLabel: '칠한 횟수', dateKey: wonState.dailyKey || undefined });
+            } }
+          ]
         })
       });
       MD.markEnded({
@@ -814,6 +830,91 @@
   setInterval(function () { if (state && !state.won && state._t0 && elTime) elTime.textContent = MD.fmtTime(getElapsed()); }, 500);
 
   // =====================================================================
+  // 🖼️ 그림 도감 — 완성한 도안 29종을 액자형 컬러 픽셀 갤러리로 모아 봅니다 (20261225h)
+  // =====================================================================
+  var galleryModalEl = null;
+  var DIFF_LABEL = { easy: '입문 5×5', medium: '보통 10×10', hard: '어려움 15×15' };
+  function galleryKey(sk, idx) { return sk + ':' + idx; }
+  function escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function updateGalleryCount() {
+    var n = MD.galleryCount ? MD.galleryCount() : 0;
+    var total = MD.GALLERY_TOTAL || 29;
+    if (elGalleryCount) elGalleryCount.textContent = n + ' / ' + total;
+    if (btnGallery) btnGallery.setAttribute('aria-label', '노노그램 그림 도감 ' + n + ' / ' + total + ' 열기');
+  }
+  function ensureGalleryModal() {
+    if (galleryModalEl && galleryModalEl.parentNode) return galleryModalEl;
+    var el = document.getElementById('ngGalleryModal');
+    if (el) { galleryModalEl = el; return el; }
+    el = document.createElement('div');
+    el.id = 'ngGalleryModal';
+    el.className = 'md-modal ng-gallery-modal';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'ngGalleryTitle');
+    el.innerHTML = '<div class="md-modal-card ngg-card">' +
+      '<button type="button" class="md-modal-close" id="ngGalleryClose" aria-label="닫기">' + MD.icon('close', 14) + '</button>' +
+      '<h3 id="ngGalleryTitle">' + MD.icon('gallery', 18) + ' 노노그램 그림 도감 <span class="ngg-count" id="ngGalleryTotal">0 / 29</span></h3>' +
+      '<p class="md-modal-desc">도안을 완성하면 숨은 컬러 픽셀 그림이 이 액자에 하나씩 걸립니다. 잠긴 그림은 실루엣과 물음표로 남아 있어요.</p>' +
+      '<div class="ngg-body" id="ngGalleryBody"></div>' +
+      '</div>';
+    document.body.appendChild(el);
+    galleryModalEl = el;
+    if (MD.wireModal) MD.wireModal(el, ['ngGalleryClose']);
+    return el;
+  }
+  function galleryPixHtml(pz, unlocked) {
+    var n = pz.n, out = '';
+    for (var i = 0; i < n * n; i++) {
+      if (!pz.sol[i]) { out += '<i class="ngg-c empty"></i>'; continue; }
+      if (unlocked) {
+        var r = Math.floor(i / n), c = i % n;
+        out += '<i class="ngg-c" style="background:' + (((r + c) % 2 === 0) ? pz.c1 : pz.c2) + '"></i>';
+      } else out += '<i class="ngg-c sil"></i>';
+    }
+    return out;
+  }
+  function renderGallery() {
+    var el = ensureGalleryModal();
+    var gal = MD.getGallery ? MD.getGallery() : {};
+    var total = MD.GALLERY_TOTAL || 29;
+    var cnt = Object.keys(gal).length;
+    var totEl = el.querySelector('#ngGalleryTotal'); if (totEl) totEl.textContent = cnt + ' / ' + total;
+    var body = el.querySelector('#ngGalleryBody');
+    if (!body) return;
+    var html = '';
+    ['easy', 'medium', 'hard'].forEach(function (sk) {
+      var list = BANK[sk];
+      var got = 0;
+      list.forEach(function (pz, idx) { if (gal[galleryKey(sk, idx)]) got++; });
+      html += '<section class="ngg-sec" data-diff="' + sk + '"><h4 class="ngg-sec-title">' + DIFF_LABEL[sk] + ' <span>' + got + ' / ' + list.length + '</span></h4><div class="ngg-grid">';
+      list.forEach(function (pz, idx) {
+        var key = galleryKey(sk, idx), e = gal[key], on = !!e;
+        html += '<article class="ngg-item' + (on ? ' unlocked' : ' locked') + '" data-key="' + key + '" data-unlocked="' + (on ? '1' : '0') + '" aria-label="' + (on ? escHtml(pz.name) + ' — ' + DIFF_LABEL[sk] : '잠긴 그림') + '">' +
+          '<div class="ngg-frame" style="--n:' + pz.n + '">' + galleryPixHtml(pz, on) + (on ? '' : '<span class="ngg-q" aria-hidden="true">?</span>') + '</div>' +
+          '<b class="ngg-name">' + (on ? escHtml(pz.name) : '???') + '</b>' +
+          '<span class="ngg-meta">' + (on ? (DIFF_LABEL[sk].split(' ')[0] + ' · ' + escHtml(e.at || '')) : '완성하면 열려요') + '</span>' +
+          '</article>';
+      });
+      html += '</div></section>';
+    });
+    body.innerHTML = html;
+  }
+  function openGallery() {
+    renderGallery();
+    var el = ensureGalleryModal();
+    if (MD.openModal) MD.openModal(el); else el.hidden = false;
+    var c = el.querySelector('#ngGalleryClose'); if (c) { try { c.focus(); } catch (eG) { /* noop */ } }
+  }
+  function closeGallery() { var el = ensureGalleryModal(); if (MD.closeModal) MD.closeModal(el); else el.hidden = true; }
+  if (btnGallery) btnGallery.addEventListener('click', openGallery);
+  window.addEventListener('md:gallery-changed', function () { updateGalleryCount(); if (galleryModalEl && !galleryModalEl.hidden) renderGallery(); });
+  window.addEventListener('md:stats-restored', function () { updateGalleryCount(); if (galleryModalEl && !galleryModalEl.hidden) renderGallery(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && galleryModalEl && !galleryModalEl.hidden) closeGallery(); });
+  updateGalleryCount();
+
+  // =====================================================================
   // 배우기 — 노노그램 실전 인터랙티브 튜토리얼 (5×5 ‘하트’)
   // =====================================================================
   function tutBuildState() {
@@ -920,7 +1021,10 @@
       shareInfo: function () { return shareInfoFn(); },
       cellRect: function (i) { var el = tutCellEl(i); if (!el) return null; var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; },
       doneLines: function () { return { rows: (state.doneRows || []).slice(), cols: (state.doneCols || []).slice() }; },
-      layoutInfo: function () { return { cell: lastCell, n: state ? state.size : 0 }; }
+      layoutInfo: function () { return { cell: lastCell, n: state ? state.size : 0 }; },
+      openGallery: openGallery,
+      gallery: function () { return MD.getGallery ? MD.getGallery() : {}; },
+      currentKey: function () { return state ? (state.sizeKey + ':' + state.puzzleIdx) : ''; }
     };
   }
 })();

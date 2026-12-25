@@ -97,7 +97,13 @@
     learn: '<path d="M3.2 9.2 12 5l8.8 4.2L12 13.4 3.2 9.2Z"/><path d="M6.4 11.2v4.2c1.6 1.4 3.4 2.1 5.6 2.1s4-.7 5.6-2.1v-4.2"/><path d="M20.8 9.4v4.6"/>',
     pyramid: '<path d="M12 3.4 3.4 20.6h17.2L12 3.4Z"/><path d="M8.6 12.6h6.8M6.6 16.6h10.8M10.6 8.6h2.8"/>',
     nonogram: '<rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><rect x="4.2" y="4.2" width="3.6" height="3.6" rx=".5" fill="currentColor" stroke="none"/><rect x="16.2" y="16.2" width="3.6" height="3.6" rx=".5" fill="currentColor" stroke="none"/>',
-    game2048: '<rect x="3" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="1.8"/><path d="M17.2 13.6v7.2M13.6 17.2h7.2"/>'
+    game2048: '<rect x="3" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="1.8"/><path d="M17.2 13.6v7.2M13.6 17.2h7.2"/>',
+    // 20261225h · 도파민 보상 4종(크라운·두뇌·도감·백업 파일)
+    crown: '<path d="M4 8.4 8.2 12 12 5.6 15.8 12 20 8.4l-1.6 10H5.6L4 8.4Z"/><path d="M6.4 21h11.2"/>',
+    brain: '<path d="M12 5.4A3.1 3.1 0 0 0 6.6 6.6 3.2 3.2 0 0 0 4.8 12.4 3.3 3.3 0 0 0 8.2 18.6 3.1 3.1 0 0 0 12 19.6V5.4Z"/><path d="M12 5.4a3.1 3.1 0 0 1 5.4 1.2 3.2 3.2 0 0 1 1.8 5.8 3.3 3.3 0 0 1-3.4 6.2A3.1 3.1 0 0 1 12 19.6"/>',
+    gallery: '<rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.4"/><circle cx="8.4" cy="9.4" r="1.5"/><path d="m4.6 17.2 4.6-4.4 3.2 3 2.6-2.4 4.4 4.2"/>',
+    download: '<path d="M12 4.4v10.8"/><path d="m7.6 11 4.4 4.4 4.4-4.4"/><path d="M4.6 19.6h14.8"/>',
+    upload: '<path d="M12 15.6V4.8"/><path d="m7.6 9 4.4-4.4L16.4 9"/><path d="M4.6 19.6h14.8"/>'
   };
   function icon(name, size) {
     var p = ICON_PATHS[name];
@@ -109,7 +115,8 @@
   var EMOJI_ICON_MAP = {
     '🏆': 'trophy', '🎉': 'sparkle', '🕷️': 'spider', '🕷': 'spider', '😎': 'trophy', '😵': 'mine', '🙂': 'faceHappy',
     '🤝': 'draw', '⚫': 'stoneBlack', '⚪': 'stoneWhite', '😢': 'faceSad', '💥': 'mine', '📤': 'share', '🔍': 'search',
-    '🔄': 'refresh', '📌': 'pin', '🔗': 'link', '⚡': 'bolt', '📅': 'calendar', '📖': 'book', '💡': 'bulb', '↩': 'undo', '↶': 'undo'
+    '🔄': 'refresh', '📌': 'pin', '🔗': 'link', '⚡': 'bolt', '📅': 'calendar', '📖': 'book', '💡': 'bulb', '↩': 'undo', '↶': 'undo',
+    '🖼️': 'gallery', '🖼': 'gallery', '💾': 'download', '📂': 'upload', '👑': 'crown', '🧠': 'brain'
   };
   // '📤 결과 공유' 처럼 이모지로 시작하는 버튼 라벨을 자체 SVG + 글자로 바꿉니다.
   function iconLabelHtml(label) {
@@ -773,6 +780,16 @@
       if (clearedGames >= 5) awardBadge('explorer');
       if (totalWins >= 10) awardBadge('veteran');
     } catch (eBadge) { /* 배지 실패는 기록에 영향 없음 */ }
+    // 20261225h · 도파민 보상 4종 — 두뇌 점수(XP)·티어 승급 · 테마 해금 · 직전 기록 추월 연출
+    try {
+      info.xp = xpForWin(game, opts, info);
+      var xpRes = addBrainXp(info.xp, { reason: 'win:' + game, game: game });
+      if (xpRes) { info.xpTotal = xpRes.xp; info.tier = xpRes.tier; info.tierUp = xpRes.tierUp; }
+      var ov = overtakeInfo(info);
+      if (ov) { info.overtake = ov; overtakeFx(info, game); }
+      info.unlocked = checkUnlocks({});
+      checkBackupNudge();
+    } catch (eReward) { /* 보상 계산 실패는 기록에 영향 없음 */ }
     challengeStop(true);
     notifyStatsChanged();
     return info;
@@ -969,6 +986,19 @@
     if (totalEl) {
       totalEl.textContent = '오늘 ' + gsTotalText(gsSum(byDay, game), game) + ' · 누적 ' + gsTotalText(gsSum(byMode, game), game);
     }
+    var brainEl = box.querySelector('[data-gs-brain]');
+    if (brainEl) paintBrainLine(brainEl);
+  }
+  // 20261225h · 게임 전적 블록의 두뇌 점수·티어 줄(프로그레스 바 포함)
+  function paintBrainLine(el) {
+    if (!el) return;
+    var bi = brainInfo();
+    el.innerHTML = '<span class="gsb-ico" aria-hidden="true">' + icon('brain', 14) + '</span>' +
+      '<b class="gsb-tier">' + escHtml(bi.name) + ' 티어</b>' +
+      '<span class="gsb-xp">두뇌 점수 ' + commaNum(bi.xp) + '점</span>' +
+      '<span class="gsb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + bi.pct + '" aria-label="' + escHtml(bi.next ? bi.next + ' 티어까지' : '최고 티어') + '"><i style="width:' + bi.pct + '%"></i></span>' +
+      '<span class="gsb-next">' + escHtml(bi.next ? (bi.next + '까지 ' + bi.remaining + '점') : '최고 티어') + '</span>';
+    el.dataset.tier = bi.id;
   }
   function notifyStatsChanged() {
     try { renderGameStats(); } catch (e) { /* noop */ }
@@ -1094,8 +1124,211 @@
   // =========================================================================
   // 환경 설정 — 큰 글씨 모드 · 테이블 테마 4종 · 집중 사운드(Web Audio 합성)
   // =========================================================================
-  var TABLE_THEMES = ['green', 'navy', 'wood', 'white'];
-  var TABLE_THEME_LABEL = { green: '클래식 그린', navy: '미드나잇 네이비', wood: '원목 우드', white: '미니멀 화이트' };
+  var TABLE_THEMES = ['green', 'navy', 'emerald', 'wood', 'sky', 'white', 'gold'];
+  var TABLE_THEME_LABEL = { green: '클래식 그린', navy: '미드나잇 네이비', emerald: '다크 에메랄드', wood: '원목 우드', sky: '밤하늘', white: '미니멀 화이트', gold: '로얄 골드' };
+  // ---- 20261225h · 보상 해금형 테마 & 카드 뒷면 ----
+  var CARD_BACKS = ['classic', 'hanji', 'emerald', 'nightsky', 'gold'];
+  var CARD_BACK_LABEL = { classic: '클래식 블루', hanji: '한지 아이보리', emerald: '다크 에메랄드', nightsky: '밤하늘', gold: '로얄 골드' };
+  var THEME_UNLOCK = {
+    green: null,
+    navy: { kind: 'wins', n: 3, label: '누적 3승' },
+    emerald: { kind: 'streak', n: 3, label: '3일 연속' },
+    wood: { kind: 'wins', n: 5, label: '누적 5승' },
+    sky: { kind: 'wins', n: 7, label: '누적 7승' },
+    white: { kind: 'games', n: 5, label: '5종 게임 클리어' },
+    gold: { kind: 'tier', n: 2, label: '골드 티어' }
+  };
+  var BACK_UNLOCK = {
+    classic: null,
+    hanji: { kind: 'wins', n: 3, label: '누적 3승' },
+    emerald: { kind: 'streak', n: 3, label: '3일 연속' },
+    nightsky: { kind: 'wins', n: 7, label: '누적 7승' },
+    gold: { kind: 'wins', n: 10, label: '누적 10승' }
+  };
+  var UNLOCK_KEY = 'unlocks';
+  function cardBack() {
+    var v = get('cardback', 'classic');
+    return CARD_BACKS.indexOf(v) !== -1 ? v : 'classic';
+  }
+  function setCardBack(v) {
+    if (CARD_BACKS.indexOf(v) === -1) v = 'classic';
+    set('cardback', v);
+    document.documentElement.dataset.cardback = v;
+  }
+  function applyCardBack() { document.documentElement.dataset.cardback = cardBack(); }
+  function unlockAllWins() {
+    var s = getStats(), n = 0;
+    GAME_IDS.forEach(function (g) { n += (s[g] && s[g].wins) || 0; });
+    return n;
+  }
+  function unlockAllGames() {
+    var s = getStats(), n = 0;
+    GAME_IDS.forEach(function (g) { var w = (s[g] && s[g].wins) || 0; if (w > 0) n++; });
+    return n;
+  }
+  function sanitizeUnlocks(src) {
+    var out = { themes: [], backs: [] };
+    if (!src || typeof src !== 'object') return out;
+    if (Array.isArray(src.themes)) src.themes.forEach(function (x) { if (TABLE_THEMES.indexOf(x) !== -1 && out.themes.indexOf(x) === -1) out.themes.push(x); });
+    if (Array.isArray(src.backs)) src.backs.forEach(function (x) { if (CARD_BACKS.indexOf(x) !== -1 && out.backs.indexOf(x) === -1) out.backs.push(x); });
+    if (out.themes.indexOf('green') === -1) out.themes.push('green');
+    if (out.backs.indexOf('classic') === -1) out.backs.push('classic');
+    return out;
+  }
+  // 지금 예전에 선택해 둔 테마·카드 뒷면은 기존 사용자 보호를 위해 해금으로 인정합니다.
+  function getUnlocked() {
+    var m = sanitizeUnlocks(get(UNLOCK_KEY, null));
+    var tt = tableTheme(), cb = cardBack();
+    if (m.themes.indexOf(tt) === -1) m.themes.push(tt);
+    if (m.backs.indexOf(cb) === -1) m.backs.push(cb);
+    return m;
+  }
+  function unlockProgress(def) {
+    if (!def) return { ok: true, cur: 0, need: 0, unit: '', text: '', short: '' };
+    var cur = 0, ok = false, unit = '';
+    if (def.kind === 'wins') { cur = unlockAllWins(); ok = cur >= def.n; unit = '승'; }
+    else if (def.kind === 'games') { cur = unlockAllGames(); ok = cur >= def.n; unit = '종'; }
+    else if (def.kind === 'streak') { cur = bestStreak(); ok = cur >= def.n; unit = '일'; }
+    else if (def.kind === 'tier') { cur = brainTierIndex(getBrain().xp); ok = cur >= def.n; unit = '티어'; }
+    var denom = def.kind === 'tier' ? BRAIN_TIERS[Math.min(def.n, BRAIN_TIERS.length - 1)].name : String(def.n);
+    var curTxt = def.kind === 'tier' ? (BRAIN_TIERS[Math.min(cur, BRAIN_TIERS.length - 1)].name) : (String(Math.min(cur, def.n)) + '/' + def.n + unit);
+    var prog = def.kind === 'tier' ? curTxt : (String(cur) + '/' + def.n);
+    return { ok: ok, cur: cur, need: def.n, unit: unit, short: def.label + ' ' + prog, text: def.label + ' 시 해금 · 현재 ' + prog };
+  }
+  function unlockTextFor(kind, id) {
+    var def = kind === 'backs' ? BACK_UNLOCK[id] : THEME_UNLOCK[id];
+    if (!def) return '';
+    var pr = unlockProgress(def);
+    return pr.ok ? '' : (pr.text || def.label + ' 시 해금');
+  }
+  function unlockedFor(kind, id) {
+    var u = getUnlocked();
+    return (kind === 'backs' ? u.backs : u.themes).indexOf(id) !== -1;
+  }
+  // 조건을 만족한 테마·카드 뒷면을 해금 저장소에 넣고, 새로 열린 것이 있으면 안내 토스트를 띄웁니다.
+  function checkUnlocks(opts) {
+    opts = opts || {};
+    var u = getUnlocked(), changed = [];
+    TABLE_THEMES.forEach(function (id) {
+      if (u.themes.indexOf(id) !== -1) return;
+      if (unlockProgress(THEME_UNLOCK[id]).ok) { u.themes.push(id); changed.push({ kind: 'themes', id: id, name: TABLE_THEME_LABEL[id], type: '테마', icon: 'palette' }); }
+    });
+    CARD_BACKS.forEach(function (id) {
+      if (u.backs.indexOf(id) !== -1) return;
+      if (unlockProgress(BACK_UNLOCK[id]).ok) { u.backs.push(id); changed.push({ kind: 'backs', id: id, name: CARD_BACK_LABEL[id], type: '카드 뒷면', icon: 'sparkle' }); }
+    });
+    if (changed.length) {
+      set(UNLOCK_KEY, u);
+      try { window.dispatchEvent(new CustomEvent('md:unlocks-changed', { detail: { items: changed } })); } catch (eU) { /* noop */ }
+      if (!opts.silent) changed.forEach(function (c) { queueUnlockToast(c); });
+    }
+    return changed;
+  }
+  // ---- 🧠 두뇌 점수(XP) · 티어 (20261225h) ----
+  //  · 판을 클리어할 때마다 두뇌 점수가 차오르고, 브론즈 → 실버 → 골드 → 플래티넘 → 마스터로 승급합니다.
+  var BRAIN_KEY = 'brain';
+  var BRAIN_TIERS = [
+    { id: 'bronze', name: '브론즈', min: 0 },
+    { id: 'silver', name: '실버', min: 150 },
+    { id: 'gold', name: '골드', min: 450 },
+    { id: 'platinum', name: '플래티넘', min: 1000 },
+    { id: 'master', name: '마스터', min: 2000 }
+  ];
+  function getBrain() {
+    var m = get(BRAIN_KEY, null);
+    if (!m || typeof m !== 'object' || Array.isArray(m)) m = {};
+    m.xp = numOr0(m.xp);
+    return m;
+  }
+  function brainTierIndex(xp) {
+    var idx = 0;
+    for (var i = 0; i < BRAIN_TIERS.length; i++) if (xp >= BRAIN_TIERS[i].min) idx = i;
+    return idx;
+  }
+  function brainInfo(xp) {
+    if (xp == null) xp = getBrain().xp;
+    var idx = brainTierIndex(xp), t = BRAIN_TIERS[idx], next = BRAIN_TIERS[idx + 1] || null;
+    var into = xp - t.min;
+    var span = next ? (next.min - t.min) : 1;
+    return {
+      xp: xp, tier: idx, id: t.id, name: t.name, min: t.min,
+      next: next ? next.name : null, nextMin: next ? next.min : null,
+      remaining: next ? Math.max(0, next.min - xp) : 0,
+      pct: next ? Math.max(0, Math.min(100, Math.round(into / span * 100))) : 100,
+      max: !next
+    };
+  }
+  function xpForWin(game, opts, info) {
+    var base = { freecell: 40, klondike: 35, spider: 45, pyramid: 25, mahjong: 30, shisensho: 30, sudoku: 30, minesweeper: 30, gomoku: 30, 'block-puzzle': 30, nonogram: 30, 'game-2048': 40 }[game] || 25;
+    var xp = base;
+    var mode = normalizeMode(game, opts);
+    if (game === 'spider') xp += mode === '4' ? 20 : (mode === '2' ? 10 : 0);
+    if (game === 'sudoku') xp += mode === 'hard' ? 15 : (mode === 'easy' ? -10 : 0);
+    if (game === 'minesweeper') xp += mode === 'expert' ? 15 : (mode === 'intermediate' ? 8 : 0);
+    if (game === 'nonogram') xp += mode === 'hard' ? 15 : (mode === 'easy' ? -10 : 0);
+    if (opts.daily) xp += 15;
+    if (opts.noHint) xp += 15;
+    if (info && (info.newTime || info.newScore)) xp += 10;
+    return Math.max(5, Math.round(xp));
+  }
+  // 두뇌 점수 더하기. 티어가 오르면 승급 배너 + 팡파레, 돌려주는 값: { gained, xp, tier, tierName, tierUp }
+  function addBrainXp(amount, opts) {
+    if (typeof TUT !== 'undefined' && TUT.active) return null;
+    opts = opts || {};
+    amount = Math.max(0, Math.round(amount || 0));
+    if (!amount) return null;
+    var b = getBrain();
+    var before = brainTierIndex(b.xp);
+    b.xp = Math.max(0, Math.round(b.xp + amount));
+    b.updated = Date.now();
+    set(BRAIN_KEY, b);
+    var after = brainTierIndex(b.xp);
+    var info = brainInfo(b.xp);
+    var res = { gained: amount, xp: b.xp, tier: after, tierName: info.name, tierUp: null };
+    if (after > before) {
+      res.tierUp = { from: before, fromName: BRAIN_TIERS[before].name, to: after, toName: BRAIN_TIERS[after].name };
+      if (!opts.silent) showTierUp(res.tierUp, info);
+      checkBackupNudge();
+    }
+    try { window.dispatchEvent(new CustomEvent('md:brain-changed', { detail: res })); } catch (eB) { /* noop */ }
+    return res;
+  }
+  function showTierUp(tierUp, info) {
+    if (!tierUp) return;
+    playSound('tierup');
+    vibrate(40);
+    try { confetti({ count: 130 }); } catch (eC) { /* noop */ }
+    var el = document.getElementById('tierUpBanner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'tierUpBanner';
+      el.className = 'tierup-banner';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    var sub = info.next ? (info.next + '까지 ' + info.remaining + '점 남았어요') : '최고 티어 달성!'; 
+    el.innerHTML = '<span class="tub-ico" aria-hidden="true">' + icon('crown', 24) + '</span>' +
+      '<span class="tub-text"><b>티어 승급! ' + escHtml(tierUp.toName) + '</b><span>두뇌 점수 ' + commaNum(info.xp) + '점 · ' + escHtml(sub) + '</span></span>';
+    el.dataset.tier = BRAIN_TIERS[tierUp.to].id;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove('show'); }, 4200);
+  }
+  // 기록을 잃지 않게 백업 파일로 저장하도록 첫 3승(또는 첫 티어 승급) 때 한 번만 부드럽게 안내합니다.
+  function checkBackupNudge() {
+    try {
+      if (get('backup-nudge', '0') === '1') return false;
+      if (unlockAllWins() < 3 && getBrain().xp < 150) return false;
+      set('backup-nudge', '1');
+      setTimeout(function () {
+        toast('기록을 잃지 않게 백업 파일로 저장해 두세요 — 화면·테마 › 기록 백업·복원');
+      }, 2600);
+      return true;
+    } catch (e) { return false; }
+  }
   function bigFontOn() {
     var v = get('bigfont', null);
     return v === true || v === 1 || v === '1' || v === 'on';
@@ -1210,12 +1443,37 @@
     if (fc) { fc.setAttribute('aria-pressed', fourColorOn() ? 'true' : 'false'); fc.classList.toggle('on', fourColorOn()); }
     var th = document.getElementById('opt-thumbbar');
     if (th) { th.setAttribute('aria-pressed', thumbbarOn() ? 'true' : 'false'); th.classList.toggle('on', thumbbarOn()); }
-    Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch'), function (b) {
-      b.setAttribute('aria-checked', b.getAttribute('data-table-theme') === tableTheme() ? 'true' : 'false');
+    Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch:not(.back-swatch)'), function (b) {
+      var id = b.getAttribute('data-table-theme');
+      b.setAttribute('aria-checked', id === tableTheme() ? 'true' : 'false');
+      syncUnlockSwatch(b, 'themes', id, THEME_UNLOCK[id]);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.back-swatch'), function (b) {
+      var id = b.getAttribute('data-cardback');
+      b.setAttribute('aria-checked', id === cardBack() ? 'true' : 'false');
+      syncUnlockSwatch(b, 'backs', id, BACK_UNLOCK[id]);
     });
     Array.prototype.forEach.call(document.querySelectorAll('.ambient-opt'), function (b) {
       b.setAttribute('aria-checked', b.getAttribute('data-ambient') === ambientMode ? 'true' : 'false');
     });
+  }
+  // 잠긴 테마 스워치에 해금 조건("누적 3승 시 해금 · 현재 1/3")을 작은 글로 보여 줍니다.
+  function syncUnlockSwatch(btn, kind, id, def) {
+    if (!btn) return;
+    var open = unlockedFor(kind, id);
+    var lock = btn.querySelector('.sw-lock');
+    if (!def) { btn.classList.remove('locked'); btn.removeAttribute('data-locked'); if (lock) lock.hidden = true; return; }
+    var pr = unlockProgress(def);
+    btn.classList.toggle('locked', !open);
+    if (open) btn.removeAttribute('data-locked'); else btn.setAttribute('data-locked', '1');
+    if (!lock) {
+      lock = document.createElement('span');
+      lock.className = 'sw-lock';
+      btn.appendChild(lock);
+    }
+    lock.hidden = open;
+    if (!open) lock.textContent = '';
+    if (!open) lock.innerHTML = icon('lock', 10) + ' ' + escHtml(pr.text.replace(' 시 해금', ''));
   }
   function initGameSettings() {
     var btn = document.getElementById('btn-settings');
@@ -1305,12 +1563,30 @@
       syncSettingsUI();
       toast(next ? '📱 엄지 조작 바 켜짐 — 화면 아래 버튼을 손가락으로 바로 누를 수 있습니다.' : '📱 엄지 조작 바 꺼짐.');
     });
-    Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch'), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch:not(.back-swatch)'), function (b) {
       b.addEventListener('click', function () {
         var v = b.getAttribute('data-table-theme');
+        if (!unlockedFor('themes', v)) {
+          toast('잠긴 테마예요 — ' + unlockTextFor('themes', v));
+          syncSettingsUI();
+          return;
+        }
         setTableTheme(v);
         syncSettingsUI();
         toast('테이블 테마: ' + (TABLE_THEME_LABEL[v] || v));
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.back-swatch'), function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-cardback');
+        if (!unlockedFor('backs', v)) {
+          toast('잠긴 카드 뒷면이에요 — ' + unlockTextFor('backs', v));
+          syncSettingsUI();
+          return;
+        }
+        setCardBack(v);
+        syncSettingsUI();
+        toast('카드 뒷면: ' + (CARD_BACK_LABEL[v] || v));
       });
     });
     Array.prototype.forEach.call(document.querySelectorAll('.ambient-opt'), function (b) {
@@ -1335,7 +1611,8 @@
     if (opts.text) html += '<p>' + opts.text + '</p>';
     if (opts.encourage) html += '<p class="ov-encourage">' + escHtml(opts.encourage) + '</p>';
     if (opts.best && opts.best.text) {
-      html += '<div class="ov-best" role="status">' + icon('trophy', 16) + '<span><b>' + escHtml(opts.best.label || '새 최고 기록!') + '</b> ' + escHtml(opts.best.text) + '</span></div>';
+      var bestCrown = !!opts.best.crown;
+      html += '<div class="ov-best' + (bestCrown ? ' crown' : '') + '" role="status">' + icon(bestCrown ? 'crown' : 'trophy', 16) + '<span><b>' + escHtml(opts.best.label || '새 최고 기록!') + '</b> ' + escHtml(opts.best.text) + '</span></div>';
     }
     if (opts.stats && opts.stats.length) {
       html += '<div class="overlay-stats">';
@@ -1903,6 +2180,26 @@
         [1046.5, 1318.51, 1567.98].forEach(function (f, i) {
           tone(ctx, { type: 'triangle', f: f, vol: 0.04, dur: 0.42, t0: t + 0.42 + i * 0.02, attack: 0.012 });
           woodTone(ctx, { f: f, vol: 0.045, dur: 0.44, t0: t + 0.42 + i * 0.02, h2: 0.08, body: false });
+        });
+      } else if (name === 'overtake') {
+        // 20261225h · 직전 기록 추월 — 밝은 종소리 같은 상승 3음(딩-딩-딩) + 반짝임
+        [783.99, 1046.5, 1318.51].forEach(function (f, i) {
+          tone(ctx, { type: 'triangle', f: f, vol: 0.056, dur: 0.26, t0: t + i * 0.075, attack: 0.008 });
+          woodTone(ctx, { f: f, vol: 0.05, dur: 0.24, t0: t + i * 0.075, h2: 0.1, h4: 0.03, body: i === 0 });
+        });
+        tone(ctx, { type: 'sine', f: 2093, vol: 0.02, dur: 0.36, t0: t + 0.22, attack: 0.01 });
+      } else if (name === 'tierup') {
+        // 20261225h · 티어 승급 팡파레 — 웅장한 저음 화음 + 상행 트럼펫 4음 + 반짝이는 아르페지오
+        [261.63, 329.63, 392].forEach(function (f) {
+          tone(ctx, { type: 'triangle', f: f, vol: 0.04, dur: 0.5, t0: t, attack: 0.02 });
+        });
+        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach(function (f, i) {
+          tone(ctx, { type: 'triangle', f: f, vol: 0.052, dur: 0.24, t0: t + i * 0.095, attack: 0.012 });
+          woodTone(ctx, { f: f, vol: 0.05, dur: 0.24, t0: t + i * 0.095, h2: 0.1, h4: 0.03, body: i === 0 });
+        });
+        [1046.5, 1318.51, 1567.98, 2093].forEach(function (f, i) {
+          tone(ctx, { type: 'triangle', f: f, vol: 0.04, dur: 0.5, t0: t + 0.56 + i * 0.03, attack: 0.012 });
+          woodTone(ctx, { f: f, vol: 0.045, dur: 0.5, t0: t + 0.56 + i * 0.03, h2: 0.08, body: false });
         });
       } else if (name === 'win') {
         // 승리 — 포근한 마림바 화음 (고주파 노이즈 없음)
@@ -2791,7 +3088,7 @@
   //  · md:stats(승수·연승·최고 기록·오늘의 도전 완료)와 게임 설정을 짧은 코드로 내보내고,
   //    다른 기기에서 붙여넣어 '합치기' 또는 '덮어쓰기'로 복원합니다. 서버 전송·로그인 없음.
   //  · 형식: MD1.<base64url(JSON)>.<FNV-1a 체크섬(base36)>
-  var BACKUP_SETTING_KEYS = ['bigfont', 'table-theme', 'fourcolor', 'thumbbar', 'sound', 'autofound', 'autocomplete', 'onepoint', 'ambient', 'block-puzzle:best', 'game-2048:best'];
+  var BACKUP_SETTING_KEYS = ['bigfont', 'table-theme', 'cardback', 'fourcolor', 'thumbbar', 'sound', 'autofound', 'autocomplete', 'onepoint', 'ambient', 'block-puzzle:best', 'game-2048:best', 'game-2048:tilexp'];
   var backupPending = null;
   function readRawSetting(k) { try { return window.localStorage.getItem('md:' + k); } catch (e) { return null; } }
   function writeRawSetting(k, v) { try { if (v == null) window.localStorage.removeItem('md:' + k); else window.localStorage.setItem('md:' + k, v); } catch (e) { /* noop */ } }
@@ -2893,13 +3190,88 @@
     try { migrateModes(s); } catch (eMig) { /* noop */ }
     return s;
   }
+  // ---- 🖼️ 노노그램 완성 그림 도감 저장소 (20261225h) ----
+  //  · md:nonogram:gallery = { 'easy:0': { at:'YYYY-MM-DD', time:초, moves } … } 도안 키는 난이도:도안번호
+  var GALLERY_KEY = 'nonogram:gallery';
+  var GALLERY_TOTAL = 29;
+  function getGalleryMap() {
+    var m = get(GALLERY_KEY, null);
+    return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {};
+  }
+  function galleryCount() { return Object.keys(getGalleryMap()).length; }
+  function sanitizeGallery(src) {
+    var out = {};
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
+    Object.keys(src).forEach(function (k) {
+      if (!/^(easy|medium|hard):\d{1,2}$/.test(k)) return;
+      var e = src[k];
+      if (!e || typeof e !== 'object') return;
+      out[k] = {
+        at: (typeof e.at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.at)) ? e.at : '',
+        time: timeOrNull(e.time),
+        moves: (typeof e.moves === 'number' && isFinite(e.moves) && e.moves >= 0) ? Math.round(e.moves) : null
+      };
+    });
+    return out;
+  }
+  function mergeGallery(a, b) {
+    var out = sanitizeGallery(a), inc = sanitizeGallery(b);
+    for (var k in inc) {
+      if (!out[k]) { out[k] = inc[k]; continue; }
+      if (!out[k].at || (inc[k].at && inc[k].at < out[k].at)) out[k].at = inc[k].at || out[k].at;
+      if (inc[k].time != null && (out[k].time == null || inc[k].time < out[k].time)) out[k].time = inc[k].time;
+      if (inc[k].moves != null && (out[k].moves == null || inc[k].moves < out[k].moves)) out[k].moves = inc[k].moves;
+    }
+    return out;
+  }
+  // 도안 하나 완성 → 도감에 등록(처음 달성일은 유지하고 최고 기록만 갱신)
+  function recordGalleryEntry(key, entry) {
+    if (typeof TUT !== 'undefined' && TUT.active) return null;
+    key = String(key == null ? '' : key);
+    if (!/^(easy|medium|hard):\d{1,2}$/.test(key)) return null;
+    entry = entry || {};
+    var m = getGalleryMap();
+    var prev = m[key] || null;
+    var at = (typeof entry.at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.at)) ? entry.at : dateKey();
+    var t = timeOrNull(entry.time);
+    var mv = (typeof entry.moves === 'number' && isFinite(entry.moves) && entry.moves >= 0) ? Math.round(entry.moves) : null;
+    m[key] = {
+      at: (prev && prev.at && prev.at <= at) ? prev.at : at,
+      time: (t != null && (prev == null || prev.time == null || t < prev.time)) ? t : (prev ? timeOrNull(prev.time) : null),
+      moves: (mv != null && (prev == null || prev.moves == null || mv < prev.moves)) ? mv : (prev && typeof prev.moves === 'number' ? prev.moves : null)
+    };
+    set(GALLERY_KEY, m);
+    try { window.dispatchEvent(new CustomEvent('md:gallery-changed', { detail: { key: key, entry: m[key] } })); } catch (e) { /* noop */ }
+    return m[key];
+  }
   function collectBackup() {
     var cfg = {};
     BACKUP_SETTING_KEYS.forEach(function (k) {
       var v = readRawSetting(k);
       if (v != null) cfg[k] = v;
     });
-    return { v: 1, t: dateKey(), s: sanitizeStats(getStats()), c: cfg, k: sanitizeStreak(getStreakData()), b: sanitizeBadges(getBadgeMap()) };
+    var u = getUnlocked();
+    return {
+      v: 1, t: dateKey(), s: sanitizeStats(getStats()), c: cfg, k: sanitizeStreak(getStreakData()), b: sanitizeBadges(getBadgeMap()),
+      // 20261225h · 두뇌 점수·티어 · 해금 테마/카드 뒷면 · 노노그램 그림 도감
+      x: getBrain().xp, u: { themes: u.themes.slice(), backs: u.backs.slice() }, g: sanitizeGallery(getGalleryMap())
+    };
+  }
+  function sanitizeBackupSnapshot(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (raw.v !== 1 || !raw.s || typeof raw.s !== 'object') return null;
+    var stats = sanitizeStats(raw.s);
+    if (!stats) return null;
+    var cfg = {};
+    if (raw.c && typeof raw.c === 'object') {
+      BACKUP_SETTING_KEYS.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(raw.c, k) && typeof raw.c[k] === 'string') cfg[k] = raw.c[k];
+      });
+    }
+    return {
+      v: 1, t: raw.t, s: stats, c: cfg, k: sanitizeStreak(raw.k), b: sanitizeBadges(raw.b),
+      x: numOr0(raw.x), u: sanitizeUnlocks(raw.u), g: sanitizeGallery(raw.g)
+    };
   }
   function buildBackupCode() {
     var payload = b64urlEncode(JSON.stringify(collectBackup()));
@@ -2914,15 +3286,43 @@
     var snap = null;
     try { snap = JSON.parse(b64urlDecode(m[1])); } catch (e) { return { ok: false, error: '코드를 해독할 수 없어요. 코드를 다시 복사해 주세요.' }; }
     if (!snap || snap.v !== 1 || !snap.s || typeof snap.s !== 'object') return { ok: false, error: '이 버전에서는 읽을 수 없는 백업 코드예요.' };
-    var stats = sanitizeStats(snap.s);
-    if (!stats) return { ok: false, error: '백업 안에 기록이 없어요.' };
-    var cfg = {};
-    if (snap.c && typeof snap.c === 'object') {
-      BACKUP_SETTING_KEYS.forEach(function (k) {
-        if (Object.prototype.hasOwnProperty.call(snap.c, k) && typeof snap.c[k] === 'string') cfg[k] = snap.c[k];
-      });
-    }
-    return { ok: true, snap: { v: 1, t: snap.t, s: stats, c: cfg, k: sanitizeStreak(snap.k), b: sanitizeBadges(snap.b) } };
+    var clean = sanitizeBackupSnapshot(snap);
+    if (!clean) return { ok: false, error: '백업 안에 기록이 없어요.' };
+    return { ok: true, snap: clean };
+  }
+  // ---- 💾 백업 파일(.json) 저장·불러오기 (20261225h) ----
+  //  · { app:'hey-my-brain', kind:'backup', v:1, exportedAt, data: collectBackup() } 형태의 JSON 파일
+  function backupFileName() { return 'hey-my-brain-backup-' + dateKey().replace(/-/g, '') + '.json'; }
+  function buildBackupFileJson() {
+    return JSON.stringify({ app: 'hey-my-brain', kind: 'backup', v: 1, exportedAt: new Date().toISOString(), data: collectBackup() }, null, 2);
+  }
+  function downloadBackupFile() {
+    try {
+      var blob = new Blob([buildBackupFileJson()], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = backupFileName(); a.style.display = 'none';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* noop */ } if (a.parentNode) a.parentNode.removeChild(a); }, 900);
+      return { ok: true, name: backupFileName() };
+    } catch (e) { return { ok: false, error: '백업 파일을 저장하지 못했어요. 백업 코드를 복사해 주세요.' }; }
+  }
+  function parseBackupFileText(txt) {
+    var raw = String(txt == null ? '' : txt).replace(/^\uFEFF/, '');
+    if (!raw.trim()) return { ok: false, error: '백업 파일이 비어 있어요.' };
+    var obj = null;
+    try { obj = JSON.parse(raw); } catch (e) { return { ok: false, error: '백업 파일을 읽을 수 없어요 — 사이트에서 저장한 JSON 백업 파일(.json)인지 확인해 주세요.' }; }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, error: '백업 파일 형식이 올바르지 않아요.' };
+    var data = (obj.data && typeof obj.data === 'object') ? obj.data : obj;
+    var clean = sanitizeBackupSnapshot(data);
+    if (!clean) return { ok: false, error: '이 백업 파일에는 복원할 기록이 없어요. 이 사이트에서 저장한 백업 파일(.json)인지 확인해 주세요.' };
+    return { ok: true, snap: clean, exportedAt: (typeof obj.exportedAt === 'string' ? obj.exportedAt : '') };
+  }
+  function summarizeBackupExtras(snap) {
+    var bi = brainInfo(numOr0(snap && snap.x));
+    var u = sanitizeUnlocks(snap && snap.u);
+    var g = sanitizeGallery(snap && snap.g);
+    return '두뇌 점수 ' + commaNum(bi.xp) + '점(' + bi.name + ') · 해금 테마 ' + u.themes.length + '/' + TABLE_THEMES.length + ' · 카드 뒷면 ' + u.backs.length + '/' + CARD_BACKS.length + ' · 그림 도감 ' + Object.keys(g).length + '/' + GALLERY_TOTAL;
   }
   function mergeStats(a, b) {
     var out = sanitizeStats(a) || blankStats();
@@ -3004,7 +3404,7 @@
       '<div class="md-modal-card backup-card">' +
         '<button type="button" class="md-modal-close" id="backupClose" aria-label="닫기">' + icon('close', 14) + '</button>' +
         '<h3 id="backupTitle">' + icon('save', 18) + ' 기록 백업·복원</h3>' +
-        '<p class="md-modal-desc">기록은 지금처럼 이 브라우저에만 저장됩니다. 아래 백업 코드는 서버로 전송되지 않으며, 다른 기기·브라우저에 붙여넣어 옮길 수 있어요.</p>' +
+        '<p class="md-modal-desc">기록은 지금처럼 이 브라우저에만 저장됩니다. 백업 코드와 백업 파일(.json)은 서버로 전송되지 않으며, 다른 기기·브라우저에 붙여넣어 옮길 수 있어요. 두뇌 점수·티어, 해금한 테마, 노노그램 그림 도감, 배지·전적이 모두 담깁니다.</p>' +
         '<div class="backup-sec">' +
           '<label class="backup-label" for="backupOut">① 내 기록을 백업 코드로 내보내기</label>' +
           '<textarea id="backupOut" class="backup-text" readonly rows="3" aria-label="내 백업 코드"></textarea>' +
@@ -3020,6 +3420,15 @@
             '<button type="button" class="btn danger small" id="backupOverwrite">덮어쓰기</button>' +
           '</div>' +
         '</div>' +
+        '<div class="backup-sec">' +
+          '<span class="backup-label">③ 백업 파일(.json)로 저장 · 불러오기</span>' +
+          '<div class="backup-file-actions">' +
+            '<button type="button" class="btn primary small" id="backupFileSave">' + icon('download', 14) + ' 백업 파일로 저장 (.json)</button>' +
+            '<button type="button" class="btn small" id="backupFileLoad">' + icon('upload', 14) + ' 백업 파일 불러오기</button>' +
+            '<input type="file" id="backupFileInput" class="sr-only" accept=".json,application/json" aria-label="백업 파일 선택">' +
+          '</div>' +
+          '<div id="backupFileNote" class="backup-note">저장한 .json 파일을 ‘백업 파일 불러오기’로 올리면 이 기기로 되돌리거나 다른 기기로 옮길 수 있어요.</div>' +
+        '</div>' +
       '</div>';
     document.body.appendChild(el);
     wireModal(el, ['backupClose']);
@@ -3033,24 +3442,55 @@
     var inp = el.querySelector('#backupIn');
     var prev = el.querySelector('#backupPreview');
     var acts = el.querySelector('#backupRestoreActions');
+    var note = el.querySelector('#backupFileNote');
+    var fInput = el.querySelector('#backupFileInput');
     function resetPreview() { backupPending = null; prev.hidden = true; prev.textContent = ''; prev.classList.remove('error', 'ok'); acts.hidden = true; }
     inp.addEventListener('input', resetPreview);
-    el.querySelector('#backupCheck').addEventListener('click', function () {
-      var r = parseBackupCode(inp.value);
-      if (!r.ok) {
-        backupPending = null; prev.hidden = false; prev.classList.remove('ok'); prev.classList.add('error');
-        prev.textContent = '⚠️ ' + r.error; acts.hidden = true;
-        return;
-      }
+    function paintError(msg) {
+      backupPending = null; prev.hidden = false; prev.classList.remove('ok'); prev.classList.add('error');
+      prev.textContent = '⚠️ ' + msg; acts.hidden = true;
+    }
+    function paintPreview(r, prefix) {
       backupPending = r.snap;
       var sum = summarizeStats(r.snap.s);
       var cur = summarizeStats(getStats());
       var lines = [];
-      lines.push('백업 코드 확인 완료 — 총 ' + sum.totalWins + '승' + (sum.games.length ? ' (' + sum.games.join(' · ') + ')' : '') + ' · 오늘의 도전 완료 ' + sum.dailyDays + '일 · 연속 ' + streakCountFrom(r.snap.k, dateKey()) + '일 · 배지 ' + earnedIn(r.snap.b) + '종 · 설정 ' + Object.keys(r.snap.c).length + '개');
-      lines.push('이 기기 현재 기록: 총 ' + cur.totalWins + '승 · 오늘의 도전 완료 ' + cur.dailyDays + '일. ‘합치기’는 겹치는 기록에서 더 많은 승수·더 빠른 최고 기록·더 많은 도전 완료 날짜를 남깁니다.');
+      lines.push((prefix || '백업 코드 확인 완료') + ' — 총 ' + sum.totalWins + '승' + (sum.games.length ? ' (' + sum.games.join(' · ') + ')' : '') + ' · 오늘의 도전 완료 ' + sum.dailyDays + '일 · 연속 ' + streakCountFrom(r.snap.k, dateKey()) + '일 · 배지 ' + earnedIn(r.snap.b) + '종 · 설정 ' + Object.keys(r.snap.c).length + '개');
+      lines.push(summarizeBackupExtras(r.snap));
+      lines.push('이 기기 현재 기록: 총 ' + cur.totalWins + '승 · 오늘의 도전 완료 ' + cur.dailyDays + '일. ‘합치기’는 겹치는 기록에서 더 많은 승수·더 빠른 최고 기록·더 많은 도전 완료 날짜·더 높은 두뇌 점수를 남깁니다.');
       prev.hidden = false; prev.classList.remove('error'); prev.classList.add('ok');
       prev.textContent = lines.join('\n');
       acts.hidden = false;
+    }
+    el.querySelector('#backupCheck').addEventListener('click', function () {
+      var r = parseBackupCode(inp.value);
+      if (!r.ok) { paintError(r.error); return; }
+      paintPreview(r, '백업 코드 확인 완료');
+    });
+    // 💾 백업 파일(.json)로 저장
+    el.querySelector('#backupFileSave').addEventListener('click', function () {
+      var res = downloadBackupFile();
+      if (res.ok) {
+        note.textContent = '💾 ' + res.name + ' 파일을 저장했습니다 — 다른 기기에서는 ‘백업 파일 불러오기’로 올려 주세요.';
+        toast('💾 백업 파일을 저장했습니다 — ' + res.name);
+      } else { note.textContent = res.error; toast(res.error); }
+    });
+    // 📂 백업 파일 불러오기
+    el.querySelector('#backupFileLoad').addEventListener('click', function () { try { fInput.value = ''; fInput.click(); } catch (e) { /* noop */ } });
+    fInput.addEventListener('change', function () {
+      var file = fInput.files && fInput.files[0];
+      if (!file) return;
+      var name = file.name || 'backup.json';
+      function handle(txt) {
+        var r = parseBackupFileText(txt);
+        if (!r.ok) { note.textContent = name + ' — ' + r.error; paintError(r.error); return; }
+        note.textContent = '📂 ' + name + ' 파일을 불러왔습니다 — 아래에서 ‘합치기’ 또는 ‘덮어쓰기’를 골라 주세요.';
+        paintPreview(r, '백업 파일 확인 완료 (' + name + ')');
+      }
+      try {
+        if (file.text) { file.text().then(handle).catch(function () { paintError('백업 파일을 읽지 못했어요.'); }); }
+        else { var fr = new FileReader(); fr.onload = function () { handle(String(fr.result || '')); }; fr.onerror = function () { paintError('백업 파일을 읽지 못했어요.'); }; fr.readAsText(file); }
+      } catch (eRd) { paintError('백업 파일을 읽지 못했어요.'); }
     });
     function applyRestore(mode) {
       if (!backupPending) return;
@@ -3063,14 +3503,31 @@
       var nextBadges = mode === 'merge' ? mergeBadges(getBadgeMap(), snap.b) : sanitizeBadges(snap.b);
       set(STREAK_KEY, nextStreak);
       set(BADGES_KEY, nextBadges);
+      // 20261225h · 두뇌 점수 · 해금 테마/카드 뒷면 · 노노그램 그림 도감도 함께 복원
+      var curXp = getBrain().xp, snapXp = numOr0(snap.x);
+      set(BRAIN_KEY, { xp: mode === 'merge' ? Math.max(curXp, snapXp) : snapXp, updated: Date.now() });
+      var curU = getUnlocked(), snapU = sanitizeUnlocks(snap.u);
+      var nextU = { themes: [], backs: [] };
+      if (mode === 'merge') {
+        curU.themes.forEach(function (t) { nextU.themes.push(t); });
+        curU.backs.forEach(function (b) { nextU.backs.push(b); });
+      }
+      snapU.themes.forEach(function (t) { if (nextU.themes.indexOf(t) === -1) nextU.themes.push(t); });
+      snapU.backs.forEach(function (b) { if (nextU.backs.indexOf(b) === -1) nextU.backs.push(b); });
+      set(UNLOCK_KEY, sanitizeUnlocks(nextU));
+      set(GALLERY_KEY, mode === 'merge' ? mergeGallery(getGalleryMap(), snap.g) : sanitizeGallery(snap.g));
       try { window.dispatchEvent(new CustomEvent('md:streak-changed')); } catch (eSt) { /* noop */ }
       try { window.dispatchEvent(new CustomEvent('md:badges-changed')); } catch (eBg) { /* noop */ }
+      try { window.dispatchEvent(new CustomEvent('md:brain-changed')); } catch (eBr) { /* noop */ }
+      try { window.dispatchEvent(new CustomEvent('md:unlocks-changed')); } catch (eUn) { /* noop */ }
+      try { window.dispatchEvent(new CustomEvent('md:gallery-changed')); } catch (eGa) { /* noop */ }
       BACKUP_SETTING_KEYS.forEach(function (k) {
         if (Object.prototype.hasOwnProperty.call(snap.c, k)) writeRawSetting(k, snap.c[k]);
       });
       try {
         applyBigFont();
         document.documentElement.dataset.tableTheme = tableTheme();
+        applyCardBack();
         applyFourColor();
         applyThumbBar();
         ambientMode = ambientModeNameFromStore();
@@ -3105,9 +3562,13 @@
     var inp = el.querySelector('#backupIn');
     var prev = el.querySelector('#backupPreview');
     var acts = el.querySelector('#backupRestoreActions');
+    var note = el.querySelector('#backupFileNote');
+    var fInput = el.querySelector('#backupFileInput');
     if (inp) inp.value = '';
+    if (fInput) fInput.value = '';
     if (prev) { prev.hidden = true; prev.textContent = ''; prev.classList.remove('error', 'ok'); }
     if (acts) acts.hidden = true;
+    if (note) note.textContent = '저장한 .json 파일을 ‘백업 파일 불러오기’로 올리면 이 기기로 되돌리거나 다른 기기로 옮길 수 있어요.';
     backupPending = null;
     openModal(el);
     var copyBtn = el.querySelector('#backupCopy');
@@ -3561,7 +4022,7 @@
     if (!txt) return null;
     var layer = floatLayerEl();
     var el = document.createElement('div');
-    el.className = 'md-float' + (opts.chain && opts.chain >= 2 ? ' combo' : '') + (opts.icon ? ' has-ico' : '');
+    el.className = 'md-float' + (opts.chain && opts.chain >= 2 ? ' combo' : '') + (opts.overtake ? ' overtake' : '') + (opts.icon ? ' has-ico' : '');
     el.dataset.chain = String(opts.chain || 1);
     if (opts.icon) el.innerHTML = '<span class="mf-ico" aria-hidden="true">' + icon(opts.icon, 14) + '</span>' + escHtml(txt);
     else el.textContent = txt;
@@ -3638,13 +4099,60 @@
     var m = Math.floor(delta / 60), s = delta % 60;
     return m + '분' + (s ? ' ' + s + '초' : '');
   }
+  // 20261225h · 직전 최고 기록을 넘어섰을 때의 전용 문구
+  //  “내 최고 기록보다 N초 빨라졌어요! 🔥” · “신기록 갱신! (+N점)” · 이동 수가 줄면 “이동 수 N수 줄었어요! 🔥”
+  function overtakeInfo(info) {
+    if (!info) return null;
+    var parts = [], floatParts = [], kinds = [];
+    if (info.newTime && info.timeDelta > 0) {
+      var tTxt = '내 최고 기록보다 ' + fmtDelta(info.timeDelta) + ' 빨라졌어요! 🔥';
+      parts.push(tTxt); floatParts.push(tTxt); kinds.push('time');
+    }
+    if (info.newScore && info.scoreDelta > 0) {
+      parts.push('(+' + commaNum(info.scoreDelta) + '점)');
+      floatParts.push('신기록 갱신! (+' + commaNum(info.scoreDelta) + '점)');
+      kinds.push('score');
+    }
+    if (info.newMoves && info.movesDelta > 0) {
+      var mTxt = '이동 수 ' + info.movesDelta + '수 줄었어요! 🔥';
+      parts.push(mTxt); floatParts.push(mTxt); kinds.push('moves');
+    }
+    if (!parts.length) return null;
+    return { kinds: kinds, text: parts.join(' · '), float: floatParts.join(' · ') };
+  }
+  var OVERTAKE_BOARD_SEL = '#board, .game-board, .sudoku-grid, #sudokuGrid, .sudoku-board-card, .ms-board, #msBoard, .mj-board, #mjBoard, .ss-board, #ssBoard, .go-board, #goBoard, .bp-board, #bpBoard, .ng-board-card, #ngCard, .g2048-board, #g2048Board';
+  // 직전 기록 추월 연출: 전용 크라운 플로팅 배지 + 보드 테두리 반짝임 + 특별 사운드
+  function overtakeFx(info, game) {
+    var ov = info && (info.overtake || overtakeInfo(info));
+    if (!ov || !ov.text) return null;
+    if (typeof TUT !== 'undefined' && TUT.active) return null;
+    playSound('overtake');
+    vibrate(30);
+    var c = centerOfSelector(OVERTAKE_BOARD_SEL) || { x: (window.innerWidth || 1024) / 2, y: (window.innerHeight || 768) / 3 };
+    var el = floatBadge(ov.float || ov.text, c.x, c.y, { icon: 'crown', ttl: 1900, overtake: true });
+    try {
+      var boards = document.querySelectorAll(OVERTAKE_BOARD_SEL);
+      for (var i = 0; i < boards.length; i++) {
+        var b = boards[i];
+        if (!b || !b.getBoundingClientRect) continue;
+        var r = b.getBoundingClientRect();
+        if (r.width < 80 || r.height < 80) continue;
+        b.classList.remove('overtake-shine');
+        void b.offsetWidth;
+        b.classList.add('overtake-shine');
+        (function (bb) { clearTimeout(bb._ovT); bb._ovT = setTimeout(function () { bb.classList.remove('overtake-shine'); }, 1900); })(b);
+        break;
+      }
+    } catch (eSh) { /* noop */ }
+    try { window.dispatchEvent(new CustomEvent('md:overtake', { detail: { text: ov.text, kinds: ov.kinds, game: game || null } })); } catch (eEv) { /* noop */ }
+    return el;
+  }
   // recordWin() 이 돌려준 info → 결과 모달의 '새 최고 기록!' 배너 { label, text }
   function bestSummary(info) {
     if (!info) return null;
+    var ov = info.overtake || overtakeInfo(info);
+    if (ov && ov.text) return { label: '신기록 갱신!', text: ov.text, crown: true, overtake: true };
     var parts = [];
-    if (info.newTime && info.timeDelta > 0) parts.push('기존보다 ' + fmtDelta(info.timeDelta) + ' 빠름');
-    if (info.newScore && info.scoreDelta > 0) parts.push('+' + commaNum(info.scoreDelta) + '점');
-    if (info.newMoves && info.movesDelta > 0) parts.push(info.movesDelta + '수 적음');
     if (info.newTime && info.firstTime && !(info.timeDelta > 0)) parts.push('최단 시간 첫 기록');
     if (info.newScore && info.firstScore && !(info.scoreDelta > 0)) parts.push('점수 첫 기록');
     if (info.newMoves && info.firstMoves && !(info.movesDelta > 0)) parts.push('이동 수 첫 기록');
@@ -3698,6 +4206,7 @@
     try { window.dispatchEvent(new CustomEvent('md:streak-changed', { detail: { count: cur, kind: kind, date: dk } })); } catch (e) { /* noop */ }
     if (cur >= 3) awardBadge('streak3');
     if (cur >= 7) awardBadge('streak7');
+    try { checkUnlocks({}); } catch (eUnl) { /* noop */ }
     return { count: cur, best: m.best, isNewBest: isNewBest, date: dk };
   }
   function sanitizeStreak(src) {
@@ -3762,6 +4271,15 @@
   function showBadgeToast(def) {
     badgeToastQueue.push(def);
     if (badgeToastBusy) return;
+    drainBadgeToasts();
+  }
+  // 20261225h · 해금 안내("새 테마 해금! … 바로 적용해 보세요!")도 같은 토스트 줄에 차례로 보여 줍니다.
+  function queueUnlockToast(c) {
+    badgeToastQueue.push({ _unlock: true, id: c.id, name: c.name, icon: c.icon || 'palette', label: c.kind === 'backs' ? '새 카드 뒷면 해금!' : '새 테마 해금!' });
+    if (badgeToastBusy) return;
+    drainBadgeToasts();
+  }
+  function drainBadgeToasts() {
     badgeToastBusy = true;
     (function next() {
       var d = badgeToastQueue.shift();
@@ -3775,14 +4293,24 @@
         el.setAttribute('aria-live', 'polite');
         document.body.appendChild(el);
       }
-      el.innerHTML = '<span class="bt-ico" aria-hidden="true">' + icon(d.icon || 'trophy', 22) + '</span>' +
-        '<span class="bt-text"><b>배지 획득!</b><span>' + escHtml(d.name) + '</span></span>';
-      el.dataset.badge = d.id;
+      if (d._unlock) {
+        el.classList.add('unlock');
+        el.innerHTML = '<span class="bt-ico" aria-hidden="true">' + icon(d.icon || 'palette', 22) + '</span>' +
+          '<span class="bt-text"><b>' + escHtml(d.label || '새 테마 해금!') + '</b><span>' + escHtml(d.name) + ' — 바로 적용해 보세요!</span></span>';
+        el.dataset.badge = 'unlock:' + d.id;
+        el.dataset.unlock = d.id;
+      } else {
+        el.classList.remove('unlock');
+        el.innerHTML = '<span class="bt-ico" aria-hidden="true">' + icon(d.icon || 'trophy', 22) + '</span>' +
+          '<span class="bt-text"><b>배지 획득!</b><span>' + escHtml(d.name) + '</span></span>';
+        el.dataset.badge = d.id;
+        delete el.dataset.unlock;
+      }
       el.classList.remove('show');
       void el.offsetWidth;
       el.classList.add('show');
       clearTimeout(el._t);
-      el._t = setTimeout(function () { el.classList.remove('show'); setTimeout(next, 280); }, 2400);
+      el._t = setTimeout(function () { el.classList.remove('show'); setTimeout(next, 280); }, d._unlock ? 2800 : 2400);
     })();
   }
   // opts.silent=true 면 토스트 없이 기록만(복원 등)
@@ -3813,6 +4341,7 @@
         '<button type="button" class="md-modal-close" id="badgeClose" aria-label="닫기">' + icon('close', 14) + '</button>' +
         '<h3 id="badgeTitle">' + icon('trophy', 18) + ' 내 배지 <span class="bm-count" id="badgeCount">0 / 12</span></h3>' +
         '<p class="md-modal-desc">한 판 끝내고, 콤보를 잇고, 오늘의 도전·3분 한 수를 이어 가면 배지가 하나씩 모입니다. 기록은 이 기기에만 저장됩니다.</p>' +
+        '<div class="bm-tier" id="badgeTier"></div>' +
         '<div class="bm-streak" id="badgeStreak"></div>' +
         '<div class="bm-grid" id="badgeGrid"></div>' +
       '</div>';
@@ -3825,6 +4354,17 @@
     var owned = getBadgeMap();
     var cnt = el.querySelector('#badgeCount');
     if (cnt) cnt.textContent = earnedBadgeCount() + ' / ' + BADGES.length;
+    var tierEl = el.querySelector('#badgeTier');
+    if (tierEl) {
+      var bi = brainInfo();
+      var nextTxt = bi.next ? (bi.next + '까지 ' + bi.remaining + '점') : '최고 티어 달성';
+      tierEl.dataset.tier = bi.id;
+      tierEl.innerHTML = '<div class="bmt-top"><span class="bmt-ico" aria-hidden="true">' + icon('brain', 18) + '</span>' +
+        '<b class="bmt-name" id="badgeTierName">' + escHtml(bi.name) + ' 티어</b>' +
+        '<span class="bmt-xp" id="badgeTierXp">두뇌 점수 ' + commaNum(bi.xp) + '점</span></div>' +
+        '<div class="bmt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + bi.pct + '" aria-label="' + escHtml(bi.next ? bi.next + ' 티어까지' : '최고 티어') + '"><i style="width:' + bi.pct + '%"></i></div>' +
+        '<div class="bmt-sub" id="badgeTierNext">' + escHtml(nextTxt) + (bi.next ? ' (' + bi.pct + '%)' : '') + '</div>';
+    }
     var st = el.querySelector('#badgeStreak');
     if (st) {
       var cur = currentStreak(), best = bestStreak();
@@ -4022,11 +4562,17 @@
     if (btnBadgesStats) btnBadgesStats.addEventListener('click', openBadgeModal);
     var btnHomeBadges = document.getElementById('homeBadges');
     if (btnHomeBadges) btnHomeBadges.addEventListener('click', openBadgeModal);
+    var btnHomeTier = document.getElementById('homeTier');
+    if (btnHomeTier) btnHomeTier.addEventListener('click', openBadgeModal);
   } catch (eBind) { /* noop */ }
 
-  // 초기 적용: 큰 글씨 모드 · 테이블 테마 · 4색 카드 · 엄지 조작 바 · 챌린지 UI
-  try { applyBigFont(); document.documentElement.dataset.tableTheme = tableTheme(); } catch (e) { /* noop */ }
+  // 초기 적용: 큰 글씨 모드 · 테이블 테마 · 카드 뒷면 · 4색 카드 · 엄지 조작 바 · 챌린지 UI
+  try { applyBigFont(); document.documentElement.dataset.tableTheme = tableTheme(); applyCardBack(); } catch (e) { /* noop */ }
   try { applyFourColor(); applyThumbBar(); buildThumbBar(); buildLandscapeChips(); } catch (eFc) { /* noop */ }
+  try { if (!(typeof TUT !== 'undefined' && TUT.active)) checkUnlocks({ silent: true }); } catch (eUnl0) { /* noop */ }
+  try { if (!(typeof TUT !== 'undefined' && TUT.active)) checkBackupNudge(); } catch (eNudge) { /* noop */ }
+  window.addEventListener('md:brain-changed', function () { try { renderGameStats(); } catch (eBr0) { /* noop */ } });
+  window.addEventListener('md:unlocks-changed', function () { try { syncSettingsUI(); } catch (eUn0) { /* noop */ } });
   try { applyMobileToolbarLayout(); } catch (eMt) { /* noop */ }
   try { applyChallengeUI(); if (challengeTimerOn() && document.body && document.body.dataset && document.body.dataset.tab === 'play') challengeStart(); } catch (eCh0) { /* noop */ }
   // 게임 페이지 전적 블록 첫 렌더 + 뒤로 가기 복귀 시 갱신 (+ 백업 복원·기록 변경 시 즉시 갱신)
@@ -4494,6 +5040,64 @@
     document.addEventListener('keydown', tutKeyGuard, true);
   } catch (eTutBind) { /* noop */ }
 
+  // =========================================================================
+  // 20261225h · ⚡ 실시간 페이스 비교 — 진행 시간을 '이 게임 내 최고 기록'과 견줘 상태 줄에 표시
+  //  · 모든 게임에 공통 적용(게임 JS 수정 없이 #stat-time · .status-line · #gameStats 만 읽습니다)
+  // =========================================================================
+  function parseClockText(txt) {
+    var m = /^(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(String(txt == null ? '' : txt).trim());
+    if (!m) return null;
+    if (m[3] != null) return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+    return (+m[1]) * 60 + (+m[2]);
+  }
+  function paceBestTime() {
+    var box = document.getElementById('gameStats');
+    if (!box) return null;
+    var game = box.getAttribute('data-game-stats');
+    var s = getStats();
+    var modes = (s.byMode && s.byMode[game]) || {};
+    var best = null;
+    for (var mk in modes) {
+      var bt = modes[mk] && modes[mk].bestTime;
+      if (typeof bt === 'number' && isFinite(bt) && (best === null || bt < best)) best = bt;
+    }
+    return { game: game, best: best };
+  }
+  function updatePace() {
+    try {
+      var elTime = document.getElementById('stat-time');
+      var line = document.querySelector('.status-line');
+      if (!elTime || !line) return;
+      var chip = document.getElementById('paceChip');
+      if (!chip) {
+        chip = document.createElement('span');
+        chip.id = 'paceChip';
+        chip.className = 'pace-chip';
+        chip.hidden = true;
+        chip.setAttribute('role', 'status');
+        line.appendChild(chip);
+      }
+      if (tutIsActive() || isEnded()) { chip.hidden = true; return; }
+      var pb = paceBestTime();
+      if (!pb || pb.best == null) { chip.hidden = true; return; }
+      var el = parseClockText(elTime.textContent);
+      if (el == null || el < 3) { chip.hidden = true; return; }
+      var d = Math.round(pb.best) - el; // 양수 = 내 최고 기록보다 빠른 페이스
+      chip.hidden = false;
+      chip.classList.toggle('ahead', d > 0);
+      chip.classList.toggle('behind', d < 0);
+      var txt;
+      if (d > 0) txt = '내 최고보다 ' + fmtDelta(d) + ' 빠른 페이스!';
+      else if (d < 0) txt = '내 최고보다 ' + fmtDelta(-d) + ' 느림';
+      else txt = '내 최고 기록과 같은 페이스';
+      chip.innerHTML = icon('bolt', 12) + '<span>' + escHtml(txt) + '</span>';
+      chip.title = '이 게임 내 최고 기록 ' + fmtTime(pb.best) + ' 기준 (' + (d > 0 ? d + '초 앞섬' : d < 0 ? (-d) + '초 뒤처짐' : '동일') + ')';
+      chip.dataset.game = pb.game || '';
+      chip.dataset.ahead = d > 0 ? '1' : '0';
+    } catch (e) { /* noop */ }
+  }
+  try { if (typeof setInterval === 'function') setInterval(updatePace, 500); } catch (ePaceInit) { /* noop */ }
+
   window.MD = {
     SUITS: SUITS, RANK: RANK, GAME_NAMES: GAME_NAMES,
     landscapeCompact: landscapeCompactOn,
@@ -4562,6 +5166,17 @@
     dailyShareText: dailyShareText, shareDaily: shareDaily,
     openDailyCal: openDailyCal, DAILY_GAMES: DAILY_GAMES,
     // 2026-12-24f · 🎓 배우기 실전 튜토리얼
-    tutorial: { register: tutRegister, start: tutStart, stop: tutStop, restart: tutRestart, playReal: tutPlayReal, toggle: tutToggle, active: tutIsActive, state: tutState, sync: function () { if (TUT.active) { tutHighlight(); tutScheduleCheck(); } } }
+    tutorial: { register: tutRegister, start: tutStart, stop: tutStop, restart: tutRestart, playReal: tutPlayReal, toggle: tutToggle, active: tutIsActive, state: tutState, sync: function () { if (TUT.active) { tutHighlight(); tutScheduleCheck(); } } },
+    // 20261225h · 도파민 보상 4종 + 백업 파일(.json) 통합
+    brainInfo: brainInfo, getBrain: getBrain, addBrainXp: addBrainXp, BRAIN_TIERS: BRAIN_TIERS,
+    getUnlocked: getUnlocked, checkUnlocks: checkUnlocks, unlockProgress: unlockProgress, unlockTextFor: unlockTextFor, unlockedFor: unlockedFor,
+    THEME_UNLOCK: THEME_UNLOCK, BACK_UNLOCK: BACK_UNLOCK, TABLE_THEME_LABEL: TABLE_THEME_LABEL,
+    CARD_BACKS: CARD_BACKS, CARD_BACK_LABEL: CARD_BACK_LABEL, cardBack: cardBack, setCardBack: setCardBack, applyCardBack: applyCardBack,
+    overtakeInfo: overtakeInfo, overtakeFx: overtakeFx,
+    getGallery: getGalleryMap, galleryCount: galleryCount, recordGalleryEntry: recordGalleryEntry, mergeGallery: mergeGallery, GALLERY_TOTAL: GALLERY_TOTAL,
+    buildBackupFileJson: buildBackupFileJson, parseBackupFileText: parseBackupFileText, downloadBackupFile: downloadBackupFile, backupFileName: backupFileName,
+    updatePace: updatePace, parseClockText: parseClockText,
+    openModal: openModal, closeModal: closeModal, wireModal: wireModal,
+    UNLOCK_KEY: UNLOCK_KEY, GALLERY_KEY: GALLERY_KEY, BRAIN_KEY: BRAIN_KEY
   };
 })();

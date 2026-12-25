@@ -104,6 +104,19 @@
     var hs = document.getElementById('homeStreakText'); if (hs) hs.textContent = cur + '일 연속';
     var hb = document.getElementById('homeBadgesText'); if (hb) hb.textContent = earned + ' / ' + total;
     var hsc = document.getElementById('homeStreak'); if (hsc) hsc.title = '오늘의 도전 · 오늘의 3분 한 수 연속 달성 (최고 ' + best + '일)';
+    // 20261225h · 두뇌 점수·티어 칩
+    if (MD.brainInfo) {
+      var bi = MD.brainInfo();
+      var ht = document.getElementById('homeTierText'); if (ht) ht.textContent = bi.name + ' 티어';
+      var ts = document.getElementById('homeTierScore'); if (ts) ts.textContent = (MD.commaNum ? MD.commaNum(bi.xp) : bi.xp) + '점';
+      var tb = document.getElementById('homeTierBar'); if (tb) tb.style.width = (bi.pct || 0) + '%';
+      var htc = document.getElementById('homeTier');
+      if (htc) {
+        htc.dataset.tier = bi.id;
+        htc.setAttribute('aria-label', '두뇌 점수 ' + bi.xp + '점, ' + bi.name + ' 티어' + (bi.next ? ', ' + bi.next + '까지 ' + bi.remaining + '점' : '') + ' — 내 배지·티어 보기');
+        htc.title = '두뇌 점수 ' + bi.xp + '점 · ' + (bi.next ? bi.next + '까지 ' + bi.remaining + '점' : '최고 티어');
+      }
+    }
   }
 
   // ---- 막힌 장면 다시 풀기 (저장해 둔 장면만) ----
@@ -170,6 +183,7 @@
   window.addEventListener('md:scenes-changed', function () { renderScenes(); });
   window.addEventListener('md:streak-changed', function () { renderStreakBadges(); });
   window.addEventListener('md:badges-changed', function () { renderStreakBadges(); });
+  window.addEventListener('md:brain-changed', function () { renderStreakBadges(); });
 
   renderAll();
 
@@ -178,7 +192,7 @@
   window.addEventListener('md:stats-changed', renderAll);
   window.addEventListener('md:stats-restored', renderAll);
   window.addEventListener('storage', function (e) {
-    if (e.key === 'md:stats' || e.key === 'md:scenes' || e.key === 'md:streak' || e.key === 'md:badges' || e.key === null) renderAll();
+    if (e.key === 'md:stats' || e.key === 'md:scenes' || e.key === 'md:streak' || e.key === 'md:badges' || e.key === 'md:brain' || e.key === null) renderAll();
   });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) renderAll();

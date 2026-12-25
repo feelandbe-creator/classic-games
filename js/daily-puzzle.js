@@ -400,6 +400,7 @@
   function saveRecord(tab, payload) {
     var rec = getRecords();
     var dayBefore = rec[DK] && ((rec[DK].sudoku && rec[DK].sudoku.done) || (rec[DK].gomoku && rec[DK].gomoku.done));
+    var tabBefore = !!(rec[DK] && rec[DK][tab] && rec[DK][tab].done);
     if (!rec[DK]) rec[DK] = {};
     rec[DK][tab] = payload;
     MD.set(REC_KEY, rec);
@@ -407,6 +408,10 @@
     if (!dayBefore) {
       if (MD.markStreak) MD.markStreak('3min', DK);
       if (MD.awardBadge) MD.awardBadge('daily3');
+    }
+    // 20261225h · 오늘의 3분 한 수를 풀 때마다 두뇌 점수(XP) — 같은 문제를 다시 풀어도 중복 지급 없음
+    if (!tabBefore && payload && payload.done && MD.addBrainXp) {
+      try { MD.addBrainXp(20, { reason: '3min', label: tab === 'sudoku' ? '3분 한 수 · 스도쿠' : '3분 한 수 · 오목' }); } catch (eXp) { /* noop */ }
     }
     updateRecordText();
     return rec;

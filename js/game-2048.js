@@ -352,6 +352,9 @@
       var el = tileEls[m.id];
       if (!el) return;
       el.style.setProperty('--r', m.toR); el.style.setProperty('--c', m.toC);
+      // 20261225h · 미끄러진 타일의 좌표 속성도 바로 맞춰 둡니다(저장 복원·접근성 라벨과 일치).
+      el.dataset.r = String(m.toR); el.dataset.c = String(m.toC);
+      el.setAttribute('aria-label', (m.toR + 1) + '행 ' + (m.toC + 1) + '열 ' + el.dataset.v + ' 타일');
       if (m.die) { el.classList.add('dying', 'lifted'); dying.push({ id: m.id, el: el, r: m.toR, c: m.toC }); }
     });
     state.tiles = res.newTiles;
@@ -416,6 +419,7 @@
     if (topMilestone) {
       state.maxSeen = topMilestone;
       if (MD.awardBadge && topMilestone >= 1024) { try { MD.awardBadge('first-win'); } catch (e) { /* noop */ } }
+      try { awardTileXp(topMilestone); } catch (eTx) { /* noop */ }
     }
     if (mergedMax > (state.maxSeen || 0) && mergedMax < 2048) state.maxSeen = mergedMax;
     // 2048 달성
@@ -429,6 +433,21 @@
     persistSave();
   }
 
+  // 20261225h · 2048 높은 타일 달성 두뇌 점수(XP) — 시드마다 타일 등급별 한 번만
+  var TILE_XP = { 128: 10, 256: 15, 512: 25, 1024: 40, 2048: 50 };
+  function awardTileXp(v) {
+    if (!TILE_XP[v] || !MD.addBrainXp || !state) return;
+    var m = MD.get('game-2048:tilexp', {});
+    if (!m || typeof m !== 'object') m = {};
+    var key = String(state.seed != null ? state.seed : 'x');
+    var prev = m[key] || 0;
+    if (v <= prev) return;
+    m[key] = v;
+    var ks = Object.keys(m);
+    if (ks.length > 80) { ks.sort(); while (ks.length > 80) delete m[ks.shift()]; }
+    MD.set('game-2048:tilexp', m);
+    MD.addBrainXp(TILE_XP[v], { reason: '2048:tile', game: 'game-2048' });
+  }
   function addTileEl(t, cls) {
     if (tileEls[t.id] && tilesEl.contains(tileEls[t.id])) return tileEls[t.id];
     var el = document.createElement('div');
@@ -526,7 +545,11 @@
     var againNew = function () { newGame({ mode: modePref, seed: newSeed() }); };
     var againReplay = function () { if (state === overState) replaySame(overState); };
     var bestBanner = null;
-    if (isNewBest) bestBanner = { label: '새 최고 기록!', text: prevBest > 0 ? ('기존보다 +' + MD.commaNum(score - prevBest) + '점') : '점수 첫 기록' };
+    if (MD.bestSummary) {
+      var scoreInfo = { newScore: isNewBest, scoreDelta: (isNewBest && prevBest > 0) ? (score - prevBest) : 0, firstScore: isNewBest && prevBest <= 0 };
+      bestBanner = MD.bestSummary(scoreInfo);
+      if (scoreInfo.scoreDelta > 0 && MD.overtakeFx) { try { MD.overtakeFx(scoreInfo, 'game-2048'); } catch (eOv) { /* noop */ } }
+    } else if (isNewBest) bestBanner = { label: '새 최고 기록!', text: prevBest > 0 ? ('기존보다 +' + MD.commaNum(score - prevBest) + '점') : '점수 첫 기록' };
     MD.showOverlay(overlay, {
       icon: isNewBest ? 'trophy' : 'flag',
       title: isNewBest ? '신기록!' : '게임 종료',

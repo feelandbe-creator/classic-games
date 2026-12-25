@@ -519,7 +519,11 @@
     var againNew = function () { newGame({ mode: modePref, seed: newSeed() }); };
     var againReplay = function () { if (state === overState) replaySame(overState); };
     var bestBanner = null;
-    if (isNewBest) {
+    if (MD.bestSummary) {
+      var scoreInfo = { newScore: isNewBest, scoreDelta: (isNewBest && prevBestScore > 0) ? (score - prevBestScore) : 0, firstScore: isNewBest && prevBestScore <= 0 };
+      bestBanner = MD.bestSummary(scoreInfo);
+      if (scoreInfo.scoreDelta > 0 && MD.overtakeFx) { try { MD.overtakeFx(scoreInfo, 'block-puzzle'); } catch (eOv) { /* noop */ } }
+    } else if (isNewBest) {
       bestBanner = { label: '새 최고 기록!', text: prevBestScore > 0 ? ('기존보다 +' + MD.commaNum(score - prevBestScore) + '점') : '점수 첫 기록' };
     }
     var encourage = isNewBest
