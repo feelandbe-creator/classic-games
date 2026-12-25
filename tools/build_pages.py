@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BRAND = "Hey, My Brain!"
 SLOGAN = "잠든 뇌를 깨우다."
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261225e"
+VERSION = "20261225f"
 MAIL = "j2doc@naver.com"
 MAIL_SUBJECT = quote(BRAND + " 문의")
 OG_IMAGE = SITE + "assets/og-cover.png"
@@ -30,8 +30,38 @@ def svg(inner, size=24, stroke=True, extra=""):
     return f'<svg viewBox="0 0 24 24" width="{size}" height="{size}" fill="currentColor" aria-hidden="true"{extra}>{inner}</svg>'
 
 
+# ---------------------------------------------------------------------------
+# 브랜드 로고 마크 (20261225f · 아이콘 3안 '아이보리 타일 & 스페이드')
+#  favicon.svg·웹앱 아이콘과 같은 도안을 64×64 인라인 SVG로 재구성합니다:
+#  딥 포레스트 그린 배경 + 둥근 아이보리 타일 + 에메랄드 스페이드 + 금빛 별 스파크.
+#  헤더와 사이드바 두 곳에 들어가므로 그라데이션 id에 자리별 접미사(sfx)를 붙여
+#  한 문서 안에서 id가 겹치지 않게 합니다.
+# ---------------------------------------------------------------------------
+LOGO_SPADE = "M32 22.2C30 24.4 23.4 27.8 23.4 33C23.4 35.7 25.5 37.7 28.1 37.7C29.5 37.7 30.7 37.1 31.5 36.2C31.3 38.3 30.4 39.9 28.9 40.8C28.5 41.1 28.7 41.8 29.2 41.8H34.8C35.3 41.8 35.5 41.1 35.1 40.8C33.6 39.9 32.7 38.3 32.5 36.2C33.3 37.1 34.5 37.7 35.9 37.7C38.5 37.7 40.6 35.7 40.6 33C40.6 27.8 34 24.4 32 22.2Z"
+LOGO_SPARK = "M38.8 21.4C39.1 23 39.8 23.7 41.4 24C39.8 24.3 39.1 25 38.8 26.6C38.5 25 37.8 24.3 36.2 24C37.8 23.7 38.5 23 38.8 21.4Z"
+
+
+def logo_mark(sfx):
+    p = f"hmb-logo-{sfx}"
+    return (
+        f'<svg class="logo-svg" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true" focusable="false">'
+        f'<defs>'
+        f'<linearGradient id="{p}-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#246b4b"/><stop offset="1" stop-color="#11352b"/></linearGradient>'
+        f'<linearGradient id="{p}-tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf7ea"/><stop offset="1" stop-color="#ece3cb"/></linearGradient>'
+        f'<linearGradient id="{p}-spade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#358a63"/><stop offset="1" stop-color="#16543c"/></linearGradient>'
+        f'<linearGradient id="{p}-spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc96"/><stop offset="1" stop-color="#c99e52"/></linearGradient>'
+        f'</defs>'
+        f'<rect width="64" height="64" fill="url(#{p}-bg)"/>'
+        f'<rect x="11" y="12.6" width="42" height="42" rx="10" fill="#0a2a20" opacity=".34"/>'
+        f'<rect x="11" y="11" width="42" height="42" rx="10" fill="url(#{p}-tile)" stroke="#d8ccad" stroke-width="1"/>'
+        f'<rect x="12.2" y="12.2" width="39.6" height="39.6" rx="9" fill="none" stroke="#fffdf5" stroke-width="1" opacity=".75"/>'
+        f'<path d="{LOGO_SPADE}" transform="translate(32 32) scale(1.07) translate(-32 -32)" fill="url(#{p}-spade)"/>'
+        f'<path d="{LOGO_SPARK}" transform="translate(39 23.8) scale(1.15) translate(-38.8 -24)" fill="url(#{p}-spark)"/>'
+        f'</svg>'
+    )
+
+
 ICONS = {
-    "logo": '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.5" y="2.8" width="10.5" height="14.5" rx="2"/><path d="M5 7.5v9.7a2 2 0 0 0 2 2h8"/><path d="M12.75 7 14.6 9.3l-1.85 2.3L10.9 9.3Z" fill="currentColor" stroke="none"/></svg>',
     "home": '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/></svg>',
     "info": svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><path d="M12 7.6h.01"/>', 18),
     "freecell": svg('<rect x="3" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="3.5" width="5.5" height="7" rx="1.2"/><rect x="3" y="13.5" width="5.5" height="7" rx="1.2"/><rect x="15.5" y="13.5" width="5.5" height="7" rx="1.2"/><path d="M10 7h4M10 17h4"/>', 28),
@@ -377,7 +407,7 @@ def header(page):
   <header class="site-header">
     <div class="site-header-inner">
       <a class="logo" href="index.html" aria-label="{BRAND} 홈">
-        <span class="logo-mark">{ICONS['logo']}</span>
+        <span class="logo-mark">{logo_mark('h')}</span>
         <span class="logo-text"><strong>{BRAND}</strong><small>{SLOGAN}</small></span>
       </a>
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-sidebar" aria-label="메뉴 열기"><span></span></button>
@@ -392,7 +422,7 @@ def header(page):
   <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
   <aside class="sidebar" id="site-sidebar" aria-label="게임 메뉴">
     <div class="sidebar-head">
-      <a class="sidebar-brand" href="index.html" aria-label="{BRAND} 홈"><span class="logo-mark">{ICONS['logo']}</span><span class="sidebar-brand-text"><strong>{BRAND}</strong><small>{SLOGAN}</small></span></a>
+      <a class="sidebar-brand" href="index.html" aria-label="{BRAND} 홈"><span class="logo-mark">{logo_mark('s')}</span><span class="sidebar-brand-text"><strong>{BRAND}</strong><small>{SLOGAN}</small></span></a>
       <button type="button" class="sidebar-close" id="sidebar-close" aria-label="메뉴 닫기">{ui('close', 14)}</button>
     </div>
     <nav class="side-nav" aria-label="전체 메뉴">

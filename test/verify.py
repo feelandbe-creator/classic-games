@@ -2284,12 +2284,12 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261225e",
+    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261225f",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "block-puzzle.html" in sitemap and "daily-puzzle.html" in sitemap and "guides.html" in sitemap
           and "사천성" in man and "오목" in man and "블록 퍼즐" in man and "2026-12-24" in sitemap
           and "shisensho.html" in sw and "gomoku.html" in sw and "block-puzzle.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "js/block-puzzle.js" in sw
           and "daily-puzzle.html" in sw and "guides.html" in sw and "js/daily-puzzle.js" in sw and "js/guides.js" in sw
-          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261225e" in sw)
+          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261225f" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2309,15 +2309,15 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 9 and "v=20261225e" in home_txt)
+          and home_txt.count('data-card-stat=') == 9 and "v=20261225f" in home_txt)
     check(cat, "홈 HTML 개편 요소: 태그라인·큰 버튼·장면 영역·차별점·접힌 업데이트 · 이어하기/내 전적 박스 없음",
           "가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지." in home_txt and 'id="btn-3min"' in home_txt and 'href="daily-puzzle.html"' in home_txt
           and 'id="sceneArea"' in home_txt and 'id="sceneGrid"' in home_txt and 'class="diff-line"' in home_txt
           and 'id="quickPlay"' in home_txt and 'id="quickGo"' in home_txt and 'id="homeStreak"' in home_txt and 'id="homeBadges"' in home_txt
           and 'id="updatesDetails"' in home_txt and '<details class="updates-details"' in home_txt and 'class="gc-preview-svg"' in home_txt and "큰 글씨" in home_txt and "가입 없이 바로" in home_txt
           and all(x not in home_txt for x in ['id="continueArea"', 'id="continueGrid"', 'id="progressHead"', 'id="statsDetails"', 'id="stats-summary"', 'id="btn-backup"', 'id="btn-daily-cal"', 'data-stat-cell', 'id="stats"', 'class="home-stats"', "이어하기"]))
-    ver_bad = [f.name for f in html_files if "v=20261225e" not in f.read_text(encoding="utf-8") or "v=20261225d" in f.read_text(encoding="utf-8") or "v=20261225c" in f.read_text(encoding="utf-8") or "v=20261225b" in f.read_text(encoding="utf-8") or "v=20261224i" in f.read_text(encoding="utf-8") or "v=20261224h" in f.read_text(encoding="utf-8") or "v=20261224g" in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261225e", not ver_bad, str(ver_bad))
+    ver_bad = [f.name for f in html_files if "v=20261225f" not in f.read_text(encoding="utf-8") or "v=20261225e" in f.read_text(encoding="utf-8") or "v=20261225d" in f.read_text(encoding="utf-8") or "v=20261225c" in f.read_text(encoding="utf-8") or "v=20261225b" in f.read_text(encoding="utf-8") or "v=20261224i" in f.read_text(encoding="utf-8") or "v=20261224h" in f.read_text(encoding="utf-8") or "v=20261224g" in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261225f", not ver_bad, str(ver_bad))
     tag_bad = [f.name for f in html_files if "잠깐 쉬어가는 한 판" in f.read_text(encoding="utf-8") or "막히면 이유까지 알려드립니다" in f.read_text(encoding="utf-8")]
     og_src = (PROJECT / "tools" / "make_og.py").read_text(encoding="utf-8")
     check(cat, "태그라인 교체(20261225b): 새 문구 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 홈 반영 · 옛 태그라인 모든 HTML 0건 · make_og.py HEAD2 동일 · ‘지금 바로 한 판’ 문구 유지",
@@ -8519,7 +8519,7 @@ def test_20261225d_landscape_modal(browser):
 def test_20261225e_icons(browser):
     """20261225e — 웹앱·파비콘·홈 화면 아이콘 3안(아이보리 타일 & 스페이드) 적용 확인.
     PWA 아이콘 3종(512·192·180) 규격·색·원본 LANCZOS 일치·maskable 안전 영역, favicon.svg 3안 벡터(이전 카드 파비콘 0),
-    manifest 아이콘 목록, HTML 15개·sw.js 아이콘 링크 ?v=20261225e, CREDITS 기록, 브라우저에서 파비콘 로드·렌더 확인."""
+    manifest 아이콘 목록, HTML 15개·sw.js 아이콘 링크 ?v=20261225f, CREDITS 기록, 브라우저에서 파비콘 로드·렌더 확인."""
     from PIL import Image
     cat = "20261225e 아이콘 3안"
     src = PROJECT / "tools" / "icon-source-1024.png"
@@ -8570,13 +8570,13 @@ def test_20261225e_icons(browser):
     html_bad = []
     for f in sorted(PROJECT.glob("*.html")):
         t = f.read_text(encoding="utf-8")
-        if ('href="assets/favicon.svg?v=20261225e"' not in t or 'href="assets/apple-touch-icon.png?v=20261225e"' not in t
-                or 'href="manifest.json?v=20261225e"' not in t or 'href="assets/favicon.svg?v=20261225d"' in t):
+        if ('href="assets/favicon.svg?v=20261225f"' not in t or 'href="assets/apple-touch-icon.png?v=20261225f"' not in t
+                or 'href="manifest.json?v=20261225f"' not in t or 'href="assets/favicon.svg?v=20261225d"' in t):
             html_bad.append(f.name)
-    check(cat, "HTML 15개: favicon.svg · apple-touch-icon.png · manifest.json 링크 모두 ?v=20261225e (이전 ?v=20261225d 0건)", not html_bad, str(html_bad))
+    check(cat, "HTML 15개: favicon.svg · apple-touch-icon.png · manifest.json 링크 모두 ?v=20261225f (이전 ?v=20261225d 0건)", not html_bad, str(html_bad))
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
-    check(cat, "sw.js VERSION '20261225e' · 프리캐시에 favicon.svg · icon-192 · icon-512 · apple-touch-icon 포함",
-          "const VERSION = '20261225e';" in sw and all(x in sw for x in ["'assets/favicon.svg'", "'assets/icon-192.png'", "'assets/icon-512.png'", "'assets/apple-touch-icon.png'"]))
+    check(cat, "sw.js VERSION '20261225f' · 프리캐시에 favicon.svg · icon-192 · icon-512 · apple-touch-icon 포함",
+          "const VERSION = '20261225f';" in sw and all(x in sw for x in ["'assets/favicon.svg'", "'assets/icon-192.png'", "'assets/icon-512.png'", "'assets/apple-touch-icon.png'"]))
     cred = (PROJECT / "CREDITS_AND_RIGHTS.md").read_text(encoding="utf-8")
     check(cat, "CREDITS_AND_RIGHTS.md: 아이콘 시안 3안(아이보리 타일 · 스페이드 · 금빛 스파크) · 원본 icon-source-1024.png · LANCZOS · favicon 64×64 벡터 기록",
           all(k in cred for k in ["시안 3안", "아이보리 타일", "스페이드", "스파크", "icon-source-1024.png", "LANCZOS", "64×64 벡터"]))
@@ -8587,11 +8587,11 @@ def test_20261225e_icons(browser):
     goto(page, "index.html", "icon25e")
     info = page.evaluate("""async () => {
       const link = document.querySelector('link[rel="icon"]'), apple = document.querySelector('link[rel="apple-touch-icon"]'), man = document.querySelector('link[rel="manifest"]');
-      const urls = ['assets/favicon.svg?v=20261225e', 'assets/icon-192.png?v=20261225e', 'assets/icon-512.png?v=20261225e', 'assets/apple-touch-icon.png?v=20261225e'];
+      const urls = ['assets/favicon.svg?v=20261225f', 'assets/icon-192.png?v=20261225f', 'assets/icon-512.png?v=20261225f', 'assets/apple-touch-icon.png?v=20261225f'];
       const res = {};
       for (const u of urls) { const r = await fetch(u, {cache: 'no-store'}); res[u] = { status: r.status, type: (r.headers.get('content-type') || '').split(';')[0], len: (await r.blob()).size }; }
-      const svg = await fetch('assets/favicon.svg?v=20261225e').then(r => r.text());
-      const img = new Image(); img.src = 'assets/favicon.svg?v=20261225e'; await img.decode();
+      const svg = await fetch('assets/favicon.svg?v=20261225f').then(r => r.text());
+      const img = new Image(); img.src = 'assets/favicon.svg?v=20261225f'; await img.decode();
       const c = document.createElement('canvas'); c.width = 64; c.height = 64; const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, 64, 64);
       const d = cx.getImageData(0, 0, 64, 64).data; let ivory = 0, green = 0, gold = 0;
       for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i+1], b = d[i+2];
@@ -8602,9 +8602,9 @@ def test_20261225e_icons(browser):
     }""")
     ok_res = all(v["status"] == 200 and v["len"] > 500 for v in info["res"].values())
     tc = {u: v["type"] for u, v in info["res"].items()}
-    check(cat, "브라우저 홈: <link rel=icon>·apple-touch-icon·manifest href = ?v=20261225e · 아이콘 4종 fetch 200(image/svg+xml · image/png) · SVG가 64×64로 디코드",
-          info["icon"] == "assets/favicon.svg?v=20261225e" and info["apple"] == "assets/apple-touch-icon.png?v=20261225e" and info["manifest"] == "manifest.json?v=20261225e"
-          and ok_res and tc.get("assets/favicon.svg?v=20261225e") == "image/svg+xml"
+    check(cat, "브라우저 홈: <link rel=icon>·apple-touch-icon·manifest href = ?v=20261225f · 아이콘 4종 fetch 200(image/svg+xml · image/png) · SVG가 64×64로 디코드",
+          info["icon"] == "assets/favicon.svg?v=20261225f" and info["apple"] == "assets/apple-touch-icon.png?v=20261225f" and info["manifest"] == "manifest.json?v=20261225f"
+          and ok_res and tc.get("assets/favicon.svg?v=20261225f") == "image/svg+xml"
           and all(tc.get(u) == "image/png" for u in tc if u.endswith(".png"))
           and info["img"] == {"w": 64, "h": 64} and info["spade"] and not info["old"], str({"icon": info["icon"], "res": info["res"], "img": info["img"]}))
     check(cat, "favicon.svg 64×64 캔버스 렌더: 아이보리 타일 · 포레스트/에메랄드 그린 · 금빛 스파크 픽셀 모두 존재(빈 이미지 아님)",
@@ -8612,12 +8612,135 @@ def test_20261225e_icons(browser):
     try:
         page.set_viewport_size({"width": 560, "height": 240})
         page.set_content("<body style='margin:0;background:#8a8f8c;height:240px;box-sizing:border-box;display:flex;gap:16px;align-items:flex-end;padding:16px;font:12px sans-serif;color:#fff'>" + "".join(
-            f"<div style='text-align:center'><img src='{BASE}assets/favicon.svg?v=20261225e' width='{s}' height='{s}' style='display:block'><div>{s}px</div></div>" for s in (16, 32, 64, 128, 180)) + "</body>")
+            f"<div style='text-align:center'><img src='{BASE}assets/favicon.svg?v=20261225f' width='{s}' height='{s}' style='display:block'><div>{s}px</div></div>" for s in (16, 32, 64, 128, 180)) + "</body>")
         page.wait_for_timeout(350)
-        shot(page, "20261225e-favicon-sizes")
+        shot(page, "20261225f-favicon-sizes")
     except Exception:
         pass
     ctx.close()
+
+
+# ---------------------------------------------------------------------------
+# 20261225f · 페이지 안 브랜드 로고(헤더·사이드바) — 웹앱 아이콘 3안(아이보리 타일 & 스페이드)
+# ---------------------------------------------------------------------------
+def test_20261225f_logo(browser):
+    """20261225f — 상단 헤더·사이드바 브랜드 로고를 아이콘 3안(아이보리 타일 & 스페이드) 인라인 SVG로 교체 확인.
+    HTML 15개 전수(로고 자리 2곳 · 그라데이션 id 8개 겹침 0 · 옛 카드 로고 0), styles.css, 빌더, 브라우저
+    라이트·다크·모바일에서 크기(40·36)와 캔버스 렌더 색(아이보리·포레스트 그린·금빛 스파크)을 확인합니다."""
+    cat = "20261225f 페이지 로고 3안"
+    html_files = sorted(PROJECT.glob("*.html"))
+    shape_bad, id_bad, old_bad, ver_bad = [], [], [], []
+    for f in html_files:
+        t = f.read_text(encoding="utf-8")
+        if (t.count('<span class="logo-mark">') != 2 or t.count('class="logo-svg"') != 2
+                or t.count('viewBox="0 0 64 64" width="40" height="40"') != 2
+                or t.count('M32 22.2') != 2 or t.count('M38.8 21.4') != 2
+                or t.count('fill="url(#hmb-logo-h-tile)"') != 1 or t.count('fill="url(#hmb-logo-s-tile)"') != 1):
+            shape_bad.append(f.name)
+        ids = re.findall(r'<linearGradient id="(hmb-logo-[a-z]+-[a-z]+)"', t)
+        if len(ids) != 8 or len(set(ids)) != 8 or set(ids) != {"hmb-logo-h-bg", "hmb-logo-h-tile", "hmb-logo-h-spade", "hmb-logo-h-spark", "hmb-logo-s-bg", "hmb-logo-s-tile", "hmb-logo-s-spade", "hmb-logo-s-spark"}:
+            id_bad.append((f.name, len(ids), len(set(ids))))
+        if ('rect x="7.5" y="2.8"' in t or 'M12.75 7 14.6 9.3' in t or 'class="logo-mark"><svg viewBox="0 0 24 24"' in t
+                or 'linear-gradient(145deg, #1f8a52' in t or ('hmb-logo-h-bg' in t and 'url(#hmb-logo-h-bg)' not in t)):
+            old_bad.append(f.name)
+        if 'v=20261225e' in t or 'v=20261225f' not in t:
+            ver_bad.append(f.name)
+    check(cat, "HTML 15개 전수: 로고 자리 2곳(헤더 .logo + 사이드바 .sidebar-brand)에 3안 인라인 SVG — 64×64 뷰박스 · 스페이드·스파크 패스 · 자리별 아이보리 타일 채움",
+          not shape_bad, str(shape_bad))
+    check(cat, "HTML 15개 전수: 그라데이션 id 접미사 h/s 8개가 문서 안에서 모두 고유(겹침 0) — 헤더·사이드바 같은 도안",
+          not id_bad, str(id_bad))
+    check(cat, "HTML 15개 전수: 옛 카드 모양 로고(rect 7.5·2.8 · M12.75 7 · viewBox 0 0 24 24 로고 · 옛 초록 그라데이션) 0건 · 캐시 v=20261225f",
+          not old_bad and not ver_bad, str((old_bad, ver_bad)))
+    bp = (PROJECT / "tools" / "build_pages.py").read_text(encoding="utf-8")
+    check(cat, "build_pages.py: logo_mark(sfx) 빌더 · 헤더 logo_mark('h') · 사이드바 logo_mark('s') · 옛 ICONS['logo'] 제거 · VERSION 20261225f",
+          "def logo_mark(sfx)" in bp and "logo_mark('h')" in bp and "logo_mark('s')" in bp and "ICONS['logo']" not in bp
+          and '"logo":' not in bp and 'VERSION = "20261225f"' in bp and "M32 22.2" in bp and "M38.8 21.4" in bp)
+    css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
+    check(cat, "styles.css: .logo-mark 는 옛 초록 배경 제거 · overflow hidden + 그림자 · .logo-mark .logo-svg 100% 채움 · 다크 모드 밝은 테두리 링 · 모바일 36×36 유지",
+          "linear-gradient(145deg, #1f8a52" not in css and ".logo-mark .logo-svg { display: block; width: 100%; height: 100%; }" in css
+          and ':root[data-theme="dark"] .logo-mark { box-shadow: 0 0 0 1px rgba(190, 242, 210, 0.24), 0 6px 16px rgba(0, 0, 0, 0.45); }' in css
+          and ".logo-mark { width: 36px; height: 36px; border-radius: 11px; }" in css)
+
+    # ---- 데스크톱 1440 (라이트) ----
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page(); attach_listeners(page, "logo25f-d"); page.set_default_timeout(9000)
+    goto(page, "index.html", "logo25f-d")
+    d = page.evaluate("""() => {
+      const h = document.querySelector('.site-header .logo-mark'), s = document.querySelector('.sidebar-brand .logo-mark');
+      const hs = h ? h.querySelector('svg.logo-svg') : null, ss = s ? s.querySelector('svg.logo-svg') : null;
+      const rect = e => e ? e.getBoundingClientRect() : null; const cs = h ? getComputedStyle(h) : null;
+      const hr = rect(h), hsr = rect(hs), ssr = rect(ss);
+      const lg = rect(document.querySelector('.site-header .logo')), nav = rect(document.querySelector('.site-nav'));
+      return { hw: Math.round(hr.width), hh: Math.round(hr.height), radius: cs.borderRadius, overflow: cs.overflow, shadow: cs.boxShadow, bgImage: cs.backgroundImage,
+               svg: hs ? { vb: hs.getAttribute('viewBox'), w: Math.round(hsr.width), h: Math.round(hsr.height), cls: hs.getAttribute('class'), hidden: hs.getAttribute('aria-hidden') } : null,
+               side: ss ? { vb: ss.getAttribute('viewBox'), w: Math.round(ssr.width), h: Math.round(ssr.height), sid: ss.innerHTML.indexOf('hmb-logo-s-bg') >= 0 } : null,
+               fills: hs ? Array.from(hs.querySelectorAll('[fill^="url("]')).map(e => e.getAttribute('fill')) : [],
+               logoRight: Math.round(lg.right), navLeft: Math.round(nav.left), sw: document.documentElement.scrollWidth };
+    }""")
+    check(cat, "데스크톱 1440 헤더: 40×40 · 둥근 모서리 12px · overflow hidden · 옛 그라데이션 배경 없음(background-image none) · svg.logo-svg 40×40 · viewBox 0 0 64 64 · 장식(aria-hidden) · 메뉴와 겹침 없음",
+          d["hw"] == 40 and d["hh"] == 40 and d["radius"] == "12px" and d["overflow"] == "hidden" and d["bgImage"] == "none"
+          and d["svg"] and d["svg"]["vb"] == "0 0 64 64" and d["svg"]["w"] == 40 and d["svg"]["h"] == 40 and d["svg"]["cls"] == "logo-svg" and d["svg"]["hidden"] == "true"
+          and sorted(d["fills"]) == ["url(#hmb-logo-h-bg)", "url(#hmb-logo-h-spade)", "url(#hmb-logo-h-spark)", "url(#hmb-logo-h-tile)"]
+          and d["logoRight"] <= d["navLeft"] and d["sw"] <= 1441, str(d))
+    check(cat, "데스크톱 사이드바 브랜드(DOM): 3안 svg.logo-svg · viewBox 0 0 64 64 · 헤더와 다른 id(hmb-logo-s-*) 사용 · 모바일 드로어에서 표시(데스크톱은 .sidebar-head 숨김)",
+          d["side"] and d["side"]["vb"] == "0 0 64 64" and d["side"]["sid"])
+    rend = page.evaluate("""async () => {
+      const svg = document.querySelector('.site-header .logo-mark svg.logo-svg');
+      const xml = new XMLSerializer().serializeToString(svg);
+      const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml); await img.decode();
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64; const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, 64, 64);
+      const d = cx.getImageData(0, 0, 64, 64).data; let ivory = 0, green = 0, gold = 0, transparent = 0;
+      for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i+1], b = d[i+2], a = d[i+3];
+        if (a < 10) transparent++; else if (r > 220 && g > 210 && b > 180) ivory++; else if (r > 190 && g > 150 && b < 170) gold++; else if (g > r + 20) green++; }
+      return { ivory, green, gold, transparent, nw: img.naturalWidth, nh: img.naturalHeight };
+    }""")
+    check(cat, "헤더 로고 64×64 캔버스 렌더: 아이보리 타일 · 포레스트/에메랄드 그린 · 금빛 스파크 픽셀 존재 · 빈 이미지 아님(투명 0)",
+          rend["ivory"] > 500 and rend["green"] > 500 and rend["gold"] > 5 and rend["transparent"] == 0 and rend["nw"] == 40 and rend["nh"] == 40, str(rend))
+    page.locator(".site-header").screenshot(path=str(PROJECT / "preview-20261225f-logo-header-light.png"))
+
+    # ---- 데스크톱 다크 모드: 밝은 테두리 링으로 어두운 헤더에서도 로고 사각형이 보인다 ----
+    page.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
+    goto(page, "index.html", "logo25f-dk")
+    dk = page.evaluate("""() => { const h = document.querySelector('.site-header .logo-mark'); const cs = getComputedStyle(h);
+      return { theme: document.documentElement.dataset.theme, shadow: cs.boxShadow, w: Math.round(h.getBoundingClientRect().width) }; }""")
+    check(cat, "데스크톱 다크 모드: 로고 40×40 유지 · 밝은 테두리 링(box-shadow 1px rgba(190,242,210,.24)) 추가로 어두운 헤더에서도 윤곽이 보임",
+          dk["theme"] == "dark" and dk["w"] == 40 and "190, 242, 210" in dk["shadow"] and "0px 0px 0px 1px" in dk["shadow"], str(dk))
+    page.locator(".site-header").screenshot(path=str(PROJECT / "preview-20261225f-logo-header-dark.png"))
+    page.evaluate("() => { try { localStorage.setItem('md:theme', 'light'); } catch (e) {} }")
+
+    # ---- 대표 페이지 전수: 브라우저에서 로고 2곳이 실제로 그려진다 ----
+    pg_bad = []
+    for pn in ["about.html", "freecell.html", "sudoku.html", "daily-puzzle.html", "guides.html", "contact.html", "privacy.html", "minesweeper.html", "block-puzzle.html"]:
+        goto(page, pn, "logo25f-" + pn)
+        x = page.evaluate("""() => { const hs = document.querySelectorAll('.logo-mark svg.logo-svg'); const r = hs[0] ? hs[0].getBoundingClientRect() : {width:0,height:0};
+            const sb = document.querySelector('.sidebar-brand svg.logo-svg');
+            return { n: hs.length, w: Math.round(r.width), h: Math.round(r.height), sb: !!sb, docW: document.documentElement.scrollWidth }; }""")
+        if not (x["n"] == 2 and x["w"] == 40 and x["h"] == 40 and x["sb"] and x["docW"] <= 1441):
+            pg_bad.append((pn, x))
+    check(cat, "대표 9개 페이지 브라우저: 헤더·사이드바 로고 2곳 모두 40×40 으로 렌더 · 가로 넘침 0", not pg_bad, str(pg_bad)[:300])
+    ctx.close()
+
+    # ---- 모바일 390×844 ----
+    mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    mp = mctx.new_page(); attach_listeners(mp, "logo25f-m"); mp.set_default_timeout(9000)
+    goto(mp, "index.html", "logo25f-m")
+    m = mp.evaluate("""() => { const h = document.querySelector('.site-header .logo-mark'); const hr = h.getBoundingClientRect(); const hs = h.querySelector('svg.logo-svg');
+      const cs = getComputedStyle(h); const lg = document.querySelector('.site-header .logo').getBoundingClientRect(), ts = document.getElementById('theme-switch').getBoundingClientRect();
+      return { w: Math.round(hr.width), h: Math.round(hr.height), radius: cs.borderRadius, svgW: Math.round(hs.getBoundingClientRect().width), vb: hs.getAttribute('viewBox'),
+               logoRight: Math.round(lg.right), tsLeft: Math.round(ts.left), tsRight: Math.round(ts.right), sw: document.documentElement.scrollWidth }; }""")
+    check(cat, "모바일 390 헤더: 로고 36×36 · 둥근 모서리 11px · svg 36×36 · 테마 스위치와 겹침 없음 · 가로 넘침 0",
+          m["w"] == 36 and m["h"] == 36 and m["radius"] == "11px" and m["svgW"] == 36 and m["vb"] == "0 0 64 64"
+          and m["logoRight"] <= m["tsLeft"] and m["tsLeft"] >= 0 and m["tsRight"] <= 390 and m["sw"] <= 391, str(m))
+    mp.screenshot(path=str(PROJECT / "preview-20261225f-logo-mobile.png"))
+    mp.locator("#nav-toggle").tap(); mp.wait_for_timeout(420)
+    mb = mp.evaluate("""() => { const b = document.querySelector('.sidebar-brand'); const bm = b ? b.querySelector('.logo-mark') : null; const svg = bm ? bm.querySelector('svg.logo-svg') : null;
+      const br = b ? b.getBoundingClientRect() : null, cr = document.querySelector('.sidebar-close').getBoundingClientRect(), r = bm ? bm.getBoundingClientRect() : null;
+      const sb = document.getElementById('site-sidebar'); return { w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0, svg: !!svg, vb: svg ? svg.getAttribute('viewBox') : '',
+               right: br ? Math.round(br.right) : 0, closeLeft: Math.round(cr.left), vis: getComputedStyle(sb).visibility, sw: document.documentElement.scrollWidth }; }""")
+    check(cat, "모바일 드로어 사이드바: 브랜드 로고 36×36 · 3안 svg.logo-svg 64×64 · 닫기 버튼과 겹침 없음 · 가로 넘침 0",
+          mb["w"] == 36 and mb["h"] == 36 and mb["svg"] and mb["vb"] == "0 0 64 64" and mb["right"] <= mb["closeLeft"] and mb["vis"] == "visible" and mb["sw"] <= 391, str(mb))
+    mp.screenshot(path=str(PROJECT / "preview-20261225f-logo-mobile-drawer.png"))
+    mctx.close()
 
 
 def main():
@@ -8674,6 +8797,9 @@ def main():
 
             if want("test_20261225e_icons"):
                 test_20261225e_icons(browser)
+
+            if want("test_20261225f_logo"):
+                test_20261225f_logo(browser)
 
             browser.close()
     finally:

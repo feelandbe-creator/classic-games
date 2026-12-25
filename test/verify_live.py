@@ -312,7 +312,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261225e 배포 반영", "v=20261225e" in up["css"] and "v=20261225e" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261225f 배포 반영", "v=20261225f" in up["css"] and "v=20261225f" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -1849,8 +1849,8 @@ def main():
             return { wrap: !!document.querySelector('.game-toolbar .tb-main') && !!document.querySelector('.game-toolbar .tb-extra-panel'), nowrap: cs ? cs.flexWrap : null, minH: cs ? cs.minHeight : null,
               tabular: cb ? cb.fontVariantNumeric : null, timeMin: cb ? parseFloat(cb.minWidth) : 0, cssRule: css.indexOf('flex-wrap: nowrap') >= 0 && css.indexOf('tabular-nums') >= 0,
               vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ') }; }""")
-        check(g_cat, "라이브 CSS·구조: v=20261225e · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
-              ("v=20261225e" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
+        check(g_cat, "라이브 CSS·구조: v=20261225f · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
+              ("v=20261225f" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
               and g_live["tabular"] == "tabular-nums" and g_live["timeMin"] > 20 and g_live["cssRule"], str(g_live))
         for gg in ("freecell", "sudoku", "minesweeper", "mahjong", "gomoku"):
             gp.goto(LIVE + gg + ".html?test=1", wait_until="load"); gp.wait_for_timeout(460)
@@ -1923,8 +1923,8 @@ def main():
         hp.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
         hp.goto(LIVE + "daily-puzzle.html", wait_until="load"); hp.wait_for_timeout(600)
         hdp = hp.evaluate(HCELL)
-        check(h_cat, "라이브 daily-puzzle 다크: v=20261225e 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
-              ("v=20261225e" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
+        check(h_cat, "라이브 daily-puzzle 다크: v=20261225f 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
+              ("v=20261225f" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
               and hdp["n"] == 81 and hdp["givens"] >= 22 and hdp["minG"] >= 7.0 and hdp["gBg"] == "rgb(24, 35, 58)" and hdp["gFg"] == "rgb(241, 245, 249)"
               and hdp["eBg"] == "rgb(19, 28, 46)" and hdp["eCr"] >= 7.0 and hdp["gBorder"] in ("rgb(51, 69, 106)", "rgb(203, 213, 225)") and hdp["sw"] <= 1441,
               str(hdp)[:420])
@@ -2024,10 +2024,10 @@ def main():
                      vis: !!(t && cs.display !== 'none' && r.width > 0), old: document.body.innerText.indexOf('잠깐 쉬어가는 한 판') >= 0,
                      vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' '),
                      kicker: (document.getElementById('quickKicker') || {}).textContent || '', sw: document.documentElement.scrollWidth }; }""")
-        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225e 반영 · ‘지금 바로 한 판’ 유지",
-              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225e" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
+        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225f 반영 · ‘지금 바로 한 판’ 유지",
+              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225f" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
         sw_txt = tp.evaluate("() => fetch('sw.js').then(r => r.text())")
-        check(t_cat, "라이브 sw.js 캐시 버전 20261225e", "const VERSION = '20261225e'" in sw_txt, sw_txt[:80])
+        check(t_cat, "라이브 sw.js 캐시 버전 20261225f", "const VERSION = '20261225f'" in sw_txt, sw_txt[:80])
         og_bytes = tp.evaluate("() => fetch('assets/og-cover.png', {cache: 'no-store'}).then(r => r.blob()).then(b => b.size)")
         check(t_cat, "라이브 OG 이미지(og-cover.png) 재생성 반영 · 1200×630 PNG", isinstance(og_bytes, int) and og_bytes > 20000, str(og_bytes))
         tp.evaluate("() => window.scrollTo(0, 0)"); tp.wait_for_timeout(150)
@@ -2250,7 +2250,7 @@ def main():
         import hashlib, io, struct
         from PIL import Image
         e_cat = "라이브 20261225e 아이콘 3안"
-        E_VER = "20261225e"
+        E_VER = "20261225f"
         PNG_SIG = b"\x89PNG\r\n\x1a\n"
         icon_files = [("assets/icon-512.png", (512, 512), "image/png"), ("assets/icon-192.png", (192, 192), "image/png"),
                       ("assets/apple-touch-icon.png", (180, 180), "image/png"), ("assets/favicon.svg", None, "image/svg+xml")]
@@ -2318,7 +2318,7 @@ def main():
             check(e_cat, f"15개 페이지 라이브: favicon.svg · apple-touch-icon.png · manifest.json 링크 ?v={E_VER} · 이전 ?v=20261225d 잔여 0",
                   not bad_pages, str(bad_pages))
         except Exception as ex:
-            check(e_cat, "15개 페이지 라이브 아이콘 링크 ?v=20261225e", False, str(ex))
+            check(e_cat, "15개 페이지 라이브 아이콘 링크 ?v=20261225f", False, str(ex))
         try:
             st, hd, ogb = http_get(LIVE + "assets/og-cover.png?v=" + E_VER)
             logb = (PROJECT / "assets" / "og-cover.png").read_bytes()
@@ -2335,11 +2335,11 @@ def main():
             egp.goto(LIVE, wait_until="load"); egp.wait_for_timeout(600)
             eginfo = egp.evaluate("""async () => {
               const link = document.querySelector('link[rel="icon"]'), apple = document.querySelector('link[rel="apple-touch-icon"]'), man = document.querySelector('link[rel="manifest"]');
-              const urls = ['assets/favicon.svg?v=20261225e', 'assets/icon-192.png?v=20261225e', 'assets/icon-512.png?v=20261225e', 'assets/apple-touch-icon.png?v=20261225e'];
+              const urls = ['assets/favicon.svg?v=20261225f', 'assets/icon-192.png?v=20261225f', 'assets/icon-512.png?v=20261225f', 'assets/apple-touch-icon.png?v=20261225f'];
               const res = {};
               for (const u of urls) { const r = await fetch(u, {cache: 'no-store'}); res[u] = { status: r.status, type: (r.headers.get('content-type') || '').split(';')[0], len: (await r.blob()).size }; }
-              const svg = await fetch('assets/favicon.svg?v=20261225e').then(r => r.text());
-              const img = new Image(); img.src = 'assets/favicon.svg?v=20261225e'; await img.decode();
+              const svg = await fetch('assets/favicon.svg?v=20261225f').then(r => r.text());
+              const img = new Image(); img.src = 'assets/favicon.svg?v=20261225f'; await img.decode();
               const c = document.createElement('canvas'); c.width = 64; c.height = 64; const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, 64, 64);
               const d = cx.getImageData(0, 0, 64, 64).data; let ivory = 0, green = 0, gold = 0;
               for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i+1], b = d[i+2];
@@ -2349,9 +2349,9 @@ def main():
             }""")
             tc = {u: v["type"] for u, v in eginfo["res"].items()}
             ok_res = all(v["status"] == 200 and v["len"] > 500 for v in eginfo["res"].values())
-            check(e_cat, "라이브 홈 브라우저: <link rel=icon>·apple-touch-icon·manifest href = ?v=20261225e · 아이콘 4종 fetch 200 · SVG 64×64 디코드",
-                  eginfo["icon"] == "assets/favicon.svg?v=20261225e" and eginfo["apple"] == "assets/apple-touch-icon.png?v=20261225e"
-                  and eginfo["manifest"] == "manifest.json?v=20261225e" and ok_res and tc.get("assets/favicon.svg?v=20261225e") == "image/svg+xml"
+            check(e_cat, "라이브 홈 브라우저: <link rel=icon>·apple-touch-icon·manifest href = ?v=20261225f · 아이콘 4종 fetch 200 · SVG 64×64 디코드",
+                  eginfo["icon"] == "assets/favicon.svg?v=20261225f" and eginfo["apple"] == "assets/apple-touch-icon.png?v=20261225f"
+                  and eginfo["manifest"] == "manifest.json?v=20261225f" and ok_res and tc.get("assets/favicon.svg?v=20261225f") == "image/svg+xml"
                   and all(tc.get(u) == "image/png" for u in tc if u.endswith(".png"))
                   and eginfo["img"] == {"w": 64, "h": 64} and eginfo["spade"] and not eginfo["old"],
                   str({"icon": eginfo["icon"], "res": eginfo["res"], "img": eginfo["img"]}))
@@ -2362,13 +2362,77 @@ def main():
                 egp.set_content("<body style='margin:0;background:#8a8f8c;height:240px;box-sizing:border-box;display:flex;gap:16px;align-items:flex-end;padding:16px;font:12px sans-serif;color:#fff'>" + "".join(
                     f"<div style='text-align:center'><img src='{LIVE}assets/favicon.svg?v={E_VER}' width='{s}' height='{s}' style='display:block'><div>{s}px</div></div>" for s in (16, 32, 64, 128, 180)) + "</body>")
                 egp.wait_for_timeout(400)
-                egp.screenshot(path=str(PROJECT / "preview-live-20261225e-favicon-sizes.png"))
+                egp.screenshot(path=str(PROJECT / "preview-live-20261225f-favicon-sizes.png"))
             except Exception:
                 pass
         except Exception as ex:
             check(e_cat, "라이브 홈 브라우저 파비콘 로드·렌더", False, str(ex))
         finally:
             egctx.close()
+
+        # ---- 라이브 20261225f: 페이지 안 브랜드 로고(헤더·사이드바) — 아이콘 3안 반영 ----
+        l_cat = "라이브 20261225f 페이지 로고 3안"
+        try:
+            bad_logo = []
+            for pn in [(pg or "index.html") for pg in PAGES]:
+                st, hd, body = http_get(LIVE + pn)
+                tx = body.decode("utf-8", "ignore")
+                if not (st == 200 and tx.count('<span class="logo-mark">') == 2 and tx.count('class="logo-svg"') == 2
+                        and tx.count('hmb-logo-h-tile') == 2 and tx.count('hmb-logo-s-tile') == 2
+                        and tx.count('M32 22.2') == 2 and 'rect x="7.5" y="2.8"' not in tx):
+                    bad_logo.append((pn, st))
+            check(l_cat, "15개 페이지 라이브 HTML: 로고 자리 2곳에 3안 인라인 SVG(hmb-logo-h/s-* · 스페이드 패스) · 옛 카드 로고 0건", not bad_logo, str(bad_logo))
+        except Exception as ex:
+            check(l_cat, "15개 페이지 라이브 HTML: 로고 3안 반영", False, str(ex))
+
+        # 데스크톱 라이트·다크 / 모바일에서 로고 렌더 확인 + 스크린샷
+        lctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        lp = lctx.new_page(); attach(lp, "live-25f-logo"); lp.set_default_timeout(9000)
+        try:
+            lp.goto(LIVE, wait_until="load"); lp.wait_for_timeout(650)
+            ld = lp.evaluate("""() => { const h = document.querySelector('.site-header .logo-mark'); const hs = h ? h.querySelector('svg.logo-svg') : null;
+              const hr = h.getBoundingClientRect(), sr = hs ? hs.getBoundingClientRect() : null; const cs = getComputedStyle(h);
+              const lg = document.querySelector('.site-header .logo').getBoundingClientRect(), nav = document.querySelector('.site-nav').getBoundingClientRect();
+              return { w: Math.round(hr.width), h: Math.round(hr.height), radius: cs.borderRadius, bgImage: cs.backgroundImage,
+                       svgW: sr ? Math.round(sr.width) : 0, vb: hs ? hs.getAttribute('viewBox') : '', cls: hs ? hs.getAttribute('class') : '',
+                       logoRight: Math.round(lg.right), navLeft: Math.round(nav.left), sw: document.documentElement.scrollWidth }; }""")
+            check(l_cat, "라이브 데스크톱 1440 헤더 로고: 40×40 · 둥근 모서리 12px · 옛 초록 배경 없음 · svg.logo-svg 40×40 · viewBox 0 0 64 64 · 메뉴와 겹침 없음",
+                  ld["w"] == 40 and ld["h"] == 40 and ld["radius"] == "12px" and ld["bgImage"] == "none" and ld["cls"] == "logo-svg"
+                  and ld["vb"] == "0 0 64 64" and ld["svgW"] == 40 and ld["logoRight"] <= ld["navLeft"] and ld["sw"] <= 1441, str(ld))
+            lp.screenshot(path=str(PROJECT / "preview-live-20261225f-home-desktop.png"))
+            lp.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
+            lp.reload(wait_until="load"); lp.wait_for_timeout(600)
+            ldk = lp.evaluate("""() => { const h = document.querySelector('.site-header .logo-mark'); const cs = getComputedStyle(h);
+              return { theme: document.documentElement.dataset.theme, shadow: cs.boxShadow, w: Math.round(h.getBoundingClientRect().width) }; }""")
+            check(l_cat, "라이브 다크 모드: 로고 40×40 유지 · 밝은 테두리 링으로 어두운 헤더에서도 윤곽 표시",
+                  ldk["theme"] == "dark" and ldk["w"] == 40 and "190, 242, 210" in ldk["shadow"], str(ldk))
+            lp.screenshot(path=str(PROJECT / "preview-live-20261225f-home-desktop-dark.png"))
+            lp.evaluate("() => { try { localStorage.setItem('md:theme', 'light'); } catch (e) {} }")
+        except Exception as ex:
+            check(l_cat, "라이브 데스크톱 헤더 로고 렌더", False, str(ex))
+        finally:
+            lctx.close()
+
+        lmctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        lmp = lmctx.new_page(); attach(lmp, "live-25f-logo-m"); lmp.set_default_timeout(9000)
+        try:
+            lmp.goto(LIVE, wait_until="load"); lmp.wait_for_timeout(600)
+            lm = lmp.evaluate("""() => { const h = document.querySelector('.site-header .logo-mark'); const hr = h.getBoundingClientRect(); const cs = getComputedStyle(h);
+              const lg = document.querySelector('.site-header .logo').getBoundingClientRect(), ts = document.getElementById('theme-switch').getBoundingClientRect();
+              return { w: Math.round(hr.width), h: Math.round(hr.height), radius: cs.borderRadius, logoRight: Math.round(lg.right), tsLeft: Math.round(ts.left), tsRight: Math.round(ts.right), sw: document.documentElement.scrollWidth }; }""")
+            check(l_cat, "라이브 모바일 390 헤더 로고: 36×36 · 둥근 모서리 11px · 테마 스위치와 겹침 없음 · 가로 넘침 0",
+                  lm["w"] == 36 and lm["h"] == 36 and lm["radius"] == "11px" and lm["logoRight"] <= lm["tsLeft"] and lm["tsRight"] <= 390 and lm["sw"] <= 391, str(lm))
+            lmp.screenshot(path=str(PROJECT / "preview-live-20261225f-home-mobile.png"))
+            lmp.locator("#nav-toggle").tap(); lmp.wait_for_timeout(420)
+            lmd = lmp.evaluate("""() => { const b = document.querySelector('.sidebar-brand .logo-mark'); const r = b ? b.getBoundingClientRect() : null; const svg = b ? b.querySelector('svg.logo-svg') : null;
+              return { w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0, vb: svg ? svg.getAttribute('viewBox') : '', vis: getComputedStyle(document.getElementById('site-sidebar')).visibility }; }""")
+            check(l_cat, "라이브 모바일 드로어: 사이드바 브랜드 로고 36×36 · 3안 svg.logo-svg 64×64 표시",
+                  lmd["w"] == 36 and lmd["h"] == 36 and lmd["vb"] == "0 0 64 64" and lmd["vis"] == "visible", str(lmd))
+            lmp.screenshot(path=str(PROJECT / "preview-live-20261225f-mobile-drawer.png"))
+        except Exception as ex:
+            check(l_cat, "라이브 모바일 헤더·드로어 로고 렌더", False, str(ex))
+        finally:
+            lmctx.close()
 
         browser.close()
 

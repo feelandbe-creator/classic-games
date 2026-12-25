@@ -81,7 +81,7 @@ projects/classic-games/
 │   ├── freecell.js · klondike.js · spider.js · sudoku.js · minesweeper.js · mahjong.js · shisensho.js · gomoku.js
 │   └── home.js           홈(게임 카드 하단 기록 요약)
 ├── tools/
-│   ├── build_pages.py    공통 레이아웃 + 게임별 규칙·FAQ로 HTML 15종 생성
+│   ├── build_pages.py    공통 레이아웃 + 게임별 규칙·FAQ로 HTML 15종 생성 (헤더·사이드바 브랜드 로고 `logo_mark` 3안 인라인 SVG 포함)
 │   ├── make_icons.py     PWA 아이콘 PNG 생성 (icon-source-1024.png → 512·192·180 LANCZOS)
 │   └── icon-source-1024.png  PWA 아이콘 원본 도안 (2026-12-25 3안 · 아이보리 타일 & 스페이드)
 ├── test/
@@ -125,7 +125,7 @@ GitHub Pages(`main` 브랜치 루트)로 `https://feelandbe-creator.github.io/cl
 1. `tools/build_pages.py`의 `BRAND`, `SLOGAN`, `SITE`(사이트 URL), `MAIL` 후 재실행: `python3 projects/classic-games/tools/build_pages.py`
 2. `manifest.json`의 `name` / `short_name`
 3. `tools/build_pages.py`의 `VERSION`과 `sw.js`의 `VERSION`(캐시 갱신용)을 함께 올림, `CACHE_PREFIX`
-4. `assets/favicon.svg`, `assets/icon-*.png`(또는 `tools/make_icons.py` 수정 후 재생성), `assets/og-cover.png`(`tools/make_og.py` 수정 후 재생성)
+4. `assets/favicon.svg`, `assets/icon-*.png`(또는 `tools/make_icons.py` 수정 후 재생성), `assets/og-cover.png`(`tools/make_og.py` 수정 후 재생성), `tools/build_pages.py`의 `logo_mark()`(헤더·사이드바 인라인 브랜드 로고 — 3안 64×64 벡터)
    - `localStorage` 키(`md:` 접두사)·백업 코드 접두사(`MD1.`)·`sw.js` 캐시 접두사(`minddeck-static-`)·시드 해시(`minddeck:`)는 내부 기술 키이므로 브랜드가 바뀌어도 그대로 둡니다.
 5. `robots.txt` · `sitemap.xml`의 URL
 
