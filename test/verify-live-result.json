@@ -1,12 +1,12 @@
 {
   "url": "https://feelandbe-creator.github.io/classic-games/",
-  "passed": 316,
+  "passed": 332,
   "failed": 0,
-  "total": 316,
+  "total": 332,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-25 22:37:07",
-  "note": "v=20261225g — 라이브 검증(커밋 6b38c6e 배포 후)을 4개 파트로 나눠 실행, 모두 ALL PASS(콘솔 에러 0 · 요청 실패 0 · 외부 요청 0): A HTTP 18페이지·에셋 + 데스크톱 121 · B 모바일 390 49 · C 20261224d~20261225i(자동 저장·배우기 12종·툴바·다크·브랜드) 96 · D 20261225b~g(태그라인 12종·뒤집기·가로 팝업·아이콘·로고·신규 3종) 50 = 316. 라이브 스크린샷 preview-live-20261225g-home-desktop·pyramid·nonogram·2048 갱신."
+  "timestamp": "2026-12-25 23:54:00",
+  "note": "v=20261225h — 라이브 검증(커밋 7dbd880 배포 후)을 5개 파트로 나눠 실행, 모두 ALL PASS(콘솔 에러 0 · 요청 실패 0 · 외부 요청 0): A HTTP 18페이지·에셋 + 데스크톱 121 · B 모바일 390 49 · C 20261224d~25i(자동 저장·배우기·툴바·다크·브랜드) 96 · D 20261225b~g(태그라인·뒤집기·가로 팝업·아이콘·로고) 34 · E 20261225h 신규 3종(11) + 보상 4종·백업 파일(.json) 21 = 32 = 332. 라이브 스크린샷 preview-live-20261225h-home-tier·theme-locked·theme-unlocked·overtake·pace·gallery·backup·home-mobile·mobile-settings 등 갱신."
 }

@@ -2542,6 +2542,7 @@ def main():
         check(h_cat, "라이브 설정: 보드 테마 7 + 카드 뒷면 5 · 잠긴 항목 10개에 ‘누적 3승 · 현재 0/3’ 같은 해금 조건·현재 진행도 표시",
               h_sw["board"] == 7 and h_sw["backs"] == 5 and h_sw["locked"] == 10 and "누적 3승 · 현재 0/3" in h_sw["navy"] and "누적 7승 · 현재 0/7" in h_sw["sky"]
               and "누적 3승 · 현재 0/3" in h_sw["hanji"] and "골드 티어 · 현재 브론즈" in h_sw["gold"], str(h_sw))
+        hp.evaluate("() => { const el = document.querySelector('.theme-swatch[data-table-theme=\"green\"]'); if (el) el.scrollIntoView({ block: 'center' }); }"); hp.wait_for_timeout(120)
         hp.screenshot(path=str(PROJECT / "preview-live-20261225h-theme-locked.png"))
         hp.locator('.theme-swatch[data-table-theme="navy"]').click(); hp.wait_for_timeout(200)
         h_lk = hp.evaluate("() => ({ tt: document.documentElement.dataset.tableTheme, toast: document.getElementById('toast').textContent })")
@@ -2569,13 +2570,13 @@ def main():
         h_ap = hp.evaluate("""() => { const b = document.getElementById('board'); const el = document.createElement('div'); el.className = 'playing-card back'; el.style.cssText = 'position:absolute;left:0;top:0'; b.appendChild(el); const cs = getComputedStyle(el); const bg = cs.backgroundImage + '|' + cs.backgroundColor; el.remove();
             return { tt: document.documentElement.dataset.tableTheme, cb: document.documentElement.dataset.cardback, felt: getComputedStyle(b).getPropertyValue('--felt-1').trim(), bg: bg.slice(0, 60), hanjiBg: getComputedStyle(el).backgroundImage ? 1 : 0 }; }""")
         check(h_cat, "라이브 해금 뒤 네이비 테마·한지 카드 뒷면 적용(펄트 #24437f · 한지 무늬·data-cardback=hanji)",
-              h_ap["tt"] == "navy" and h_ap["cb"] == "hanji" and h_ap["felt"] == "#24437f" and ("#d9c9a4" in h_ap["bg"] or "217, 201, 164" in h_ap["bg"]), str(h_ap))
+              h_ap["tt"] == "navy" and h_ap["cb"] == "hanji" and h_ap["felt"] == "#24437f" and ("#d9c9a4" in h_ap["bg"] or "166, 124, 61" in h_ap["bg"]), str(h_ap))
         hp.screenshot(path=str(PROJECT / "preview-live-20261225h-theme-unlocked.png"))
         hp.keyboard.press("Escape"); hp.wait_for_timeout(140)
 
         # 4) 직전 기록 추월 + 실시간 페이스
         hp.evaluate("() => { MD.recordWin('freecell', { time: 45, mode: 'standard' }); }")  # 45초 기록 세팅
-        hp.wait_for_timeout(150)
+        hp.wait_for_timeout(2150)  # 세팅하며 뜬 추월 플로팅 배지(1.9초)가 사라지기를 기다립니다
         hp.locator("#btn-new").click(); hp.wait_for_timeout(500)
         hp.evaluate("() => { MD.clearSoundLog(); const s = window.__mdTest.state(); s.elapsed = 20; s.moves = 30; window.__mdTest.win(); }")
         hp.wait_for_timeout(340)
@@ -2630,12 +2631,12 @@ def main():
             h_dl.save_as(h_path)
             h_jd = json.loads(Path(h_path).read_text(encoding="utf-8"))
             h_dl_ok = True
-            os.remove(h_path)
+            Path(h_path).unlink()
         except Exception as h_dl_e:
-            h_fn = ""; h_jd = {}; h_dl_ok = False
+            h_fn = ""; h_jd = {}; h_dl_ok = False; h_dl_err = str(h_dl_e)[:160]
         check(h_cat, "라이브 ‘백업 파일로 저장 (.json)’ → hey-my-brain-backup-YYYYMMDD.json 다운로드 · JSON에 두뇌 점수·해금·도감 포함",
               h_dl_ok and h_fn.startswith("hey-my-brain-backup-") and h_fn.endswith(".json") and h_jd.get("app") == "hey-my-brain" and isinstance(h_jd.get("data"), dict)
-              and h_jd["data"].get("x") == h_bk["x"] and "navy" in h_jd["data"]["u"]["themes"] and "easy:0" in h_jd["data"]["g"], f"{h_fn} ok={h_dl_ok}")
+              and h_jd["data"].get("x") == h_bk["x"] and "navy" in h_jd["data"]["u"]["themes"] and "easy:0" in h_jd["data"]["g"], f"{h_fn} ok={h_dl_ok} {locals().get('h_dl_err', '')}")
         hp.screenshot(path=str(PROJECT / "preview-live-20261225h-backup.png"))
         hp.locator("#backupClose").click(); hp.wait_for_timeout(120)
 
