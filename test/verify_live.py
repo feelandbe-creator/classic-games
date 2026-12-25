@@ -305,7 +305,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261225b 배포 반영", "v=20261225b" in up["css"] and "v=20261225b" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261225c 배포 반영", "v=20261225c" in up["css"] and "v=20261225c" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -1345,7 +1345,7 @@ def main():
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-landscape-block-puzzle.png"))
         mp.set_viewport_size({"width": 390, "height": 844}); mp.wait_for_timeout(400)
 
-        # ---- 라이브 20261224d: 9종 자동 저장·복원 · 사라락 상수(660ms/260ms) · 모바일 3버튼 팝업 ----
+        # ---- 라이브 20261224d: 9종 자동 저장·복원 · 사라락 상수(20261225c 720ms/320ms) · 모바일 3버튼 팝업 ----
         dctx = browser.new_context(viewport={"width": 1440, "height": 900})
         dp = dctx.new_page(); attach(dp, "live-d24")
 
@@ -1365,11 +1365,11 @@ def main():
         d1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, moves: s.moves, msg: document.getElementById('status-msg').textContent, undoDisabled: document.getElementById('btn-undo').disabled, flips: MD.FLIP_MS, step: MD.AUTO_STEP_MS, ease: MD.FLIP_EASE }; }")
         check("라이브 20261224d", "프리셀: 새로고침 후 자동 저장 복원(같은 판·이동 수·undo 스택) · '이어서' 안내",
               d1["seed"] == d0["seed"] and d1["moves"] == d0["moves"] and "이어서" in d1["msg"] and not d1["undoDisabled"], str({k: d1[k] for k in ("seed", "moves", "msg", "undoDisabled")}))
-        check("라이브 20261224d", "사라락 상수: FLIP_MS 660 · AUTO_STEP_MS 260 · FLIP_EASE cubic-bezier(0.22, 1, 0.36, 1)",
-              d1["flips"] == 660 and d1["step"] == 260 and d1["ease"] == "cubic-bezier(0.22, 1, 0.36, 1)", str({k: d1[k] for k in ("flips", "step", "ease")}))
+        check("라이브 20261224d", "사라락 상수(20261225c 완화): FLIP_MS 720 · AUTO_STEP_MS 320 · FLIP_EASE cubic-bezier(0.3, 0.55, 0.22, 1)",
+              d1["flips"] == 720 and d1["step"] == 320 and d1["ease"] == "cubic-bezier(0.3, 0.55, 0.22, 1)", str({k: d1[k] for k in ("flips", "step", "ease")}))
         dp.screenshot(path=str(PROJECT / "preview-live-autosave-restored-freecell.png"))
         dp.wait_for_timeout(80)
-        # 프리셀 원탭 자동 이동 660ms 비행(자동 저장 복원 화면 위에서)
+        # 프리셀 원탭 자동 이동 720ms 비행(자동 저장 복원 화면 위에서)
         dp.evaluate("() => { localStorage.setItem('md:autofound', 'false'); localStorage.setItem('md:autocomplete', 'false'); }")
         dp.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
             window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0],
@@ -1377,8 +1377,8 @@ def main():
         dp.wait_for_timeout(260)
         dp.locator('#tabRow .col[data-c="0"] .playing-card').last.click(); dp.wait_for_timeout(110)
         df = dp.evaluate("() => { const fl = document.querySelector('.playing-card.flipping'); return { n: document.querySelectorAll('.playing-card.flipping').length, tr: fl ? fl.style.transition : '' }; }")
-        check("라이브 20261224d", "프리셀 원탭 자동 이동: 660ms FLIP 비행(cubic-bezier(0.22, 1, 0.36, 1))",
-              df["n"] >= 1 and "660ms" in df["tr"] and "cubic-bezier(0.22, 1, 0.36, 1)" in df["tr"], str(df))
+        check("라이브 20261224d", "프리셀 원탭 자동 이동: 720ms FLIP 비행(cubic-bezier(0.3, 0.55, 0.22, 1))",
+              df["n"] >= 1 and "720ms" in df["tr"] and "cubic-bezier(0.3, 0.55, 0.22, 1)" in df["tr"], str(df))
         dp.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); localStorage.removeItem('md:freecell:save'); localStorage.removeItem('md:progress'); }")
 
         # 클론다이크
@@ -1839,8 +1839,8 @@ def main():
             return { wrap: !!document.querySelector('.game-toolbar .tb-main') && !!document.querySelector('.game-toolbar .tb-extra-panel'), nowrap: cs ? cs.flexWrap : null, minH: cs ? cs.minHeight : null,
               tabular: cb ? cb.fontVariantNumeric : null, timeMin: cb ? parseFloat(cb.minWidth) : 0, cssRule: css.indexOf('flex-wrap: nowrap') >= 0 && css.indexOf('tabular-nums') >= 0,
               vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ') }; }""")
-        check(g_cat, "라이브 CSS·구조: v=20261225b · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
-              ("v=20261225b" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
+        check(g_cat, "라이브 CSS·구조: v=20261225c · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
+              ("v=20261225c" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
               and g_live["tabular"] == "tabular-nums" and g_live["timeMin"] > 20 and g_live["cssRule"], str(g_live))
         for gg in ("freecell", "sudoku", "minesweeper", "mahjong", "gomoku"):
             gp.goto(LIVE + gg + ".html?test=1", wait_until="load"); gp.wait_for_timeout(460)
@@ -1913,8 +1913,8 @@ def main():
         hp.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
         hp.goto(LIVE + "daily-puzzle.html", wait_until="load"); hp.wait_for_timeout(600)
         hdp = hp.evaluate(HCELL)
-        check(h_cat, "라이브 daily-puzzle 다크: v=20261225b 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
-              ("v=20261225b" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
+        check(h_cat, "라이브 daily-puzzle 다크: v=20261225c 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
+              ("v=20261225c" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
               and hdp["n"] == 81 and hdp["givens"] >= 22 and hdp["minG"] >= 7.0 and hdp["gBg"] == "rgb(24, 35, 58)" and hdp["gFg"] == "rgb(241, 245, 249)"
               and hdp["eBg"] == "rgb(19, 28, 46)" and hdp["eCr"] >= 7.0 and hdp["gBorder"] in ("rgb(51, 69, 106)", "rgb(203, 213, 225)") and hdp["sw"] <= 1441,
               str(hdp)[:420])
@@ -2014,14 +2014,14 @@ def main():
                      vis: !!(t && cs.display !== 'none' && r.width > 0), old: document.body.innerText.indexOf('잠깐 쉬어가는 한 판') >= 0,
                      vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' '),
                      kicker: (document.getElementById('quickKicker') || {}).textContent || '', sw: document.documentElement.scrollWidth }; }""")
-        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225b 반영 · ‘지금 바로 한 판’ 유지",
-              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225b" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
+        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225c 반영 · ‘지금 바로 한 판’ 유지",
+              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225c" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
         sw_txt = tp.evaluate("() => fetch('sw.js').then(r => r.text())")
-        check(t_cat, "라이브 sw.js 캐시 버전 20261225b", "const VERSION = '20261225b'" in sw_txt, sw_txt[:80])
+        check(t_cat, "라이브 sw.js 캐시 버전 20261225c", "const VERSION = '20261225c'" in sw_txt, sw_txt[:80])
         og_bytes = tp.evaluate("() => fetch('assets/og-cover.png', {cache: 'no-store'}).then(r => r.blob()).then(b => b.size)")
         check(t_cat, "라이브 OG 이미지(og-cover.png) 재생성 반영 · 1200×630 PNG", isinstance(og_bytes, int) and og_bytes > 20000, str(og_bytes))
         tp.evaluate("() => window.scrollTo(0, 0)"); tp.wait_for_timeout(150)
-        tp.screenshot(path=str(PROJECT / "preview-live-20261225b-home-desktop.png"))
+        tp.screenshot(path=str(PROJECT / "preview-live-20261225c-home-desktop.png"))
         tctx.close()
 
         tmctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -2032,10 +2032,163 @@ def main():
                      vis: !!(t && r.width > 0), old: document.body.innerText.indexOf('잠깐 쉬어가는 한 판') >= 0, sw: document.documentElement.scrollWidth }; }""")
         check(t_cat, "라이브 모바일 390 홈: 새 태그라인 표시·잘림 없음·화면 안 · 옛 태그라인 0건 · 가로 넘침 0",
               tm["tag"] == TAG_NEW and tm["vis"] and not tm["clip"] and tm["right"] <= 390 and not tm["old"] and tm["sw"] <= 391, str(tm))
-        tmp.screenshot(path=str(PROJECT / "preview-live-20261225b-home-mobile.png"))
+        tmp.screenshot(path=str(PROJECT / "preview-live-20261225c-home-mobile.png"))
         tmctx.close()
 
         mctx.close()
+
+        # ================= 라이브 20261225c: 카드 뒤집기 애니메이션 · 자동 이동 완화 · 스파이더 클릭 버그 · 클리어 판 중복 방지 =================
+        f_cat = "라이브 20261225c 뒤집기·자동이동"
+        EASE_NEW = "cubic-bezier(0.3, 0.55, 0.22, 1)"
+        fctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        fp = fctx.new_page(); attach(fp, "live-25c"); fp.set_default_timeout(9000)
+        fp.goto(LIVE + "klondike.html?test=1", wait_until="load"); fp.wait_for_timeout(520)
+        fp.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); localStorage.removeItem('md:klondike:save'); }")
+        fp.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+            window.__mdTest.setState({ found: [0,0,0,0], stock: [], waste: [],
+              tab: [[C(10,0,false), C(5,0), C(4,1), C(3,3)], [C(6,1)], [C(12,0)], [C(9,1)], [C(9,2)], [C(9,3)], [C(2,0)]] }); }""")
+        fp.wait_for_timeout(260)
+        fp.locator('#tabRow .col[data-c="0"] .playing-card[data-i="1"]').click(position={"x": 22, "y": 14})
+        fp.wait_for_timeout(55)
+        frv = fp.evaluate("""() => { const c = document.querySelector('#tabRow .col[data-c="0"] .playing-card'); const cov = c ? c.querySelector('.card-flip-cover') : null;
+            const cs = c ? getComputedStyle(c) : null; const cvs = cov ? getComputedStyle(cov) : null; const fl = document.querySelector('.playing-card.flipping');
+            return { cls: c ? c.className : '', anim: cs ? cs.animationName : '', dur: cs ? cs.animationDuration : '', cover: !!cov, coverAnim: cvs ? cvs.animationName : '', coverDur: cvs ? cvs.animationDuration : '',
+                     flipN: document.querySelectorAll('.playing-card.flipping').length, tr: fl ? fl.style.transition : '' }; }""")
+        check(f_cat, "라이브 클론다이크 열 뒷면→앞면: 2단계 3D 플립(cardFlipReveal 0.36s · 뒷면 커버 cardFlipCoverHide) + 이동 카드 FLIP 720ms · 새 이징",
+              ("card-reveal" in frv["cls"]) and frv["anim"] == "cardFlipReveal" and frv["dur"] == "0.36s" and frv["cover"] and frv["coverAnim"] == "cardFlipCoverHide"
+              and frv["flipN"] >= 3 and "720ms" in frv["tr"] and EASE_NEW in frv["tr"], str(frv))
+        fp.screenshot(path=str(PROJECT / "preview-live-20261225c-klondike-reveal-flip.png"))
+        fp.wait_for_timeout(470)
+        frv2 = fp.evaluate("""() => { const c = document.querySelector('#tabRow .col[data-c="0"] .playing-card'); return { cls: c.className, cover: !!c.querySelector('.card-flip-cover'), anim: getComputedStyle(c).animationName }; }""")
+        check(f_cat, "라이브 클론다이크 열 공개 플립 종료: .card-reveal·뒷면 커버 제거 · 앞면 유지", "card-reveal" not in frv2["cls"] and not frv2["cover"] and frv2["anim"] == "none", str(frv2))
+
+        fp.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+            window.__mdTest.setState({ found: [0,0,0,0], stock: [C(2,0,false), C(13,1,false), C(12,2,false)], waste: [],
+              tab: [[C(5,0)], [C(6,1)], [C(7,2)], [C(8,3)], [C(9,0)], [C(10,1)], [C(11,2)]] }); }""")
+        fp.wait_for_timeout(240)
+        fp.locator(".stock-pile").click(); fp.wait_for_timeout(55)
+        fdr = fp.evaluate("""() => Array.from(document.querySelectorAll('.waste-pile .playing-card')).map(c => { const cs = getComputedStyle(c); const cov = c.querySelector('.card-flip-cover');
+            return { cls: c.className, anim: cs.animationName, dur: cs.animationDuration, delay: cs.animationDelay, dx: c.style.getPropertyValue('--fd-dx'), cover: !!cov,
+                     coverAnim: cov ? getComputedStyle(cov).animationName : '', z: c.style.zIndex }; })""")
+        check(f_cat, "라이브 클론다이크 덱→버린 더미 1장 뽑기: cardFlipDraw 0.38s · 덱 자리에서 날아오며 뒤집힘(--fd-dx 음수) · 뒷면 커버 · z 96",
+              len(fdr) == 1 and "card-flip-draw" in fdr[0]["cls"] and fdr[0]["anim"] == "cardFlipDraw" and fdr[0]["dur"] == "0.38s" and fdr[0]["delay"] == "0s"
+              and fdr[0]["cover"] and fdr[0]["coverAnim"] == "cardFlipCoverHide" and fdr[0]["dx"].startswith("-") and int(fdr[0]["z"] or "0") >= 96, str(fdr))
+        fp.screenshot(path=str(PROJECT / "preview-live-20261225c-klondike-draw-flip.png"))
+        fp.wait_for_timeout(520)
+        fdr2 = fp.evaluate("""() => { const c = document.querySelector('.waste-pile .playing-card'); return { cls: c.className, cover: !!c.querySelector('.card-flip-cover'), dx: c.style.getPropertyValue('--fd-dx') }; }""")
+        check(f_cat, "라이브 클론다이크 뽑기 뒤집기 종료: card-flip-draw·커버·변수 정리 · 버린 더미 유지", "card-flip-draw" not in fdr2["cls"] and not fdr2["cover"] and fdr2["dx"] == "", str(fdr2))
+
+        # 3장 뽑기 순차 시차
+        fp.evaluate("() => document.getElementById('btn-draw3').click()"); fp.wait_for_timeout(240)
+        fp.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+        fp.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+            window.__mdTest.setState({ found: [0,0,0,0], stock: [C(2,0,false), C(11,1,false), C(12,2,false), C(13,3,false), C(9,0,false), C(8,1,false)], waste: [],
+              tab: [[C(5,0)], [C(6,1)], [C(7,2)], [C(8,3)], [C(9,1)], [C(10,1)], [C(11,2)]] }); }""")
+        fp.wait_for_timeout(240)
+        fp.locator(".stock-pile").click(); fp.wait_for_timeout(55)
+        fd3 = fp.evaluate("""() => Array.from(document.querySelectorAll('.waste-pile .playing-card')).map(c => ({ cls: c.className, delay: getComputedStyle(c).animationDelay, dx: c.style.getPropertyValue('--fd-dx') }))""")
+        check(f_cat, "라이브 클론다이크 3장 뽑기: 3장 모두 cardFlipDraw · 60ms 시차(0/0.06/0.12s) · 순서대로 더 멀리서 출발",
+              len(fd3) == 3 and all("card-flip-draw" in x["cls"] for x in fd3) and [x["delay"] for x in fd3] == ["0s", "0.06s", "0.12s"]
+              and float(fd3[2]["dx"].replace("px", "")) < float(fd3[1]["dx"].replace("px", "")) < float(fd3[0]["dx"].replace("px", "")), str(fd3))
+        fp.screenshot(path=str(PROJECT / "preview-live-20261225c-klondike-draw3-flip.png"))
+        fp.wait_for_timeout(760)
+
+        # 클리어 판 중복 방지: 이동→클리어→다른 페이지→재진입
+        fp.evaluate("() => { document.getElementById('btn-draw1').click(); localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+        fp.wait_for_timeout(260)
+        kd_seed = fp.evaluate("() => window.__mdTest.state().seed")
+        fp.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+            window.__mdTest.setState({ found: [0,0,0,0], stock: [], waste: [], tab: [[C(5,0)], [C(6,1)], [C(7,2)], [C(8,3)], [C(9,0)], [C(10,1)], [C(11,2)]] }); }""")
+        fp.wait_for_timeout(240)
+        fp.evaluate("() => window.__mdTest.move({ z: 't', c: 0, i: 0 }, { z: 't', c: 1 })"); fp.wait_for_timeout(140)
+        kd_had_save = fp.evaluate("() => !!localStorage.getItem('md:klondike:save')")
+        fp.evaluate("() => window.__mdTest.win()"); fp.wait_for_timeout(160)
+        kd_gone = fp.evaluate("() => ({ save: localStorage.getItem('md:klondike:save'), prog: !!(JSON.parse(localStorage.getItem('md:progress') || '{}').klondike), cleared: MD.seedWasCleared('klondike', %d) })" % kd_seed)
+        fp.goto(LIVE + "index.html", wait_until="load"); fp.wait_for_timeout(480)
+        fp.goto(LIVE + "klondike.html?test=1", wait_until="load"); fp.wait_for_timeout(520)
+        kd_re = fp.evaluate("""() => { const s = window.__mdTest.state(); const dn = MD.dailyNumber('klondike'); const msg = document.getElementById('status-msg').textContent;
+            return { seed: s.seed, daily: !!s.daily, moves: s.moves, dn: dn, save: !!localStorage.getItem('md:klondike:save'), msg: msg }; }""")
+        check(f_cat, "라이브 클론다이크 클리어 → 다른 페이지 → 재진입: save·progress 삭제 · 방금 깬 판(#%d)이 아니라 새 판(moves 0 · 이어하기 아님)" % kd_seed,
+              kd_had_save and kd_gone["save"] is None and (not kd_gone["prog"]) and kd_gone["cleared"]
+              and kd_re["seed"] != kd_seed and kd_re["moves"] == 0 and (not kd_re["save"]) and "이어서" not in kd_re["msg"]
+              and ((kd_re["daily"] and kd_re["seed"] == kd_re["dn"]) or ((not kd_re["daily"]) and kd_re["seed"] != kd_re["dn"])), str(kd_re))
+        fp.screenshot(path=str(PROJECT / "preview-live-20261225c-klondike-desktop.png"))
+        fp.evaluate("() => { localStorage.removeItem('md:klondike:save'); localStorage.removeItem('md:klondike:cleared'); localStorage.removeItem('md:klondike:draw'); }")
+
+        # 스파이더: 4수트 배분 고유 id · 탭 이동 정상(카드가 새로 깔리듯 날아오지 않음) · 자동 저장 복원 뒤에도 정상
+        sp_js = fp.evaluate("() => fetch('js/spider.js', {cache:'no-store'}).then(r => r.text())")
+        check(f_cat, "라이브 배포 js/spider.js: 카드 고유 id('ABCD'[s]+r+'-run'+run / '-r' 복원 / '-tut' 배우기) · 옛 충돌 id('-s') 제거",
+              "-run" in sp_js and "'-r' + (++uidSeq)" in sp_js and "'-tut'" in sp_js and "+ '-s'" not in sp_js and "+ c.r + '-s'" not in sp_js, f"len={len(sp_js)}")
+        fp.goto(LIVE + "spider.html?test=1", wait_until="load"); fp.wait_for_timeout(500)
+        try: fp.wait_for_function("() => !window.__mdTest.dealing() && document.querySelectorAll('.deal-fly').length === 0", timeout=7000)
+        except Exception: pass
+        fp.wait_for_timeout(200)
+        fp.evaluate("() => { localStorage.removeItem('md:spider:save'); document.getElementById('btn-suit4').click(); }")
+        try: fp.wait_for_function("() => !window.__mdTest.dealing() && document.querySelectorAll('.deal-fly').length === 0", timeout=7000)
+        except Exception: pass
+        fp.wait_for_timeout(200)
+        DUPS_LIVE = "() => { const m = {}; let dup = 0, n = 0; for (const e of document.querySelectorAll('#tabRow .playing-card')) { const u = e.dataset.uid; if (!u) continue; n++; if (m[u]) dup++; m[u] = 1; } return { dup: dup, n: n }; }"
+        sdup = fp.evaluate(DUPS_LIVE)
+        CANDS_LIVE = """() => { const s = window.__mdTest.state(); const isSeq=(col,i)=>{ if(i<0||i>=col.length||!col[i].faceUp)return false; for(let k=i;k<col.length-1;k++){ if(!col[k+1].faceUp)return false; if(col[k].s!==col[k+1].s)return false; if(col[k].r!==col[k+1].r+1)return false;} return true; };
+            const canDrop=(c,col)=>col.length?(col[col.length-1].faceUp&&col[col.length-1].r===c.r+1):true;
+            for(let c=0;c<10;c++){const col=s.tab[c];for(let i=0;i<col.length;i++){if(!isSeq(col,i))continue;for(let d=0;d<10;d++){if(d===c)continue;if(!canDrop(col[i],s.tab[d]))continue;if(s.tab[d].length===0&&i===0)continue;return {c:c,i:i,d:d,len:col.length-i,r:col[i].r,s:col[i].s,dstOldLen:s.tab[d].length};}}} return null; }"""
+        sc = fp.evaluate(CANDS_LIVE)
+        ssp1 = None
+        if sc:
+            fp.locator(f'#tabRow .col[data-c="{sc["c"]}"] .playing-card[data-i="{sc["i"]}"]').click(position={"x": 20, "y": 12})
+            fp.wait_for_timeout(90)
+            ssp1 = fp.evaluate("""(c) => { const s = window.__mdTest.state(); return { moves: s.moves, flipping: document.querySelectorAll('.playing-card.flipping').length, dealFly: document.querySelectorAll('.deal-fly').length,
+                srcLen: s.tab[c.c].length, dstLen: s.tab[c.d].length, dstTop: s.tab[c.d][s.tab[c.d].length - 1], tr: (document.querySelector('.playing-card.flipping') || {style:{}}).style.transition }; }""", sc)
+            fp.screenshot(path=str(PROJECT / "preview-live-20261225c-spider-4suit-tap.png"))
+            fp.wait_for_timeout(860)
+        check(f_cat, "라이브 스파이더 4수트 배분: 카드 54장 data-uid 중복 0(수정 전 다수 충돌) · 원클릭 이동이 옮긴 묶음만 720ms FLIP(deal-fly 0 · 41장 난무 없음) · 상태 이동 유지",
+              sdup["dup"] == 0 and sdup["n"] == 54 and sc is not None and ssp1 is not None and ssp1["moves"] == 1 and ssp1["flipping"] == sc["len"]
+              and ssp1["dealFly"] == 0 and ssp1["srcLen"] == sc["i"] and ssp1["dstTop"]["r"] == sc["r"] and ssp1["dstLen"] == sc["dstOldLen"] + sc["len"]
+              and "720ms" in (ssp1["tr"] or ""), f"dup={sdup} cand={sc} after={ssp1}")
+        # 자동 저장 복원 뒤에도 id 중복 0 · 탭 이동 정상
+        fp.evaluate("() => { try { localStorage.setItem('md:autofound','false'); } catch (e) {} }")
+        fp.reload(wait_until="load"); fp.wait_for_timeout(620)
+        sdup2 = fp.evaluate(DUPS_LIVE)
+        smv0 = fp.evaluate("() => window.__mdTest.state().moves")
+        sc2 = fp.evaluate(CANDS_LIVE)
+        ssp2 = None
+        if sc2:
+            fp.locator(f'#tabRow .col[data-c="{sc2["c"]}"] .playing-card[data-i="{sc2["i"]}"]').click(position={"x": 20, "y": 12})
+            fp.wait_for_timeout(90)
+            ssp2 = fp.evaluate("""() => ({ moves: window.__mdTest.state().moves, flipping: document.querySelectorAll('.playing-card.flipping').length, dealFly: document.querySelectorAll('.deal-fly').length })""")
+            fp.wait_for_timeout(860)
+        check(f_cat, "라이브 스파이더 자동 저장 복원(새로고침) 뒤: data-uid 중복 0 · 카드 탭 시 옮긴 묶음만 FLIP(복원 전 41장 난무 버그 재발 없음) · moves 진행",
+              sdup2["dup"] == 0 and sdup2["n"] == 54 and sc2 is not None and ssp2 is not None and smv0 >= 1 and ssp2["moves"] == smv0 + 1
+              and ssp2["flipping"] == sc2["len"] and ssp2["dealFly"] == 0, f"dup={sdup2} mv0={smv0} after={ssp2}")
+        fp.evaluate("() => { localStorage.removeItem('md:spider:save'); localStorage.removeItem('md:spider:cleared'); localStorage.removeItem('md:progress'); }")
+        fctx.close()
+
+        # 모바일 390 터치: 클론다이크 뽑기 뒤집기 + 열 공개 뒤집기 스크린샷
+        fmctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        fmp = fmctx.new_page(); attach(fmp, "live-25c-m"); fmp.set_default_timeout(9000)
+        fmp.goto(LIVE + "klondike.html?test=1", wait_until="load"); fmp.wait_for_timeout(520)
+        fmp.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); localStorage.removeItem('md:klondike:save'); }")
+        fmp.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+            window.__mdTest.setState({ found: [0,0,0,0], stock: [C(2,0,false), C(13,1,false), C(12,2,false)], waste: [],
+              tab: [[C(10,0,false), C(5,0), C(4,1), C(3,3)], [C(6,1)], [C(12,0)], [C(9,1)], [C(9,2)], [C(9,3)], [C(2,0)]] }); }""")
+        fmp.wait_for_timeout(240)
+        fmp.locator(".stock-pile").tap(); fmp.wait_for_timeout(70)
+        fmd = fmp.evaluate("""() => { const c = document.querySelector('.waste-pile .playing-card'); if (!c) return null; const cs = getComputedStyle(c);
+            return { cls: c.className, anim: cs.animationName, dur: cs.animationDuration, cover: !!c.querySelector('.card-flip-cover'), dx: c.style.getPropertyValue('--fd-dx') }; }""")
+        check(f_cat, "라이브 모바일 390 터치: 클론다이크 덱 탭 → 버린 더미 카드가 날아오며 뒤집힘(cardFlipDraw 0.38s · 뒷면 커버)",
+              fmd is not None and "card-flip-draw" in fmd["cls"] and fmd["anim"] == "cardFlipDraw" and fmd["dur"] == "0.38s" and fmd["cover"] and fmd["dx"].startswith("-"), str(fmd))
+        fmp.screenshot(path=str(PROJECT / "preview-live-20261225c-klondike-mobile-draw.png"))
+        fmp.wait_for_timeout(560)
+        fmp.locator('#tabRow .col[data-c="0"] .playing-card[data-i="1"]').tap(position={"x": 22, "y": 14}); fmp.wait_for_timeout(70)
+        fmr = fmp.evaluate("""() => { const c = document.querySelector('#tabRow .col[data-c="0"] .playing-card'); const cs = c ? getComputedStyle(c) : null;
+            return { cls: c ? c.className : '', anim: cs ? cs.animationName : '', cover: !!(c && c.querySelector('.card-flip-cover')), flipN: document.querySelectorAll('.playing-card.flipping').length }; }""")
+        check(f_cat, "라이브 모바일 390 터치: 클론다이크 카드 탭 이동 → 아래 뒷면 카드 2단계 3D 플립(cardFlipReveal 0.36s + 뒷면 커버) · 이동 카드 FLIP",
+              ("card-reveal" in fmr["cls"]) and fmr["anim"] == "cardFlipReveal" and fmr["cover"] and fmr["flipN"] >= 3, str(fmr))
+        fmp.screenshot(path=str(PROJECT / "preview-live-20261225c-klondike-mobile-reveal.png"))
+        fmp.wait_for_timeout(820)
+        fmp.screenshot(path=str(PROJECT / "preview-live-20261225c-klondike-mobile.png"))
+        fmctx.close()
+
         browser.close()
 
     print("\n===== 라이브 요약 =====")

@@ -9,7 +9,7 @@
       지뢰찾기 첫 클릭 안전/깃발/우클릭/깃발 모드/난이도/패배 흐름,
       마작 솔리테어 144패 렌더/열린 패 짝 제거/Undo/힌트/셔플/레이아웃 전환/해법 검증/승리,
       사천성 144패 렌더/꺾은선 연결·빔/Undo/힌트/섞기/해법 검증/승리, 오목 AI 응수/무르기/힌트/승리/렌주룰
-    - 게임 종료 모달·배너 3버튼(새 게임 · 이 게임 한 번 더 · 취소) · 9종 자동 저장·복원 · 카드 자동 이동 660ms/260ms 사라락(데스크톱·모바일)
+    - 게임 종료 모달·배너 3버튼(새 게임 · 이 게임 한 번 더 · 취소) · 9종 자동 저장·복원 · 카드 자동 이동 720ms/320ms 사라락(데스크톱·모바일)
     - 규칙·FAQ 접힌 섹션, 라이트·다크 2단 테마(저장 전 기기 설정), 초슬림 푸터, 모바일 드로어
 (3) 검증 스크린샷을 projects/classic-games/preview-*.png 로 저장
 
@@ -822,7 +822,7 @@ def test_game_page_stats(browser):
         {"gid": "freecell", "modes": ["standard", "daily"], "labels": ["기본", "오늘의 도전"],
          "seed": "MD.recordWin('freecell',{time:215,mode:'daily',daily:true}); MD.recordWin('freecell',{time:300,mode:'standard',daily:false}); MD.recordWin('freecell',{time:100,mode:'daily',daily:true,dateKey:YK});",
          "today": ["1승", "1승"], "all": ["1승 · 최고 05:00", "2승 · 최고 01:40"], "total": "오늘 2승 · 누적 3승",
-         "steps": [("js", "window.__mdTest.win()", 320)], "after": {"daily": "2승"}, "after_total": "오늘 3승 · 누적 4승", "restart": "#btn-new"},
+         "steps": [("js", "document.getElementById('btn-daily').click()", 240), ("js", "window.__mdTest.win()", 320)], "after": {"daily": "2승"}, "after_total": "오늘 3승 · 누적 4승", "restart": "#btn-new"},
         {"gid": "klondike", "modes": ["1", "3"], "labels": ["1장", "3장"],
          "seed": "MD.recordWin('klondike',{time:160,mode:'1'}); MD.recordWin('klondike',{time:142,mode:'3',daily:true}); MD.recordWin('klondike',{time:100,mode:'3',dateKey:YK});",
          "today": ["1승", "1승"], "all": ["1승 · 최고 02:40", "2승 · 최고 01:40"], "total": "오늘 2승 · 누적 3승",
@@ -835,7 +835,7 @@ def test_game_page_stats(browser):
         {"gid": "sudoku", "modes": ["easy", "medium", "hard"], "labels": ["쉬움", "보통", "어려움"],
          "seed": "MD.recordWin('sudoku',{time:312,mode:'easy'}); MD.recordWin('sudoku',{time:280,mode:'daily',daily:true}); MD.recordWin('sudoku',{time:400,mode:'hard',dateKey:YK});",
          "today": ["1승", "1승", "—"], "all": ["1승 · 최고 05:12", "1승 · 최고 04:40", "1승 · 최고 06:40"], "total": "오늘 2승 · 누적 3승",
-         "steps": [("js", "window.__mdTest.win()", 320)], "after": {"medium": "2승"}, "after_total": "오늘 3승 · 누적 4승"},
+         "steps": [("js", "document.getElementById('btn-daily').click()", 240), ("js", "window.__mdTest.win()", 320)], "after": {"medium": "2승"}, "after_total": "오늘 3승 · 누적 4승"},
         {"gid": "minesweeper", "modes": ["beginner", "intermediate", "expert"], "labels": ["초급", "중급", "고급"],
          "seed": "MD.recordWin('minesweeper',{time:41,mode:'beginner'}); MD.recordLose('minesweeper',{time:20,mode:'beginner'}); MD.recordWin('minesweeper',{time:99,mode:'expert'});",
          "today": ["1승 1패", "—", "1승"], "all": ["1승 1패 · 승률 50% · 최고 00:41", "—", "1승 · 최고 01:39"], "total": "오늘 2승 1패 · 누적 2승 1패",
@@ -979,6 +979,8 @@ def test_game_page_stats(browser):
             mbad.append((gid, r))
     check(mcat, "모바일 390: 9종 게임 페이지 전적이 게임판 아래·규칙/FAQ 위 · 가로 넘침 0 · 잘림 0 · 값 표시", not mbad, str(mbad[:2]))
     goto(mp, "freecell.html?test=1", "gs-m-freecell2"); mp.wait_for_timeout(320)
+    # 20261225c · 오늘의 도전을 이미 깼으면 일반 진입은 새 무작위 판 → 명시적 '오늘의 도전' 버튼으로 오늘의 판을 연 뒤 승리
+    mp.evaluate("() => document.getElementById('btn-daily').click()"); mp.wait_for_timeout(240)
     mp.evaluate("() => window.__mdTest.win()"); mp.wait_for_timeout(300)
     mu = mp.evaluate("""() => { const box = document.getElementById('gameStats'); return {dailyToday: box.querySelector('[data-gs-cell="daily:today"]').textContent.trim(),
       total: box.querySelector('[data-gs-total]').textContent.trim(), sw: document.documentElement.scrollWidth,
@@ -2282,12 +2284,12 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261225b",
+    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261225c",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "block-puzzle.html" in sitemap and "daily-puzzle.html" in sitemap and "guides.html" in sitemap
           and "사천성" in man and "오목" in man and "블록 퍼즐" in man and "2026-12-24" in sitemap
           and "shisensho.html" in sw and "gomoku.html" in sw and "block-puzzle.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "js/block-puzzle.js" in sw
           and "daily-puzzle.html" in sw and "guides.html" in sw and "js/daily-puzzle.js" in sw and "js/guides.js" in sw
-          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261225b" in sw)
+          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261225c" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2307,15 +2309,15 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 9 and "v=20261225b" in home_txt)
+          and home_txt.count('data-card-stat=') == 9 and "v=20261225c" in home_txt)
     check(cat, "홈 HTML 개편 요소: 태그라인·큰 버튼·장면 영역·차별점·접힌 업데이트 · 이어하기/내 전적 박스 없음",
           "가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지." in home_txt and 'id="btn-3min"' in home_txt and 'href="daily-puzzle.html"' in home_txt
           and 'id="sceneArea"' in home_txt and 'id="sceneGrid"' in home_txt and 'class="diff-line"' in home_txt
           and 'id="quickPlay"' in home_txt and 'id="quickGo"' in home_txt and 'id="homeStreak"' in home_txt and 'id="homeBadges"' in home_txt
           and 'id="updatesDetails"' in home_txt and '<details class="updates-details"' in home_txt and 'class="gc-preview-svg"' in home_txt and "큰 글씨" in home_txt and "가입 없이 바로" in home_txt
           and all(x not in home_txt for x in ['id="continueArea"', 'id="continueGrid"', 'id="progressHead"', 'id="statsDetails"', 'id="stats-summary"', 'id="btn-backup"', 'id="btn-daily-cal"', 'data-stat-cell', 'id="stats"', 'class="home-stats"', "이어하기"]))
-    ver_bad = [f.name for f in html_files if "v=20261225b" not in f.read_text(encoding="utf-8") or "v=20261224i" in f.read_text(encoding="utf-8") or "v=20261224h" in f.read_text(encoding="utf-8") or "v=20261224g" in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261225b", not ver_bad, str(ver_bad))
+    ver_bad = [f.name for f in html_files if "v=20261225c" not in f.read_text(encoding="utf-8") or "v=20261225b" in f.read_text(encoding="utf-8") or "v=20261224i" in f.read_text(encoding="utf-8") or "v=20261224h" in f.read_text(encoding="utf-8") or "v=20261224g" in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261225c", not ver_bad, str(ver_bad))
     tag_bad = [f.name for f in html_files if "잠깐 쉬어가는 한 판" in f.read_text(encoding="utf-8") or "막히면 이유까지 알려드립니다" in f.read_text(encoding="utf-8")]
     og_src = (PROJECT / "tools" / "make_og.py").read_text(encoding="utf-8")
     check(cat, "태그라인 교체(20261225b): 새 문구 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 홈 반영 · 옛 태그라인 모든 HTML 0건 · make_og.py HEAD2 동일 · ‘지금 바로 한 판’ 문구 유지",
@@ -3093,7 +3095,7 @@ def test_card_visibility(browser):
     # 3장 뽑기 모드로 전환 후 덱 뽑기 → 버림패 3장 부채꼴, 맨 위 1장만 플레이 가능
     page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
     more_click(page, "#btn-draw3", 260)
-    page.locator(".stock-pile").click(); page.wait_for_timeout(200)
+    page.locator(".stock-pile").click(); page.wait_for_timeout(650)  # 20261225c 뽑기 뒤집기 연출(380ms + 3장 60ms 시차)이 끝난 뒤
     w = page.evaluate("""() => { const ws = Array.from(document.querySelectorAll('.waste-pile .playing-card'));
       const rects = ws.map(e => e.getBoundingClientRect()); const z = ws.map(e => e.dataset.z || '');
       const zidx = ws.map(e => parseInt(getComputedStyle(e).zIndex || '0', 10));
@@ -3709,6 +3711,8 @@ def test_stage1_record_tools(browser):
     # ---------- 오늘의 도전 결과 공유 ----------
     goto(page, "freecell.html?test=1", "s1r-fc"); page.wait_for_timeout(420)
     page.evaluate("""() => { window.__mdCopied = []; try { navigator.clipboard.writeText = function (t) { window.__mdCopied.push(t); return Promise.resolve(); }; } catch (e) {} }""")
+    # 20261225c · 오늘의 도전을 이미 깼으면 일반 진입은 새 무작위 판 → 명시적 '오늘의 도전' 버튼으로 오늘의 판을 연 뒤 승리
+    page.evaluate("() => document.getElementById('btn-daily').click()"); page.wait_for_timeout(240)
     page.evaluate("() => window.__mdTest.win()"); page.wait_for_timeout(2350)
     wm = page.evaluate("""() => { const ov = document.getElementById('overlay'); return { shown: !ov.hidden, btns: Array.from(ov.querySelectorAll('button')).map(b => b.textContent), seed: window.__mdTest.state().seed }; }""")
     check(cat, "오늘의 도전 클리어 승리 모달에 '결과 공유' 버튼 추가", wm["shown"] and "결과 공유" in wm["btns"] and "새 게임" in wm["btns"], str(wm["btns"]))
@@ -3793,6 +3797,8 @@ def test_stage1_record_tools(browser):
     page.locator("#calClose").click(); page.wait_for_timeout(120)
     check(cat, "게임 페이지 '지난 도전' → 현재 게임(프리셀) 칩 선택 상태 · 그 게임의 클리어 날짜 ✓ 표시",
           gc["shown"] and gc["pressed"] == ["freecell"] and gc["todayDone"] and gc["yestDone"], str(gc))
+    # 20261225c · 오늘의 도전을 이미 깼으면 일반 진입은 새 무작위 판 → 잘못된 ?daily= 가 '오늘의 도전'으로 떨어지는지 보려고 오늘 완료 기록만 비움
+    page.evaluate("() => { const s = MD.getStats(); if (s.daily && s.daily[MD.dateKey()]) delete s.daily[MD.dateKey()].freecell; MD.set('stats', s); try { localStorage.removeItem('md:freecell:cleared'); localStorage.removeItem('md:freecell:save'); } catch (e) {} }")
     # 미래·없는 날짜 ?daily= 는 무시하고 오늘의 도전으로 시작
     goto(page, "freecell.html?test=1&daily=2099-01-01", "s1r-fut"); page.wait_for_timeout(420)
     fu = page.evaluate("() => ({ dailyKey: window.__mdTest.state().dailyKey, today: MD.dateKey(), seed: window.__mdTest.state().seed, expect: MD.dailyNumber('freecell') })")
@@ -4504,7 +4510,7 @@ def test_onetap_polish(browser):
     fcstate = page.evaluate("""() => { const s = window.__mdTest.state(); return { col0: s.tab[0].length, col1: s.tab[1].map(c => c.r + '-' + c.s), moves: s.moves }; }""")
     fctr = (fcflip.get("sample") or {}).get("tr") or ""
     check(cat, "프리셀: 열 중간 카드(5♠) 클릭 한 번 → 5♠4♥3♣ 묶음 전체가 6♥ 열로 통째로 이동", fcstate["col0"] == 0 and fcstate["col1"] == ["6-1", "5-0", "4-1", "3-3"] and fcstate["moves"] == 1, str(fcstate))
-    check(cat, "프리셀 묶음 이동: 이동한 카드 3장 모두에 동시에 FLIP transform/transition(660ms · cubic-bezier(0.22,1,0.36,1))", fcflip["n"] >= 3 and "660ms" in fctr and "cubic-bezier(0.22, 1, 0.36, 1)" in fctr, f"n={fcflip['n']} tr={fctr}")
+    check(cat, "프리셀 묶음 이동: 이동한 카드 3장 모두에 동시에 FLIP transform/transition(720ms · cubic-bezier(0.3,0.55,0.22,1))", fcflip["n"] >= 3 and "720ms" in fctr and "cubic-bezier(0.3, 0.55, 0.22, 1)" in fctr, f"n={fcflip['n']} tr={fctr}")
     check(cat, "이동 중인 카드: z-index 최상단(120↑) + 끌어 올린 듯한 드래그 그림자(box-shadow)", fcflip["maxZ"] >= 120 and "px" in (fcflip.get("shadow") or ""), f"maxZ={fcflip['maxZ']}")
     page.wait_for_timeout(520)
 
@@ -4516,11 +4522,11 @@ def test_onetap_polish(browser):
     page.wait_for_timeout(260)
     page.evaluate("() => { window.__af = []; const mo = new MutationObserver(() => { const t = performance.now(); if (!window.__af.length || t - window.__af[window.__af.length - 1] > 40) window.__af.push(t); }); mo.observe(document.getElementById('topRow'), { childList: true }); window.__afmo = mo; }")
     page.evaluate("() => window.__mdTest.poke()")
-    afflip = page.evaluate(_FLIP_SCAN_JS, 1100)
+    afflip = page.evaluate(_FLIP_SCAN_JS, 1650)  # 320ms 간격 4장 = 1280ms 출발 + 720ms 비행(20261225c)
     afstate = page.evaluate("() => { const s = window.__mdTest.state(); return { found: s.found.slice(), free: s.free.filter(Boolean).length, ts: window.__af.slice() }; }")
     gaps = [round(afstate["ts"][i + 1] - afstate["ts"][i]) for i in range(len(afstate["ts"]) - 1)]
     check(cat, "프리셀 안전 카드 자동 파운데이션 연쇄: 4장이 각각 FLIP으로 파운데이션에 올라감(순간 배치 아님)", afflip["n"] >= 4 and afstate["found"] == [3, 3, 3, 3] and afstate["free"] == 0, f"n={afflip['n']} found={afstate['found']} free={afstate['free']}")
-    check(cat, "자동 연쇄 간격: 한 장씩 240~280ms 여유 있는 사라락 스텝(앞 카드가 날아가는 동안 다음 카드가 뒤따라 출발)", len(gaps) >= 2 and all(240 <= g <= 280 for g in gaps[:4]), f"gaps={gaps}")
+    check(cat, "자동 연쇄 간격: 한 장씩 300~340ms 여유 있는 사라락 스텝(앞 카드가 날아가는 동안 다음 카드가 뒤따라 출발)", len(gaps) >= 2 and all(300 <= g <= 345 for g in gaps[:4]), f"gaps={gaps}")
 
     # 자동 완성 — 묻지 않고 연속 FLIP으로 쭉 날아가며 끝내기
     page.evaluate("() => localStorage.setItem('md:autocomplete','true')")
@@ -4529,7 +4535,7 @@ def test_onetap_polish(browser):
         tab: [[C(13,0), C(12,0), C(11,0)], [C(13,1), C(12,1), C(11,1)], [C(13,2), C(12,2), C(11,2)], [C(13,3), C(12,3), C(11,3)], [], [], [], []] }); }""")
     page.wait_for_timeout(260)
     page.evaluate("() => window.__mdTest.poke()")
-    acflip = page.evaluate(_FLIP_SCAN_JS, 4300)
+    acflip = page.evaluate(_FLIP_SCAN_JS, 4900)  # 320ms 간격 12장 = 3840ms 출발 + 여유(20261225c)
     acstate = page.evaluate("() => { const s = window.__mdTest.state(); return { won: s.won, found: s.found.slice() }; }")
     check(cat, "프리셀 자동 완성: 12장이 연속 FLIP 애니메이션으로 파운데이션에 정리 → 52장 완성·승리", acstate["won"] and acstate["found"] == [13, 13, 13, 13] and acflip["n"] >= 10, f"n={acflip['n']} won={acstate['won']}")
     page.wait_for_timeout(2300)
@@ -4549,7 +4555,7 @@ def test_onetap_polish(browser):
     klstate = page.evaluate("""() => { const s = window.__mdTest.state(); return { tab0: s.tab[0].map(x => x.r + '-' + x.s + (x.faceUp ? '' : 'b')), tab1: s.tab[1].map(x => x.r + '-' + x.s), moves: s.moves }; }""")
     kltr = (klflip.get("sample") or {}).get("tr") or ""
     check(cat, "클론다이크: 앞면 중간 카드(5♠) 클릭 한 번 → 5♠4♥3♣ 묶음을 6♥ 열로 통째로 이동", klstate["tab1"] == ["6-1", "5-0", "4-1", "3-3"] and klstate["moves"] == 1, str(klstate))
-    check(cat, "클론다이크 묶음 이동: 카드 3장 동시 FLIP(660ms) · 아래 뒷면 카드 즉시 자동 뒤집기(10♠ 앞면+뒤집힘 연출)", klflip["n"] >= 3 and "660ms" in kltr and klstate["tab0"] == ["10-0"] and not klreveal["back"], f"n={klflip['n']} tr={kltr} reveal={klreveal} tab0={klstate['tab0']}")
+    check(cat, "클론다이크 묶음 이동: 카드 3장 동시 FLIP(720ms) · 아래 뒷면 카드 2단계 뒤집기(10♠ 앞면+card-reveal·뒷면 커버)", klflip["n"] >= 3 and "720ms" in kltr and klstate["tab0"] == ["10-0"] and not klreveal["back"], f"n={klflip['n']} tr={kltr} reveal={klreveal} tab0={klstate['tab0']}")
     page.wait_for_timeout(520)
 
     # ---- 스파이더 ----
@@ -4563,7 +4569,7 @@ def test_onetap_polish(browser):
     spstate = page.evaluate("""() => { const s = window.__mdTest.state(); return { tab0: s.tab[0].map(x => x.r + '-' + x.s + (x.faceUp ? '' : 'b')), tab1: s.tab[1].map(x => x.r + '-' + x.s), moves: s.moves }; }""")
     sptr = (spflip.get("sample") or {}).get("tr") or ""
     check(cat, "스파이더: 같은 무늬 묶음 시작 카드(5♥) 클릭 한 번 → 5♥4♥3♥ 묶음을 6♥ 열로 통째로 이동", spstate["tab1"] == ["6-1", "5-1", "4-1", "3-1"] and spstate["moves"] == 1, str(spstate))
-    check(cat, "스파이더 묶음 이동: 카드 3장 동시 FLIP(660ms) · 아래 뒷면 카드 자동 앞면 공개", spflip["n"] >= 3 and "660ms" in sptr and spstate["tab0"] == ["10-0"], f"n={spflip['n']} tr={sptr} tab0={spstate['tab0']}")
+    check(cat, "스파이더 묶음 이동: 카드 3장 동시 FLIP(720ms) · 아래 뒷면 카드 자동 앞면 공개", spflip["n"] >= 3 and "720ms" in sptr and spstate["tab0"] == ["10-0"], f"n={spflip['n']} tr={sptr} tab0={spstate['tab0']}")
     page.wait_for_timeout(520)
 
     # 스파이더 K~A 13장 같은 무늬 완성 → 완성 슬롯으로 13장이 날아가는 연출
@@ -4577,7 +4583,7 @@ def test_onetap_polish(browser):
     shot(page, "spider-set-fly")
     setfly = page.evaluate(_SET_FLY_SCAN_JS, 800)
     setstate = page.evaluate("""() => { const s = window.__mdTest.state(); return { done: s.completed.length, suit: s.completed[0], col0: s.tab[0].map(x => x.r + '-' + x.s + (x.faceUp ? '' : 'b')) }; }""")
-    check(cat, "스파이더 세트 완성: K~A 13장이 완성 슬롯으로 날아가는 FLIP 연출(660ms) + 아래 뒷면 카드 자동 뒤집기", setfly["maxFly"] >= 13 and setfly["trans"] and "660ms" in (setfly.get("sample") or "") and setstate["done"] == 1 and setstate["col0"] == ["10-0"], f"fly={setfly['maxFly']} trans={setfly['trans']} state={setstate}")
+    check(cat, "스파이더 세트 완성: K~A 13장이 완성 슬롯으로 날아가는 FLIP 연출(720ms) + 아래 뒷면 카드 자동 뒤집기", setfly["maxFly"] >= 13 and setfly["trans"] and "720ms" in (setfly.get("sample") or "") and setstate["done"] == 1 and setstate["col0"] == ["10-0"], f"fly={setfly['maxFly']} trans={setfly['trans']} state={setstate}")
 
     # ---- 모바일(원탭): 묶음 이동 FLIP 동일 동작 ----
     mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -4593,7 +4599,7 @@ def test_onetap_polish(browser):
     mflip = mp.evaluate(_FLIP_SCAN_JS, 520)
     mstate = mp.evaluate("""() => { const s = window.__mdTest.state(); return { col0: s.tab[0].length, col1: s.tab[1].map(c => c.r + '-' + c.s) }; }""")
     mtr = (mflip.get("sample") or {}).get("tr") or ""
-    check(cat, "모바일(390×844) 원탭: 중간 카드 탭 한 번 → 묶음 전체 이동 + 카드 3장 동시 FLIP(660ms)", mstate["col0"] == 0 and mstate["col1"] == ["6-1", "5-0", "4-1", "3-3"] and mflip["n"] >= 3 and "660ms" in mtr, f"n={mflip['n']} tr={mtr} state={mstate}")
+    check(cat, "모바일(390×844) 원탭: 중간 카드 탭 한 번 → 묶음 전체 이동 + 카드 3장 동시 FLIP(720ms)", mstate["col0"] == 0 and mstate["col1"] == ["6-1", "5-0", "4-1", "3-3"] and mflip["n"] >= 3 and "720ms" in mtr, f"n={mflip['n']} tr={mtr} state={mstate}")
     mp.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); }")
     mctx.close()
     ctx.close()
@@ -5828,8 +5834,8 @@ def test_20261224b_icons_motion(browser):
     fcst = page.evaluate("""() => { const s = window.__mdTest.state(); return { free: s.free.filter(Boolean).length, col0: s.tab[0].map(c => c.r + '-' + c.s), col1: s.tab[1].length, moves: s.moves, msg: document.getElementById('status-msg').textContent }; }""")
     check(cat, "프리셀: 빈칸(프리셀) 카드 원탭 → 아래 빈 열(1번째 줄)로 바로 이동(파운데이션·카드 위 불가 시)",
           fcst["free"] == 0 and fcst["col0"] == ["7-0"] and fcst["moves"] == 1 and "1번째 줄" in fcst["msg"], str(fcst))
-    check(cat, "빈칸→빈 열 이동도 660ms FLIP 비행(최상단 z-index 120↑ · transition 660ms cubic-bezier(0.22, 1, 0.36, 1))",
-          fcmid["flipping"] >= 1 and "660ms" in fcmid["tr"] and "cubic-bezier(0.22, 1, 0.36, 1)" in fcmid["tr"] and fcmid["z"] >= 120, str(fcmid))
+    check(cat, "빈칸→빈 열 이동도 720ms FLIP 비행(최상단 z-index 120↑ · transition 720ms cubic-bezier(0.3, 0.55, 0.22, 1))",
+          fcmid["flipping"] >= 1 and "720ms" in fcmid["tr"] and "cubic-bezier(0.3, 0.55, 0.22, 1)" in fcmid["tr"] and fcmid["z"] >= 120, str(fcmid))
     # ② 우선순위: 빈칸의 A♠는 빈 열보다 파운데이션 우선
     page.evaluate("""() => { window.__mdTest.setState({ free: [{ r: 1, s: 0 }, null, null, null], found: [0, 0, 0, 0],
         tab: [[], [{ r: 13, s: 0 }], [], [], [], [], [], []] }); }""")
@@ -5970,15 +5976,15 @@ def test_20261224b_icons_motion(browser):
           "noiseHit(" not in seg and "woodTone(ctx" in seg and "sine" in common_src[common_src.index("function woodTone(ctx, o)"):common_src.index("function playSound(name)")] and "triangle" in common_src[common_src.index("function woodTone(ctx, o)"):common_src.index("function playSound(name)")])
     snd = page.evaluate("""() => { try { document.dispatchEvent(new Event('pointerdown')); if (window.MD && MD.sound) { ['select','place','move','flip','draw','deal','dealcard','tile','match','stone','undo','invalid','complete','win','clear','combo'].forEach(n => MD.sound(n)); } return { ok: true, exported: !!(window.MD && MD.sound) }; } catch (e) { return { ok: false, err: String(e) }; } }""")
     check(cat, "공통 사운드 16종(place·dealcard·tile·stone·match·win·clear·combo 등) 호출 예외 0 · MD.sound 제공", snd["ok"] and snd["exported"], str(snd))
-    check(cat, "FLIP·자동 스텝 상수: FLIP_MS 660(620~700 사라락) · FLIP_EASE cubic-bezier(0.22, 1, 0.36, 1) · AUTO_STEP_MS 260(240~280)",
-          page.evaluate("() => ({ flip: MD.FLIP_MS, ease: MD.FLIP_EASE, step: MD.AUTO_STEP_MS })") == {"flip": 660, "ease": "cubic-bezier(0.22, 1, 0.36, 1)", "step": 260},
+    check(cat, "FLIP·자동 스텝 상수: FLIP_MS 720(600~720 완만한 사라락) · FLIP_EASE cubic-bezier(0.3, 0.55, 0.22, 1) · AUTO_STEP_MS 320(240~320)",
+          page.evaluate("() => ({ flip: MD.FLIP_MS, ease: MD.FLIP_EASE, step: MD.AUTO_STEP_MS })") == {"flip": 720, "ease": "cubic-bezier(0.3, 0.55, 0.22, 1)", "step": 320},
           str(page.evaluate("() => ({ flip: MD.FLIP_MS, ease: MD.FLIP_EASE, step: MD.AUTO_STEP_MS })")))
     ctx.close()
 
 
 def test_20261224d_autosave_modal_motion(browser):
     """2026-12-24d — ① 9종 전 게임 중단 상태 자동 저장·복원 ② 종료 팝업·배너 3버튼(새 게임 · 이 게임 한 번 더 · 취소)
-    ③ 카드 자동 이동 사라락 완화(FLIP 660ms · 연쇄 260ms · 부드러운 감속 이징)."""
+    ③ 카드 자동 이동 사라락 완화(FLIP 720ms · 연쇄 320ms · 완만한 이징)."""
     cat = "20261224d 자동 저장·복원(9종)"
 
     def open_game(gid, vw=1440, vh=900):
@@ -6211,7 +6217,7 @@ def test_20261224d_autosave_modal_motion(browser):
     check(cat, "블록 퍼즐: 복원된 undo 스택으로 되돌리기 → 점수 0·빈 판", page.evaluate("() => window.__mdTest.state().moves") == 0 and page.evaluate("() => window.__mdTest.state().score") == 0)
     c.close()
 
-    # ================= 10) 자동 이동 속도(사라락) — 클론다이크 연쇄 240~280ms · 660ms 비행 =================
+    # ================= 10) 자동 이동 속도(사라락) — 클론다이크 연쇄 300~340ms · 720ms 비행 =================
     cat2 = "20261224d 자동 이동 사라락 완화"
     c = browser.new_context(viewport={"width": 1440, "height": 900})
     page = c.new_page(); attach_listeners(page, "d24-motion")
@@ -6224,7 +6230,7 @@ def test_20261224d_autosave_modal_motion(browser):
     page.evaluate("""() => { window.__kf = []; window.__ktr = ''; const mo = new MutationObserver(() => { const t = performance.now(); if (!window.__kf.length || t - window.__kf[window.__kf.length - 1] > 40) window.__kf.push(t);
         const fl = document.querySelector('.playing-card.flipping'); if (fl && fl.style.transition) window.__ktr = fl.style.transition; }); mo.observe(document.getElementById('topRow'), { childList: true, subtree: true }); }""")
     page.evaluate("() => window.__mdTest.poke()")
-    page.wait_for_timeout(360)  # 첫 카드가 260ms에 출발해 660ms 비행 중인 시점
+    page.wait_for_timeout(430)  # 첫 카드가 320ms에 출발해 720ms 비행 중인 시점
     ktr = page.evaluate("() => { const fl = document.querySelector('.playing-card.flipping'); return fl ? fl.style.transition : ''; }")
     try: page.wait_for_function("() => window.__mdTest.state().found.every(f => f === 3)", timeout=4000)
     except Exception: pass
@@ -6232,11 +6238,11 @@ def test_20261224d_autosave_modal_motion(browser):
     kf = page.evaluate("() => ({ found: window.__mdTest.state().found.slice(), ts: window.__kf.slice() })")
     kf["tr"] = ktr
     kgaps = [round(kf["ts"][i + 1] - kf["ts"][i]) for i in range(len(kf["ts"]) - 1)]
-    check(cat2, "클론다이크 안전 카드 자동 파운데이션 연쇄: 4장이 240~280ms 간격(사라락) · 각 비행 660ms · cubic-bezier(0.22, 1, 0.36, 1)",
-          kf["found"] == [3, 3, 3, 3] and len(kgaps) >= 2 and all(230 <= g <= 290 for g in kgaps[:4]) and "660ms" in (kf["tr"] or "") and "cubic-bezier(0.22, 1, 0.36, 1)" in (kf["tr"] or ""),
+    check(cat2, "클론다이크 안전 카드 자동 파운데이션 연쇄: 4장이 300~340ms 간격(사라락) · 각 비행 720ms · cubic-bezier(0.3, 0.55, 0.22, 1)",
+          kf["found"] == [3, 3, 3, 3] and len(kgaps) >= 2 and all(300 <= g <= 345 for g in kgaps[:4]) and "720ms" in (kf["tr"] or "") and "cubic-bezier(0.3, 0.55, 0.22, 1)" in (kf["tr"] or ""),
           str({"gaps": kgaps, "tr": kf["tr"]}))
     page.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); }")
-    # 자동 완성(클론다이크) — 660ms 비행 · 승리까지 여유롭게
+    # 자동 완성(클론다이크) — 720ms 비행 · 320ms 간격 · 승리까지 여유롭게
     page.evaluate("""() => { localStorage.setItem('md:autocomplete', 'true'); localStorage.setItem('md:autofound', 'true'); const C = (r, s) => ({ r: r, s: s, faceUp: true });
         window.__mdTest.setState({ found: [10, 10, 10, 10], stock: [], waste: [],
           tab: [[C(13, 0), C(12, 0), C(11, 0)], [C(13, 1), C(12, 1), C(11, 1)], [C(13, 2), C(12, 2), C(11, 2)], [C(13, 3), C(12, 3), C(11, 3)], [], [], []] }); }""")
@@ -6245,7 +6251,7 @@ def test_20261224d_autosave_modal_motion(browser):
     try: page.wait_for_function("() => window.__mdTest.state().won === true", timeout=12000)
     except Exception: pass
     kw = page.evaluate("() => ({ won: window.__mdTest.state().won, found: window.__mdTest.state().found.slice(), save: localStorage.getItem('md:klondike:save') })")
-    check(cat2, "클론다이크 자동 완성: 12장이 260ms 간격·660ms 비행으로 사라락 정리 → 승리 · 저장 정리",
+    check(cat2, "클론다이크 자동 완성: 12장이 320ms 간격·720ms 비행으로 사라락 정리 → 승리 · 저장 정리",
           kw["won"] and kw["found"] == [13, 13, 13, 13] and kw["save"] is None, str(kw))
     FCMID_JS = """() => { const fl = document.querySelector('.playing-card.flipping'); return { n: document.querySelectorAll('.playing-card.flipping').length, tr: fl ? fl.style.transition : '', dur: fl ? fl.dataset.flipDur : '' }; }"""
     page.wait_for_timeout(2200)
@@ -6253,7 +6259,7 @@ def test_20261224d_autosave_modal_motion(browser):
     page.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); localStorage.removeItem('md:klondike:save'); }")
     c.close()
 
-    # 프리셀 자동 이동(원탭) 660ms 비행 확인
+    # 프리셀 자동 이동(원탭) 720ms 비행 확인
     c = browser.new_context(viewport={"width": 1440, "height": 900})
     page = c.new_page(); attach_listeners(page, "d24-motion2")
     goto(page, "freecell.html?test=1", "d24-fc"); page.wait_for_timeout(360)
@@ -6264,11 +6270,11 @@ def test_20261224d_autosave_modal_motion(browser):
     page.wait_for_timeout(260)
     page.locator('#tabRow .col[data-c="0"] .playing-card').last.click(); page.wait_for_timeout(110)
     fm = page.evaluate(FCMID_JS)
-    check(cat2, "프리셀 원탭 자동 이동: 파운데이션으로 660ms FLIP 비행(cubic-bezier(0.22, 1, 0.36, 1))",
-          fm["n"] >= 1 and "660ms" in fm["tr"] and "cubic-bezier(0.22, 1, 0.36, 1)" in fm["tr"], str(fm))
+    check(cat2, "프리셀 원탭 자동 이동: 파운데이션으로 720ms FLIP 비행(cubic-bezier(0.3, 0.55, 0.22, 1))",
+          fm["n"] >= 1 and "720ms" in fm["tr"] and "cubic-bezier(0.3, 0.55, 0.22, 1)" in fm["tr"], str(fm))
     page.wait_for_timeout(800)
-    check(cat2, "FLIP 상수: FLIP_MS 660 · AUTO_STEP_MS 260 · FLIP_EASE 부드러운 감속",
-          page.evaluate("() => ({ flip: MD.FLIP_MS, step: MD.AUTO_STEP_MS, ease: MD.FLIP_EASE })") == {"flip": 660, "step": 260, "ease": "cubic-bezier(0.22, 1, 0.36, 1)"})
+    check(cat2, "FLIP 상수: FLIP_MS 720 · AUTO_STEP_MS 320 · FLIP_EASE 완만한 이징",
+          page.evaluate("() => ({ flip: MD.FLIP_MS, step: MD.AUTO_STEP_MS, ease: MD.FLIP_EASE })") == {"flip": 720, "step": 320, "ease": "cubic-bezier(0.3, 0.55, 0.22, 1)"})
     c.close()
 
 
@@ -7791,6 +7797,553 @@ def test_20261225b_toolbar_preview(browser):
           bp.count("rx=\"2.6\"") >= 30 and "#fde047" in bp and bp.count("opacity=\"0.92\"") == 3 and "#8fb0d8" in bp and "#d69cb0" in bp)
 
 
+def test_20261225c_flip_motion(browser):
+    """20261225c — 카드 뒤집기 애니메이션과 자동 이동 완화.
+    · 열 뒷면→앞면 공개: 2단계 3D rotateY(+90°→-90°) + 뒷면 커버(.card-flip-cover) 360ms (클론다이크·프리셀·스파이더 공통)
+    · 덱 → 버린 더미 뽑기: 덱 자리에서 날아오며 뒤집힘(cardFlipDraw 380ms · 3장 뽑기 60ms 시차) · Undo/새 판과 겹치지 않음
+    · 자동 이동 완화: FLIP 720ms · cubic-bezier(0.3, 0.55, 0.22, 1) · 자동 연쇄 320ms (클론다이크·프리셀·스파이더 일관)
+    · prefers-reduced-motion: reduce → 즉시 표시."""
+    cat = "20261225c 카드 뒤집기·자동 이동"
+    RV_JS = """() => { const c = document.querySelector('#tabRow .col[data-c="0"] .playing-card');
+        const cov = c ? c.querySelector('.card-flip-cover') : null; const cs = c ? getComputedStyle(c) : null; const cvs = cov ? getComputedStyle(cov) : null;
+        const fl = document.querySelector('.playing-card.flipping');
+        return { cls: c ? c.className : '', back: c ? c.classList.contains('back') : false, anim: cs ? cs.animationName : '', dur: cs ? cs.animationDuration : '',
+                 cover: !!cov, coverAnim: cvs ? cvs.animationName : '', coverDur: cvs ? cvs.animationDuration : '', flipN: document.querySelectorAll('.playing-card.flipping').length,
+                 tr: fl ? fl.style.transition : '' }; }"""
+    DRAW_JS = """() => Array.from(document.querySelectorAll('.waste-pile .playing-card')).map(c => {
+        const cs = getComputedStyle(c); const cov = c.querySelector('.card-flip-cover'); const cvs = cov ? getComputedStyle(cov) : null;
+        return { cls: c.className, anim: cs.animationName, dur: cs.animationDuration, delay: cs.animationDelay, dx: c.style.getPropertyValue('--fd-dx'), dy: c.style.getPropertyValue('--fd-dy'),
+                 cover: !!cov, coverAnim: cvs ? cvs.animationName : '', coverDur: cvs ? cvs.animationDuration : '', z: c.style.zIndex, transform: cs.transform }; })"""
+    EASE = "cubic-bezier(0.3, 0.55, 0.22, 1)"
+    c = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = c.new_page(); attach_listeners(page, "flip25c")
+    # ---- 1) 클론다이크: 열 뒷면 → 앞면 2단계 3D 플립 ----
+    goto(page, "klondike.html?test=1", "flip25c-kl"); page.wait_for_timeout(200)
+    page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        window.__mdTest.setState({ found: [0,0,0,0], stock: [], waste: [],
+          tab: [[C(10,0,false), C(5,0), C(4,1), C(3,3)], [C(6,1)], [C(12,0)], [C(9,1)], [C(9,2)], [C(9,3)], [C(2,0)]] }); }""")
+    page.wait_for_timeout(260)
+    page.locator('#tabRow .col[data-c="0"] .playing-card[data-i="1"]').click(position={"x": 22, "y": 14})
+    page.wait_for_timeout(50)
+    rv = page.evaluate(RV_JS)
+    check(cat, "클론다이크 열 뒷면→앞면: 공개 카드에 2단계 3D 플립(.card-reveal · cardFlipReveal 0.36s) + 뒷면 커버(.card-flip-cover · cardFlipCoverHide) · 이동 카드 3장 FLIP 720ms",
+          ("card-reveal" in rv["cls"]) and (not rv["back"]) and rv["anim"] == "cardFlipReveal" and rv["dur"] == "0.36s"
+          and rv["cover"] and rv["coverAnim"] == "cardFlipCoverHide" and rv["coverDur"] == "0.36s"
+          and rv["flipN"] >= 3 and "720ms" in rv["tr"] and EASE in rv["tr"], str(rv))
+    try: shot(page, "20261225c-klondike-reveal-flip")
+    except Exception: pass
+    page.wait_for_timeout(470)
+    rv2 = page.evaluate(RV_JS)
+    check(cat, "클론다이크 열 공개 플립 종료(약 400ms 뒤): .card-reveal·뒷면 커버 제거 · 앞면 카드 유지",
+          "card-reveal" not in rv2["cls"] and not rv2["cover"] and (not rv2["back"]) and rv2["anim"] == "none", str({k: rv2[k] for k in ("cls", "cover", "anim")}))
+
+    # ---- 2) 클론다이크: 덱 → 버린 더미 1장 뽑기 뒤집기 ----
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        window.__mdTest.setState({ found: [0,0,0,0], stock: [C(2,0,false), C(13,1,false), C(12,2,false)], waste: [],
+          tab: [[C(5,0)], [C(6,1)], [C(7,2)], [C(8,3)], [C(11,0)], [C(10,1)], [C(11,2)]] }); }""")
+    page.wait_for_timeout(240)
+    page.locator(".stock-pile").click()
+    page.wait_for_timeout(50)
+    d1 = page.evaluate(DRAW_JS)
+    ok1 = (len(d1) == 1 and "card-flip-draw" in d1[0]["cls"] and d1[0]["anim"] == "cardFlipDraw" and d1[0]["dur"] == "0.38s" and d1[0]["delay"] == "0s"
+           and d1[0]["cover"] and d1[0]["coverAnim"] == "cardFlipCoverHide" and d1[0]["coverDur"] == "0.38s"
+           and d1[0]["dx"].startswith("-") and d1[0]["dy"] != "" and int(d1[0]["z"] or "0") >= 96)
+    check(cat, "클론다이크 덱 1장 뽑기: 버린 더미 카드가 덱 자리에서 날아오며 뒤집힘(cardFlipDraw 0.38s · --fd-dx 음수=덱 방향 · 뒷면 커버 · 최상단 z 96↑)",
+          ok1, str(d1))
+    try: shot(page, "20261225c-klondike-draw-flip")
+    except Exception: pass
+    page.wait_for_timeout(520)
+    d1b = page.evaluate(DRAW_JS)
+    check(cat, "클론다이크 1장 뽑기 뒤집기 종료(약 500ms 뒤): .card-flip-draw·뒷면 커버·인라인 변수 정리 · 버린 더미 유지",
+          len(d1b) == 1 and "card-flip-draw" not in d1b[0]["cls"] and not d1b[0]["cover"] and d1b[0]["anim"] == "none" and d1b[0]["dx"] == ""
+          and page.evaluate("() => window.__mdTest.state().waste.length") == 1, str(d1b))
+
+    # ---- 3) 클론다이크: 3장 뽑기 순차 시차 + 되돌리기 겹침 방지 ----
+    page.evaluate("() => { document.getElementById('btn-draw3').click(); localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.wait_for_timeout(220)
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        window.__mdTest.setState({ found: [0,0,0,0], stock: [C(2,0,false), C(11,1,false), C(12,2,false), C(13,3,false), C(9,0,false), C(8,1,false)], waste: [],
+          tab: [[C(5,0)], [C(6,1)], [C(7,2)], [C(8,3)], [C(9,1)], [C(10,1)], [C(11,2)]] }); }""")
+    page.wait_for_timeout(240)
+    page.locator(".stock-pile").click()
+    page.wait_for_timeout(50)
+    d3 = page.evaluate(DRAW_JS)
+    check(cat, "클론다이크 3장 뽑기: 카드 3장이 모두 cardFlipDraw(0.38s) · 60ms 시차(0 / 0.06 / 0.12s) · 덱에서 멀수록 --fd-dx 더 큼 · 뒷면 커버 3장",
+          len(d3) == 3 and all("card-flip-draw" in x["cls"] and x["anim"] == "cardFlipDraw" and x["dur"] == "0.38s" and x["cover"] for x in d3)
+          and [x["delay"] for x in d3] == ["0s", "0.06s", "0.12s"]
+          and float(d3[1]["dx"].replace("px", "")) < float(d3[0]["dx"].replace("px", "")) and float(d3[2]["dx"].replace("px", "")) < float(d3[1]["dx"].replace("px", "")), str([{k: x[k] for k in ("delay", "dx", "cls")} for x in d3]))
+    try: shot(page, "20261225c-klondike-draw3-flip")
+    except Exception: pass
+    page.wait_for_timeout(720)
+    d3b = page.evaluate(DRAW_JS)
+    page.locator("#btn-undo").click(); page.wait_for_timeout(40)
+    du = page.evaluate("""() => ({ n: document.querySelectorAll('.card-flip-draw').length, rev: document.querySelectorAll('.card-reveal').length, cov: document.querySelectorAll('.card-flip-cover').length,
+        st: window.__mdTest.state(), wasteEls: document.querySelectorAll('.waste-pile .playing-card').length })""")
+    check(cat, "클론다이크 3장 뽑기 종료 후 상태 유지 · 되돌리기(Undo)에는 뽑기 뒤집기 연출이 겹치지 않음(card-flip-draw 0)",
+          len(d3b) == 3 and all("card-flip-draw" not in x["cls"] and not x["cover"] for x in d3b) and du["n"] == 0 and du["rev"] == 0 and du["cov"] == 0
+          and du["st"]["waste"] == [] and len(du["st"]["stock"]) == 6 and du["wasteEls"] == 0, str({k: du[k] for k in ("n", "rev", "cov", "wasteEls")}))
+
+    # ---- 4) 자동 이동 완화: 원탭·자동 파운데이션·자동 완성 720ms/320ms ----
+    page.evaluate("() => { document.getElementById('btn-draw1').click(); localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.wait_for_timeout(220)
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        window.__mdTest.setState({ found: [0,0,0,0], stock: [], waste: [C(1,0)],
+          tab: [[C(5,0)], [C(6,1)], [C(7,2)], [C(8,3)], [C(9,0)], [C(10,1)], [C(11,2)]] }); }""")
+    page.wait_for_timeout(240)
+    page.locator('.waste-pile .playing-card[data-z="waste"]').click()
+    page.wait_for_timeout(80)
+    ot = page.evaluate("""() => { const fl = document.querySelector('.playing-card.flipping'); const s = window.__mdTest.state();
+        return { n: document.querySelectorAll('.playing-card.flipping').length, tr: fl ? fl.style.transition : '', found: s.found.slice() }; }""")
+    check(cat, "클론다이크 원탭 자동 이동(버린 카드→파운데이션): 720ms FLIP · cubic-bezier(0.3, 0.55, 0.22, 1)",
+          ot["n"] >= 1 and ot["found"] == [1, 0, 0, 0] and "720ms" in ot["tr"] and EASE in ot["tr"], str(ot))
+    page.wait_for_timeout(760)
+
+    page.evaluate("() => { localStorage.setItem('md:autofound','true'); localStorage.setItem('md:autocomplete','false'); }")
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s, faceUp: true });
+        window.__mdTest.setState({ found: [2,2,2,2], stock: [], waste: [],
+          tab: [[C(3,0)], [C(3,1)], [C(3,2)], [C(3,3)], [C(9,0)], [C(9,1)], [C(9,2)]] }); }""")
+    page.wait_for_timeout(280)
+    page.evaluate("""() => { window.__kf = []; window.__ktr = ''; const mo = new MutationObserver(() => { const t = performance.now(); if (!window.__kf.length || t - window.__kf[window.__kf.length-1] > 40) window.__kf.push(t);
+        const fl = document.querySelector('.playing-card.flipping'); if (fl && fl.style.transition) window.__ktr = fl.style.transition; }); mo.observe(document.getElementById('topRow'), { childList: true, subtree: true }); }""")
+    page.evaluate("() => window.__mdTest.poke()")
+    page.wait_for_timeout(395)  # 첫 카드가 320ms에 출발해 720ms 비행 중인 시점
+    ktr = page.evaluate("() => { const fl = document.querySelector('.playing-card.flipping'); return fl ? fl.style.transition : ''; }")
+    page.wait_for_timeout(1300)
+    kf = page.evaluate("() => ({ found: window.__mdTest.state().found.slice(), ts: window.__kf.slice() })")
+    kgaps = [round(kf["ts"][i + 1] - kf["ts"][i]) for i in range(len(kf["ts"]) - 1)]
+    check(cat, "클론다이크 안전 카드 자동 파운데이션: 4장이 320ms 간격 · 720ms 비행 · 새 이징(기존 260ms/660ms 보다 완화)",
+          kf["found"] == [3, 3, 3, 3] and len(kgaps) >= 2 and all(300 <= g <= 345 for g in kgaps[:4])
+          and "720ms" in ktr and EASE in ktr, str({"gaps": kgaps, "tr": ktr}))
+
+    page.evaluate("() => { localStorage.setItem('md:autocomplete','true'); localStorage.setItem('md:autofound','true'); }")
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s, faceUp: true });
+        window.__mdTest.setState({ found: [10,10,10,10], stock: [], waste: [],
+          tab: [[C(13,0),C(12,0),C(11,0)], [C(13,1),C(12,1),C(11,1)], [C(13,2),C(12,2),C(11,2)], [C(13,3),C(12,3),C(11,3)], [], [], []] }); }""")
+    page.wait_for_timeout(280)
+    page.evaluate("""() => { window.__acf = []; const mo = new MutationObserver(() => { const t = performance.now(); if (!window.__acf.length || t - window.__acf[window.__acf.length-1] > 40) window.__acf.push(t); }); mo.observe(document.getElementById('tabRow'), { childList: true, subtree: true }); }""")
+    page.evaluate("() => window.__mdTest.poke()")
+    try: page.wait_for_function("() => window.__mdTest.state().won === true", timeout=15000)
+    except Exception: pass
+    ac = page.evaluate("() => ({ won: window.__mdTest.state().won, found: window.__mdTest.state().found.slice(), ts: window.__acf.slice() })")
+    acgaps = [round(ac["ts"][i + 1] - ac["ts"][i]) for i in range(len(ac["ts"]) - 1)]
+    check(cat, "클론다이크 자동 완성: 12장이 320ms 간격으로 사라락 정리(260ms→320ms 완화) → 승리",
+          ac["won"] and ac["found"] == [13, 13, 13, 13] and len(acgaps) >= 8 and all(300 <= g <= 345 for g in acgaps[:10]), f"won={ac['won']} gaps={acgaps}")
+    page.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); localStorage.removeItem('md:klondike:save'); }")
+    page.wait_for_timeout(2100)
+    page.locator("#overlay button", has_text="새 게임").click(); page.wait_for_timeout(260)
+    c.close()
+
+    # ---- 5) 프리셀 · 스파이더: 같은 뒤집기 플립 + 자동 이동 완화 ----
+    c = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = c.new_page(); attach_listeners(page, "flip25c-2")
+    goto(page, "freecell.html?test=1", "flip25c-fc"); page.wait_for_timeout(200)
+    page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0],
+          tab: [[C(10,0,false), C(5,0), C(4,1), C(3,3)], [C(6,1)], [C(12,0)], [], [C(12,2)], [C(12,3)], [C(11,0)], [C(11,1)]] }); }""")
+    page.wait_for_timeout(260)
+    page.locator('#tabRow .col[data-c="0"] .playing-card[data-i="1"]').click(position={"x": 22, "y": 14})
+    page.wait_for_timeout(50)
+    fcr = page.evaluate("""() => { const fl = document.querySelector('.playing-card.flipping'); const s = window.__mdTest.state();
+        return { flipN: document.querySelectorAll('.playing-card.flipping').length, tr: fl ? fl.style.transition : '', col1: s.tab[1].map(x => x.r + '-' + x.s), col0: s.tab[0].length }; }""")
+    check(cat, "프리셀(카드가 처음부터 모두 앞면인 게임): 묶음 이동 카드 3장이 FLIP 720ms · cubic-bezier(0.3, 0.55, 0.22, 1) 로 부드럽게 이동",
+          fcr["flipN"] >= 3 and "720ms" in fcr["tr"] and EASE in fcr["tr"] and fcr["col1"] == ["6-1", "5-0", "4-1", "3-3"] and fcr["col0"] == 1, str(fcr))
+    page.wait_for_timeout(520)
+
+    # 프리셀 자동 파운데이션 연쇄 320ms 간격
+    page.evaluate("() => { localStorage.setItem('md:autofound','true'); localStorage.setItem('md:autocomplete','false'); }")
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
+        window.__mdTest.setState({ free: [C(3,0), C(3,1), C(3,2), C(3,3)], found: [2, 2, 2, 2],
+          tab: [[C(9,0)], [C(9,1)], [C(9,2)], [C(9,3)], [C(8,0)], [C(8,1)], [C(8,2)], [C(8,3)]] }); }""")
+    page.wait_for_timeout(280)
+    page.evaluate("""() => { window.__af = []; const mo = new MutationObserver(() => { const t = performance.now(); if (!window.__af.length || t - window.__af[window.__af.length-1] > 40) window.__af.push(t); }); mo.observe(document.getElementById('topRow'), { childList: true, subtree: true }); }""")
+    page.evaluate("() => window.__mdTest.poke()")
+    page.wait_for_timeout(1300)
+    aff = page.evaluate("() => ({ found: window.__mdTest.state().found.slice(), ts: window.__af.slice() })")
+    fcgaps = [round(aff["ts"][i + 1] - aff["ts"][i]) for i in range(len(aff["ts"]) - 1)]
+    check(cat, "프리셀 안전 카드 자동 파운데이션: 320ms 간격 사라락(260ms→320ms 완화)",
+          aff["found"] == [3, 3, 3, 3] and len(fcgaps) >= 2 and all(300 <= g <= 345 for g in fcgaps[:4]), f"gaps={fcgaps}")
+    page.evaluate("() => { localStorage.removeItem('md:autofound'); localStorage.removeItem('md:autocomplete'); }")
+
+    # 스파이더: 뒷면 공개 플립 · 세트 비행 720ms · 스톡 10장 배분 340ms/60ms 유지
+    goto(page, "spider.html?test=1", "flip25c-sp"); page.wait_for_timeout(200)
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        const tab = [[C(10,0,false), C(5,1), C(4,1), C(3,1)], [C(6,1)], [C(9,0)], [C(9,1)], [C(8,0)], [C(8,1)], [C(7,0)], [C(7,1)], [C(6,0)], [C(6,2)]];
+        window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""")
+    page.wait_for_timeout(260)
+    page.locator('#tabRow .col[data-c="0"] .playing-card[data-i="1"]').click(position={"x": 20, "y": 14})
+    page.wait_for_timeout(50)
+    spr = page.evaluate(RV_JS)
+    check(cat, "스파이더 열 뒷면→앞면: 2단계 3D 플립(cardFlipReveal 0.36s + 뒷면 커버) · 이동 카드 FLIP 720ms",
+          ("card-reveal" in spr["cls"]) and spr["anim"] == "cardFlipReveal" and spr["cover"] and spr["coverAnim"] == "cardFlipCoverHide"
+          and spr["flipN"] >= 3 and "720ms" in spr["tr"] and EASE in spr["tr"], str(spr))
+    page.wait_for_timeout(520)
+
+    # 스파이더 K~A 13장 세트 비행 720ms
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        const col0 = [C(10,0,false)]; for (let r = 13; r >= 2; r--) col0.push(C(r,2));
+        const tab = [col0, [C(1,2)], [C(9,0)], [C(9,1)], [C(8,0)], [C(8,1)], [C(7,0)], [C(7,1)], [C(6,0)], [C(6,1)]];
+        window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""")
+    page.wait_for_timeout(260)
+    page.locator('#tabRow .col[data-c="1"] .playing-card[data-i="0"]').click(position={"x": 20, "y": 14})
+    page.wait_for_timeout(70)
+    sf = page.evaluate("""() => { const els = Array.from(document.querySelectorAll('.playing-card.set-fly')); const tr = els.length ? els[0].style.transition : '';
+        return { n: els.length, tr: tr }; }""")
+    check(cat, "스파이더 세트 완성 13장 비행: FLIP_MS 720ms · 새 이징(cubic-bezier(0.3, 0.55, 0.22, 1))",
+          sf["n"] >= 13 and "720ms" in sf["tr"] and EASE in sf["tr"], str(sf))
+    page.wait_for_timeout(1000)
+
+    # 스파이더 스톡 10장 샤라락 배분(340ms · 60ms 시차) 유지
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        const stock = []; for (let i = 0; i < 12; i++) stock.push(C(2 + (i % 9), i % 4, false));
+        window.__mdTest.setState({ tab: [[C(8,0)], [C(8,1)], [C(8,2)], [C(8,3)], [C(8,0)], [C(8,1)], [C(8,2)], [C(8,3)], [C(8,0)], [C(8,1)]], stock: stock, completed: [] }); }""")
+    page.wait_for_timeout(260)
+    page.locator(".sp-stock").click(); page.wait_for_timeout(80)
+    sd = page.evaluate("""() => { const els = Array.from(document.querySelectorAll('.playing-card.deal-fly')); return { n: els.length,
+        delays: els.map(e => e.dataset.dealDelay), durs: els.map(e => e.dataset.dealDur), tr: els.length ? els[0].style.transition : '' }; }""")
+    check(cat, "스파이더 스톡 10장 배분: 10장 deal-fly · 340ms 비행 · 60ms 시차 · 완만한 이징 유지",
+          sd["n"] == 10 and sd["delays"] == [str(i * 60) for i in range(10)] and all(d == "340" for d in sd["durs"])
+          and "340ms" in sd["tr"] and EASE in sd["tr"], str(sd))
+    page.wait_for_timeout(1100)
+    c.close()
+
+    # ---- 6) prefers-reduced-motion: reduce — 즉시 표시 ----
+    rc = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    rp = rc.new_page(); attach_listeners(rp, "flip25c-rm")
+    goto(rp, "klondike.html?test=1", "flip25c-rm"); rp.wait_for_timeout(200)
+    rp.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    rp.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        window.__mdTest.setState({ found: [0,0,0,0], stock: [C(13,1,false), C(12,2,false)], waste: [],
+          tab: [[C(10,0,false), C(5,0), C(4,1), C(3,3)], [C(6,1)], [C(12,0)], [C(9,1)], [C(9,2)], [C(9,3)], [C(2,0)]] }); }""")
+    rp.wait_for_timeout(240)
+    rp.locator(".stock-pile").click(); rp.wait_for_timeout(40)
+    rm1 = rp.evaluate(DRAW_JS)
+    rp.locator('#tabRow .col[data-c="0"] .playing-card[data-i="1"]').click(position={"x": 22, "y": 14}); rp.wait_for_timeout(40)
+    rm2 = rp.evaluate(RV_JS)
+    check(cat, "prefers-reduced-motion: reduce — 뽑기(card-flip-draw)·뒷면 공개(card-reveal)·이동(flipping) 모두 즉시 표시(애니메이션 없음)",
+          len(rm1) == 1 and "card-flip-draw" not in rm1[0]["cls"] and not rm1[0]["cover"] and rm1[0]["anim"] == "none"
+          and "card-reveal" not in rm2["cls"] and not rm2["cover"] and rm2["flipN"] == 0 and rm2["anim"] == "none"
+          and rp.evaluate("() => window.__mdTest.state().tab[0].length") == 1 and rp.evaluate("() => window.__mdTest.state().tab[0][0].faceUp"), str((rm1, rm2)))
+    rc.close()
+
+
+def test_20261225c_spider_fix(browser):
+    """20261225c — 스파이더 '카드를 클릭하면 새로 깔리는 듯한 애니메이션 후 클릭 전 모습으로 돌아가는' 버그 회귀 테스트.
+    (원인) 스파이더는 같은 숫자·무늬 카드가 여러 벌(1수트 8벌·2수트 4벌·4수트 2벌)이라 카드 id 가 겹치면
+    captureRects→playFlip 의 uid 짝짓기가 무너져 탭할 때마다 수십 장이 엉뚱한 자리에서 날아오고 제자리로 돌아갔습니다.
+    · 배분(spBuildDeal.toCard) 2·4수트 id 충돌 · 자동 저장 복원(restoreFromObject.mk) 모든 카드 '-s' 충돌 · 배우기(tutS) 충돌 → 카드마다 고유 id 로 수정.
+    · captureRects 는 같은 uid 를 DOM 순서 큐로 쌓아 playFlip 이 하나씩 짝짓도록 방어.
+    E2E: 아이폰 크기 모바일 터치로 1·2·4수트 배분 → 탭 이동 → 되돌리기 → 새로고침(자동 저장 복원) → 탭 이동 → 드래그(데스크톱) → 배우기."""
+    cat = "20261225c 스파이더 클릭 버그(중복 카드 id)"
+    DUPS = "() => { const m = {}; let dup = 0, n = 0; for (const e of document.querySelectorAll('#tabRow .playing-card, .sp-stock .playing-card')) { const u = e.dataset.uid; if (!u || u.indexOf('__stock') === 0) continue; n++; if (m[u]) dup++; m[u] = 1; } return { dup: dup, n: n }; }"
+    CAND_JS = """() => { const s = window.__mdTest.state(); const isSeq=(col,i)=>{ if(i<0||i>=col.length||!col[i].faceUp)return false; for(let k=i;k<col.length-1;k++){ if(!col[k+1].faceUp)return false; if(col[k].s!==col[k+1].s)return false; if(col[k].r!==col[k+1].r+1)return false;} return true; };
+        const canDrop=(c,col)=>col.length?(col[col.length-1].faceUp&&col[col.length-1].r===c.r+1):true;
+        for(let c=0;c<10;c++){const col=s.tab[c];for(let i=0;i<col.length;i++){if(!isSeq(col,i))continue;for(let d=0;d<10;d++){if(d===c)continue;if(!canDrop(col[i],s.tab[d]))continue;if(s.tab[d].length===0&&i===0)continue;return {c:c,i:i,d:d,len:col.length-i,r:col[i].r,s:col[i].s,dstOldLen:s.tab[d].length};}}} return null; }"""
+    WAIT_DEAL = "() => !window.__mdTest.dealing() && document.querySelectorAll('.deal-fly').length === 0"
+    # ---- 1) 아이폰 크기 모바일 터치: 1수트 → 4수트 → 2수트 배분 카드 id 고유 ----
+    m = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    mp = m.new_page(); attach_listeners(mp, "sp25c-m")
+    goto(mp, "spider.html?test=1", "sp25c-m"); mp.wait_for_timeout(300)
+    mp.wait_for_function(WAIT_DEAL, timeout=6000); mp.wait_for_timeout(120)
+    d1 = mp.evaluate(DUPS)
+    mp.evaluate("() => document.getElementById('btn-suit4').click()")
+    mp.wait_for_function(WAIT_DEAL, timeout=6000); mp.wait_for_timeout(160)
+    d4 = mp.evaluate(DUPS)
+    mp.evaluate("() => document.getElementById('btn-suit2').click()")
+    mp.wait_for_function(WAIT_DEAL, timeout=6000); mp.wait_for_timeout(160)
+    d2 = mp.evaluate(DUPS)
+    check(cat, "스파이더 배분 카드 id 고유: 1수트·4수트·2수트 모두 tab 54장 data-uid 중복 0 (수정 전: 4수트 48장·2수트 40여 장 중복)",
+          d1["dup"] == 0 and d4["dup"] == 0 and d2["dup"] == 0 and d1["n"] == 54 and d4["n"] == 54 and d2["n"] == 54, f"1수트={d1} 4수트={d4} 2수트={d2}")
+
+    # ---- 2) 모바일 터치: 원탭 이동 → 진행 유지 · 되돌리기 → 새로고침(자동 저장 복원) → 다시 탭 ----
+    mp.evaluate("() => document.getElementById('btn-suit4').click()")
+    mp.wait_for_function(WAIT_DEAL, timeout=6000); mp.wait_for_timeout(160)
+    cand = mp.evaluate(CAND_JS)
+    check(cat, "4수트 배분에서 합법적인 원탭 이동 후보 존재", bool(cand), str(cand))
+    if cand:
+        loc = mp.locator(f'#tabRow .col[data-c="{cand["c"]}"] .playing-card[data-i="{cand["i"]}"]')
+        bb = loc.bounding_box()
+        loc.tap(position={"x": max(8, min(25, bb["width"] / 2)), "y": 12})
+        mp.wait_for_timeout(90)
+        t1 = mp.evaluate("""(c) => { const s = window.__mdTest.state(); const src = s.tab[c.c], dst = s.tab[c.d];
+            return { moves: s.moves, flipping: document.querySelectorAll('.playing-card.flipping').length, reveal: document.querySelectorAll('.card-reveal').length,
+                     dealFly: document.querySelectorAll('.deal-fly').length, dealing: window.__mdTest.dealing(), srcLen: src.length, dstTop: dst[dst.length - 1], dstLen: dst.length,
+                     flippingTr: (document.querySelector('.playing-card.flipping') || { style: {} }).style.transition }; }""", cand)
+        ok_move = (t1["moves"] == 1 and t1["flipping"] == cand["len"] and t1["dealFly"] == 0 and not t1["dealing"]
+                   and t1["srcLen"] == cand["i"] and t1["dstTop"]["r"] == cand["r"] and t1["dstTop"]["s"] == cand["s"]
+                   and t1["dstLen"] == cand["dstOldLen"] + cand["len"])
+        check(cat, "모바일 터치 원탭 이동: 옮긴 카드(묶음)만 720ms FLIP · 나머지 카드는 새로 깔리듯 날아오지 않음(flipping=묶음 장수 · deal-fly 0) · 상태 이동 유지",
+              ok_move, str(t1))
+        mp.wait_for_timeout(820)
+        after = mp.evaluate("(c) => { const s = window.__mdTest.state(); return { moves: s.moves, flipping: document.querySelectorAll('.playing-card.flipping').length, srcLen: s.tab[c.c].length, dstLen: s.tab[c.d].length, save: !!localStorage.getItem('md:spider:save'), msg: document.getElementById('status-msg').textContent }; }", cand)
+        check(cat, "이동 후 유지(FLIP 종료 뒤에도 원래 열에서 빠지고 대상 열 위에 자리 잡음 · moves 1 · 자동 저장)",
+              after["moves"] == 1 and after["flipping"] == 0 and after["srcLen"] == cand["i"] and after["dstLen"] >= cand["len"] + 1 and after["save"] and "자동 이동" in after["msg"], str(after))
+        mp.locator("#btn-undo").tap(); mp.wait_for_timeout(120)
+        u1 = mp.evaluate("(c) => { const s = window.__mdTest.state(); return { moves: s.moves, srcLen: s.tab[c.c].length, dstLen: s.tab[c.d].length }; }", cand)
+        check(cat, "되돌리기: 이동 전 상태로 복원(moves 0 · 원래 열 길이 복귀)", u1["moves"] == 0 and u1["srcLen"] == cand["i"] + cand["len"] and u1["dstLen"] == cand["dstOldLen"], str(u1))
+        # 다시 이동해서 자동 저장
+        loc = mp.locator(f'#tabRow .col[data-c="{cand["c"]}"] .playing-card[data-i="{cand["i"]}"]')
+        bb = loc.bounding_box(); loc.tap(position={"x": max(8, min(25, bb["width"] / 2)), "y": 12}); mp.wait_for_timeout(200)
+        mp.reload(wait_until="load"); mp.wait_for_timeout(650)
+        r0 = mp.evaluate(DUPS)
+        r1 = mp.evaluate("() => ({ moves: window.__mdTest.state().moves, msg: document.getElementById('status-msg').textContent, dealing: window.__mdTest.dealing(), dealFly: document.querySelectorAll('.deal-fly').length, cards: document.querySelectorAll('#tabRow .playing-card').length })")
+        check(cat, "새로고침 → 자동 저장 복원: 카드 54장 data-uid 중복 0(수정 전 41장 중복) · 초기 배분 애니메이션 없음 · 이어서 안내",
+              r0["dup"] == 0 and r0["n"] == 54 and r1["moves"] == 1 and r1["cards"] == 54 and (not r1["dealing"]) and r1["dealFly"] == 0 and "이어서" in r1["msg"], str((r0, r1)))
+        cand2 = mp.evaluate(CAND_JS)
+        if cand2:
+            loc2 = mp.locator(f'#tabRow .col[data-c="{cand2["c"]}"] .playing-card[data-i="{cand2["i"]}"]')
+            bb2 = loc2.bounding_box(); loc2.tap(position={"x": max(8, min(25, bb2["width"] / 2)), "y": 12}); mp.wait_for_timeout(90)
+            t2 = mp.evaluate("""(c) => { const s = window.__mdTest.state(); return { moves: s.moves, flipping: document.querySelectorAll('.playing-card.flipping').length, reveal: document.querySelectorAll('.card-reveal').length,
+                dealFly: document.querySelectorAll('.deal-fly').length, srcLen: s.tab[c.c].length, dstLen: s.tab[c.d].length, dstTop: s.tab[c.d][s.tab[c.d].length - 1] }; }""", cand2)
+            try: shot(mp, "20261225c-spider-restored-tap")
+            except Exception: pass
+            check(cat, "복원된 판에서 카드 탭: 옮긴 묶음만 FLIP(flipping=묶음 장수 · 수정 전 41장 난무) · 카드가 새로 깔리는 연출 없음 · moves 2로 진행",
+                  t2["moves"] == 2 and t2["flipping"] == cand2["len"] and t2["dealFly"] == 0 and t2["srcLen"] == cand2["i"] and t2["dstTop"]["r"] == cand2["r"] and t2["dstLen"] == cand2["dstOldLen"] + cand2["len"], str(t2))
+            mp.wait_for_timeout(820)
+            t2b = mp.evaluate("(c) => { const s = window.__mdTest.state(); return { moves: s.moves, flipping: document.querySelectorAll('.playing-card.flipping').length, srcLen: s.tab[c.c].length, dstLen: s.tab[c.d].length, dealFly: document.querySelectorAll('.deal-fly').length }; }", cand2)
+            check(cat, "복원된 판 탭 이동도 종료 뒤 상태 유지(되돌아가지 않음)",
+                  t2b["moves"] == 2 and t2b["flipping"] == 0 and t2b["srcLen"] == cand2["i"] and t2b["dealFly"] == 0, str(t2b))
+        else:
+            check(cat, "복원된 판에 원탭 이동 후보 존재", False, "none")
+    mp.locator("#btn-undo").tap(); mp.wait_for_timeout(100)
+    mp.evaluate("() => { localStorage.removeItem('md:spider:save'); localStorage.removeItem('md:progress'); }")
+
+    # ---- 3) 배우기 판 카드 id 도 고유 ----
+    mp.evaluate("() => document.getElementById('btn-learn').click()"); mp.wait_for_timeout(350)
+    td = mp.evaluate(DUPS)
+    check(cat, "스파이더 배우기 판: 카드 data-uid 중복 0(수정 전 중복 있었음)",
+          td["dup"] == 0 and td["n"] >= 25, str(td))
+    mp.evaluate("() => document.getElementById('btn-learn').click()"); mp.wait_for_timeout(200)
+    m.close()
+
+    # ---- 4) 데스크톱: 드래그 이동 · 원클릭 이동 · 뒷면 공개 뒤집기 ----
+    c = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = c.new_page(); attach_listeners(page, "sp25c-d")
+    goto(page, "spider.html?test=1", "sp25c-d"); page.wait_for_timeout(300)
+    page.wait_for_function(WAIT_DEAL, timeout=6000); page.wait_for_timeout(120)
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        const tab = [[C(10,0,false), C(5,1), C(4,1), C(3,1)], [C(6,1)], [C(9,0)], [C(9,1)], [C(8,0)], [C(8,1)], [C(7,0)], [C(7,1)], [C(6,0)], [C(6,2)]];
+        window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""")
+    page.wait_for_timeout(260)
+    sb = page.locator('#tabRow .col[data-c="0"] .playing-card[data-i="1"]').bounding_box()
+    db = page.locator('#tabRow .col[data-c="1"] .playing-card').last.bounding_box()
+    page.mouse.move(sb["x"] + sb["width"] / 2, sb["y"] + sb["height"] * 0.3); page.mouse.down()
+    page.mouse.move(db["x"] + db["width"] / 2, db["y"] + db["height"] * 0.5, steps=8); page.wait_for_timeout(80)
+    page.mouse.up(); page.wait_for_timeout(70)
+    dg = page.evaluate("""() => { const s = window.__mdTest.state(); return { moves: s.moves, tab0: s.tab[0].map(x => x.r + 'ABCD'[x.s] + (x.faceUp ? '' : 'b')), tab1: s.tab[1].map(x => x.r + 'ABCD'[x.s]),
+        flipping: document.querySelectorAll('.playing-card.flipping').length, reveal: document.querySelectorAll('.card-reveal').length, dealFly: document.querySelectorAll('.deal-fly').length,
+        tr: (document.querySelector('.playing-card.flipping') || { style: {} }).style.transition }; }""")
+    check(cat, "데스크톱 드래그: 5♥4♥3♥ 묶음을 6♥ 열로 이동 유지 · 카드 3장 FLIP 720ms · 아래 뒷면 10♠ 2단계 뒤집기(card-reveal) · deal-fly 0",
+          dg["moves"] == 1 and dg["tab0"] == ["10A"] and dg["tab1"] == ["6B", "5B", "4B", "3B"] and dg["flipping"] == 3 and dg["reveal"] == 1 and dg["dealFly"] == 0
+          and "720ms" in dg["tr"], str(dg))
+    page.wait_for_timeout(900)
+    # 원클릭(원탭) 이동: 6♥4? 6♥ 위의 5♥4♥3♥ 묶음을 다른 합법 자리로... 대신 새 판 구성으로 A 이동
+    page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+        const tab = [[C(10,0,false), C(7,1)], [C(8,1), C(8,2)], [], [C(9,0)], [C(8,0)], [C(7,0)], [C(7,3)], [C(6,0)], [C(6,2)], [C(5,3)]];
+        window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""")
+    page.wait_for_timeout(260)
+    mv0 = page.evaluate("() => window.__mdTest.state().moves")
+    page.locator('#tabRow .col[data-c="1"] .playing-card[data-i="1"]').click(position={"x": 20, "y": 12})
+    page.wait_for_timeout(80)
+    cl = page.evaluate("""() => { const s = window.__mdTest.state(); return { moves: s.moves, tab3: s.tab[3].map(x => x.r + 'ABCD'[x.s]), flipping: document.querySelectorAll('.playing-card.flipping').length, dealFly: document.querySelectorAll('.deal-fly').length, reveal: document.querySelectorAll('.card-reveal').length }; }""")
+    check(cat, "데스크톱 원클릭(원탭) 이동: 8♦를 9♠ 위로 이동 유지 · 카드 1장만 FLIP · deal-fly 0",
+          cl["moves"] == mv0 + 1 and cl["tab3"] == ["9A", "8C"] and cl["flipping"] == 1 and cl["dealFly"] == 0, str(cl))
+    page.wait_for_timeout(900)
+    page.locator("#btn-undo").click(); page.wait_for_timeout(120)
+    un = page.evaluate("() => { const s = window.__mdTest.state(); return { moves: s.moves, tab3: s.tab[3].map(x => x.r + 'ABCD'[x.s]), tab1: s.tab[1].map(x => x.r + 'ABCD'[x.s]) }; }")
+    check(cat, "데스크톱 원클릭 이동 되돌리기: 8♦가 원래 2번째 열로 복귀", un["moves"] == mv0 and un["tab3"] == ["9A"] and un["tab1"] == ["8B", "8C"], str(un))
+    c.close()
+
+
+def test_20261225c_cleared_no_repeat(browser):
+    """20261225c — 한 판 클리어(또는 게임 종료) 뒤 다른 페이지에 갔다 와도 이전 판이 다시 열리지 않고 새 판이 시작되는지 9종 전수 점검.
+    · 클리어/종료 즉시 md:<game>:save · md:progress 삭제(이미 끝난 판이 다시 복원되지 않음)
+    · 오늘의 도전이 기본 진입인 6종(클론다이크·프리셀·스파이더·마작·사천성·스도쿠): 오늘의 도전을 이미 깼으면 같은 판을 다시 열지 않고 새 무작위 판
+    · 명시적 '오늘의 도전' 버튼은 오늘의 판을 다시 열 수 있음(제외 조건) · 클리어한 시드는 md:<game>:cleared 에 기억."""
+    cat = "20261225c 클리어 판 중복 방지(9종)"
+
+    def save_raw(pg, gid):
+        return pg.evaluate("(g) => { try { return localStorage.getItem('md:' + g + ':save'); } catch (e) { return 'ERR'; } }", gid)
+
+    def prog_has(pg, gid):
+        return pg.evaluate("(g) => { try { const m = JSON.parse(localStorage.getItem('md:progress') || '{}'); return !!(m && m[g]); } catch (e) { return true; } }", gid)
+
+    def st(pg):
+        return pg.evaluate("""() => { const s = window.__mdTest.state(); const msg = document.getElementById('status-msg');
+            return { seed: s.seed, moves: s.moves || 0, daily: !!s.daily, ended: !!(s.won || s.over), msg: msg ? msg.textContent : '' }; }""")
+
+    def seed_cleared(pg, gid, seed):
+        return pg.evaluate("([g, sd]) => { try { return MD.seedWasCleared(g, sd); } catch (e) { return false; } }", [gid, seed])
+
+    def fresh_ctx(tag):
+        c = browser.new_context(viewport={"width": 1440, "height": 900})
+        return c, c.new_page()
+
+    # ================= 클론다이크: 무작위 판 클리어 → 오늘의 도전 → 그 오늘의 도전 클리어 → 새 무작위 판 =================
+    c, page = fresh_ctx("nr-kl"); attach_listeners(page, "nr-kl")
+    goto(page, "klondike.html?test=1", "nr-kl"); page.wait_for_timeout(300)
+    page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+    page.evaluate("() => window.__mdTest.newRandom()"); page.wait_for_timeout(280)
+    seedA = page.evaluate("() => window.__mdTest.state().seed")
+    dnum = page.evaluate("() => MD.dailyNumber('klondike')")
+    page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s, faceUp: true });
+        window.__mdTest.setState({ found: [0,0,0,0], stock: [], waste: [], tab: [[C(5,0)], [C(6,1)], [C(7,2)], [C(8,3)], [C(9,0)], [C(10,1)], [C(11,2)]] }); }""")
+    page.wait_for_timeout(240)
+    mv = page.evaluate("() => window.__mdTest.move({ z: 't', c: 0, i: 0 }, { z: 't', c: 1 })")
+    page.wait_for_timeout(120)
+    before = {"mv": mv, "save": save_raw(page, "klondike") is not None, "prog": prog_has(page, "klondike"), "seed": seedA}
+    page.evaluate("() => window.__mdTest.win()"); page.wait_for_timeout(140)
+    after = {"save": save_raw(page, "klondike"), "prog": prog_has(page, "klondike"), "cleared": seed_cleared(page, "klondike", seedA), "ended": page.evaluate("() => window.__mdTest.state().won")}
+    check(cat, "클론다이크(무작위 판 #%d): 이동 후 자동 저장 확인 → 클리어 즉시 md:klondike:save 삭제 · md:progress 제거 · 클리어 시드 기억" % seedA,
+          before["mv"] and before["save"] and after["save"] is None and (not after["prog"]) and after["cleared"] and after["ended"], f"before={before} after={after}")
+    goto(page, "index.html", "nr-kl-home"); page.wait_for_timeout(260)
+    goto(page, "klondike.html?test=1", "nr-kl-back"); page.wait_for_timeout(360)
+    kb1 = st(page)
+    check(cat, "클론다이크: 무작위 판을 깬 뒤 재진입 → 그 판이 아니라 오늘의 도전(#%d)이 열리고 이어하기 아님 · moves 0" % dnum,
+          kb1["seed"] == dnum and kb1["daily"] and kb1["seed"] != seedA and kb1["moves"] == 0 and "이어서" not in kb1["msg"] and save_raw(page, "klondike") is None, str(kb1))
+    # 오늘의 도전을 클리어
+    page.evaluate("() => window.__mdTest.win()"); page.wait_for_timeout(140)
+    d_after = {"save": save_raw(page, "klondike"), "prog": prog_has(page, "klondike"), "done": page.evaluate("() => MD.isDailyDone('klondike')"), "cleared": seed_cleared(page, "klondike", dnum)}
+    check(cat, "클론다이크: 오늘의 도전 클리어 즉시 save 삭제 · 오늘의 도전 완료 기록 · 시드 기억",
+          d_after["save"] is None and (not d_after["prog"]) and d_after["done"] and d_after["cleared"], str(d_after))
+    goto(page, "index.html", "nr-kl-home2"); page.wait_for_timeout(260)
+    goto(page, "klondike.html?test=1", "nr-kl-back2"); page.wait_for_timeout(360)
+    kb2 = st(page)
+    check(cat, "클론다이크: 오늘의 도전을 깬 뒤 재진입 → 같은 오늘의 판이 다시 나오지 않고 새 무작위 판(daily=false · #%d 아님 · #%d 아님)" % (dnum, seedA),
+          (not kb2["daily"]) and kb2["seed"] != dnum and kb2["seed"] != seedA and kb2["moves"] == 0 and "이어서" not in kb2["msg"]
+          and save_raw(page, "klondike") is None and seed_cleared(page, "klondike", kb2["seed"]) is False, str(kb2))
+    # 명시적 '오늘의 도전' 버튼은 오늘의 판을 다시 열 수 있음
+    page.locator("#btn-daily").click(); page.wait_for_timeout(220)
+    kb3 = st(page)
+    check(cat, "클론다이크: '오늘의 도전' 버튼을 직접 누르면 이미 깬 오늘의 판도 다시 열림(명시적 요청 예외)",
+          kb3["daily"] and kb3["seed"] == dnum, str(kb3))
+    page.evaluate("() => { localStorage.removeItem('md:klondike:save'); localStorage.removeItem('md:klondike:cleared'); }")
+    c.close()
+
+    # ================= 나머지 오늘의 도전 기본 진입 5종 =================
+    daily_games = [
+        ("freecell", "freecell.js", "freecell"),
+        ("spider", "spider.js", "spider"),
+        ("mahjong", "mahjong.js", "mahjong"),
+        ("shisensho", "shisensho.js", "shisensho"),
+        ("sudoku", "sudoku.js", "sudoku"),
+    ]
+    for gid, _, _ in daily_games:
+        c, page = fresh_ctx("nr-" + gid); attach_listeners(page, "nr-" + gid)
+        goto(page, gid + ".html?test=1", "nr-" + gid); page.wait_for_timeout(360)
+        if gid == "spider":
+            try: page.wait_for_function("() => !window.__mdTest.dealing() && document.querySelectorAll('.deal-fly').length === 0", timeout=6000)
+            except Exception: pass
+            page.wait_for_timeout(160)
+        if gid == "freecell":
+            page.evaluate("() => { localStorage.setItem('md:autofound','false'); localStorage.setItem('md:autocomplete','false'); }")
+        s0 = st(page)
+        daily_ok = s0["daily"] and s0["seed"] == page.evaluate("(g) => (g === 'sudoku' ? MD.dailySeedInt('sudoku') : MD.dailyNumber(g))", gid)
+        # 한 수 두어 자동 저장이 생기게
+        if gid == "freecell":
+            page.evaluate("""() => { const C = (r, s) => ({ r: r, s: s });
+                window.__mdTest.setState({ free: [null, null, null, null], found: [0, 0, 0, 0], tab: [[C(5,0)], [C(6,1)], [C(7,2)], [], [C(8,0)], [C(9,1)], [C(10,2)], [C(11,3)]] }); }""")
+            page.wait_for_timeout(240); page.evaluate("() => window.__mdTest.move({ z: 't', c: 0, i: 0 }, { z: 't', c: 1 })")
+        elif gid == "spider":
+            page.evaluate("""() => { const C = (r, s, f) => ({ r: r, s: s, faceUp: f !== false });
+                window.__mdTest.setState({ tab: [[C(10,0,true), C(5,1)], [C(6,1)], [C(9,0)], [C(9,1)], [C(8,0)], [C(8,1)], [C(7,0)], [C(7,1)], [C(6,0)], [C(6,2)]], stock: [], completed: [] }); }""")
+            page.wait_for_timeout(240); page.evaluate("() => window.__mdTest.move({ z: 't', c: 0, i: 1 }, { z: 't', c: 1 })")
+        elif gid == "mahjong":
+            pj = page.evaluate("() => window.__mdTest.pairs()[0]")
+            page.evaluate("(p) => window.__mdTest.removePair(p[0], p[1])", pj)
+        elif gid == "shisensho":
+            pj = page.evaluate("() => window.__mdTest.pairs()[0]")
+            page.evaluate("(p) => window.__mdTest.removePair(p.a, p.b)", pj)
+        elif gid == "sudoku":
+            sidx = page.evaluate("() => { const s = window.__mdTest.state(); for (let i = 0; i < 81; i++) if (!s.puzzle[i]) return i; return -1; }")
+            sdig = page.evaluate("(i) => window.__mdTest.state().solution[i]", sidx)
+            page.locator(f".s-cell[data-i='{sidx}']").click(); page.wait_for_timeout(70)
+            page.keyboard.press(str(sdig))
+        page.wait_for_timeout(260)
+        sv1 = save_raw(page, gid); pr1 = prog_has(page, gid); m1 = page.evaluate("() => window.__mdTest.state().moves")
+        # 클리어
+        if gid in ("freecell", "spider", "sudoku"):
+            page.evaluate("() => window.__mdTest.win()")
+        else:
+            page.evaluate("() => window.__mdTest.solve()")
+        page.wait_for_timeout(260)
+        if gid in ("mahjong", "shisensho", "sudoku"):
+            try: page.wait_for_function("() => window.__mdTest.state().won === true", timeout=4000)
+            except Exception: pass
+        gone = {"save": save_raw(page, gid), "prog": prog_has(page, gid), "ended": page.evaluate("() => { const s = window.__mdTest.state(); return !!(s.won || s.over); }"), "cleared": seed_cleared(page, gid, s0["seed"])}
+        check(cat, f"{gid}: 첫 진입은 오늘의 도전(#{s0['seed']}) · 한 수({m1}) 뒤 자동 저장 확인 → 클리어 즉시 md:{gid}:save 삭제 · md:progress 제거 · 시드 기억",
+              daily_ok and m1 >= 1 and (sv1 is not None) and pr1 and gone["save"] is None and (not gone["prog"]) and gone["ended"] and gone["cleared"], f"daily_ok={daily_ok} s0={s0} m1={m1} sv1={sv1 is not None} pr1={pr1} gone={gone}")
+        goto(page, "index.html", "nr-" + gid + "-home"); page.wait_for_timeout(240)
+        goto(page, gid + ".html?test=1", "nr-" + gid + "-back"); page.wait_for_timeout(420)
+        if gid == "spider":
+            try: page.wait_for_function("() => !window.__mdTest.dealing() && document.querySelectorAll('.deal-fly').length === 0", timeout=6000)
+            except Exception: pass
+            page.wait_for_timeout(160)
+        sb = st(page); svb = save_raw(page, gid)
+        if gid == "sudoku":
+            svobj = page.evaluate("() => { try { return JSON.parse(localStorage.getItem('md:sudoku:save') || 'null'); } catch (e) { return null; } }")
+            fresh_ok = svobj is None or (svobj.get("seed") != s0["seed"] and (svobj.get("moves") or 0) == 0)
+        else:
+            fresh_ok = svb is None
+        check(cat, f"{gid}: 클리어 후 재진입 → 이전 오늘의 판(#{s0['seed']})이 다시 나오지 않고 새 무작위 판(daily=false · 다른 시드 · moves 0 · 이어하기 아님)",
+              (not sb["daily"]) and sb["seed"] != s0["seed"] and sb["moves"] == 0 and (not sb["ended"]) and "이어서" not in sb["msg"]
+              and fresh_ok and seed_cleared(page, gid, sb["seed"]) is False, f"sb={sb} save={svb is not None if gid != 'sudoku' else 'obj'} cleared={seed_cleared(page, gid, sb['seed'])}")
+        c.close()
+
+    # ================= 무작위 기본 진입 3종: 마인스위퍼 · 오목 · 블록 퍼즐 =================
+    # 지뢰찾기
+    c, page = fresh_ctx("nr-ms"); attach_listeners(page, "nr-ms")
+    goto(page, "minesweeper.html?test=1", "nr-ms"); page.wait_for_timeout(320)
+    ms0 = st(page); ms0["mode"] = page.evaluate("() => window.__mdTest.state().mode")
+    page.locator('#msBoard .ms-cell[data-i="40"]').click(); page.wait_for_timeout(280)
+    ms_sv = save_raw(page, "minesweeper") is not None; ms_mv = page.evaluate("() => window.__mdTest.state().revealedCount")
+    page.evaluate("() => window.__mdTest.win()"); page.wait_for_timeout(200)
+    ms_gone = {"save": save_raw(page, "minesweeper"), "prog": prog_has(page, "minesweeper"), "cleared": seed_cleared(page, "minesweeper", ms0["seed"])}
+    goto(page, "index.html", "nr-ms-home"); page.wait_for_timeout(240)
+    goto(page, "minesweeper.html?test=1", "nr-ms-back"); page.wait_for_timeout(360)
+    msb = st(page)
+    check(cat, "minesweeper: 클리어 즉시 save·progress 삭제 → 재진입 시 이전 판이 아닌 새 판(다른 시드 · moves 0 · ended false · save 없음)",
+          ms_sv and ms_mv >= 1 and ms_gone["save"] is None and (not ms_gone["prog"]) and ms_gone["cleared"]
+          and msb["seed"] != ms0["seed"] and msb["moves"] == 0 and (not msb["ended"]) and save_raw(page, "minesweeper") is None, f"ms0={ms0} msb={msb} gone={ms_gone}")
+    c.close()
+
+    # 오목
+    c, page = fresh_ctx("nr-go"); attach_listeners(page, "nr-go")
+    goto(page, "gomoku.html?test=1", "nr-go"); page.wait_for_timeout(320)
+    go0 = st(page)
+    page.evaluate("() => window.__mdTest.play(7, 7)"); page.wait_for_timeout(950)
+    go_sv = save_raw(page, "gomoku") is not None; go_mv = page.evaluate("() => window.__mdTest.state().moves")
+    page.evaluate("() => window.__mdTest.finish(1, [])"); page.wait_for_timeout(220)
+    go_gone = {"save": save_raw(page, "gomoku"), "prog": prog_has(page, "gomoku"), "ended": page.evaluate("() => window.__mdTest.state().over"), "cleared": seed_cleared(page, "gomoku", go0["seed"])}
+    goto(page, "index.html", "nr-go-home"); page.wait_for_timeout(240)
+    goto(page, "gomoku.html?test=1", "nr-go-back"); page.wait_for_timeout(360)
+    gob = st(page)
+    check(cat, "gomoku: 대국 종료 즉시 save·progress 삭제 → 재진입 시 이전 대국이 아닌 새 대국(다른 시드 · moves 0 · over false · save 없음)",
+          go_sv and go_mv >= 2 and go_gone["save"] is None and (not go_gone["prog"]) and go_gone["ended"] and go_gone["cleared"]
+          and gob["seed"] != go0["seed"] and gob["moves"] == 0 and (not gob["ended"]) and save_raw(page, "gomoku") is None, f"go0={go0} gob={gob} gone={go_gone}")
+    c.close()
+
+    # 블록 퍼즐
+    c, page = fresh_ctx("nr-bp"); attach_listeners(page, "nr-bp")
+    goto(page, "block-puzzle.html?test=1", "nr-bp"); page.wait_for_timeout(340)
+    bp0 = st(page)
+    bph = page.evaluate("() => window.__mdTest.computeHint()")
+    page.evaluate("(h) => window.__mdTest.place(h.slot, h.r, h.c)", bph); page.wait_for_timeout(360)
+    bp_sv = save_raw(page, "block-puzzle") is not None; bp_mv = page.evaluate("() => window.__mdTest.state().moves")
+    page.evaluate("() => window.__mdTest.gameOver()"); page.wait_for_timeout(220)
+    bp_gone = {"save": save_raw(page, "block-puzzle"), "prog": prog_has(page, "block-puzzle"), "ended": page.evaluate("() => window.__mdTest.state().over"), "cleared": seed_cleared(page, "block-puzzle", bp0["seed"])}
+    goto(page, "index.html", "nr-bp-home"); page.wait_for_timeout(240)
+    goto(page, "block-puzzle.html?test=1", "nr-bp-back"); page.wait_for_timeout(380)
+    bpb = st(page)
+    bpsave = page.evaluate("() => { try { return JSON.parse(localStorage.getItem('md:block-puzzle:save') || 'null'); } catch (e) { return null; } }")
+    bp_fresh = bpsave is not None and bpsave.get("seed") != bp0["seed"] and (bpsave.get("moves") or 0) == 0 and (bpsave.get("score") or 0) == 0
+    check(cat, "block-puzzle: 게임 종료 즉시 save·progress 삭제 → 재진입 시 이전 판이 아닌 새 판(다른 시드 · 점수 0 · moves 0 · over false)",
+          bp_sv and bp_mv >= 1 and bp_gone["save"] is None and (not bp_gone["prog"]) and bp_gone["ended"] and bp_gone["cleared"]
+          and bpb["seed"] != bp0["seed"] and bpb["moves"] == 0 and (not bpb["ended"]) and bp_fresh, f"bp0={bp0} bpb={bpb} gone={bp_gone} fresh={bp_fresh}")
+    c.close()
+
+
 def main():
     global BASE
     # 개발 중 부분 실행: MD_ONLY=test_freecell,test_klondike 처럼 쉼표로 구분해 지정(비우면 전수 검증)
@@ -7830,6 +8383,15 @@ def main():
 
             if want("test_20261225b_toolbar_preview"):
                 test_20261225b_toolbar_preview(browser)
+
+            if want("test_20261225c_flip_motion"):
+                test_20261225c_flip_motion(browser)
+
+            if want("test_20261225c_spider_fix"):
+                test_20261225c_spider_fix(browser)
+
+            if want("test_20261225c_cleared_no_repeat"):
+                test_20261225c_cleared_no_repeat(browser)
 
             browser.close()
     finally:

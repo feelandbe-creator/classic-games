@@ -722,6 +722,7 @@
     var wonState = state;
     var t = Math.round(state.elapsed);
     var winInfo = MD.recordWin('freecell', { time: t, mode: state.daily ? 'daily' : 'standard', daily: state.daily, dateKey: state.dailyKey || undefined, label: state.daily ? '프리셀 · ' + MD.dailyTag(state.dailyKey) : '프리셀 #' + state.seed, score: MD.calcScore(t, state.moves), moves: state.moves, noHint: !state.hintUsed });
+    MD.markClearedSeed('freecell', state.seed);
     var st = MD.getStats().freecell;
     var score = MD.calcScore(t, state.moves);
     var best = MD.bestSummary(winInfo);
@@ -1214,8 +1215,12 @@
     if (initDaily && initDaily !== MD.dateKey()) {
       deal(MD.dailyNumber('freecell', initDaily), true, initDaily);
       MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
-    } else {
+    } else if (MD.shouldOpenDaily('freecell')) {
       deal(MD.dailyNumber('freecell'), true);
+    } else {
+      // 20261225c · 오늘의 도전을 이미 깼으면 같은 판을 다시 열지 않고 새 무작위 판으로 시작합니다.
+      deal(MD.freshSeed('freecell'), false);
+      MD.toast('오늘의 도전을 이미 깼어요 — 새 판을 시작합니다.');
     }
   }
   function SD_MSG(msg) { setMsg(msg); }

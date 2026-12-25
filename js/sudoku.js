@@ -390,6 +390,7 @@
     var t = Math.round(state.elapsed);
     var levelName = DIFFS[state.mode].name;
     var winInfo = MD.recordWin('sudoku', { time: t, mode: state.daily ? 'daily' : state.mode, daily: state.daily, dateKey: state.dailyKey || undefined, label: '스도쿠 · ' + levelName + (state.daily ? '' : ' (' + state.mode + ')'), noHint: !state.hintUsed });
+    MD.markClearedSeed('sudoku', state.seed);
     var st = MD.getStats().sudoku;
     var bestKey = state.daily ? 'daily' : state.mode;
     var best = MD.bestSummary(winInfo);
@@ -429,7 +430,11 @@
     MD.celebrate({ cascade: false, onDone: showModal });
   }
 
-  function newSeed() { return (Math.floor(Math.random() * 0xFFFFFFFF) >>> 0); }
+  function newSeed() {
+    // 20261225c · 이미 완성한 퍼즐 시드와 겹치지 않는 새 시드
+    for (var i = 0; i < 40; i++) { var s = (Math.floor(Math.random() * 0xFFFFFFFF) >>> 0); if (s !== 0 && !MD.seedWasCleared('sudoku', s)) return s; }
+    return (Math.floor(Math.random() * 0xFFFFFFFF) >>> 0);
+  }
   // '이 게임 한 번 더' — 방금 끝낸 퍼즐과 같은 시드·난이도(오늘의 퍼즐 포함)로 처음부터 다시 풀기
   function replaySame() {
     if (!state) return;
@@ -833,7 +838,14 @@
         startDaily(initDaily);
         MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 퍼즐 — 그날의 공용 퍼즐을 불러왔습니다.');
       } else {
-        startDaily();
+        var sdToday = MD.dailySeedInt('sudoku');
+        if (!MD.isDailyDone('sudoku') && !MD.seedWasCleared('sudoku', sdToday)) {
+          startDaily();
+        } else {
+          // 20261225c · 오늘의 퍼즐을 이미 완성했으면 같은 퍼즐을 다시 열지 않고 새 퍼즐을 시작합니다.
+          startGame(diffPref, newSeed());
+          MD.toast('오늘의 퍼즐을 이미 완성했어요 — 새 퍼즐을 시작합니다.');
+        }
       }
     }
   }

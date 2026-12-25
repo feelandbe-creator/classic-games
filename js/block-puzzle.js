@@ -116,7 +116,11 @@
   var modePref = MODE_KEYS.indexOf(MD.get(PREFS_KEY, 'classic')) !== -1 ? MD.get(PREFS_KEY, 'classic') : 'classic';
 
   function shapeOf(pc) { return pc ? SHAPE_BY_ID[pc.shapeId] : null; }
-  function newSeed() { return (Math.floor(Math.random() * 0x7FFFFFFF) | 1) >>> 0; }
+  function newSeed() {
+    // 20261225c · 이미 끝낸(게임 오버) 시드와 겹치지 않는 새 시드
+    for (var i = 0; i < 40; i++) { var s = (Math.floor(Math.random() * 0x7FFFFFFF) | 1) >>> 0; if (!MD.seedWasCleared('block-puzzle', s)) return s; }
+    return (Math.floor(Math.random() * 0x7FFFFFFF) | 1) >>> 0;
+  }
 
   function setRng(seed, setIndex) {
     return MD.mulberry32((seed ^ Math.imul(setIndex + 1, 0x9E3779B1)) >>> 0);
@@ -501,6 +505,7 @@
     var best = Math.max(prevBest, score);
     var t = Math.round(getElapsed());
     clearSave();
+    MD.markClearedSeed('block-puzzle', state.seed);
     MD.recordLose('block-puzzle', {
       time: t, mode: modeKey, daily: !!state.daily, dateKey: state.daily ? (state.dailyKey || undefined) : undefined,
       label: '블록 퍼즐 · ' + modeLabel(state) + (state.daily ? ' · ' + MD.dailyTag(state.dailyKey) : '')

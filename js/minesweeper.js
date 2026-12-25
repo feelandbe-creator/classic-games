@@ -67,7 +67,7 @@
     for (var i = 0; i < cfg.w * cfg.h; i++) cells.push({ mine: false, adj: 0, revealed: false, flagged: false });
     state = {
       mode: modePref, w: cfg.w, h: cfg.h, mines: cfg.mines, cells: cells,
-      seed: (opts.seed != null ? (opts.seed >>> 0) : (1 + Math.floor(Math.random() * 1000000))),
+      seed: (opts.seed != null ? (opts.seed >>> 0) : MD.freshSeed('minesweeper', 1000000)),
       started: false, over: false, won: false, flags: 0, revealedCount: 0,
       exploded: -1, elapsed: 0, _t0: null, flagMode: state ? state.flagMode : false, hint: -1, hintAction: 'safe',
       noguess: false, noguessMode: false, genAttempts: 0, genMs: 0, firstIdx: -1, poolUsed: false
@@ -651,6 +651,7 @@
     var t = Math.round(state.elapsed);
     var cfg = MODES[state.mode];
     var winInfo = MD.recordWin('minesweeper', { time: t, mode: state.mode, label: '지뢰찾기 · ' + cfg.name, noHint: !state.hintUsed });
+    MD.markClearedSeed('minesweeper', state.seed);
     var st = MD.getStats().minesweeper;
     var best = MD.bestSummary(winInfo);
     setMsg('축하합니다! ' + cfg.name + ' 지뢰찾기를 클리어했습니다 — ' + MD.fmtTime(t));
@@ -688,6 +689,7 @@
     var t = Math.round(state.elapsed);
     var cfg = MODES[state.mode];
     MD.recordLose('minesweeper', { time: t, mode: state.mode, label: '지뢰찾기 · ' + cfg.name });
+    MD.markClearedSeed('minesweeper', state.seed);
     setMsg('펑! 지뢰를 밟았습니다. 다시 도전해 보세요.');
     MD.showOverlay(overlay, {
       icon: 'mine', title: '지뢰를 밟았습니다',

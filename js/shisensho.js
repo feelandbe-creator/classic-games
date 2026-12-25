@@ -1083,6 +1083,7 @@
       label: state.daily ? '사천성 · ' + MD.dailyTag(state.dailyKey) : '사천성 #' + state.seed + ' · ' + SHAPES[state.shape].name,
       score: MD.calcScore(t, state.moves), moves: state.moves, noHint: !state.hintUsed
     });
+    MD.markClearedSeed('shisensho', state.seed);
     var st = MD.getStats().shisensho;
     var score = MD.calcScore(t, state.moves);
     var best = MD.bestSummary(winInfo);
@@ -1297,8 +1298,12 @@
     if (initDaily && initDaily !== MD.dateKey()) {
       deal(MD.dailyNumber('shisensho', initDaily), true, autoShape(), initDaily);
       MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
-    } else {
+    } else if (MD.shouldOpenDaily('shisensho')) {
       deal(MD.dailyNumber('shisensho'), true, autoShape());
+    } else {
+      // 20261225c · 오늘의 도전을 이미 깼으면 같은 판을 다시 열지 않고 새 무작위 판으로 시작합니다.
+      deal(MD.freshSeed('shisensho'), false, autoShape());
+      MD.toast('오늘의 도전을 이미 깼어요 — 새 판을 시작합니다.');
     }
   }
 

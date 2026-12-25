@@ -792,6 +792,50 @@
     return !!(s.daily && s.daily[dk || dateKey()] && s.daily[dk || dateKey()][game] === 'win');
   }
 
+  // ---- 20261225c · 클리어한 판 중복 방지 ----
+  //  한 판을 클리어/종료하면 그 시드를 게임별로 기억(md:<game>:cleared)해 두고,
+  //  일반 진입에서 오늘의 도전을 이미 깼으면 같은 판을 다시 열지 않고 새 무작위 판을 엽니다.
+  var CLEARED_KEEP = 120;
+  function clearedSeeds(game) {
+    var a = get(game + ':cleared', []);
+    return Array.isArray(a) ? a : [];
+  }
+  function markClearedSeed(game, seed) {
+    if (seed == null || !isFinite(+seed)) return;
+    seed = (+seed) >>> 0;
+    var a = clearedSeeds(game).filter(function (x) { return ((+x) >>> 0) !== seed; });
+    a.push(seed);
+    if (a.length > CLEARED_KEEP) a = a.slice(a.length - CLEARED_KEEP);
+    set(game + ':cleared', a);
+  }
+  function seedWasCleared(game, seed) {
+    if (seed == null) return false;
+    var v = (+seed) >>> 0, a = clearedSeeds(game);
+    for (var i = 0; i < a.length; i++) if (((+a[i]) >>> 0) === v) return true;
+    return false;
+  }
+  // 새 무작위 시드 — 이미 클리어한 시드·오늘의 도전 시드(이미 깼을 때)를 피해 고릅니다.
+  function freshSeed(game, max) {
+    max = max || 1000000;
+    var dn = dailyNumber(game) >>> 0;
+    var dd = (isDailyDone(game) || seedWasCleared(game, dn)) ? dn : null;
+    for (var i = 0; i < 60; i++) {
+      var s = 1 + Math.floor(Math.random() * max);
+      if (dd != null && s === dd) continue;
+      if (seedWasCleared(game, s)) continue;
+      return s;
+    }
+    return 1 + Math.floor(Math.random() * max);
+  }
+  // 일반 진입(저장 복원·장면·공유 링크 없음)에서 오늘의 도전을 열어도 되는지 — 이미 깼거나 그 시드를 클리어했으면 false
+  function shouldOpenDaily(game, dk) {
+    dk = dk || dateKey();
+    if (isDailyDone(game, dk)) return false;
+    var dn = dailyNumber(game, dk);
+    if (seedWasCleared(game, dn)) return false;
+    return true;
+  }
+
   // ---- 게임 페이지 전적 블록 (게임판 아래 · 규칙/FAQ 위) ----
   //  · 게임 한 판이 끝나 기록이 바뀌면 notifyStatsChanged()가 즉시 다시 그린다(새로고침 불필요).
   function gsReadRec(container, game, mode) {
@@ -1977,16 +2021,17 @@
   }
 
   // =========================================================================
-  // FLIP — 카드가 궤적을 따라 부드럽게 날아 안착하는 이동 애니메이션 (2026-12-24d)
-  //  · 개별 비행 660ms · cubic-bezier(0.22, 1, 0.36, 1) 부드러운 감속 — 눈으로 궤적을 따라갈 수 있게 '사라락'
-  //  · 연속 자동 이동(안전 카드 자동 파운데이션·자동 완성)은 260ms 간격으로 다음 카드가 뒤따라 출발
+  // FLIP — 카드가 궤적을 따라 부드럽게 날아 안착하는 이동 애니메이션 (2026-12-24d · 20261225c 완화)
+  //  · 개별 비행 720ms · cubic-bezier(0.3, 0.55, 0.22, 1) 완만한 가속 + 긴 감속 — 눈으로 궤적을 따라가기 편한 '사라락'
+  //  · 연속 자동 이동(안전 카드 자동 파운데이션·자동 완성)은 320ms 간격으로 다음 카드가 뒤따라 출발
+  //  · 뒷면 → 앞면 공개는 2단계 3D rotateY(±90°) + 뒷면 커버(.card-flip-cover) 로 진짜 뒤집히는 연출(360ms)
   //  · opts.stagger(ms) 를 주면 여러 장이 한 번에 움직일 때도 순차적으로 출발합니다.
   // =========================================================================
   function prefersReducedMotion() {
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
     catch (e) { return false; }
   }
-  // 렌더링 직전에 현재 카드 위치를 기록
+  // 렌더링 직전에 현재 카드 위치를 기록 (uid 별로 DOM 순서대로 쌓아 둡니다 — 같은 uid 가 중복돼도 안전하게 짝지음)
   function captureRects(root) {
     var map = {};
     if (!root) return map;
@@ -1994,14 +2039,34 @@
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
       var r = el.getBoundingClientRect();
-      map[el.dataset.uid] = { x: r.left, y: r.top, back: el.classList.contains('back') };
+      var entry = { x: r.left, y: r.top, back: el.classList.contains('back') };
+      var key = el.dataset.uid;
+      if (!map[key]) map[key] = [entry]; else map[key].push(entry);
     }
     return map;
   }
   // 렌더링 직후에 이전 위치 → 새 위치로 부드럽게 이동
-  var FLIP_MS = 660;
-  var FLIP_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-  var AUTO_STEP_MS = 260;
+  var FLIP_MS = 720;
+  var FLIP_EASE = 'cubic-bezier(0.3, 0.55, 0.22, 1)';
+  var AUTO_STEP_MS = 320;
+  var FLIP_REVEAL_MS = 360; // 뒷면 → 앞면 2단계 뒤집기 길이(CSS .card-reveal 과 같은 값)
+  // 뒷면 → 앞면으로 공개된 카드에 진짜 뒤집기 연출을 붙입니다(앞 절반: 뒷면 커버가 rotateY 0→90°, 뒤 절반: 앞면이 -90°→0°).
+  // 카드 DOM(뒷면 무늬)은 .card-flip-cover 가 대신 그려 주고, CSS 애니메이션이 끝나면 조용히 제거합니다.
+  function attachRevealFlip(el) {
+    if (!el || el.querySelector('.card-flip-cover')) return;
+    el.classList.add('card-reveal');
+    var cov = document.createElement('span');
+    cov.className = 'card-flip-cover';
+    cov.setAttribute('aria-hidden', 'true');
+    el.appendChild(cov);
+    (function (node) {
+      setTimeout(function () {
+        node.classList.remove('card-reveal');
+        var c = node.querySelector('.card-flip-cover');
+        if (c && c.parentNode) c.parentNode.removeChild(c);
+      }, FLIP_REVEAL_MS + 30);
+    })(el);
+  }
   function playFlip(root, prev, opts) {
     if (!root || !prev || prefersReducedMotion()) return 0;
     opts = opts || {};
@@ -2012,13 +2077,11 @@
     var moves = [];
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
-      var p = prev[el.dataset.uid];
-      if (!p) continue;
-      // 뒤집혀서 앞면이 된 카드: 펼침 애니메이션
-      if (p.back && !el.classList.contains('back')) {
-        el.classList.add('card-reveal');
-        (function (node) { setTimeout(function () { node.classList.remove('card-reveal'); }, 320); })(el);
-      }
+      var q = prev[el.dataset.uid];
+      if (!q || !q.length) continue;
+      var p = q.shift();
+      // 뒤집혀서 앞면이 된 카드: 2단계 3D 뒤집기(뒷면 → 앞면)
+      if (p.back && !el.classList.contains('back')) attachRevealFlip(el);
       var r = el.getBoundingClientRect();
       var dx = p.x - r.left, dy = p.y - r.top;
       if (Math.abs(dx) < 1.2 && Math.abs(dy) < 1.2) continue;
@@ -4399,6 +4462,7 @@
     dailyNumber: dailyNumber, dailySeedInt: dailySeedInt,
     get: get, set: set, getStats: getStats, recordWin: recordWin, recordLose: recordLose,
     resetStreak: resetStreak, getRecent: getRecent, isDailyDone: isDailyDone,
+    clearedSeeds: clearedSeeds, markClearedSeed: markClearedSeed, seedWasCleared: seedWasCleared, freshSeed: freshSeed, shouldOpenDaily: shouldOpenDaily,
     GAME_IDS: GAME_IDS, GAME_MODES: GAME_MODES, LEGACY_MODE: LEGACY_MODE, normalizeMode: normalizeMode,
     renderGameStats: renderGameStats,
     fmtTime: fmtTime, commaNum: commaNum, calcScore: calcScore,
@@ -4425,7 +4489,7 @@
     clearDropZones: clearDropZones, setDropHover: setDropHover,
     closestEl: closestEl,
     captureRects: captureRects, playFlip: playFlip, prefersReducedMotion: prefersReducedMotion,
-    FLIP_MS: FLIP_MS, FLIP_EASE: FLIP_EASE, AUTO_STEP_MS: AUTO_STEP_MS,
+    FLIP_MS: FLIP_MS, FLIP_EASE: FLIP_EASE, AUTO_STEP_MS: AUTO_STEP_MS, FLIP_REVEAL_MS: FLIP_REVEAL_MS,
     sound: playSound, soundEnabled: soundEnabled, bindSoundToggle: bindSoundToggle,
     icon: icon, iconLabelHtml: iconLabelHtml, ICON_PATHS: ICON_PATHS, EMOJI_ICON_MAP: EMOJI_ICON_MAP,
     celebrate: celebrate, confetti: confetti, stopCelebrate: stopCelebrate, fxActive: fxActive,

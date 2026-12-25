@@ -1052,6 +1052,7 @@
       label: state.daily ? '마작 솔리테어 · ' + MD.dailyTag(state.dailyKey) : '마작 솔리테어 #' + state.seed + ' · ' + LAYOUTS[state.layout].name,
       score: MD.calcScore(t, state.moves), moves: state.moves, noHint: !state.hintUsed
     });
+    MD.markClearedSeed('mahjong', state.seed);
     var st = MD.getStats().mahjong;
     var score = MD.calcScore(t, state.moves);
     var best = MD.bestSummary(winInfo);
@@ -1285,8 +1286,12 @@
     if (initDaily && initDaily !== MD.dateKey()) {
       deal(MD.dailyNumber('mahjong', initDaily), true, layoutPref, initDaily);
       MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
-    } else {
+    } else if (MD.shouldOpenDaily('mahjong')) {
       deal(MD.dailyNumber('mahjong'), true, layoutPref);
+    } else {
+      // 20261225c · 오늘의 도전을 이미 깼으면 같은 판을 다시 열지 않고 새 무작위 판으로 시작합니다.
+      deal(MD.freshSeed('mahjong'), false, layoutPref);
+      MD.toast('오늘의 도전을 이미 깼어요 — 새 판을 시작합니다.');
     }
   }
 

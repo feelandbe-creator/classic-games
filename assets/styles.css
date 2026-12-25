@@ -611,7 +611,7 @@ a { color: inherit; }
 .playing-card .cv-frame-in { fill: none; stroke: var(--court-gold); stroke-width: 0.75; stroke-linejoin: round; stroke-opacity: 0.9; }
 .playing-card .cv-frame-soft { fill: none; stroke: currentColor; stroke-width: 1.15; stroke-opacity: 0.42; stroke-linejoin: round; }
 .playing-card .cv-frame-softer { fill: none; stroke: var(--court-gold); stroke-width: 0.65; stroke-opacity: 0.75; stroke-linejoin: round; }
-.playing-card.back {
+.playing-card.back, .playing-card .card-flip-cover {
   background-color: var(--back-2);
   background-image:
     radial-gradient(circle at 50% 50%, rgba(120, 170, 255, 0.30) 0 24%, transparent 42%),
@@ -628,13 +628,13 @@ a { color: inherit; }
     inset 0 0 0 calc(var(--cw) * 0.045) rgba(217, 188, 114, 0.55),
     0 1px 2px rgba(0, 0, 0, 0.3), 0 3px 7px rgba(0, 0, 0, 0.2);
 }
-.playing-card.back::before {
+.playing-card.back::before, .playing-card .card-flip-cover::before {
   content: ""; position: absolute; inset: 8%;
   border-radius: calc(var(--cw) * 0.055);
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow: inset 0 0 0 1.5px rgba(8, 18, 48, 0.4), inset 0 0 0 2.5px rgba(217, 188, 114, 0.7);
 }
-.playing-card.back::after {
+.playing-card.back::after, .playing-card .card-flip-cover::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: 27%; height: 27%;
   transform: translate(-50%, -50%) rotate(45deg);
   background:
@@ -674,11 +674,67 @@ a { color: inherit; }
     0 16px 30px rgba(0, 0, 0, 0.34);
 }
 
-@keyframes cardReveal {
-  0% { transform: rotateY(88deg) scale(0.96); opacity: 0.45; }
-  100% { transform: rotateY(0deg) scale(1); opacity: 1; }
+/* 20261225c · 카드 뒤집기(뒷면 → 앞면) 2단계 3D 플립
+   앞 절반(0→50%): 뒷면 커버(.card-flip-cover)가 rotateY 0→90° 로 좁아지고
+   뒤 절반(50→100%): 앞면이 rotateY -90°→0° 로 펼쳐지며 살짝 들렸다 내려옵니다(360ms). */
+.playing-card .card-flip-cover {
+  position: absolute; inset: -1px; z-index: 6;
+  display: block; pointer-events: none; border-radius: inherit;
+  box-sizing: border-box;
+  animation: cardFlipCoverHide var(--card-flip-dur, 360ms) linear var(--card-flip-delay, 0ms) both;
 }
-.playing-card.card-reveal { animation: cardReveal 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+@keyframes cardFlipCoverHide {
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes cardFlipReveal {
+  0% { transform: perspective(760px) translateY(0) rotateY(0deg) scale(1); }
+  50% { transform: perspective(760px) translateY(-3px) rotateY(90deg) scale(0.97); }
+  50.01% { transform: perspective(760px) translateY(-3px) rotateY(-90deg) scale(0.97); }
+  100% { transform: perspective(760px) translateY(0) rotateY(0deg) scale(1); }
+}
+.playing-card.card-reveal {
+  animation: cardFlipReveal 360ms cubic-bezier(0.3, 0.55, 0.22, 1) both;
+  will-change: transform;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 5px 11px rgba(0, 0, 0, 0.26),
+    0 14px 24px rgba(0, 0, 0, 0.24),
+    0 2px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* 20261225c · 덱(스톡) → 버린 카드 더미(웨이스트) 뽑기: 날아오며 뒤집히는 3D 플립
+   --fd-dx/--fd-dy: 덱 자리 → 버린 더미 자리 델타 · --card-flip-dur/--card-flip-delay: 카드별 길이·시차 */
+@keyframes cardFlipDraw {
+  0% {
+    transform: translate3d(var(--fd-dx, 0px), var(--fd-dy, 0px), 0) rotateY(0deg) scale(0.94);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translate3d(calc(var(--fd-dx, 0px) * 0.52), calc(var(--fd-dy, 0px) * 0.52 - 10px), 0) rotateY(90deg) scale(1.05);
+    opacity: 1;
+  }
+  50.01% {
+    transform: translate3d(calc(var(--fd-dx, 0px) * 0.52), calc(var(--fd-dy, 0px) * 0.52 - 10px), 0) rotateY(-90deg) scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+.playing-card.card-flip-draw {
+  animation: cardFlipDraw var(--card-flip-dur, 380ms) cubic-bezier(0.3, 0.55, 0.22, 1) var(--card-flip-delay, 0ms) both;
+  will-change: transform;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 6px 12px rgba(0, 0, 0, 0.28),
+    0 18px 30px rgba(0, 0, 0, 0.32),
+    0 2px 3px rgba(0, 0, 0, 0.22);
+}
 
 /* 스파이더 덱 나누기 — 좌상단 덱에서 각 열로 촤라락 날아 안착하는 카드의 은은한 그림자 */
 .playing-card.deal-fly {
@@ -2830,6 +2886,8 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .playing-card.flipping, .playing-card.deal-fly { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .playing-card.card-reveal, .playing-card.card-flip-draw { animation: none !important; }
+  .playing-card .card-flip-cover { display: none; }
 }
 
 /* =========================================================================

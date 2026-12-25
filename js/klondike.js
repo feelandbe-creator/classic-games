@@ -36,6 +36,9 @@
   var suppressFlip = false;
   var drawPref = MD.get('klondike:draw', 1) === 3 ? 3 : 1;
   var lastOneTap = null;
+  // 20261225c · 덱 → 버린 더미 뽑기 뒤집기 애니메이션(380ms · 3장 뽑기는 60ms 시차) — 진행 중에는 자동 이동을 잠시 기다립니다.
+  var DRAW_FLIP_MS = 380, DRAW_FLIP_STAGGER = 60;
+  var drawFxUntil = 0;
 
   function isRed(s) { return s === 1 || s === 2; }
 
@@ -216,6 +219,7 @@
       found: [0, 0, 0, 0], tab: tab, moves: 0, elapsed: 0, won: false, _t0: null
     };
     history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    drawFxUntil = 0;
     MD.clearEnded();
     MD.hideOverlay(overlay);
     suppressFlip = true;
@@ -379,12 +383,17 @@
     if (state.won) return;
     if (!state.stock.length && !state.waste.length) { MD.toast('덱과 버린 카드가 모두 비었습니다.'); return; }
     history.push(snapshot());
+    var drawUids = [], stockRect = null;
     if (state.stock.length) {
+      // 뽑기 전 덱 카드의 화면 위치 — 뽑힌 카드가 이 자리에서 버린 더미로 날아오며 뒤집힙니다.
+      var stockCardEl = inner.querySelector('.stock-pile .playing-card');
+      stockRect = stockCardEl ? stockCardEl.getBoundingClientRect() : null;
       var n = Math.min(state.drawMode, state.stock.length);
       for (var i = 0; i < n; i++) {
         var c = state.stock.pop();
         c.faceUp = true;
         state.waste.push(c);
+        drawUids.push(c.id);
       }
       setMsg(state.drawMode === 3 ? '덱에서 ' + n + '장을 뽑았습니다.' : '덱에서 1장을 뽑았습니다.');
     } else {
@@ -396,9 +405,56 @@
     startTimer(); state.moves++; sel = null; hint = null;
     if (MD.cancelHintFlow) MD.cancelHintFlow();
     MD.sound('draw');
-    render(); stats();
+    drawFxUntil = 0;
+    render();
+    if (drawUids.length && stockRect) playDrawFlip(drawUids, stockRect);
+    stats();
     afterMove();
     persistSave();
+  }
+
+  // 20261225c · 덱에서 버린 더미로 날아오며 뒤집히는 카드(뒷면 → 앞면) — 실패해도 상태에는 영향 없음(순수 연출)
+  function playDrawFlip(uids, stockRect) {
+    if (!uids || !uids.length || !stockRect || MD.prefersReducedMotion()) return;
+    var els = inner.querySelectorAll('.waste-pile .playing-card');
+    var picked = [];
+    for (var u = 0; u < uids.length; u++) {
+      for (var i = 0; i < els.length; i++) {
+        if (els[i].dataset.uid === uids[u]) { picked.push({ el: els[i], order: u }); break; }
+      }
+    }
+    if (!picked.length) return;
+    for (var k = 0; k < picked.length; k++) {
+      var node = picked[k].el;
+      var dr = node.getBoundingClientRect();
+      if (!dr.width) continue;
+      var dx = stockRect.left - dr.left, dy = stockRect.top - dr.top;
+      node._drawZ = node.style.zIndex;
+      node.style.setProperty('--fd-dx', dx.toFixed(2) + 'px');
+      node.style.setProperty('--fd-dy', dy.toFixed(2) + 'px');
+      node.style.setProperty('--card-flip-dur', DRAW_FLIP_MS + 'ms');
+      node.style.setProperty('--card-flip-delay', (picked[k].order * DRAW_FLIP_STAGGER) + 'ms');
+      node.style.zIndex = String(96 + picked[k].order);
+      node.classList.add('card-flip-draw');
+      var cov = document.createElement('span');
+      cov.className = 'card-flip-cover';
+      cov.setAttribute('aria-hidden', 'true');
+      node.appendChild(cov);
+    }
+    var total = DRAW_FLIP_MS + (picked.length - 1) * DRAW_FLIP_STAGGER;
+    drawFxUntil = Date.now() + total;
+    setTimeout(function () {
+      for (var k2 = 0; k2 < picked.length; k2++) {
+        var n2 = picked[k2].el;
+        n2.classList.remove('card-flip-draw');
+        var c2 = n2.querySelector('.card-flip-cover');
+        if (c2 && c2.parentNode) c2.parentNode.removeChild(c2);
+        n2.style.zIndex = n2._drawZ || '';
+        n2.style.removeProperty('--fd-dx'); n2.style.removeProperty('--fd-dy');
+        n2.style.removeProperty('--card-flip-dur'); n2.style.removeProperty('--card-flip-delay');
+        delete n2._drawZ;
+      }
+    }, total + 60);
   }
 
   function undo() {
@@ -407,6 +463,7 @@
     if (MD.cancelHintFlow) MD.cancelHintFlow();
     restore(history.pop());
     sel = null; hint = null;
+    drawFxUntil = 0;
     MD.hideOverlay(overlay);
     MD.sound('undo');
     render(); setDefaultMsg(); stats();
@@ -612,6 +669,13 @@
   }
   function afterMove() {
     if (!state || state.won) return;
+    // 뽑기 뒤집기 연출이 아직 날아가는 중이면, 다 안착한 뒤에 자동 이동을 이어서 시작합니다(모션이 겹쳐 끊기지 않게).
+    var waitFx = drawFxUntil - Date.now();
+    if (waitFx > 0) {
+      var seqFx = autoSeq;
+      setTimeout(function () { if (seqFx === autoSeq && state && !state.won) afterMove(); }, waitFx + 30);
+      return;
+    }
     if (maybeAutoFound()) return;
     maybeAuto();
   }
@@ -769,6 +833,7 @@
     var wonState = state;
     var t = Math.round(state.elapsed);
     var winInfo = MD.recordWin('klondike', { time: t, mode: String(state.drawMode), daily: state.daily, dateKey: state.dailyKey || undefined, label: state.daily ? '클론다이크 · ' + MD.dailyTag(state.dailyKey) : '클론다이크 #' + state.seed, score: MD.calcScore(t, state.moves), moves: state.moves, noHint: !state.hintUsed });
+    MD.markClearedSeed('klondike', state.seed);
     var st = MD.getStats().klondike;
     var score = MD.calcScore(t, state.moves);
     var best = MD.bestSummary(winInfo);
@@ -1290,8 +1355,12 @@
     if (initDaily && initDaily !== MD.dateKey()) {
       deal(MD.dailyNumber('klondike', initDaily), true, initDaily);
       MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
-    } else {
+    } else if (MD.shouldOpenDaily('klondike')) {
       deal(MD.dailyNumber('klondike'), true);
+    } else {
+      // 20261225c · 오늘의 도전을 이미 깼으면 같은 판을 다시 열지 않고 새 무작위 판으로 시작합니다(오늘의 도전 버튼으로는 다시 할 수 있음).
+      deal(MD.freshSeed('klondike'), false);
+      MD.toast('오늘의 도전을 이미 깼어요 — 새 판을 시작합니다.');
     }
   }
 

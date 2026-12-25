@@ -600,7 +600,7 @@
     var playerColor = modePref === 'two' ? BLACK : colorPref;
     state = {
       mode: modePref, level: levelPref, playerColor: playerColor, renju: renjuPref,
-      daily: !!dailyMode, dailyKey: dailyMode ? (dKey || MD.dateKey()) : null, seed: (opts.seed != null ? (opts.seed >>> 0) : (1 + Math.floor(Math.random() * 1000000))), grid: new Uint8Array(SIZE * SIZE),
+      daily: !!dailyMode, dailyKey: dailyMode ? (dKey || MD.dateKey()) : null, seed: (opts.seed != null ? (opts.seed >>> 0) : MD.freshSeed('gomoku', 1000000)), grid: new Uint8Array(SIZE * SIZE),
       turn: BLACK, history: [], lastMove: null,
       moves: 0, elapsed: 0, _t0: null, over: false, winner: 0, winLine: [],
       thinking: false, hint: null, preview: null, aiMs: 0
@@ -982,6 +982,7 @@
     state.thinking = false;
     MD.cancelHintFlow && MD.cancelHintFlow();
     clearSave();
+    MD.markClearedSeed('gomoku', state.seed);
     var p = state.playerColor;
     var t = Math.round(state.elapsed);
     var wasDaily = state.daily;

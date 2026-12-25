@@ -39,6 +39,7 @@
   var suppressFlip = false;
   var lastOneTap = null;
   var pendingSetFlights = [];
+  var uidSeq = 0; // 복원·배우기 판에서도 카드마다 고유한 data-uid 를 만들기 위한 일련번호(20261225c)
   // 덱 나누기 '촤라락' 순차 배급 애니메이션 상태
   var dealing = false;
   var dealTimers = [];
@@ -187,8 +188,9 @@
   function spBuildDeal(seed, suits, att) {
     function toCard(code, faceUp, sor) {
       var r = spCardRank(code), run = Math.floor(code / 13), s = sor[run];
-      var copy = suits === 1 ? run : (suits === 2 ? (run % 4) : Math.floor(run / 4));
-      return { id: 'ABCD'[s] + r + '-' + copy, r: r, s: s, faceUp: !!faceUp };
+      // 20261225c · 카드마다 겹치지 않는 고유 id — 같은 숫자·무늬가 여러 벌(2·4수트, 8세트) 있어도
+      //   FLIP(captureRects→playFlip) 이 카드를 잘못 짝지어 "카드가 새로 깔리는 듯한" 애니메이션이 나오지 않게 합니다.
+      return { id: 'ABCD'[s] + r + '-run' + run, r: r, s: s, faceUp: !!faceUp };
     }
     function balanced(cols, sor) {
       if (suits === 1) return true;
@@ -294,7 +296,9 @@
   }
   function restoreFromObject(o) {
     if (!o || typeof o !== 'object' || !Array.isArray(o.tab) || o.tab.length !== 10 || !Array.isArray(o.stock) || !Array.isArray(o.completed)) return false;
-    function mk(c, forceDown) { return c ? { id: 'ABCD'[c.s] + c.r + '-s', r: c.r, s: c.s, faceUp: forceDown ? false : (c.faceUp !== false) } : null; }
+    // 20261225c · 자동 저장 복원 시 카드 id 가 겹쳐(같은 숫자·무늬 복사본이 모두 '-s') 탭할 때맏 수십 장이
+    //   잘못된 출발 위치에서 날아오면 '카드가 새로 깔리는 듯 돌아오는' 버그가 있었습니다. 복원 카드마다 고유 id 를 부여합니다.
+    function mk(c, forceDown) { return c ? { id: 'ABCD'[c.s] + c.r + '-r' + (++uidSeq), r: c.r, s: c.s, faceUp: forceDown ? false : (c.faceUp !== false) } : null; }
     suitPref = (o.suits === 2 || o.suits === 4) ? o.suits : 1;
     clearDealAnimation();
     suppressDealAnim = true;
@@ -469,7 +473,7 @@
     items.sort(function (a, b) { return a.order - b.order; });
     dealing = true;
     var dur = INITIAL_FLY_MS, stagger = INITIAL_STAGGER_MS;
-    var ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    var ease = MD.FLIP_EASE || 'cubic-bezier(0.3, 0.55, 0.22, 1)';
     for (var k = 0; k < items.length; k++) {
       var node = items[k].el;
       var dr = node.getBoundingClientRect();
@@ -520,7 +524,7 @@
     if (!items.length) return;
     dealing = true;
     var dur = DEAL_FLY_MS, stagger = DEAL_STAGGER_MS;
-    var ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    var ease = MD.FLIP_EASE || 'cubic-bezier(0.3, 0.55, 0.22, 1)';
     // 1) 좌상단 덱 위치에서 각 열의 도착 위치로 출발점을 잡습니다(살짝 기울고 작게).
     for (var k = 0; k < items.length; k++) {
       var node = items[k].el, order = items[k].order;
@@ -732,6 +736,7 @@
     var wonState = state;
     var t = Math.round(state.elapsed);
     var winInfo = MD.recordWin('spider', { time: t, daily: state.daily, dateKey: state.dailyKey || undefined, mode: String(state.suits), label: '스파이더 ' + state.suits + '수트' + (state.daily ? ' · ' + MD.dailyTag(state.dailyKey) : ' #' + state.seed), score: MD.calcScore(t, state.moves), moves: state.moves, noHint: !state.hintUsed });
+    MD.markClearedSeed('spider', state.seed);
     var st = MD.getStats().spider;
     var score = MD.calcScore(t, state.moves);
     var best = MD.bestSummary(winInfo);
@@ -1249,8 +1254,12 @@
     if (initDaily && initDaily !== MD.dateKey()) {
       deal(MD.dailyNumber('spider', initDaily), true, initDaily);
       MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
-    } else {
+    } else if (MD.shouldOpenDaily('spider')) {
       deal(MD.dailyNumber('spider'), true);
+    } else {
+      // 20261225c · 오늘의 도전을 이미 깼으면 같은 판을 다시 열지 않고 새 무작위 판으로 시작합니다.
+      deal(MD.freshSeed('spider'), false);
+      MD.toast('오늘의 도전을 이미 깼어요 — 새 판을 시작합니다.');
     }
   }
 
@@ -1271,7 +1280,7 @@
   // =====================================================================
   // 📖 배우기 — 스파이더 실전 인터랙티브 튜토리얼 (2026-12-24f)
   // =====================================================================
-  function tutS(r, s, up) { return { id: 'ABCD'[s] + r + '-s', r: r, s: s, faceUp: up !== false }; }
+  function tutS(r, s, up) { return { id: 'ABCD'[s] + r + '-tut' + (++uidSeq), r: r, s: s, faceUp: up !== false }; }
   function tutBuildState() {
     var tab = [[], [], [], [], [], [], [], [], [], []];
     tab[0] = [tutS(7, 0, true)];                                   // ♠7
@@ -1423,7 +1432,7 @@
       solution: function () { return runSolution(); },
       // 테스트용 상태 주입: { tab:[[{r,s,faceUp}...]...], stock:[{r,s}], completed:[suit...] }
       setState: function (patch) {
-        function mk(c) { return { id: 'ABCD'[c.s] + c.r + '-t', r: c.r, s: c.s, faceUp: c.faceUp !== false }; }
+        function mk(c) { return { id: 'ABCD'[c.s] + c.r + '-t' + (++uidSeq), r: c.r, s: c.s, faceUp: c.faceUp !== false }; }
         if (patch.tab) state.tab = patch.tab.map(function (col) { return col.map(mk); });
         if (patch.stock) state.stock = patch.stock.map(function (c) { var x = mk(c); x.faceUp = false; return x; });
         if (patch.completed) state.completed = patch.completed.slice();
