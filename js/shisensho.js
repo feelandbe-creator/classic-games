@@ -1576,18 +1576,24 @@
         if (!state) return null;
         var cols = state.cols, n = cols * state.rows;
         var kinds = state.kinds.slice();
-        var r0 = 2, c0 = 4, tries = 0;
-        var idx;
-        while (tries < cols - 4) {
-          idx = [r0 * cols + c0, r0 * cols + c0 + 1, (r0 + 1) * cols + c0, (r0 + 1) * cols + c0 + 1];
-          if (matchKey(kinds[idx[0]]) !== matchKey(kinds[idx[1]])) break;
-          c0++; tries++;
+        // 20261225a · 어느 날짜의 판에서도 동작하도록, 대각 배치에 쓸 2×2 칸을 판 전체에서 찾는다.
+        // (idx[0]·idx[3] = k0, idx[1]·idx[2] = k1, 나머지 두 칸은 k0·k1과 다른 종류 + 같은 종류 4장 확보)
+        var idx = null, k0 = 0, k1 = 0;
+        for (var r0 = 1; r0 < state.rows - 1 && !idx; r0++) {
+          for (var c0 = 1; c0 < cols - 1 && !idx; c0++) {
+            var cand = [r0 * cols + c0, r0 * cols + c0 + 1, (r0 + 1) * cols + c0, (r0 + 1) * cols + c0 + 1];
+            var ka = matchKey(kinds[cand[0]]), kb = matchKey(kinds[cand[1]]);
+            if (ka === kb) continue;
+            var kc = matchKey(kinds[cand[2]]), kd = matchKey(kinds[cand[3]]);
+            if (kc === ka || kc === kb || kd === ka || kd === kb) continue;
+            idx = cand; k0 = kinds[cand[0]]; k1 = kinds[cand[1]];
+          }
         }
+        if (!idx) return null;
         var keep = {}, k;
         for (k = 0; k < idx.length; k++) keep[idx[k]] = true;
         var removed = [];
         for (k = 0; k < n; k++) if (!keep[k]) removed.push(k);
-        var k0 = kinds[idx[0]], k1 = kinds[idx[1]];
         function poolOf(kindId, exclude) {
           var out = [];
           for (var i = 0; i < n; i++) if (!exclude[i] && kinds[i] === kindId) out.push(i);

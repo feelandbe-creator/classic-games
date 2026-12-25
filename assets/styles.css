@@ -2448,6 +2448,18 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
   .side-panel .land-chip { flex: 0 0 auto; width: 100%; height: 28px; }
 }
 
+/* 20261225a · 모바일 가로(높이 ≤ 540px)에서 홈·공략·소개·문의·개인정보·오늘의 3분 한 수는
+   일반 페이지처럼 스크롤해 봅니다. 화면 가득 몰입 뷰는 게임 페이지(body[data-tab="play"]) 전용입니다. */
+@media (orientation: landscape) and (max-height: 540px) {
+  html:has(body:not([data-tab="play"])), body:not([data-tab="play"]) { height: auto; overflow: auto; }
+  body:not([data-tab="play"]) > .site-header { display: block !important; }
+  body:not([data-tab="play"]) > .sidebar { display: flex !important; }
+  body:not([data-tab="play"]) .article-section { display: block !important; }
+  body:not([data-tab="play"]) > .site-footer { display: block !important; }
+  body:not([data-tab="play"]) .bg-deco { display: block !important; }
+  body:not([data-tab="play"]) .skip-link { display: revert !important; }
+}
+
 /* =========================================================================
    2026-12-24a — 홈 개편 · 단계별 힌트 말풍선 · 큰 글씨 보강 · 오늘의 3분 한 수 · 인터랙티브 공략
    ========================================================================= */
@@ -2953,7 +2965,7 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 
 /* =========================================================================
    도파민 업그레이드 (2026-12-24e)
-   — 콤보 플로팅 배지 · 배지 토스트/모달 · 챌린지 시계 · 홈 ‘3초 만에 바로 한 판’ · 최고 기록 배너
+   — 콤보 플로팅 배지 · 배지 토스트/모달 · 챌린지 시계 · 홈 ‘지금 바로 한 판’ · 최고 기록 배너
    ========================================================================= */
 .md-float-layer { position: fixed; inset: 0; z-index: 65; pointer-events: none; overflow: hidden; }
 .md-float {
@@ -3068,7 +3080,7 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
   body.challenge-running .status-line .ss-live { display: none !important; }
 }
 
-/* ---- 홈 최상단: ‘3초 만에 바로 한 판’ 히어로 액션 배너 ---- */
+/* ---- 홈 최상단: ‘지금 바로 한 판’ 히어로 액션 배너 ---- */
 .home-quick { padding: 12px 0 2px; }
 .home-quick .wrap { display: flex; flex-direction: column; gap: 8px; }
 .quick-card {
@@ -3096,9 +3108,11 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
   .quick-card { padding: 11px 12px; gap: 10px; border-radius: 15px; }
   .quick-ico { width: 40px; height: 40px; border-radius: 12px; }
   .quick-title { font-size: 16px; }
-  .quick-note { font-size: 11.5px; }
+  .quick-note { font-size: 11.5px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
   .quick-go { min-height: 44px; padding: 8px 14px; font-size: 13.5px; }
-  .quick-chip { font-size: 11.5px; padding: 4px 10px; min-height: 32px; }
+  /* 20261225a · 보조 칩 4개는 모바일에서 2×2로 가지런히 */
+  .quick-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .quick-chip { font-size: 11.5px; padding: 4px 10px; min-height: 32px; justify-content: center; }
 }
 
 /* 홈 전적(통계) 영역: 배지·연속 달성 요약 줄 */

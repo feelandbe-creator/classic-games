@@ -1,5 +1,5 @@
 // =========================================================================
-// Hey, My Brain! — 홈 페이지 (게임 카드 하단 요약 · 3초 바로 한 판 · 막힌 장면 · 업데이트)
+// Hey, My Brain! — 홈 페이지 (게임 카드 하단 요약 · 지금 바로 한 판 · 막힌 장면 · 업데이트)
 //  · 2026-12-24i: 홈의 ‘하던 게임 이어하기’ 박스와 ‘내 전적’ 박스 제거.
 //    이어하기는 게임 페이지에 들어가면 자동 저장(md:<game>:save)에서 바로 복원됩니다.
 // =========================================================================
@@ -57,7 +57,7 @@
     renderQuick();
   }
 
-  // ---- 3초 만에 바로 한 판 (오늘의 추천) · 연속 달성(스트릭) · 배지 ----
+  // ---- 지금 바로 한 판 (오늘의 추천) · 연속 달성(스트릭) · 배지 ----
   var QUICK_GAMES = [
     { id: 'freecell', file: 'freecell.html', name: '프리셀', line: '빈칸을 활용해 카드를 정리하는 클래식 카드 게임', icon: 'freecell' },
     { id: 'klondike', file: 'klondike.html', name: '클론다이크', line: '가장 익숙한 7줄 카드 배열 — 1장·3장 뽑기', icon: 'klondike' },
@@ -65,7 +65,7 @@
     { id: 'sudoku', file: 'sudoku.html', name: '스도쿠', line: '쉬움·보통·어려움 — 이유까지 알려주는 힌트', icon: 'sudoku' },
     { id: 'minesweeper', file: 'minesweeper.html', name: '지뢰찾기', line: '추측 없는 판으로 논리만으로 끝까지', icon: 'minesweeper' },
     { id: 'mahjong', file: 'mahjong.html', name: '마작 솔리테어', line: '거북이·성·피라미드 — 짝을 이어 144패 정리', icon: 'mahjong' },
-    { id: 'shisensho', file: 'shisensho.html', name: '사천성', line: '같은 패를 세 번 이하로 꺾어 이어 없애기', icon: 'shisensho' },
+    { id: 'shisensho', file: 'shisensho.html', name: '사천성', line: '같은 패를 두 번 이하로 꺾어 이어 없애요', icon: 'shisensho' },
     { id: 'gomoku', file: 'gomoku.html', name: '오목', line: 'AI 초급·중급·고급과 한 판, 2인 대전도', icon: 'gomoku' },
     { id: 'block-puzzle', file: 'block-puzzle.html', name: '블록 퍼즐', line: '3조각을 놓아 줄을 지우는 10×10 퍼즐', icon: 'blockpuzzle' }
   ];
@@ -83,7 +83,7 @@
     var pick = quickPick();
     var dk = MD.dateKey();
     card.classList.remove('is-continue');
-    if (kicker) kicker.textContent = '3초 만에 바로 한 판 — 오늘의 추천';
+    if (kicker) kicker.textContent = '지금 바로 한 판 — 오늘의 추천';
     if (title) title.textContent = pick.name;
     if (note) note.textContent = pick.line;
     if (go) go.setAttribute('href', pick.file);

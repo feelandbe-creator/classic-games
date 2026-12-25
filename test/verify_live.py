@@ -184,7 +184,7 @@ def main():
                      cont: document.getElementById('continueArea') ? !document.getElementById('continueArea').hidden : null,
                      docW: document.documentElement.scrollWidth }; }""")
         check("라이브 홈", "개편 히어로: 태그라인 · ‘오늘의 3분 한 수 시작’(→daily-puzzle.html) · ‘오늘의 도전’ · 게임판 미리보기 SVG 9 · 한 줄 요약 9",
-              h0["tag"] == "잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다." and h0["ctaHref"] == "daily-puzzle.html" and "오늘의 3분 한 수 시작" in h0["ctaText"]
+              h0["tag"] == "가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지." and h0["ctaHref"] == "daily-puzzle.html" and "오늘의 3분 한 수 시작" in h0["ctaText"]
               and "오늘의 도전" in h0["subText"] and "Hey, My Brain!" in h0["h1"] and "잠든 뇌를 깨우다." in h0["h1"] and h0["svgs"] == 9 and h0["lines"] == 9, str({k: h0[k] for k in ("tag", "ctaHref", "svgs", "lines")}))
         check("라이브 홈", "차별점 ‘큰 글씨 · 설명하는 힌트 · 가입 없이 바로’ · 공략·접힌 업데이트 소식 · 이어하기/내 전적 박스 없음 · 초슬림 2줄 푸터 · 가로 넘침 0",
               "큰 글씨" in h0["diff"] and "설명하는 힌트" in h0["diff"] and "가입 없이 바로" in h0["diff"] and h0["updOpen"] is False and h0["updVis"] is False
@@ -305,7 +305,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261224i 배포 반영", "v=20261224i" in up["css"] and "v=20261224i" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261225a 배포 반영", "v=20261225a" in up["css"] and "v=20261225a" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -885,7 +885,7 @@ def main():
         mhero = mp.evaluate("""() => ({ tag: ((document.querySelector('.home-tagline') || {}).textContent || '').trim(), cta: document.getElementById('btn-3min') ? Math.round(document.getElementById('btn-3min').getBoundingClientRect().width) : 0,
             svgs: document.querySelectorAll('.gc-preview-svg').length, diff: ((document.querySelector('.diff-line') || {}).textContent || '').trim(), sw: document.documentElement.scrollWidth })""")
         check("라이브 모바일", "홈 개편(390): 태그라인 · 전체 폭 큰 버튼 · 게임판 미리보기 9 · 차별점 · 가로 넘침 0",
-              mhero["tag"] == "잠깐 쉬어가는 한 판, 막히면 이유까지 알려드립니다." and mhero["cta"] >= 300 and mhero["svgs"] == 9 and "가입 없이 바로" in mhero["diff"] and mhero["sw"] <= 391, str(mhero))
+              mhero["tag"] == "가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지." and mhero["cta"] >= 300 and mhero["svgs"] == 9 and "가입 없이 바로" in mhero["diff"] and mhero["sw"] <= 391, str(mhero))
         check("라이브 모바일", "홈: 게임 카드 9개(기록 잘림 없음) · 중복 섹션 없음 · 초슬림 2줄 푸터",
               mh["cards"] == 9 and not mh["clipped"] and mh["removed"] == 0 and mh["footH"] <= 80 and mh["footSameRow"]
               and mh["footLinks"] == ["사이트 소개", "문의", "개인정보처리방침"], str({k: mh[k] for k in ("cards", "clipped", "removed", "footH", "footSameRow")}))
@@ -1496,15 +1496,15 @@ def main():
         ectx = browser.new_context(viewport={"width": 1440, "height": 900})
         ep = ectx.new_page(); attach(ep, "live-e24")
 
-        # 1) 홈 최상단 '3초 만에 바로 한 판' · 스트릭/배지 칩
+        # 1) 홈 최상단 '지금 바로 한 판' · 스트릭/배지 칩
         ep.goto(LIVE + "index.html", wait_until="load"); ep.wait_for_timeout(650)
         e_home = ep.evaluate("""() => { const secs = document.querySelectorAll('main > section'); const go = document.getElementById('quickGo'); const r = go.getBoundingClientRect();
             return { first: secs[0] && secs[0].id, kicker: document.getElementById('quickKicker').textContent, title: document.getElementById('quickTitle').textContent,
                      href: go.getAttribute('href'), goText: document.getElementById('quickGoText').textContent, goVis: r.width > 0 && r.bottom <= 900,
                      streak: document.getElementById('homeStreakText').textContent, badges: document.getElementById('homeBadgesText').textContent,
                      chips: document.querySelectorAll('.quick-meta .quick-chip').length, sw: document.documentElement.scrollWidth, ver: MD.challengeTimerOn() }; }""")
-        check("라이브 20261224e", "홈 최상단 ‘3초 만에 바로 한 판’ 히어로 배너(추천 1탭 시작) · 연속/배지 칩 · 첫 방문 0일 연속 · 0 / 12",
-              e_home["first"] == "quickPlay" and "3초 만에 바로 한 판" in e_home["kicker"] and e_home["href"].endswith(".html") and e_home["href"] != "daily-puzzle.html"
+        check("라이브 20261224e", "홈 최상단 ‘지금 바로 한 판’ 히어로 배너(추천 1탭 시작) · 연속/배지 칩 · 첫 방문 0일 연속 · 0 / 12",
+              e_home["first"] == "quickPlay" and "지금 바로 한 판" in e_home["kicker"] and e_home["href"].endswith(".html") and e_home["href"] != "daily-puzzle.html"
               and e_home["goText"] == "바로 시작" and e_home["goVis"] and e_home["streak"] == "0일 연속" and e_home["badges"] == "0 / 12" and e_home["chips"] == 4 and e_home["sw"] <= 1441, str(e_home))
         ep.screenshot(path=str(PROJECT / "preview-live-20261224e-home-quick.png"))
         ep.locator("#homeBadges").click(); ep.wait_for_timeout(300)
@@ -1637,8 +1637,8 @@ def main():
             streak: document.getElementById('homeStreakText').textContent, badges: document.getElementById('homeBadgesText').textContent,
             code: (() => { const c = MD.buildBackupCode(); const r = MD.parseBackupCode(c); return { ok: r.ok, days: Object.keys(r.snap.k.days).length, badges: Object.keys(r.snap.b).length }; })() })
         """)
-        check("라이브 20261224e", "하던 게임이 있어도 홈 배너는 ‘3초 만에 바로 한 판’ 추천 그대로 · 이어하기 박스·?resume 링크 없음 · 스트릭 ‘1일 연속’ · 배지 획득 반영",
-              (not e_q1["cont"]) and "3초 만에 바로 한 판" in e_q1["kicker"] and e_q1["goText"] == "바로 시작" and e_q1["href"].endswith(".html") and "resume" not in e_q1["href"]
+        check("라이브 20261224e", "하던 게임이 있어도 홈 배너는 ‘지금 바로 한 판’ 추천 그대로 · 이어하기 박스·?resume 링크 없음 · 스트릭 ‘1일 연속’ · 배지 획득 반영",
+              (not e_q1["cont"]) and "지금 바로 한 판" in e_q1["kicker"] and e_q1["goText"] == "바로 시작" and e_q1["href"].endswith(".html") and "resume" not in e_q1["href"]
               and (not e_q1["contArea"]) and (not e_q1["contGrid"]) and e_q1["resumeLinks"] == 0 and "이어하기" not in e_q1["homeTxt"]
               and e_q1["streak"] == "1일 연속" and e_q1["badges"] != "0 / 12", str({k: e_q1[k] for k in ("cont", "kicker", "href", "goText", "contArea", "resumeLinks", "streak", "badges")}))
         check("라이브 20261224e", "기록 백업 코드(MD1…)에 연속 달성 일수·배지 포함",
@@ -1661,7 +1661,7 @@ def main():
         emp.goto(LIVE + "index.html", wait_until="load"); emp.wait_for_timeout(650)
         e_mh = emp.evaluate("""() => { const go = document.getElementById('quickGo').getBoundingClientRect(); const cr = document.getElementById('quickCard').getBoundingClientRect();
             return { sw: document.documentElement.scrollWidth, top: Math.round(document.getElementById('quickPlay').getBoundingClientRect().top), goL: Math.round(go.left), goR: Math.round(go.right), goH: Math.round(go.height), cardR: Math.round(cr.right), chips: document.querySelectorAll('.quick-meta .quick-chip').length }; }""")
-        check("라이브 20261224e(모바일)", "390px 홈 최상단 ‘3초 바로 한 판’ 배너 화면 안 · 버튼 44px+ · 보조 칩 4개 · 넘침 0",
+        check("라이브 20261224e(모바일)", "390px 홈 최상단 ‘지금 바로 한 판’ 배너 화면 안 · 버튼 44px+ · 보조 칩 4개 · 넘침 0",
               e_mh["sw"] <= 391 and e_mh["top"] < 200 and e_mh["goL"] >= 0 and e_mh["goR"] <= 390 and e_mh["cardR"] <= 390 and e_mh["goH"] >= 44 and e_mh["chips"] == 4, str(e_mh))
         emp.screenshot(path=str(PROJECT / "preview-live-20261224e-mobile-home.png"))
         emp.locator("#homeBadges").tap(); emp.wait_for_timeout(300)
@@ -1838,8 +1838,8 @@ def main():
             return { wrap: !!document.querySelector('.game-toolbar .tb-main') && !!document.querySelector('.game-toolbar .tb-extra-panel'), nowrap: cs ? cs.flexWrap : null, minH: cs ? cs.minHeight : null,
               tabular: cb ? cb.fontVariantNumeric : null, timeMin: cb ? parseFloat(cb.minWidth) : 0, cssRule: css.indexOf('flex-wrap: nowrap') >= 0 && css.indexOf('tabular-nums') >= 0,
               vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ') }; }""")
-        check(g_cat, "라이브 CSS·구조: v=20261224i · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
-              ("v=20261224i" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
+        check(g_cat, "라이브 CSS·구조: v=20261225a · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
+              ("v=20261225a" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
               and g_live["tabular"] == "tabular-nums" and g_live["timeMin"] > 20 and g_live["cssRule"], str(g_live))
         for gg in ("freecell", "sudoku", "minesweeper", "mahjong", "gomoku"):
             gp.goto(LIVE + gg + ".html?test=1", wait_until="load"); gp.wait_for_timeout(460)
@@ -1912,8 +1912,8 @@ def main():
         hp.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
         hp.goto(LIVE + "daily-puzzle.html", wait_until="load"); hp.wait_for_timeout(600)
         hdp = hp.evaluate(HCELL)
-        check(h_cat, "라이브 daily-puzzle 다크: v=20261224i 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
-              ("v=20261224i" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
+        check(h_cat, "라이브 daily-puzzle 다크: v=20261225a 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
+              ("v=20261225a" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
               and hdp["n"] == 81 and hdp["givens"] >= 22 and hdp["minG"] >= 7.0 and hdp["gBg"] == "rgb(24, 35, 58)" and hdp["gFg"] == "rgb(241, 245, 249)"
               and hdp["eBg"] == "rgb(19, 28, 46)" and hdp["eCr"] >= 7.0 and hdp["gBorder"] in ("rgb(51, 69, 106)", "rgb(203, 213, 225)") and hdp["sw"] <= 1441,
               str(hdp)[:420])
@@ -2001,6 +2001,38 @@ def main():
         check(i_cat, "라이브 모바일 드로어: Hey, My Brain! + 잠든 뇌를 깨우다. 두 줄 · 닫기 버튼과 겹침·잘림 없음",
               idr["brand"] == "Hey, My Brain!" and idr["slogan"] == "잠든 뇌를 깨우다." and idr["vis"] and not idr["clip"] and idr["right"] <= idr["closeLeft"], str(idr))
         imctx.close()
+
+        # ---- 라이브 20261225a: 홈 태그라인 문구 교체 — 가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지. ----
+        t_cat = "라이브 20261225a 태그라인"
+        TAG_NEW = "가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지."
+        tctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        tp = tctx.new_page(); attach(tp, "live-25a"); tp.set_default_timeout(9000)
+        tp.goto(LIVE, wait_until="load"); tp.wait_for_timeout(620)
+        td = tp.evaluate("""() => { const t = document.querySelector('.home-tagline'); const r = t ? t.getBoundingClientRect() : null; const cs = t ? getComputedStyle(t) : null;
+            return { tag: t ? t.textContent.trim() : '', clip: t ? (t.scrollWidth > t.clientWidth + 1) : true, right: r ? Math.round(r.right) : -1,
+                     vis: !!(t && cs.display !== 'none' && r.width > 0), old: document.body.innerText.indexOf('잠깐 쉬어가는 한 판') >= 0,
+                     vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' '),
+                     kicker: (document.getElementById('quickKicker') || {}).textContent || '', sw: document.documentElement.scrollWidth }; }""")
+        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225a 반영 · ‘지금 바로 한 판’ 유지",
+              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225a" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
+        sw_txt = tp.evaluate("() => fetch('sw.js').then(r => r.text())")
+        check(t_cat, "라이브 sw.js 캐시 버전 20261225a", "const VERSION = '20261225a'" in sw_txt, sw_txt[:80])
+        og_bytes = tp.evaluate("() => fetch('assets/og-cover.png', {cache: 'no-store'}).then(r => r.blob()).then(b => b.size)")
+        check(t_cat, "라이브 OG 이미지(og-cover.png) 재생성 반영 · 1200×630 PNG", isinstance(og_bytes, int) and og_bytes > 20000, str(og_bytes))
+        tp.evaluate("() => window.scrollTo(0, 0)"); tp.wait_for_timeout(150)
+        tp.screenshot(path=str(PROJECT / "preview-live-20261225a-home-desktop.png"))
+        tctx.close()
+
+        tmctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        tmp = tmctx.new_page(); attach(tmp, "live-25a-mobile"); tmp.set_default_timeout(9000)
+        tmp.goto(LIVE, wait_until="load"); tmp.wait_for_timeout(620)
+        tm = tmp.evaluate("""() => { const t = document.querySelector('.home-tagline'); const r = t ? t.getBoundingClientRect() : null;
+            return { tag: t ? t.textContent.trim() : '', clip: t ? (t.scrollWidth > t.clientWidth + 1) : true, right: r ? Math.round(r.right) : -1, h: r ? Math.round(r.height) : 0,
+                     vis: !!(t && r.width > 0), old: document.body.innerText.indexOf('잠깐 쉬어가는 한 판') >= 0, sw: document.documentElement.scrollWidth }; }""")
+        check(t_cat, "라이브 모바일 390 홈: 새 태그라인 표시·잘림 없음·화면 안 · 옛 태그라인 0건 · 가로 넘침 0",
+              tm["tag"] == TAG_NEW and tm["vis"] and not tm["clip"] and tm["right"] <= 390 and not tm["old"] and tm["sw"] <= 391, str(tm))
+        tmp.screenshot(path=str(PROJECT / "preview-live-20261225a-home-mobile.png"))
+        tmctx.close()
 
         mctx.close()
         browser.close()
