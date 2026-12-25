@@ -305,7 +305,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261225c 배포 반영", "v=20261225c" in up["css"] and "v=20261225c" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261225d 배포 반영", "v=20261225d" in up["css"] and "v=20261225d" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -1841,8 +1841,8 @@ def main():
             return { wrap: !!document.querySelector('.game-toolbar .tb-main') && !!document.querySelector('.game-toolbar .tb-extra-panel'), nowrap: cs ? cs.flexWrap : null, minH: cs ? cs.minHeight : null,
               tabular: cb ? cb.fontVariantNumeric : null, timeMin: cb ? parseFloat(cb.minWidth) : 0, cssRule: css.indexOf('flex-wrap: nowrap') >= 0 && css.indexOf('tabular-nums') >= 0,
               vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ') }; }""")
-        check(g_cat, "라이브 CSS·구조: v=20261225c · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
-              ("v=20261225c" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
+        check(g_cat, "라이브 CSS·구조: v=20261225d · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
+              ("v=20261225d" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
               and g_live["tabular"] == "tabular-nums" and g_live["timeMin"] > 20 and g_live["cssRule"], str(g_live))
         for gg in ("freecell", "sudoku", "minesweeper", "mahjong", "gomoku"):
             gp.goto(LIVE + gg + ".html?test=1", wait_until="load"); gp.wait_for_timeout(460)
@@ -1915,8 +1915,8 @@ def main():
         hp.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
         hp.goto(LIVE + "daily-puzzle.html", wait_until="load"); hp.wait_for_timeout(600)
         hdp = hp.evaluate(HCELL)
-        check(h_cat, "라이브 daily-puzzle 다크: v=20261225c 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
-              ("v=20261225c" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
+        check(h_cat, "라이브 daily-puzzle 다크: v=20261225d 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
+              ("v=20261225d" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
               and hdp["n"] == 81 and hdp["givens"] >= 22 and hdp["minG"] >= 7.0 and hdp["gBg"] == "rgb(24, 35, 58)" and hdp["gFg"] == "rgb(241, 245, 249)"
               and hdp["eBg"] == "rgb(19, 28, 46)" and hdp["eCr"] >= 7.0 and hdp["gBorder"] in ("rgb(51, 69, 106)", "rgb(203, 213, 225)") and hdp["sw"] <= 1441,
               str(hdp)[:420])
@@ -2016,8 +2016,8 @@ def main():
                      vis: !!(t && cs.display !== 'none' && r.width > 0), old: document.body.innerText.indexOf('잠깐 쉬어가는 한 판') >= 0,
                      vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' '),
                      kicker: (document.getElementById('quickKicker') || {}).textContent || '', sw: document.documentElement.scrollWidth }; }""")
-        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225c 반영 · ‘지금 바로 한 판’ 유지",
-              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225c" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
+        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225d 반영 · ‘지금 바로 한 판’ 유지",
+              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225d" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
         sw_txt = tp.evaluate("() => fetch('sw.js').then(r => r.text())")
         check(t_cat, "라이브 sw.js 캐시 버전 20261225c", "const VERSION = '20261225c'" in sw_txt, sw_txt[:80])
         og_bytes = tp.evaluate("() => fetch('assets/og-cover.png', {cache: 'no-store'}).then(r => r.blob()).then(b => b.size)")
@@ -2190,6 +2190,53 @@ def main():
         fmp.wait_for_timeout(820)
         fmp.screenshot(path=str(PROJECT / "preview-live-20261225c-klondike-mobile.png"))
         fmctx.close()
+
+        # ---- 라이브 20261225d: 모바일 가로 몰입 뷰에서 클론다이크 클리어 팝업 상하 잘림 0 · 3버튼 클릭 가능 ----
+        d_cat = "라이브 20261225d 가로모드 클리어 팝업"
+        for (lw, lh) in [(844, 390), (667, 375)]:
+            lctx = browser.new_context(viewport={"width": lw, "height": lh}, device_scale_factor=2, is_mobile=True, has_touch=True)
+            lp = lctx.new_page(); attach(lp, f"live-25d-{lw}"); lp.set_default_timeout(9000)
+            lp.goto(LIVE + "klondike.html?test=1", wait_until="load"); lp.wait_for_timeout(520)
+            lp.evaluate("() => window.__mdTest.win()")
+            lp.wait_for_timeout(2080)
+            ltoast = lp.evaluate("""() => { const t = document.getElementById('badgeToast'); if (!t) return null; const r = t.getBoundingClientRect();
+                const c = document.querySelector('#overlay .overlay-card'); const cr = c ? c.getBoundingClientRect() : null;
+                return { show: t.classList.contains('show'), top: Math.round(r.top), bottom: Math.round(r.bottom),
+                  overlapCard: cr ? !(r.bottom <= cr.top + 1 || r.top >= cr.bottom - 1 || r.right <= cr.left + 1 || r.left >= cr.right - 1) : null }; }""")
+            lp.wait_for_timeout(650)
+            lm = lp.evaluate("""() => { const ov = document.getElementById('overlay'); const card = ov.querySelector('.overlay-card'); if (!card) return null;
+                const r = card.getBoundingClientRect();
+                const btns = Array.from(ov.querySelectorAll('.overlay-actions button')).map(b => { const q = b.getBoundingClientRect(); const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+                  return { t: b.textContent.trim(), top: Math.round(q.top), bottom: Math.round(q.bottom), inView: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth, clickable: !!hit && (hit === b || b.contains(hit)) }; });
+                return { vw: innerWidth, vh: innerHeight, top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right),
+                  scrollH: card.scrollHeight, clientH: card.clientHeight, overflowY: getComputedStyle(card).overflowY, best: !!ov.querySelector('.ov-best'),
+                  title: (ov.querySelector('h3') || {}).textContent || '', btns: btns, docSW: document.documentElement.scrollWidth }; }""")
+            check(d_cat, f"클론다이크 클리어(오늘의 도전 · 새 최고 기록 · 배지): {lw}×{lh} 카드 상하 잘림 0 · 스크롤 없이 한 화면 · 4버튼 모두 화면 안 클릭 가능 · 넘침 0",
+                  lm is not None and lm["top"] >= 0 and lm["bottom"] <= lh and lm["left"] >= 0 and lm["right"] <= lw and lm["scrollH"] <= lm["clientH"] + 1
+                  and lm["overflowY"] == "auto" and lm["best"] and lm["title"] == "클리어!" and [b["t"] for b in lm["btns"]] == ["새 게임", "이 게임 한 번 더", "결과 공유", "취소"]
+                  and all(b["inView"] and b["clickable"] for b in lm["btns"]) and lm["docSW"] <= lw, str(lm))
+            check(d_cat, f"배지 획득 토스트(첫 승리): {lw}×{lh} 화면 맨 위 · 클리어 팝업 제목 가리지 않음",
+                  ltoast is not None and ltoast["show"] and ltoast["top"] >= 0 and ltoast["bottom"] <= lm["top"] and (not ltoast["overlapCard"]), str(ltoast))
+            lp.screenshot(path=str(PROJECT / (f"preview-live-20261225d-klondike-clear-landscape-{lw}x{lh}.png")))
+            lp.locator("#overlay button", has_text="취소").click(); lp.wait_for_timeout(350)
+            lp.evaluate("() => window.MD.showEndBanner()"); lp.wait_for_timeout(350)
+            lbn = lp.evaluate("""() => { const el = document.getElementById('endBanner'); if (!el || el.hidden) return null; const c = el.querySelector('.eb-card'); const r = c.getBoundingClientRect();
+                const btns = Array.from(el.querySelectorAll('.eb-actions button')).filter(b => !b.hidden).map(b => { const q = b.getBoundingClientRect(); const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+                  return { t: b.textContent.trim(), inView: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth, clickable: !!hit && (hit === b || b.contains(hit)) }; });
+                return { top: Math.round(r.top), bottom: Math.round(r.bottom), scrollH: c.scrollHeight, clientH: c.clientHeight, btns: btns }; }""")
+            check(d_cat, f"종료 배너: {lw}×{lh} 카드 상하 잘림 0 · 3버튼 화면 안 클릭 가능",
+                  lbn is not None and lbn["top"] >= 0 and lbn["bottom"] <= lh and lbn["scrollH"] <= lbn["clientH"] + 1
+                  and [b["t"] for b in lbn["btns"]] == ["새 게임", "이 게임 한 번 더", "취소"] and all(b["inView"] and b["clickable"] for b in lbn["btns"]), str(lbn))
+            if lw == 844:
+                lp.screenshot(path=str(PROJECT / "preview-live-20261225d-endbanner-landscape.png"))
+            lp.evaluate("() => window.MD.openBadgeModal()"); lp.wait_for_timeout(300)
+            lbm = lp.evaluate("""() => { const el = document.getElementById('badgeModal'); if (!el || el.hidden) return null; const c = el.querySelector('.badge-card'); const r = c.getBoundingClientRect();
+                return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), scrollH: c.scrollHeight, clientH: c.clientHeight, items: el.querySelectorAll('#badgeGrid .bm-item').length }; }""")
+            check(d_cat, f"내 배지 모달: {lw}×{lh} 카드 상하 잘림 0 · 12종 · 스크롤 없이 한 화면",
+                  lbm is not None and lbm["top"] >= 0 and lbm["bottom"] <= lh and lbm["left"] >= 0 and lbm["right"] <= lw and lbm["items"] == 12 and lbm["scrollH"] <= lbm["clientH"] + 1, str(lbm))
+            if lw == 844:
+                lp.screenshot(path=str(PROJECT / "preview-live-20261225d-badge-modal-landscape.png"))
+            lctx.close()
 
         browser.close()
 

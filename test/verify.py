@@ -2284,12 +2284,12 @@ def test_html_static():
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261225c",
+    check(cat, "sitemap·manifest·sw.js: 블록 퍼즐·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261225d",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "block-puzzle.html" in sitemap and "daily-puzzle.html" in sitemap and "guides.html" in sitemap
           and "사천성" in man and "오목" in man and "블록 퍼즐" in man and "2026-12-24" in sitemap
           and "shisensho.html" in sw and "gomoku.html" in sw and "block-puzzle.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "js/block-puzzle.js" in sw
           and "daily-puzzle.html" in sw and "guides.html" in sw and "js/daily-puzzle.js" in sw and "js/guides.js" in sw
-          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261225c" in sw)
+          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261225d" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2309,15 +2309,15 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 9 and "v=20261225c" in home_txt)
+          and home_txt.count('data-card-stat=') == 9 and "v=20261225d" in home_txt)
     check(cat, "홈 HTML 개편 요소: 태그라인·큰 버튼·장면 영역·차별점·접힌 업데이트 · 이어하기/내 전적 박스 없음",
           "가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지." in home_txt and 'id="btn-3min"' in home_txt and 'href="daily-puzzle.html"' in home_txt
           and 'id="sceneArea"' in home_txt and 'id="sceneGrid"' in home_txt and 'class="diff-line"' in home_txt
           and 'id="quickPlay"' in home_txt and 'id="quickGo"' in home_txt and 'id="homeStreak"' in home_txt and 'id="homeBadges"' in home_txt
           and 'id="updatesDetails"' in home_txt and '<details class="updates-details"' in home_txt and 'class="gc-preview-svg"' in home_txt and "큰 글씨" in home_txt and "가입 없이 바로" in home_txt
           and all(x not in home_txt for x in ['id="continueArea"', 'id="continueGrid"', 'id="progressHead"', 'id="statsDetails"', 'id="stats-summary"', 'id="btn-backup"', 'id="btn-daily-cal"', 'data-stat-cell', 'id="stats"', 'class="home-stats"', "이어하기"]))
-    ver_bad = [f.name for f in html_files if "v=20261225c" not in f.read_text(encoding="utf-8") or "v=20261225b" in f.read_text(encoding="utf-8") or "v=20261224i" in f.read_text(encoding="utf-8") or "v=20261224h" in f.read_text(encoding="utf-8") or "v=20261224g" in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261225c", not ver_bad, str(ver_bad))
+    ver_bad = [f.name for f in html_files if "v=20261225d" not in f.read_text(encoding="utf-8") or "v=20261225c" in f.read_text(encoding="utf-8") or "v=20261225b" in f.read_text(encoding="utf-8") or "v=20261224i" in f.read_text(encoding="utf-8") or "v=20261224h" in f.read_text(encoding="utf-8") or "v=20261224g" in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261225d", not ver_bad, str(ver_bad))
     tag_bad = [f.name for f in html_files if "잠깐 쉬어가는 한 판" in f.read_text(encoding="utf-8") or "막히면 이유까지 알려드립니다" in f.read_text(encoding="utf-8")]
     og_src = (PROJECT / "tools" / "make_og.py").read_text(encoding="utf-8")
     check(cat, "태그라인 교체(20261225b): 새 문구 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 홈 반영 · 옛 태그라인 모든 HTML 0건 · make_og.py HEAD2 동일 · ‘지금 바로 한 판’ 문구 유지",
@@ -8344,6 +8344,178 @@ def test_20261225c_cleared_no_repeat(browser):
     c.close()
 
 
+# ===========================================================================
+# 2026-12-25d · 모바일 가로모드 클리어/게임오버 팝업 잘림 수정
+# ===========================================================================
+_CLEAR_POPUP_JS = """() => {
+  const ov = document.getElementById('overlay');
+  const card = ov ? ov.querySelector('.overlay-card') : null;
+  if (!card) return null;
+  const r = card.getBoundingClientRect();
+  const btns = Array.from(ov.querySelectorAll('.overlay-actions button')).map(b => {
+    const q = b.getBoundingClientRect();
+    const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+    return { t: b.textContent.trim(), top: Math.round(q.top), bottom: Math.round(q.bottom), left: Math.round(q.left), right: Math.round(q.right),
+      inView: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth,
+      clickable: !!hit && (hit === b || b.contains(hit)) };
+  });
+  const best = ov.querySelector('.ov-best');
+  const br = best ? best.getBoundingClientRect() : null;
+  const cs = getComputedStyle(card);
+  return { vw: innerWidth, vh: innerHeight, visible: !ov.hidden,
+    cardTop: Math.round(r.top), cardBottom: Math.round(r.bottom), cardLeft: Math.round(r.left), cardRight: Math.round(r.right), cardW: Math.round(r.width), cardH: Math.round(r.height),
+    scrollH: card.scrollHeight, clientH: card.clientHeight, overflowY: cs.overflowY,
+    best: !!best, bestIn: br ? (br.top >= r.top - 1 && br.bottom <= r.bottom + 1) : null,
+    btns: btns, allIn: btns.length > 0 && btns.every(b => b.inView), allClickable: btns.length > 0 && btns.every(b => b.clickable),
+    docSW: document.documentElement.scrollWidth, title: (ov.querySelector('h3') || {}).textContent || '' };
+}"""
+
+_BADGE_TOAST_JS = """() => {
+  const t = document.getElementById('badgeToast');
+  if (!t) return null;
+  const r = t.getBoundingClientRect();
+  const card = document.querySelector('#overlay .overlay-card');
+  const cr = card ? card.getBoundingClientRect() : null;
+  return { show: t.classList.contains('show'), badge: t.dataset.badge || '', top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right),
+    overlapCard: cr ? !(r.bottom <= cr.top + 1 || r.top >= cr.bottom - 1 || r.right <= cr.left + 1 || r.left >= cr.right - 1) : null };
+}"""
+
+_END_BANNER_JS = """() => {
+  const el = document.getElementById('endBanner');
+  if (!el || el.hidden) return null;
+  const c = el.querySelector('.eb-card'); const r = c.getBoundingClientRect();
+  const btns = Array.from(el.querySelectorAll('.eb-actions button')).filter(b => !b.hidden).map(b => {
+    const q = b.getBoundingClientRect();
+    const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+    return { t: b.textContent.trim(), top: Math.round(q.top), bottom: Math.round(q.bottom), left: Math.round(q.left), right: Math.round(q.right),
+      inView: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth,
+      clickable: !!hit && (hit === b || b.contains(hit)) };
+  });
+  return { vw: innerWidth, vh: innerHeight, top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right),
+    scrollH: c.scrollHeight, clientH: c.clientHeight, btns: btns, allIn: btns.length === 3 && btns.every(b => b.inView), allClickable: btns.length > 0 && btns.every(b => b.clickable) };
+}"""
+
+_BADGE_MODAL_JS = """() => {
+  const el = document.getElementById('badgeModal');
+  if (!el || el.hidden) return null;
+  const c = el.querySelector('.badge-card'); const r = c.getBoundingClientRect();
+  const close = document.getElementById('badgeClose'); const q = close.getBoundingClientRect();
+  const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+  return { vw: innerWidth, vh: innerHeight, top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right),
+    scrollH: c.scrollHeight, clientH: c.clientHeight, items: el.querySelectorAll('#badgeGrid .bm-item').length,
+    closeIn: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth, closeClickable: !!hit && (hit === close || close.contains(hit)) };
+}"""
+
+
+def test_20261225d_landscape_modal(browser):
+    """20261225d — 모바일 가로(844×390 · 667×375 · 812×375)에서 클론다이크 클리어 팝업을 실제로 띄워
+    상하 잘림 0 · 스크롤 없이 한 화면 · 3버튼(새 게임 · 이 게임 한 번 더 · 취소) 클릭 가능 · 배지/최고 기록 배너 포함 확인.
+    더불어 9종 전 게임 종료 팝업 · 종료 배너 · 내 배지 모달도 가로에서 잘리지 않는지 점검한다."""
+    cat = "20261225d 가로모드 클리어 팝업"
+    for (w, h) in [(844, 390), (667, 375), (812, 375)]:
+        ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        page = ctx.new_page()
+        attach_listeners(page, f"landd-{w}")
+        goto(page, "klondike.html?test=1", f"landd-{w}")
+        page.wait_for_timeout(250)
+        page.evaluate("() => window.__mdTest.win()")
+        page.wait_for_timeout(2080)  # 카드 폭포(1.95초) 직후 — 모달이 막 뜨고 배지 토스트가 떠 있는 순간
+        toast = page.evaluate(_BADGE_TOAST_JS)
+        page.wait_for_timeout(650)   # 모달 등장 애니메이션(0.34초)이 끝난 뒤 최종 위치 측정
+        m = page.evaluate(_CLEAR_POPUP_JS)
+        ok = (m and m["visible"] and m["cardTop"] >= 0 and m["cardBottom"] <= h and m["cardLeft"] >= 0 and m["cardRight"] <= w
+              and m["scrollH"] <= m["clientH"] + 1 and m["overflowY"] == "auto"
+              and m["best"] and m["bestIn"]
+              and [b["t"] for b in m["btns"]] == ["새 게임", "이 게임 한 번 더", "결과 공유", "취소"]
+              and m["allIn"] and m["allClickable"] and m["docSW"] <= w and m["title"] == "클리어!")
+        check(cat, f"클론다이크 클리어(오늘의 도전 · 새 최고 기록): {w}×{h} 카드 상하 잘림 0 · 스크롤 없이 한 화면 · 버튼 모두 뷰포트 안 클릭 가능",
+              ok, str(m))
+        check(cat, f"배지 획득 토스트(첫 승리): {w}×{h} 화면 맨 위 · 클리어 팝업 제목을 가리지 않음(겹침 0)",
+              toast and toast["show"] and toast["top"] >= 0 and toast["bottom"] <= m["cardTop"] and (not toast["overlapCard"]), str(toast))
+        try: shot(page, f"20261225d-klondike-clear-landscape-{w}x{h}")
+        except Exception: pass
+        # 취소 → 종료 배너(새 게임 · 이 게임 한 번 더 · 취소)도 화면 안
+        page.locator("#overlay button", has_text="취소").click(); page.wait_for_timeout(350)
+        page.evaluate("() => window.MD.showEndBanner()"); page.wait_for_timeout(350)
+        bn = page.evaluate(_END_BANNER_JS)
+        check(cat, f"종료 배너: {w}×{h} 카드 상하 잘림 0 · 3버튼 모두 화면 안 클릭 가능",
+              (bn and bn["top"] >= 0 and bn["bottom"] <= h and bn["left"] >= 0 and bn["right"] <= w and bn["scrollH"] <= bn["clientH"] + 1
+               and bn["allIn"] and bn["allClickable"] and [b["t"] for b in bn["btns"]] == ["새 게임", "이 게임 한 번 더", "취소"]), str(bn))
+        if w == 844:
+            try: shot(page, "20261225d-endbanner-landscape-844x390")
+            except Exception: pass
+        # 배너 '새 게임' → 무작위 판(오늘의 도전 아님 = 3버튼) + 새 최고 기록 배너
+        page.locator("#btn-end-new").click(); page.wait_for_timeout(400)
+        page.evaluate("""() => { const k = 'md:stats'; const s = JSON.parse(localStorage.getItem(k) || '{}') || {};
+            s.klondike = s.klondike || { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' };
+            s.klondike.bestTime = 300; s.klondike.wins = Math.max(1, s.klondike.wins || 0);
+            s.byMode = s.byMode || {}; s.byMode.klondike = s.byMode.klondike || {};
+            s.byMode.klondike['1'] = { wins: 1, losses: 0, bestTime: 300, bestScore: 999999, bestMoves: 999 };
+            localStorage.setItem(k, JSON.stringify(s)); }""")
+        page.evaluate("() => window.__mdTest.win()")
+        page.wait_for_timeout(2650)
+        m3 = page.evaluate(_CLEAR_POPUP_JS)
+        ok3 = (m3 and m3["visible"] and m3["cardTop"] >= 0 and m3["cardBottom"] <= h and m3["scrollH"] <= m3["clientH"] + 1
+               and m3["best"] and m3["bestIn"] and [b["t"] for b in m3["btns"]] == ["새 게임", "이 게임 한 번 더", "취소"]
+               and m3["allIn"] and m3["allClickable"] and m3["docSW"] <= w)
+        check(cat, f"클론다이크 클리어(무작위 판 · 새 최고 기록 · 3버튼): {w}×{h} 상하 잘림 0 · [새 게임] [이 게임 한 번 더] [취소] 화면 안 클릭 가능",
+              ok3, str(m3))
+        if w == 844:
+            try: shot(page, "20261225d-klondike-clear-3btn-landscape-844x390")
+            except Exception: pass
+        # 내 배지 모달(신규 배지 포함 공통 모달)도 가로에서 잘리지 않음
+        page.locator("#overlay button", has_text="취소").click(); page.wait_for_timeout(300)
+        page.evaluate("() => window.MD.openBadgeModal()"); page.wait_for_timeout(300)
+        bm = page.evaluate(_BADGE_MODAL_JS)
+        check(cat, f"내 배지 모달: {w}×{h} 카드 상하 잘림 0 · 12종 표시 · 닫기 버튼 화면 안 클릭 가능 · 스크롤 없이 한 화면",
+              (bm and bm["top"] >= 0 and bm["bottom"] <= h and bm["left"] >= 0 and bm["right"] <= w and bm["items"] == 12
+               and bm["closeIn"] and bm["closeClickable"] and bm["scrollH"] <= bm["clientH"] + 1), str(bm))
+        if w == 844:
+            try: shot(page, "20261225d-badge-modal-landscape-844x390")
+            except Exception: pass
+        page.keyboard.press("Escape"); page.wait_for_timeout(150)
+        ctx.close()
+
+    # 9종 전 게임 공용 종료 팝업(클리어 · 게임오버) — 가로 844×390에서 상하 잘림 0 · 모든 버튼 클릭 가능
+    cat9 = "20261225d 가로모드 9종 종료 팝업(844×390)"
+    games = [
+        ("freecell", "freecell.html?test=1", "() => window.__mdTest.win()", 2700, "클리어!"),
+        ("spider", "spider.html?test=1", "() => window.__mdTest.win()", 2700, None),
+        ("sudoku", "sudoku.html?test=1", "() => window.__mdTest.win()", 1500, "스도쿠 완성!"),
+        ("minesweeper 승리", "minesweeper.html?test=1", "() => window.__mdTest.win()", 1500, "클리어!"),
+        ("minesweeper 패배", "minesweeper.html?test=1", "() => window.__mdTest.lose()", 400, "지뢰를 밟았습니다"),
+        ("mahjong", "mahjong.html?test=1", "() => { window.__mdTest.deal(777,'turtle',false); setTimeout(function () { window.__mdTest.solve(); }, 350); }", 2000, "클리어!"),
+        ("shisensho", "shisensho.html?test=1", "() => window.__mdTest.solve()", 1800, "클리어!"),
+        ("gomoku", "gomoku.html?test=1", "() => window.__mdTest.finish(1, [])", 1900, "승리!"),
+        ("block-puzzle", "block-puzzle.html?test=1", "() => window.__mdTest.gameOver()", 500, "게임 종료"),
+    ]
+    for (gname, url, trig, wait, title) in games:
+        c2 = browser.new_context(viewport={"width": 844, "height": 390}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        pg = c2.new_page(); attach_listeners(pg, f"land9d-{gname}")
+        goto(pg, url, f"land9d-{gname}"); pg.wait_for_timeout(450)
+        pg.evaluate(trig); pg.wait_for_timeout(wait)
+        gm = pg.evaluate(_CLEAR_POPUP_JS)
+        btitles = [b["t"] for b in (gm or {}).get("btns", [])]
+        okg = (gm and gm["visible"] and gm["cardTop"] >= 0 and gm["cardBottom"] <= 390 and gm["cardLeft"] >= 0 and gm["cardRight"] <= 844
+               and gm["scrollH"] <= gm["clientH"] + 1 and gm["allIn"] and gm["allClickable"]
+               and "새 게임" in btitles and "이 게임 한 번 더" in btitles and btitles[-1] == "취소"
+               and (title is None or gm["title"] == title) and gm["docSW"] <= 844)
+        check(cat9, f"{gname} 종료 팝업: 상하 잘림 0 · 스크롤 없이 한 화면 · 모든 버튼 화면 안 클릭 가능", okg, str(gm))
+        c2.close()
+
+    # 데스크톱·모바일 세로에서는 기존 모달 크기·배치 유지 (가로 전용 컴팩트 CSS가 새지 않음)
+    for (w, h, mob, label) in [(1440, 900, False, "데스크톱 1440×900"), (390, 844, True, "모바일 세로 390×844")]:
+        c3 = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=mob, has_touch=mob)
+        pg3 = c3.new_page(); attach_listeners(pg3, f"landreg-{w}")
+        goto(pg3, "klondike.html?test=1", f"landreg-{w}"); pg3.wait_for_timeout(300)
+        pg3.evaluate("() => window.__mdTest.win()"); pg3.wait_for_timeout(2650)
+        rm = pg3.evaluate(_CLEAR_POPUP_JS)
+        check(cat, f"회귀 {label}: 클리어 팝업 카드 폭 380px 유지 · 상하 잘림 0 · 버튼 화면 안 클릭 가능",
+              (rm and rm["visible"] and rm["cardW"] <= 381 and rm["cardTop"] >= 0 and rm["cardBottom"] <= h and rm["scrollH"] <= rm["clientH"] + 1
+               and rm["allIn"] and rm["allClickable"]), str(rm))
+        c3.close()
+
+
 def main():
     global BASE
     # 개발 중 부분 실행: MD_ONLY=test_freecell,test_klondike 처럼 쉼표로 구분해 지정(비우면 전수 검증)
@@ -8392,6 +8564,9 @@ def main():
 
             if want("test_20261225c_cleared_no_repeat"):
                 test_20261225c_cleared_no_repeat(browser)
+
+            if want("test_20261225d_landscape_modal"):
+                test_20261225d_landscape_modal(browser)
 
             browser.close()
     finally:
