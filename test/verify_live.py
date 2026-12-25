@@ -3,8 +3,8 @@
 """Hey, My Brain! — 라이브 GitHub Pages 검증 스크립트
 
 https://feelandbe-creator.github.io/classic-games/ 에 실제로 배포된 사이트를
-Playwright(Chromium)로 열어 12개 페이지 HTTP 200 · 콘솔 에러 0 · 외부 요청 0과
-9종 게임 렌더링·핵심 조작·‘한 게임 더’ 배너·PWA(manifest/sw)를 확인하고 라이브 스크린샷을 저장합니다.
+Playwright(Chromium)로 열어 18개 페이지 HTTP 200 · 콘솔 에러 0 · 외부 요청 0과
+12종 게임 렌더링·핵심 조작·‘한 게임 더’ 배너·PWA(manifest/sw)를 확인하고 라이브 스크린샷을 저장합니다.
 
 실행 예:
   LD_LIBRARY_PATH=/workspace/.build-tools/sysroot/usr/lib/x86_64-linux-gnu \
@@ -21,11 +21,11 @@ from playwright.sync_api import sync_playwright
 
 PROJECT = Path(__file__).resolve().parent.parent
 LIVE = "https://feelandbe-creator.github.io/classic-games/"
-PAGES = ["", "freecell.html", "klondike.html", "spider.html", "sudoku.html", "minesweeper.html", "mahjong.html",
-         "shisensho.html", "gomoku.html", "block-puzzle.html", "daily-puzzle.html", "guides.html", "about.html", "contact.html", "privacy.html"]
+PAGES = ["", "freecell.html", "klondike.html", "spider.html", "pyramid.html", "sudoku.html", "minesweeper.html", "mahjong.html",
+         "shisensho.html", "gomoku.html", "block-puzzle.html", "nonogram.html", "game-2048.html", "daily-puzzle.html", "guides.html", "about.html", "contact.html", "privacy.html"]
 ASSETS = ["manifest.json", "sw.js", "assets/styles.css", "assets/site.js", "assets/games-common.js",
           "js/freecell.js", "js/klondike.js", "js/spider.js", "js/sudoku.js", "js/minesweeper-pool.js", "js/minesweeper.js",
-          "js/mahjong.js", "js/shisensho.js", "js/gomoku.js", "js/block-puzzle.js", "js/home.js", "js/daily-puzzle.js", "js/guides.js",
+          "js/mahjong.js", "js/shisensho.js", "js/gomoku.js", "js/block-puzzle.js", "js/pyramid.js", "js/nonogram.js", "js/game-2048.js", "js/home.js", "js/daily-puzzle.js", "js/guides.js",
           "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png", "assets/favicon.svg", "assets/og-cover.png", "robots.txt", "sitemap.xml"]
 
 results = []
@@ -168,8 +168,8 @@ def main():
         # ---- 홈 ----
         resp = page.goto(LIVE, wait_until="load"); page.wait_for_timeout(600)
         check("라이브 홈", "HTTP 200 · 타이틀", resp.status == 200 and "Hey, My Brain!" in page.title(), page.title())
-        check("라이브 홈", "게임 카드 9개 · 옛 데일리/내 기록/최근 플레이/접힌 소개·FAQ 없음",
-              page.locator(".game-card").count() == 9
+        check("라이브 홈", "게임 카드 12개 · 옛 데일리/내 기록/최근 플레이/접힌 소개·FAQ 없음",
+              page.locator(".game-card").count() == 12
               and page.locator("#daily, .daily-banner, .daily-link, #records, .home-records, #recordsGrid, #recentList, .recent-item, #homeMore, #about, .home-more, #home-faq").count() == 0)
         check("라이브 홈", "상단 테마 스위치 라이트·다크 2개만 (시스템 버튼 없음)",
               page.locator(".theme-switch-btn").count() == 2 and page.locator(".theme-switch-btn[data-theme-value='system']").count() == 0
@@ -191,8 +191,8 @@ def main():
                      cont: document.getElementById('continueArea') ? !document.getElementById('continueArea').hidden : null,
                      docW: document.documentElement.scrollWidth }; }""")
         check("라이브 홈", "개편 히어로: 태그라인 · ‘오늘의 3분 한 수 시작’(→daily-puzzle.html) · ‘오늘의 도전’ · 게임판 미리보기 SVG 9 · 한 줄 요약 9",
-              h0["tag"] == "가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지." and h0["ctaHref"] == "daily-puzzle.html" and "오늘의 3분 한 수 시작" in h0["ctaText"]
-              and "오늘의 도전" in h0["subText"] and "Hey, My Brain!" in h0["h1"] and "잠든 뇌를 깨우다." in h0["h1"] and h0["svgs"] == 9 and h0["lines"] == 9, str({k: h0[k] for k in ("tag", "ctaHref", "svgs", "lines")}))
+              h0["tag"] == "가볍게 즐기는 두뇌 게임 12종, 막힐 때는 차근차근 이유까지." and h0["ctaHref"] == "daily-puzzle.html" and "오늘의 3분 한 수 시작" in h0["ctaText"]
+              and "오늘의 도전" in h0["subText"] and "Hey, My Brain!" in h0["h1"] and "잠든 뇌를 깨우다." in h0["h1"] and h0["svgs"] == 12 and h0["lines"] == 12, str({k: h0[k] for k in ("tag", "ctaHref", "svgs", "lines")}))
         check("라이브 홈", "차별점 ‘큰 글씨 · 설명하는 힌트 · 가입 없이 바로’ · 공략·접힌 업데이트 소식 · 이어하기/내 전적 박스 없음 · 초슬림 2줄 푸터 · 가로 넘침 0",
               "큰 글씨" in h0["diff"] and "설명하는 힌트" in h0["diff"] and "가입 없이 바로" in h0["diff"] and h0["updOpen"] is False and h0["updVis"] is False
               and h0["updSum"].startswith("업데이트 소식") and "눌러서 보기" in h0["updSum"] and h0["statsBox"] == 0 and h0["resumeLinks"] == 0
@@ -235,8 +235,8 @@ def main():
                    resumeLinks: document.querySelectorAll('a[href*="resume=1"]').length, updOpen: document.getElementById('updatesDetails').open, listVis: listVis,
                    txt: (document.querySelector('main') ? document.querySelector('main').innerText : ''), sw: document.documentElement.scrollWidth, docH: document.documentElement.scrollHeight };
         }""")
-        check("라이브 홈 정리", "홈: 내 전적·이어하기 박스 없음(‘이어하기’·‘내 전적’ 문구 0 · ?resume 링크 0) · 업데이트 소식 접힘 · 게임 카드 9개",
-              hs["statsBox"] == 0 and hs["resumeLinks"] == 0 and hs["updOpen"] is False and hs["listVis"] is False and hs["cards"] == 9
+        check("라이브 홈 정리", "홈: 내 전적·이어하기 박스 없음(‘이어하기’·‘내 전적’ 문구 0 · ?resume 링크 0) · 업데이트 소식 접힘 · 게임 카드 12개",
+              hs["statsBox"] == 0 and hs["resumeLinks"] == 0 and hs["updOpen"] is False and hs["listVis"] is False and hs["cards"] == 12
               and "이어하기" not in hs["txt"] and "내 전적" not in hs["txt"] and hs["sw"] <= 1441, str({k: hs[k] for k in ("statsBox", "resumeLinks", "updOpen", "listVis", "cards", "sw")}))
         check("라이브 홈 정리", "홈 게임 카드 하단 기록 요약 갱신: 프리셀 ‘승리 3’ · 스도쿠 ‘승리 1 · 최고 05:12’ · 블록 퍼즐 ‘최고 1,250점 · 1판’",
               "승리 3" in hs["card"].get("freecell", "") and hs["card"].get("sudoku") == "승리 1 · 최고 05:12" and "1,250" in hs["card"].get("block-puzzle", "")
@@ -312,7 +312,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261225f 배포 반영", "v=20261225f" in up["css"] and "v=20261225f" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261225g 배포 반영", "v=20261225g" in up["css"] and "v=20261225g" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -628,9 +628,9 @@ def main():
         check("라이브 블록 퍼즐", "'이 게임 한 번 더' → 같은 판 새 시작(점수 0 · 빈 판)",
               page.evaluate("() => !window.__mdTest.state().over && window.__mdTest.state().score === 0 && window.__mdTest.state().moves === 0 && document.querySelectorAll('#bpCells .bp-cell.filled').length === 0"))
 
-        # ---- 라이브 게임 페이지 전적 블록 (9종) ----
+        # ---- 라이브 게임 페이지 전적 블록 (12종) ----
         gs_bad = []
-        for gid in ["freecell", "klondike", "spider", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle"]:
+        for gid in ["freecell", "klondike", "spider", "pyramid", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle", "nonogram", "game-2048"]:
             page.goto(LIVE + gid + ".html?test=1", wait_until="load"); page.wait_for_timeout(450)
             info = page.evaluate("""() => { const box = document.getElementById('gameStats'); if (!box) return {exists: false};
               const br = box.getBoundingClientRect(); const sm = document.getElementById('status-msg').getBoundingClientRect(); const gf = document.getElementById('guideFaq').getBoundingClientRect();
@@ -639,7 +639,7 @@ def main():
                       rows: Array.from(box.querySelectorAll('[data-gs-row]:not(.gs-row-head)')).length}; }""")
             if not (info.get("exists") and info["inPlay"] and info["afterStatus"] and info["beforeGuide"] and info["sw"] <= 1441 and info["clipped"] == 0 and info["rows"] >= 2):
                 gs_bad.append((gid, info))
-        check("라이브 게임 전적", "9종 게임 페이지: 게임판(#status-msg) 아래·규칙/FAQ 위 전적 블록 · 가로 넘침 0 · 잘림 0", not gs_bad, str(gs_bad[:2]))
+        check("라이브 게임 전적", "12종 게임 페이지: 게임판(#status-msg) 아래·규칙/FAQ 위 전적 블록 · 가로 넘침 0 · 잘림 0", not gs_bad, str(gs_bad[:2]))
         page.goto(LIVE + "freecell.html?test=1", wait_until="load"); page.wait_for_timeout(450)
         # 20261225c · 오늘의 도전을 이미 깼으면 일반 진입은 새 무작위 판 → 명시적 '오늘의 도전' 버튼으로 오늘의 판을 연 뒤 승리
         page.evaluate("() => document.getElementById('btn-daily').click()"); page.wait_for_timeout(260)
@@ -894,9 +894,9 @@ def main():
         mhero = mp.evaluate("""() => ({ tag: ((document.querySelector('.home-tagline') || {}).textContent || '').trim(), cta: document.getElementById('btn-3min') ? Math.round(document.getElementById('btn-3min').getBoundingClientRect().width) : 0,
             svgs: document.querySelectorAll('.gc-preview-svg').length, diff: ((document.querySelector('.diff-line') || {}).textContent || '').trim(), sw: document.documentElement.scrollWidth })""")
         check("라이브 모바일", "홈 개편(390): 태그라인 · 전체 폭 큰 버튼 · 게임판 미리보기 9 · 차별점 · 가로 넘침 0",
-              mhero["tag"] == "가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지." and mhero["cta"] >= 300 and mhero["svgs"] == 9 and "가입 없이 바로" in mhero["diff"] and mhero["sw"] <= 391, str(mhero))
-        check("라이브 모바일", "홈: 게임 카드 9개(기록 잘림 없음) · 중복 섹션 없음 · 초슬림 2줄 푸터",
-              mh["cards"] == 9 and not mh["clipped"] and mh["removed"] == 0 and mh["footH"] <= 80 and mh["footSameRow"]
+              mhero["tag"] == "가볍게 즐기는 두뇌 게임 12종, 막힐 때는 차근차근 이유까지." and mhero["cta"] >= 300 and mhero["svgs"] == 12 and "가입 없이 바로" in mhero["diff"] and mhero["sw"] <= 391, str(mhero))
+        check("라이브 모바일", "홈: 게임 카드 12개(기록 잘림 없음) · 중복 섹션 없음 · 초슬림 2줄 푸터",
+              mh["cards"] == 12 and not mh["clipped"] and mh["removed"] == 0 and mh["footH"] <= 80 and mh["footSameRow"]
               and mh["footLinks"] == ["사이트 소개", "문의", "개인정보처리방침"], str({k: mh[k] for k in ("cards", "clipped", "removed", "footH", "footSameRow")}))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-home.png"))
         mp.locator(".site-footer").screenshot(path=str(PROJECT / "preview-live-mobile-footer.png"))
@@ -915,8 +915,8 @@ def main():
                    resumeLinks: document.querySelectorAll('a[href*="resume=1"]').length, updOpen: document.getElementById('updatesDetails').open, listVis: vis,
                    cards: document.querySelectorAll('.game-card').length, msCard: msEl ? msEl.textContent.trim() : '' };
         }""")
-        check("라이브 모바일 홈 정리", "390px 홈: 내 전적·이어하기 박스 없음 · 업데이트 소식 접힘(목록 비표시) · 게임 카드 9개 · 기록 요약 ‘승리 1 · 최고 00:41’ · 가로 넘침 0",
-              mhs["statsBox"] == 0 and mhs["resumeLinks"] == 0 and mhs["updOpen"] is False and mhs["listVis"] is False and mhs["cards"] == 9
+        check("라이브 모바일 홈 정리", "390px 홈: 내 전적·이어하기 박스 없음 · 업데이트 소식 접힘(목록 비표시) · 게임 카드 12개 · 기록 요약 ‘승리 1 · 최고 00:41’ · 가로 넘침 0",
+              mhs["statsBox"] == 0 and mhs["resumeLinks"] == 0 and mhs["updOpen"] is False and mhs["listVis"] is False and mhs["cards"] == 12
               and mhs["msCard"] == "승리 1 · 최고 00:41" and mhs["sw"] <= 391, str(mhs))
         mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-home-full.png"), full_page=True)
@@ -1354,7 +1354,7 @@ def main():
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-landscape-block-puzzle.png"))
         mp.set_viewport_size({"width": 390, "height": 844}); mp.wait_for_timeout(400)
 
-        # ---- 라이브 20261224d: 9종 자동 저장·복원 · 사라락 상수(20261225c 720ms/320ms) · 모바일 3버튼 팝업 ----
+        # ---- 라이브 20261224d: 자동 저장·복원 · 사라락 상수(20261225c 720ms/320ms) · 모바일 3버튼 팝업 ----
         dctx = browser.new_context(viewport={"width": 1440, "height": 900})
         dp = dctx.new_page(); attach(dp, "live-d24")
 
@@ -1702,7 +1702,7 @@ def main():
         emp.evaluate("() => MD.setChallengeTimer(false)"); emp.wait_for_timeout(120)
         emctx.close()
 
-        # ---- 라이브 20261224f: 🎓 배우기 — 9종 게임판 위 실전 인터랙티브 튜토리얼 ----
+        # ---- 라이브 20261224f: 🎓 배우기 — 12종 게임판 위 실전 인터랙티브 튜토리얼 ----
         fctx = browser.new_context(viewport={"width": 1440, "height": 900})
         fp = fctx.new_page(); attach(fp, "live-f24")
         fp.goto(LIVE + "index.html", wait_until="load"); fp.wait_for_timeout(520)
@@ -1711,7 +1711,7 @@ def main():
               f_home["note"] and "배우기" in f_home["text"] and "실제 판에서 한 수씩" in f_home["text"] and f_home["above"] and f_home["sw"] <= 1441, str(f_home))
         fp.screenshot(path=str(PROJECT / "preview-live-20261224f-home.png"))
 
-        FG = ["freecell", "klondike", "spider", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle"]
+        FG = ["freecell", "klondike", "spider", "pyramid", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle", "nonogram", "game-2048"]
         def _flive_click(page, game):
             loc = page.locator(".tut-target").first
             if loc.count() == 0: return False
@@ -1849,8 +1849,8 @@ def main():
             return { wrap: !!document.querySelector('.game-toolbar .tb-main') && !!document.querySelector('.game-toolbar .tb-extra-panel'), nowrap: cs ? cs.flexWrap : null, minH: cs ? cs.minHeight : null,
               tabular: cb ? cb.fontVariantNumeric : null, timeMin: cb ? parseFloat(cb.minWidth) : 0, cssRule: css.indexOf('flex-wrap: nowrap') >= 0 && css.indexOf('tabular-nums') >= 0,
               vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ') }; }""")
-        check(g_cat, "라이브 CSS·구조: v=20261225f · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
-              ("v=20261225f" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
+        check(g_cat, "라이브 CSS·구조: v=20261225g · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
+              ("v=20261225g" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
               and g_live["tabular"] == "tabular-nums" and g_live["timeMin"] > 20 and g_live["cssRule"], str(g_live))
         for gg in ("freecell", "sudoku", "minesweeper", "mahjong", "gomoku"):
             gp.goto(LIVE + gg + ".html?test=1", wait_until="load"); gp.wait_for_timeout(460)
@@ -1923,8 +1923,8 @@ def main():
         hp.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
         hp.goto(LIVE + "daily-puzzle.html", wait_until="load"); hp.wait_for_timeout(600)
         hdp = hp.evaluate(HCELL)
-        check(h_cat, "라이브 daily-puzzle 다크: v=20261225f 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
-              ("v=20261225f" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
+        check(h_cat, "라이브 daily-puzzle 다크: v=20261225g 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
+              ("v=20261225g" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
               and hdp["n"] == 81 and hdp["givens"] >= 22 and hdp["minG"] >= 7.0 and hdp["gBg"] == "rgb(24, 35, 58)" and hdp["gFg"] == "rgb(241, 245, 249)"
               and hdp["eBg"] == "rgb(19, 28, 46)" and hdp["eCr"] >= 7.0 and hdp["gBorder"] in ("rgb(51, 69, 106)", "rgb(203, 213, 225)") and hdp["sw"] <= 1441,
               str(hdp)[:420])
@@ -2013,9 +2013,9 @@ def main():
               idr["brand"] == "Hey, My Brain!" and idr["slogan"] == "잠든 뇌를 깨우다." and idr["vis"] and not idr["clip"] and idr["right"] <= idr["closeLeft"], str(idr))
         imctx.close()
 
-        # ---- 라이브 20261225b: 홈 태그라인 문구 교체 — 가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지. ----
+        # ---- 라이브 20261225b: 홈 태그라인 문구 교체 — 가볍게 즐기는 두뇌 게임 12종, 막힐 때는 차근차근 이유까지. ----
         t_cat = "라이브 20261225b 태그라인"
-        TAG_NEW = "가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지."
+        TAG_NEW = "가볍게 즐기는 두뇌 게임 12종, 막힐 때는 차근차근 이유까지."
         tctx = browser.new_context(viewport={"width": 1440, "height": 900})
         tp = tctx.new_page(); attach(tp, "live-25a"); tp.set_default_timeout(9000)
         tp.goto(LIVE, wait_until="load"); tp.wait_for_timeout(620)
@@ -2024,10 +2024,10 @@ def main():
                      vis: !!(t && cs.display !== 'none' && r.width > 0), old: document.body.innerText.indexOf('잠깐 쉬어가는 한 판') >= 0,
                      vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' '),
                      kicker: (document.getElementById('quickKicker') || {}).textContent || '', sw: document.documentElement.scrollWidth }; }""")
-        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225f 반영 · ‘지금 바로 한 판’ 유지",
-              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225f" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
+        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 12종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225g 반영 · ‘지금 바로 한 판’ 유지",
+              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225g" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
         sw_txt = tp.evaluate("() => fetch('sw.js').then(r => r.text())")
-        check(t_cat, "라이브 sw.js 캐시 버전 20261225f", "const VERSION = '20261225f'" in sw_txt, sw_txt[:80])
+        check(t_cat, "라이브 sw.js 캐시 버전 20261225g", "const VERSION = '20261225g'" in sw_txt, sw_txt[:80])
         og_bytes = tp.evaluate("() => fetch('assets/og-cover.png', {cache: 'no-store'}).then(r => r.blob()).then(b => b.size)")
         check(t_cat, "라이브 OG 이미지(og-cover.png) 재생성 반영 · 1200×630 PNG", isinstance(og_bytes, int) and og_bytes > 20000, str(og_bytes))
         tp.evaluate("() => window.scrollTo(0, 0)"); tp.wait_for_timeout(150)
@@ -2250,7 +2250,7 @@ def main():
         import hashlib, io, struct
         from PIL import Image
         e_cat = "라이브 20261225e 아이콘 3안"
-        E_VER = "20261225f"
+        E_VER = "20261225g"
         PNG_SIG = b"\x89PNG\r\n\x1a\n"
         icon_files = [("assets/icon-512.png", (512, 512), "image/png"), ("assets/icon-192.png", (192, 192), "image/png"),
                       ("assets/apple-touch-icon.png", (180, 180), "image/png"), ("assets/favicon.svg", None, "image/svg+xml")]
@@ -2315,10 +2315,10 @@ def main():
                 if not (st == 200 and f'href="assets/favicon.svg?v={E_VER}"' in tx and f'href="assets/apple-touch-icon.png?v={E_VER}"' in tx
                         and f'href="manifest.json?v={E_VER}"' in tx and "v=20261225d" not in tx):
                     bad_pages.append((pn, st))
-            check(e_cat, f"15개 페이지 라이브: favicon.svg · apple-touch-icon.png · manifest.json 링크 ?v={E_VER} · 이전 ?v=20261225d 잔여 0",
+            check(e_cat, f"18개 페이지 라이브: favicon.svg · apple-touch-icon.png · manifest.json 링크 ?v={E_VER} · 이전 ?v=20261225d 잔여 0",
                   not bad_pages, str(bad_pages))
         except Exception as ex:
-            check(e_cat, "15개 페이지 라이브 아이콘 링크 ?v=20261225f", False, str(ex))
+            check(e_cat, "18개 페이지 라이브 아이콘 링크 ?v=20261225g", False, str(ex))
         try:
             st, hd, ogb = http_get(LIVE + "assets/og-cover.png?v=" + E_VER)
             logb = (PROJECT / "assets" / "og-cover.png").read_bytes()
@@ -2335,11 +2335,11 @@ def main():
             egp.goto(LIVE, wait_until="load"); egp.wait_for_timeout(600)
             eginfo = egp.evaluate("""async () => {
               const link = document.querySelector('link[rel="icon"]'), apple = document.querySelector('link[rel="apple-touch-icon"]'), man = document.querySelector('link[rel="manifest"]');
-              const urls = ['assets/favicon.svg?v=20261225f', 'assets/icon-192.png?v=20261225f', 'assets/icon-512.png?v=20261225f', 'assets/apple-touch-icon.png?v=20261225f'];
+              const urls = ['assets/favicon.svg?v=20261225g', 'assets/icon-192.png?v=20261225g', 'assets/icon-512.png?v=20261225g', 'assets/apple-touch-icon.png?v=20261225g'];
               const res = {};
               for (const u of urls) { const r = await fetch(u, {cache: 'no-store'}); res[u] = { status: r.status, type: (r.headers.get('content-type') || '').split(';')[0], len: (await r.blob()).size }; }
-              const svg = await fetch('assets/favicon.svg?v=20261225f').then(r => r.text());
-              const img = new Image(); img.src = 'assets/favicon.svg?v=20261225f'; await img.decode();
+              const svg = await fetch('assets/favicon.svg?v=20261225g').then(r => r.text());
+              const img = new Image(); img.src = 'assets/favicon.svg?v=20261225g'; await img.decode();
               const c = document.createElement('canvas'); c.width = 64; c.height = 64; const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, 64, 64);
               const d = cx.getImageData(0, 0, 64, 64).data; let ivory = 0, green = 0, gold = 0;
               for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i+1], b = d[i+2];
@@ -2349,9 +2349,9 @@ def main():
             }""")
             tc = {u: v["type"] for u, v in eginfo["res"].items()}
             ok_res = all(v["status"] == 200 and v["len"] > 500 for v in eginfo["res"].values())
-            check(e_cat, "라이브 홈 브라우저: <link rel=icon>·apple-touch-icon·manifest href = ?v=20261225f · 아이콘 4종 fetch 200 · SVG 64×64 디코드",
-                  eginfo["icon"] == "assets/favicon.svg?v=20261225f" and eginfo["apple"] == "assets/apple-touch-icon.png?v=20261225f"
-                  and eginfo["manifest"] == "manifest.json?v=20261225f" and ok_res and tc.get("assets/favicon.svg?v=20261225f") == "image/svg+xml"
+            check(e_cat, "라이브 홈 브라우저: <link rel=icon>·apple-touch-icon·manifest href = ?v=20261225g · 아이콘 4종 fetch 200 · SVG 64×64 디코드",
+                  eginfo["icon"] == "assets/favicon.svg?v=20261225g" and eginfo["apple"] == "assets/apple-touch-icon.png?v=20261225g"
+                  and eginfo["manifest"] == "manifest.json?v=20261225g" and ok_res and tc.get("assets/favicon.svg?v=20261225g") == "image/svg+xml"
                   and all(tc.get(u) == "image/png" for u in tc if u.endswith(".png"))
                   and eginfo["img"] == {"w": 64, "h": 64} and eginfo["spade"] and not eginfo["old"],
                   str({"icon": eginfo["icon"], "res": eginfo["res"], "img": eginfo["img"]}))
@@ -2362,7 +2362,7 @@ def main():
                 egp.set_content("<body style='margin:0;background:#8a8f8c;height:240px;box-sizing:border-box;display:flex;gap:16px;align-items:flex-end;padding:16px;font:12px sans-serif;color:#fff'>" + "".join(
                     f"<div style='text-align:center'><img src='{LIVE}assets/favicon.svg?v={E_VER}' width='{s}' height='{s}' style='display:block'><div>{s}px</div></div>" for s in (16, 32, 64, 128, 180)) + "</body>")
                 egp.wait_for_timeout(400)
-                egp.screenshot(path=str(PROJECT / "preview-live-20261225f-favicon-sizes.png"))
+                egp.screenshot(path=str(PROJECT / "preview-live-20261225g-favicon-sizes.png"))
             except Exception:
                 pass
         except Exception as ex:
@@ -2370,8 +2370,8 @@ def main():
         finally:
             egctx.close()
 
-        # ---- 라이브 20261225f: 페이지 안 브랜드 로고(헤더·사이드바) — 아이콘 3안 반영 ----
-        l_cat = "라이브 20261225f 페이지 로고 3안"
+        # ---- 라이브 20261225g: 페이지 안 브랜드 로고(헤더·사이드바) — 아이콘 3안 반영 ----
+        l_cat = "라이브 20261225g 페이지 로고 3안"
         try:
             bad_logo = []
             for pn in [(pg or "index.html") for pg in PAGES]:
@@ -2381,9 +2381,9 @@ def main():
                         and tx.count('hmb-logo-h-tile') == 2 and tx.count('hmb-logo-s-tile') == 2
                         and tx.count('M32 22.2') == 2 and 'rect x="7.5" y="2.8"' not in tx):
                     bad_logo.append((pn, st))
-            check(l_cat, "15개 페이지 라이브 HTML: 로고 자리 2곳에 3안 인라인 SVG(hmb-logo-h/s-* · 스페이드 패스) · 옛 카드 로고 0건", not bad_logo, str(bad_logo))
+            check(l_cat, "18개 페이지 라이브 HTML: 로고 자리 2곳에 3안 인라인 SVG(hmb-logo-h/s-* · 스페이드 패스) · 옛 카드 로고 0건", not bad_logo, str(bad_logo))
         except Exception as ex:
-            check(l_cat, "15개 페이지 라이브 HTML: 로고 3안 반영", False, str(ex))
+            check(l_cat, "18개 페이지 라이브 HTML: 로고 3안 반영", False, str(ex))
 
         # 데스크톱 라이트·다크 / 모바일에서 로고 렌더 확인 + 스크린샷
         lctx = browser.new_context(viewport={"width": 1440, "height": 900})
@@ -2399,14 +2399,14 @@ def main():
             check(l_cat, "라이브 데스크톱 1440 헤더 로고: 40×40 · 둥근 모서리 12px · 옛 초록 배경 없음 · svg.logo-svg 40×40 · viewBox 0 0 64 64 · 메뉴와 겹침 없음",
                   ld["w"] == 40 and ld["h"] == 40 and ld["radius"] == "12px" and ld["bgImage"] == "none" and ld["cls"] == "logo-svg"
                   and ld["vb"] == "0 0 64 64" and ld["svgW"] == 40 and ld["logoRight"] <= ld["navLeft"] and ld["sw"] <= 1441, str(ld))
-            lp.screenshot(path=str(PROJECT / "preview-live-20261225f-home-desktop.png"))
+            lp.screenshot(path=str(PROJECT / "preview-live-20261225g-home-desktop.png"))
             lp.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
             lp.reload(wait_until="load"); lp.wait_for_timeout(600)
             ldk = lp.evaluate("""() => { const h = document.querySelector('.site-header .logo-mark'); const cs = getComputedStyle(h);
               return { theme: document.documentElement.dataset.theme, shadow: cs.boxShadow, w: Math.round(h.getBoundingClientRect().width) }; }""")
             check(l_cat, "라이브 다크 모드: 로고 40×40 유지 · 밝은 테두리 링으로 어두운 헤더에서도 윤곽 표시",
                   ldk["theme"] == "dark" and ldk["w"] == 40 and "190, 242, 210" in ldk["shadow"], str(ldk))
-            lp.screenshot(path=str(PROJECT / "preview-live-20261225f-home-desktop-dark.png"))
+            lp.screenshot(path=str(PROJECT / "preview-live-20261225g-home-desktop-dark.png"))
             lp.evaluate("() => { try { localStorage.setItem('md:theme', 'light'); } catch (e) {} }")
         except Exception as ex:
             check(l_cat, "라이브 데스크톱 헤더 로고 렌더", False, str(ex))
@@ -2422,17 +2422,95 @@ def main():
               return { w: Math.round(hr.width), h: Math.round(hr.height), radius: cs.borderRadius, logoRight: Math.round(lg.right), tsLeft: Math.round(ts.left), tsRight: Math.round(ts.right), sw: document.documentElement.scrollWidth }; }""")
             check(l_cat, "라이브 모바일 390 헤더 로고: 36×36 · 둥근 모서리 11px · 테마 스위치와 겹침 없음 · 가로 넘침 0",
                   lm["w"] == 36 and lm["h"] == 36 and lm["radius"] == "11px" and lm["logoRight"] <= lm["tsLeft"] and lm["tsRight"] <= 390 and lm["sw"] <= 391, str(lm))
-            lmp.screenshot(path=str(PROJECT / "preview-live-20261225f-home-mobile.png"))
+            lmp.screenshot(path=str(PROJECT / "preview-live-20261225g-home-mobile.png"))
             lmp.locator("#nav-toggle").tap(); lmp.wait_for_timeout(420)
             lmd = lmp.evaluate("""() => { const b = document.querySelector('.sidebar-brand .logo-mark'); const r = b ? b.getBoundingClientRect() : null; const svg = b ? b.querySelector('svg.logo-svg') : null;
               return { w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0, vb: svg ? svg.getAttribute('viewBox') : '', vis: getComputedStyle(document.getElementById('site-sidebar')).visibility }; }""")
             check(l_cat, "라이브 모바일 드로어: 사이드바 브랜드 로고 36×36 · 3안 svg.logo-svg 64×64 표시",
                   lmd["w"] == 36 and lmd["h"] == 36 and lmd["vb"] == "0 0 64 64" and lmd["vis"] == "visible", str(lmd))
-            lmp.screenshot(path=str(PROJECT / "preview-live-20261225f-mobile-drawer.png"))
+            lmp.screenshot(path=str(PROJECT / "preview-live-20261225g-mobile-drawer.png"))
         except Exception as ex:
             check(l_cat, "라이브 모바일 헤더·드로어 로고 렌더", False, str(ex))
         finally:
             lmctx.close()
+
+        # ---- 라이브 20261225g: 신규 3종(피라미드·노노그램·2048) 라이브 로드 · 조작 · 힌트 + 라이브 스크린샷 4장 ----
+        g3_cat = "라이브 20261225g 신규 3종"
+        g3ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        g3p = g3ctx.new_page(); attach(g3p, "live-25g"); g3p.set_default_timeout(12000)
+        g3p.goto(LIVE, wait_until="load"); g3p.wait_for_timeout(700)
+        g3home = g3p.evaluate("""() => ({ cards: document.querySelectorAll('.game-card').length, tag: (document.querySelector('.home-tagline') || {}).textContent || '',
+            vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' '),
+            newCards: ['pyramid', 'nonogram', 'game-2048'].filter(g => !!document.querySelector('.game-card[data-game-card="' + g + '"]')),
+            sw: document.documentElement.scrollWidth })""")
+        check(g3_cat, "라이브 홈: 게임 카드 12개(피라미드·노노그램·2048 카드 포함) · 태그라인 12종 · v=20261225g · 가로 넘침 0",
+              g3home["cards"] == 12 and len(g3home["newCards"]) == 3 and "두뇌 게임 12종" in g3home["tag"] and "v=20261225g" in g3home["vers"] and g3home["sw"] <= 1441, str(g3home)[:240])
+        g3p.screenshot(path=str(PROJECT / "preview-live-20261225g-home-desktop.png"))
+
+        # 피라미드
+        g3p.goto(LIVE + "pyramid.html?test=1", wait_until="load"); g3p.wait_for_timeout(600)
+        g3py = g3p.evaluate("""() => { const s = window.__mdTest.state(); const b = document.getElementById('board').getBoundingClientRect();
+            const vers = Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ');
+            return { cards: s.pyramid.filter(Boolean).length, open: document.querySelectorAll('#pyramid .playing-card').length, stock: s.stock.length, mode: document.getElementById('stat-mode').textContent,
+              title: document.title, vers: vers, boardIn: b.top >= 0 && b.bottom <= 900, g2048: !!window.__mdTest.state().pyramid }; }""")
+        check(g3_cat, "라이브 피라미드: 28장 7줄 피라미드(맨 아래 7장 열림) · 덱 24장 · v=20261225g · 보드 화면 안",
+              g3py["cards"] == 28 and g3py["open"] == 28 and g3py["stock"] == 24 and "v=20261225g" in g3py["vers"] and g3py["boardIn"] and g3py["g2048"] and "피라미드" in g3py["title"], str(g3py)[:240])
+        g3p.locator("#btn-hint").click(); g3p.wait_for_timeout(360)
+        g3pyh = g3p.evaluate("""() => { const b = document.getElementById('hintBubble'); return { show: b.classList.contains('show'), step: +b.dataset.step, text: (b.querySelector('.hb-text') || {}).textContent || '',
+            marks: document.querySelectorAll('#pyramid .playing-card.hint-from, .py-stock.hint-to, .py-waste.hint-to').length }; }""")
+        check(g3_cat, "라이브 피라미드 힌트 1단계 말풍선(어디를 볼지) · 노란 테두리 강조 표시",
+              g3pyh["show"] and g3pyh["step"] == 1 and bool(g3pyh["text"]) and g3pyh["marks"] >= 1, str(g3pyh)[:200])
+        g3p.screenshot(path=str(PROJECT / "preview-live-20261225g-pyramid.png"))
+        g3p.evaluate("() => { if (MD.cancelHintFlow) MD.cancelHintFlow(); }"); g3p.wait_for_timeout(120)
+        # 한 수 두기(힌트가 가리킨 이동)
+        g3pm = g3p.evaluate("""() => { const t = window.__mdTest; const m = t.moves(); if (!m.length) { t.draw(); return t.moves().length ? 'draw' : 'none'; }
+            const go = (x) => { if (x === 'w') t.clickWaste(); else t.clickPy(x); }; const x = m[0]; go(x.a); if (x.type === 'pair') go(x.b); return x.type; }""")
+        g3p.wait_for_timeout(420)
+        g3pcheck = g3p.evaluate("() => ({ moves: window.__mdTest.state().moves, undo: !document.getElementById('btn-undo').disabled })")
+        check(g3_cat, "라이브 피라미드 조작: 힌트 이동 실행(합 13 짝/K 제거 또는 덱 뽑기) · 이동 수 1 · 되돌리기 활성",
+              g3pm in ("pair", "k", "draw") and g3pcheck["moves"] == 1 and g3pcheck["undo"], f"{g3pm} {g3pcheck}")
+
+        # 노노그램
+        g3p.goto(LIVE + "nonogram.html?test=1", wait_until="load"); g3p.wait_for_timeout(600)
+        g3ng = g3p.evaluate("""() => { const s = window.__mdTest.state(); const vers = Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ');
+            const cells = document.querySelectorAll('.ng-cell').length; const first = document.querySelectorAll('.ng-cell')[0]; const r = first ? first.getBoundingClientRect() : null;
+            return { cells: cells, vers: vers, title: document.title, filled: document.getElementById('stat-filled').textContent, inView: !!r && r.top >= 0 && r.bottom <= 900 && r.left >= 0 && r.right <= 1440 }; }""")
+        check(g3_cat, "라이브 노노그램: 5×5 입문 퍼즐 25칸 · 숫자 단서 · v=20261225g · 화면 안",
+              g3ng["cells"] == 25 and "nonogram" in g3ng["vers"] and "v=20261225g" in g3ng["vers"] and g3ng["inView"] and "노노그램" in g3ng["title"] and g3ng["filled"].startswith("0/"), str(g3ng)[:220])
+        g3p.locator(".ng-cell[data-i='0']").click(); g3p.wait_for_timeout(220)
+        g3ngc = g3p.evaluate("() => ({ filled: document.getElementById('stat-filled').textContent, has: document.querySelector(\".ng-cell[data-i='0']\").classList.contains('filled') })")
+        check(g3_cat, "라이브 노노그램 조작: 첫 칸 클릭 → 채움(1/25) · 칸 수 표시 갱신", g3ngc["has"] and g3ngc["filled"].startswith("1/"), str(g3ngc))
+        g3p.locator("#btn-hint").click(); g3p.wait_for_timeout(360)
+        g3ngh = g3p.evaluate("""() => { const b = document.getElementById('hintBubble'); return { show: b.classList.contains('show'), step: +b.dataset.step, text: (b.querySelector('.hb-text') || {}).textContent || '', marks: document.querySelectorAll('.ng-cell.ng-hint').length }; }""")
+        check(g3_cat, "라이브 노노그램 힌트 1단계 말풍선(어디를 볼지) · 노란 테두리 힌트 칸 표시",
+              g3ngh["show"] and g3ngh["step"] == 1 and bool(g3ngh["text"]) and g3ngh["marks"] >= 1, str(g3ngh)[:200])
+        g3p.screenshot(path=str(PROJECT / "preview-live-20261225g-nonogram.png"))
+        g3p.evaluate("() => { if (MD.cancelHintFlow) MD.cancelHintFlow(); }"); g3p.wait_for_timeout(120)
+
+        # 2048
+        g3p.goto(LIVE + "game-2048.html?test=1", wait_until="load"); g3p.wait_for_timeout(600)
+        g3g = g3p.evaluate("""() => { const s = window.__mdTest.state(); const vers = Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ');
+            const b = document.getElementById('g2048Board').getBoundingClientRect(); const tiles = Array.from(document.querySelectorAll('.g-tile')).map(e => e.dataset.v);
+            return { n: s.n, tiles: tiles.length, vals: tiles.join(','), score: document.getElementById('stat-score').textContent, vers: vers, title: document.title, inView: b.top >= 0 && b.bottom <= 900 && b.left >= 0 && b.right <= 1440 }; }""")
+        check(g3_cat, "라이브 2048: 4×4 판 · 시작 타일 2개(2 또는 4) · 점수 0 · v=20261225g · 화면 안",
+              g3g["n"] == 4 and g3g["tiles"] == 2 and all(v in ("2", "4") for v in g3g["vals"].split(",")) and g3g["score"] in ("0", "") and "game-2048" in g3g["vers"] and "v=20261225g" in g3g["vers"] and g3g["inView"] and "2048" in g3g["title"], str(g3g)[:240])
+        g3p.keyboard.press("ArrowLeft"); g3g["moves"] = 0; g3p.wait_for_timeout(420)
+        g3gm = g3p.evaluate("""() => { const s = window.__mdTest.state(); return { moves: s.moves, tiles: document.querySelectorAll('.g-tile').length, score: s.score, undo: !document.getElementById('btn-undo').disabled,
+            pad: document.querySelectorAll('#g2048Pad .g2048-dir').length }; }""")
+        check(g3_cat, "라이브 2048 조작: ← 방향키 → 왼쪽 밀기(이동 1 · 타일 2~3개 · 되돌리기 활성) · 방향 패드 4버튼 존재",
+              g3gm["moves"] == 1 and 2 <= g3gm["tiles"] <= 3 and g3gm["undo"] and g3gm["pad"] == 4, str(g3gm))
+        g3p.locator("#btn-hint").click(); g3p.wait_for_timeout(360)
+        g3gh = g3p.evaluate("""() => { const b = document.getElementById('hintBubble'); const a = document.getElementById('g2048HintArrow'); return { show: b.classList.contains('show'), step: +b.dataset.step, text: (b.querySelector('.hb-text') || {}).textContent || '',
+            arrowVis: !!a && !a.hidden && a.className.indexOf('dir-') !== -1 }; }""")
+        check(g3_cat, "라이브 2048 힌트 1단계 말풍선 · 방향 화살표 칩 표시(밀 방향 dir-)",
+              g3gh["show"] and g3gh["step"] == 1 and bool(g3gh["text"]) and g3gh["arrowVis"], str(g3gh)[:200])
+        g3p.evaluate("() => { if (MD.cancelHintFlow) MD.cancelHintFlow(); }"); g3p.wait_for_timeout(160)
+        g3p.screenshot(path=str(PROJECT / "preview-live-20261225g-2048.png"))
+        # 오늘의 도전(날짜 시드)
+        g3p.locator("#btn-daily").click(); g3p.wait_for_timeout(360)
+        g3gd = g3p.evaluate("() => ({ daily: window.__mdTest.state().daily, mode: document.getElementById('stat-mode').textContent, seed: window.__mdTest.state().seed, expect: MD.dailySeedInt('game-2048', MD.dateKey()) })")
+        check(g3_cat, "라이브 2048 오늘의 도전: 날짜 시드로 시작(같은 날 같은 판) · 모드 표시", g3gd["daily"] and g3gd["seed"] == g3gd["expect"] and "오늘" in g3gd["mode"], str(g3gd))
+        g3ctx.close()
 
         browser.close()
 

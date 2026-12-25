@@ -924,6 +924,15 @@
       tabRow.appendChild(colEl);
     }
     if (prevRects) MD.playFlip(inner, prevRects);
+    // 20261225g · 홈칸(파운데이션) 쌓임 연출: 새 카드가 날아가는 동안 직전 맨 위 카드를 목적지에 깔아 둡니다.
+    if (prevRects && MD.pileUnderlay) {
+      for (var fs = 0; fs < 4; fs++) {
+        if (state.found[fs] < 2) continue;
+        var fPile = inner.querySelector('.foundation-pile[data-s="' + fs + '"]');
+        var fTop = fPile ? fPile.querySelector('.playing-card') : null;
+        if (fPile && fTop) MD.pileUnderlay(fPile, { r: state.found[fs] - 1, s: fs }, fTop, fTop);
+      }
+    }
     stats();
   }
 

@@ -3511,3 +3511,283 @@ body.tut-active #thumbBar, body.tut-active .game-toolbar { opacity: .6; }
   .badge-toast .bt-text b { font-size: 10px; }
   .badge-toast .bt-text span { font-size: 12.5px; }
 }
+
+/* =========================================================================
+   피라미드 솔리테어 (Pyramid Solitaire) — 2026-12-25g
+   · 7줄 피라미드(abs 배치) + 덱·버린 카드 더미. 카드 아트는 공용 .playing-card.
+   ========================================================================= */
+.game-board.pyramid { overflow: hidden; }
+.game-board.pyramid .board-inner.py-inner {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 10px 10px; margin: 0 auto; box-sizing: border-box;
+}
+.pyramid .top-row.py-top { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; width: 100%; }
+.pyramid .top-spacer { display: none; }
+.pyramid .py-stock { position: relative; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * 0.095); cursor: pointer; flex: none; }
+.pyramid .py-stock .playing-card { position: absolute; left: 0; top: 0; }
+.pyramid .py-stock .stock-badge {
+  position: absolute; right: 3px; bottom: 3px; font-size: calc(var(--cw) * 0.21); font-weight: 800;
+  background: rgba(0, 0, 0, 0.45); color: #fff; border-radius: 999px; padding: 0 5px; line-height: 1.55;
+  pointer-events: none; z-index: 2;
+}
+.pyramid .py-stock.empty { border: 1.5px dashed var(--felt-line); background: rgba(0, 0, 0, 0.16); display: grid; place-items: center; color: rgba(255, 255, 255, 0.62); }
+.pyramid .py-stock.empty .stock-empty { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pyramid .py-stock.empty .py-rec-left { font-size: calc(var(--cw) * 0.15); font-weight: 700; opacity: 0.92; white-space: nowrap; }
+.pyramid .py-waste { position: relative; width: var(--cw); height: var(--ch); flex: none; cursor: pointer; }
+.pyramid .py-waste::before { content: ""; position: absolute; inset: 0; border-radius: calc(var(--cw) * 0.1); border: 1.5px dashed var(--felt-line); background: rgba(0, 0, 0, 0.12); }
+.pyramid .py-waste .playing-card { position: absolute; left: 0; top: 0; }
+.pyramid .py-waste .waste-empty { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255, 255, 255, 0.42); }
+.pyramid .py-deck-info { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; }
+.pyramid .py-deck-info .stat-pill { white-space: nowrap; }
+.pyramid .py-stock.hint-to, .pyramid .py-waste.hint-to { outline: 3px solid #facc15; outline-offset: 2px; border-radius: calc(var(--cw) * 0.1); }
+.pyramid .pyramid-rows { position: relative; flex: none; }
+.pyramid .py-card { position: absolute; width: var(--cw); height: var(--ch); }
+.pyramid .py-card .playing-card { position: absolute; left: 0; top: 0; transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.18s ease; }
+.pyramid .py-card.py-open .playing-card { cursor: pointer; }
+.pyramid .py-card .playing-card.py-covered { filter: brightness(0.7) saturate(0.72); cursor: default; }
+.pyramid .py-card.py-open .playing-card:hover { transform: translateY(-3px); }
+.pyramid .py-card .playing-card.selected { transform: translateY(-5px); z-index: 6; box-shadow: 0 0 0 3px #fbbf24, 0 0 18px rgba(251, 191, 36, 0.8), 0 8px 16px rgba(0, 0, 0, 0.35); }
+.pyramid .py-card .playing-card.hint-from {
+  z-index: 5; animation: pyHint 0.85s ease-in-out infinite alternate;
+  box-shadow: 0 0 0 3px #fbbf24, 0 0 16px rgba(253, 224, 71, 0.9), 0 6px 14px rgba(0, 0, 0, 0.32);
+}
+@keyframes pyHint {
+  from { box-shadow: 0 0 0 2px #fbbf24, 0 0 6px rgba(251, 191, 36, 0.5); }
+  to { box-shadow: 0 0 0 3.5px #fde047, 0 0 18px rgba(253, 224, 71, 0.95); }
+}
+.pyramid .py-card.py-vanish { pointer-events: none; z-index: 8; }
+.pyramid .py-card.py-vanish .playing-card { animation: pyVanish 0.3s ease-out forwards; }
+@keyframes pyVanish {
+  0% { transform: translateY(-4px) scale(1); opacity: 1; }
+  40% { transform: translateY(-10px) scale(1.06); opacity: 1; filter: brightness(1.3); }
+  100% { transform: translateY(-18px) scale(0.66); opacity: 0; }
+}
+.pyramid .py-card .playing-card.py-pop { animation: pyPop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+@keyframes pyPop { 0% { transform: translateY(-5px) scale(0.92); filter: brightness(1.15); } 100% { transform: none; } }
+.pyramid .py-slot { position: absolute; inset: 0; border-radius: calc(var(--cw) * 0.095); border: 1px dashed rgba(255, 255, 255, 0.14); background: rgba(0, 0, 0, 0.08); }
+
+@media (max-width: 720px) {
+  .game-board.pyramid .board-inner.py-inner { padding: 8px 4px 8px; gap: 6px; }
+  .pyramid .py-deck-info { display: none; }
+}
+
+/* 모바일 가로 몰입 뷰: 왼쪽 사이드에 덱·버린 카드 더미(+미니 칩), 오른쪽에 피라미드 */
+@media (orientation: landscape) and (max-height: 540px) {
+  body[data-page="pyramid"] .game-board.pyramid .board-inner.py-inner { flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 4px 6px; }
+  body[data-page="pyramid"] .pyramid .top-row.py-top { display: none !important; }
+  body[data-page="pyramid"] .game-board.pyramid .side-panel { display: flex; flex: none; }
+  body[data-page="pyramid"] .game-board.pyramid .side-right { display: none !important; }
+  body[data-page="pyramid"] .game-board.pyramid .side-left {
+    display: grid; grid-template-columns: var(--cw) var(--cw); gap: 6px; align-content: center; justify-content: center;
+  }
+  body[data-page="pyramid"] .game-board.pyramid .side-left .land-chips { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pyramid .py-card.py-vanish .playing-card, .pyramid .py-card .playing-card.py-pop, .pyramid .py-card .playing-card.hint-from { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
+
+/* =========================================================================
+   노노그램 (Nonogram) — 2026-12-25g
+   · 행·열 단서 + 격자. 완성하면 칸이 컬러 그림으로 바뀝니다.
+   ========================================================================= */
+:root { --ng-fill: #1f8a5a; --ng-fill2: #2fa36d; --ng-x: #b45309; --ng-clue: #1e293b; --ng-clue-done: #94a3b8; --ng-paper: #fbfaf5; --ng-cellbg: #ffffff; --ng-line: #cbd5e1; --ng-thick: #334155; }
+:root[data-theme="dark"] { --ng-fill: #34d399; --ng-fill2: #6ee7b7; --ng-x: #fbbf24; --ng-clue: #e2e8f0; --ng-clue-done: #64748b; --ng-paper: #0f1a2e; --ng-cellbg: #16233a; --ng-line: #334155; --ng-thick: #94a3b8; }
+:root[data-bigfont="on"] .ng-grid-wrap { --ng-fs: 1.12; }
+
+.ng-layout { --ng-cell: 32px; --ng-pad: 6px; --ng-fs: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-bottom: 4px; }
+.ng-board-card { position: relative; padding: 10px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.ng-grid-wrap {
+  display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto;
+  background: var(--ng-paper); border-radius: 12px; padding: var(--ng-pad); box-sizing: border-box;
+  user-select: none; -webkit-user-select: none;
+}
+.ng-corner { grid-column: 1; grid-row: 1; }
+.ng-clues-top { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: repeat(var(--ng-n, 10), var(--ng-cell)); align-items: end; }
+.ng-clues-left { grid-column: 1; grid-row: 2; display: grid; grid-template-rows: repeat(var(--ng-n, 10), var(--ng-cell)); }
+.ng-ct { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding-bottom: 2px; min-width: 0; }
+.ng-cl { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: calc(var(--ng-cell) * 0.22); padding-right: 5px; min-width: 0; }
+.ng-ct span, .ng-cl span {
+  font-size: calc(var(--ng-cell) * 0.46 * var(--ng-fs)); font-weight: 800; color: var(--ng-clue); line-height: 1.05;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.03em;
+}
+.ng-ct.done span, .ng-cl.done span { color: var(--ng-clue-done); }
+.ng-ct.ng-hint, .ng-cl.ng-hint { background: rgba(251, 191, 36, 0.3); border-radius: 6px; }
+.ng-ct.ng-hint span, .ng-cl.ng-hint span { color: #b45309; }
+:root[data-theme="dark"] .ng-ct.ng-hint span, :root[data-theme="dark"] .ng-cl.ng-hint span { color: #fde68a; }
+
+.ng-grid { grid-column: 2; grid-row: 2; position: relative; display: grid; grid-template-columns: repeat(var(--ng-n, 10), var(--ng-cell)); grid-auto-rows: var(--ng-cell); border-top: 2.5px solid var(--ng-thick); border-left: 2.5px solid var(--ng-thick); background: var(--ng-cellbg); touch-action: none; cursor: pointer; }
+.ng-cell { position: relative; box-sizing: border-box; border-right: 1px solid var(--ng-line); border-bottom: 1px solid var(--ng-line); background: var(--ng-cellbg); }
+.ng-cell.b-right { border-right: 2.5px solid var(--ng-thick); }
+.ng-cell.b-bottom { border-bottom: 2.5px solid var(--ng-thick); }
+.ng-cell.no-right { border-right: 0; }
+.ng-cell.no-bottom { border-bottom: 0; }
+.ng-cell.filled { background: linear-gradient(180deg, var(--ng-fill2) 0%, var(--ng-fill) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.ng-cell.cross { background-image: linear-gradient(45deg, transparent 44%, var(--ng-x) 44%, var(--ng-x) 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--ng-x) 44%, var(--ng-x) 56%, transparent 56%); background-size: 62% 62%, 62% 62%; background-position: center, center; background-repeat: no-repeat; }
+.ng-cell.ng-hint { z-index: 2; box-shadow: inset 0 0 0 3px #f59e0b, 0 0 10px rgba(251, 191, 36, 0.8); animation: ngHint 0.85s ease-in-out infinite alternate; }
+@keyframes ngHint {
+  from { box-shadow: inset 0 0 0 2px #f59e0b, 0 0 5px rgba(251, 191, 36, 0.45); }
+  to { box-shadow: inset 0 0 0 3.5px #fde047, 0 0 14px rgba(253, 224, 71, 0.95); }
+}
+.ng-cell.pop { animation: ngPop 0.16s ease; }
+@keyframes ngPop { 0% { transform: scale(0.86); } 100% { transform: scale(1); } }
+.ng-cell.done { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.12); }
+.ng-board-card .game-overlay { position: fixed; inset: 0; z-index: 60; border-radius: 0; overflow-y: auto; }
+
+.ng-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); max-width: 100%; }
+.ng-tools .toggle-btn { min-height: 40px; }
+.ng-tools .toggle-btn.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-text); box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.25); }
+.ng-tools-note { flex: 1 1 100%; text-align: center; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+@media (max-width: 720px) {
+  .ng-board-card { padding: 6px; border-radius: 16px; }
+  .ng-grid-wrap { --ng-pad: 4px; border-radius: 10px; }
+  .ng-tools { padding: 6px; gap: 5px; border-radius: 14px; }
+  .ng-tools .toggle-btn { min-height: 36px; padding: 5px 8px; font-size: 12px; }
+  .ng-tools-note { font-size: 10.5px; }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  body[data-page="nonogram"] .ng-layout {
+    position: fixed; inset: 0; z-index: 20; flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding: 4px;
+  }
+  body[data-page="nonogram"] .ng-board-card { padding: 4px; border-radius: 12px; }
+  body[data-page="nonogram"] .ng-grid-wrap { --ng-pad: 3px; border-radius: 8px; }
+  body[data-page="nonogram"] .ng-tools { flex-direction: column; flex-wrap: nowrap; width: auto; padding: 6px; }
+  body[data-page="nonogram"] .ng-tools-note { display: none; }
+  body[data-page="nonogram"] .ng-board-card .game-overlay { position: fixed; inset: 0; z-index: 60; border-radius: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ng-cell.ng-hint, .ng-cell.pop { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
+
+/* =========================================================================
+   2048 (숫자 합치기) — 2026-12-25g
+   · 타일은 transform 으로 부드럽게 미끄러지고, 합쳐진 타일은 톡 튀어 오릅니다.
+   ========================================================================= */
+:root {
+  --g-bg1: #1a6b4d; --g-bg2: #0e4a34; --g-well: rgba(255, 255, 255, 0.085);
+  --g-text: #6b5f52; --g-text-light: #ffffff;
+}
+:root[data-theme="dark"] { --g-bg1: #124c35; --g-bg2: #082a1d; --g-well: rgba(255, 255, 255, 0.06); }
+
+.g2048-layout { --g-cell: 84px; --g-gap: 10px; --g-n: 4; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-bottom: 4px; }
+.g2048-card { position: relative; padding: 10px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); flex: none; }
+.g2048-board {
+  position: relative; border-radius: 14px; box-sizing: border-box;
+  width: calc(var(--g-n) * var(--g-cell) + (var(--g-n) - 1) * var(--g-gap) + 16px);
+  height: calc(var(--g-n) * var(--g-cell) + (var(--g-n) - 1) * var(--g-gap) + 16px);
+  padding: 8px; background-color: var(--g-bg2);
+  background-image: radial-gradient(120% 90% at 50% 0%, var(--g-bg1) 0%, var(--g-bg2) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 12px 30px rgba(0, 0, 0, 0.18);
+  user-select: none; -webkit-user-select: none; touch-action: none;
+}
+.g2048-bg { position: absolute; left: 8px; top: 8px; display: grid; grid-template-columns: repeat(var(--g-n), var(--g-cell)); grid-auto-rows: var(--g-cell); gap: var(--g-gap); pointer-events: none; }
+.g2048-bg i { display: block; border-radius: calc(var(--g-cell) * 0.16); background: var(--g-well); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.g2048-tiles { position: absolute; left: 8px; top: 8px; width: calc(var(--g-n) * var(--g-cell) + (var(--g-n) - 1) * var(--g-gap)); height: calc(var(--g-n) * var(--g-cell) + (var(--g-n) - 1) * var(--g-gap)); }
+.g-tile {
+  position: absolute; left: 0; top: 0; width: var(--g-cell); height: var(--g-cell);
+  display: grid; place-items: center; border-radius: calc(var(--g-cell) * 0.16);
+  font-weight: 800; font-size: calc(var(--g-cell) * 0.44); line-height: 1; letter-spacing: -0.04em;
+  transform: translate(calc(var(--c) * (var(--g-cell) + var(--g-gap))), calc(var(--r) * (var(--g-cell) + var(--g-gap))));
+  transition: transform 0.12s ease-out;
+  background: linear-gradient(180deg, var(--t1), var(--t2));
+  color: var(--tc, var(--g-text-light));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.38), inset 0 -3px 0 rgba(0, 0, 0, 0.16), 0 3px 8px rgba(0, 0, 0, 0.2);
+  will-change: transform;
+}
+.g-tile.d3 { font-size: calc(var(--g-cell) * 0.36); }
+.g-tile.d4 { font-size: calc(var(--g-cell) * 0.29); }
+.g-tile.d5 { font-size: calc(var(--g-cell) * 0.23); }
+.g-tile.t2 { --t1: #f3ece2; --t2: #d8cbb8; --tc: #6b5f52; }
+.g-tile.t4 { --t1: #f0e2c8; --t2: #d5bf99; --tc: #6b5f52; }
+.g-tile.t8 { --t1: #f6bd86; --t2: #e09555; }
+.g-tile.t16 { --t1: #f79a68; --t2: #dd7040; }
+.g-tile.t32 { --t1: #f88062; --t2: #d95538; }
+.g-tile.t64 { --t1: #f4623f; --t2: #c93b1c; }
+.g-tile.t128 { --t1: #f0d27a; --t2: #d3a93f; }
+.g-tile.t256 { --t1: #efcf6c; --t2: #d0a237; }
+.g-tile.t512 { --t1: #eecb5a; --t2: #cb9a2a; }
+.g-tile.t1024 { --t1: #edc648; --t2: #c0901e; }
+.g-tile.t2048 { --t1: #f3cf2e; --t2: #c99a0c; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 0 22px rgba(253, 224, 71, 0.75); }
+.g-tile.tsuper { --t1: #3d3a34; --t2: #23211c; }
+.g-tile.new { animation: gAppear 0.18s ease-out both; }
+.g-tile.merged { animation: gMerge 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.35) both; }
+.g-tile.dying { z-index: 0; opacity: 0; transition: transform 0.12s ease-out, opacity 0.12s ease-out; }
+.g-tile.lifted { z-index: 2; }
+@keyframes gAppear { 0% { transform: translate(calc(var(--c) * (var(--g-cell) + var(--g-gap))), calc(var(--r) * (var(--g-cell) + var(--g-gap)))) scale(0.2); opacity: 0; } 100% { opacity: 1; } }
+@keyframes gMerge { 0% { filter: brightness(1.35); } 45% { } 100% { filter: brightness(1); } }
+.g-tile.mergepop { animation: gPop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+@keyframes gPop { 0% { transform: translate(calc(var(--c) * (var(--g-cell) + var(--g-gap))), calc(var(--r) * (var(--g-cell) + var(--g-gap)))) scale(0.82); } 100% { transform: translate(calc(var(--c) * (var(--g-cell) + var(--g-gap))), calc(var(--r) * (var(--g-cell) + var(--g-gap)))) scale(1); } }
+.g-tile.milestone { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 0 0 2px #fde047, 0 0 20px rgba(253, 224, 71, 0.9); animation: gPop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+
+.g2048-side { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.g2048-pad { display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 50px); gap: 6px; }
+.g2048-pad[hidden] { display: none; }
+.g2048-dir {
+  border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--brand-text);
+  display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow-sm, 0 2px 8px rgba(15, 23, 42, 0.08));
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.g2048-dir:hover { background: var(--brand-hover-bg); border-color: var(--brand); }
+.g2048-dir:active { transform: scale(0.96); }
+.g2048-dir.ng-hint, .g2048-dir.hint-dir { border-color: #f59e0b; background: rgba(251, 191, 36, 0.22); animation: pyHint 0.85s ease-in-out infinite alternate; }
+.g2048-up { grid-column: 2; grid-row: 1; }
+.g2048-left { grid-column: 1; grid-row: 2; }
+.g2048-right { grid-column: 3; grid-row: 2; }
+.g2048-down { grid-column: 2; grid-row: 3; }
+.g2048-keys { font-size: 11.5px; color: var(--muted); font-weight: 600; text-align: center; margin: 0; }
+.g2048-keys kbd { font-family: inherit; font-weight: 800; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
+.g2048-card .game-overlay { position: fixed; inset: 0; z-index: 60; border-radius: 0; overflow-y: auto; }
+.g2048-layout.hint-up .g2048-up, .g2048-layout.hint-down .g2048-down, .g2048-layout.hint-left .g2048-left, .g2048-layout.hint-right .g2048-right { border-color: #f59e0b; background: rgba(251, 191, 36, 0.22); }
+
+@media (max-width: 720px) {
+  .g2048-layout { gap: 8px; }
+  .g2048-card { padding: 6px; border-radius: 16px; }
+  .g2048-board { padding: 6px; border-radius: 12px; }
+  .g2048-bg, .g2048-tiles { left: 6px; top: 6px; }
+  .g2048-pad { grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 44px); }
+  .g2048-keys { display: none; }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  body[data-page="game-2048"] .g2048-layout {
+    position: fixed; inset: 0; z-index: 20; flex-direction: row; align-items: center; justify-content: center; gap: 14px; padding: 4px;
+  }
+  body[data-page="game-2048"] .g2048-card { padding: 4px; border-radius: 12px; }
+  body[data-page="game-2048"] .g2048-board { padding: 5px; border-radius: 10px; }
+  body[data-page="game-2048"] .g2048-bg, body[data-page="game-2048"] .g2048-tiles { left: 5px; top: 5px; }
+  body[data-page="game-2048"] .g2048-pad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 38px); }
+  body[data-page="game-2048"] .g2048-keys { display: none; }
+  body[data-page="game-2048"] .g2048-card .game-overlay { position: fixed; inset: 0; z-index: 60; border-radius: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .g-tile, .g-tile.new, .g-tile.merged, .g-tile.mergepop, .g-tile.milestone, .g2048-dir.hint-dir { animation-duration: 1ms !important; transition-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
+
+/* 인터랙티브 공략 — 12종 게임 공략 목록 */
+.guides-all { margin-top: 22px; padding: 16px 18px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.guides-all-title { margin: 0 0 10px; font-size: 17px; font-weight: 800; color: var(--ink-strong); }
+.guides-all-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 16px; }
+.guides-all-list li { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.guides-all-list a { color: var(--brand-text); font-weight: 800; text-decoration: none; }
+.guides-all-list a:hover { text-decoration: underline; }
+
+/* 2048 힌트 방향 화살표 — 힌트 단계 동안 보드 가운데 위에 뜨는 방향 안내 칩 */
+.g2048-hint-arrow {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30;
+  display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px;
+  background: rgba(8, 30, 20, 0.88); border: 2px solid #fbbf24; color: #fde68a; font-weight: 800; font-size: 15px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 20px rgba(251, 191, 36, 0.5);
+  pointer-events: none; white-space: nowrap; animation: gHintArrow 0.9s ease-in-out infinite alternate;
+}
+.g2048-hint-arrow[hidden] { display: none; }
+.g2048-hint-arrow .gha-arrow { display: inline-block; font-size: 26px; line-height: 1; }
+.g2048-hint-arrow.dir-up .gha-arrow { transform: translateY(-2px); }
+.g2048-hint-arrow.dir-down .gha-arrow { transform: translateY(2px); }
+.g2048-hint-arrow.final { border-color: #fde047; background: rgba(120, 82, 6, 0.94); color: #fef3c7; box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.55), 0 8px 24px rgba(0, 0, 0, 0.4); }
+@keyframes gHintArrow { from { transform: translate(-50%, -50%) scale(0.97); } to { transform: translate(-50%, -50%) scale(1.05); } }
+@media (max-width: 720px) { .g2048-hint-arrow { font-size: 13px; padding: 6px 12px; } .g2048-hint-arrow .gha-arrow { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { .g2048-hint-arrow { animation-duration: 1ms !important; animation-iteration-count: 1 !important; } }

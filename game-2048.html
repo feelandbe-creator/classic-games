@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2048 (숫자 합치기) | Hey, My Brain!</title>
+  <meta name="description" content="2048을 무료로 즐기세요. 일반 4×4와 넓은 판 5×5, 방향키·터치 스와이프·화면 방향 패드, 부드러운 타일 슬라이드·합체 애니메이션, 되돌리기, 코너 전략을 알려 주는 3단계 힌트, 2048 달성 후 계속하기, 오늘의 도전, 자동 저장을 지원합니다.">
+  <link rel="canonical" href="https://feelandbe-creator.github.io/classic-games/game-2048.html">
+  <meta name="theme-color" content="#15803d">
+  <link rel="manifest" href="manifest.json?v=20261225g">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Hey, My Brain!">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261225g">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hey, My Brain!">
+  <meta property="og:title" content="2048 (숫자 합치기) | Hey, My Brain!">
+  <meta property="og:description" content="2048을 무료로 즐기세요. 일반 4×4와 넓은 판 5×5, 방향키·터치 스와이프·화면 방향 패드, 부드러운 타일 슬라이드·합체 애니메이션, 되돌리기, 코너 전략을 알려 주는 3단계 힌트, 2048 달성 후 계속하기, 오늘의 도전, 자동 저장을 지원합니다.">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:url" content="https://feelandbe-creator.github.io/classic-games/game-2048.html">
+  <meta property="og:image" content="https://feelandbe-creator.github.io/classic-games/assets/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Hey, My Brain! — 잠든 뇌를 깨우다.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="2048 (숫자 합치기) | Hey, My Brain!">
+  <meta name="twitter:description" content="2048을 무료로 즐기세요. 일반 4×4와 넓은 판 5×5, 방향키·터치 스와이프·화면 방향 패드, 부드러운 타일 슬라이드·합체 애니메이션, 되돌리기, 코너 전략을 알려 주는 3단계 힌트, 2048 달성 후 계속하기, 오늘의 도전, 자동 저장을 지원합니다.">
+  <meta name="twitter:image" content="https://feelandbe-creator.github.io/classic-games/assets/og-cover.png">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261225g">
+  <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';}catch(e2){}if(['green','navy','wood','white'].indexOf(tt)===-1){tt='green';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='"1"'||fv==='"true"');var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='"0"'||tv==='"false"');}catch(e3){}document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>
+  <link rel="stylesheet" href="assets/styles.css?v=20261225g">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "2048 (숫자 합치기) — Hey, My Brain!",
+      "url": "https://feelandbe-creator.github.io/classic-games/game-2048.html",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "모든 최신 웹 브라우저 (Chrome · Edge · Safari · Firefox)",
+      "inLanguage": "ko-KR",
+      "description": "2048을 무료로 즐기세요. 일반 4×4와 넓은 판 5×5, 방향키·터치 스와이프·화면 방향 패드, 부드러운 타일 슬라이드·합체 애니메이션, 되돌리기, 코너 전략을 알려 주는 3단계 힌트, 2048 달성 후 계속하기, 오늘의 도전, 자동 저장을 지원합니다.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "KRW"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Hey, My Brain!"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "2048 타일을 만들면 게임이 끝나나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 2048을 만들면 승리 연출이 나오고, ‘계속하기’를 눌러 더 큰 타일에 계속 도전할 수 있습니다. 빈 칸이 없고 합칠 수 있는 이웃 타일도 없으면 그때 게임이 끝납니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "같은 숫자 두 개가 만나면 어떻게 되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "한 번 미는 동안은 각 타일이 한 번만 합쳐집니다. 예를 들어 한 줄에 2, 2, 2, 2가 있으면 왼쪽으로 밀 때 4, 4가 됩니다(2, 4, 2처럼 여러 번 합쳐지지 않고, 합쳐진 타일은 그 이동에서 다시 합쳐지지 않습니다)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "왜 어떤 방향으로 밀면 아무 일도 일어나지 않나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "그 방향으로 밀어도 타일이 움직이거나 합쳐지지 않으면 이동하지 않는 규칙입니다(새 타일도 나오지 않아요). 그런 수는 점수에 영향을 주지 않습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "일반 4×4와 넓은 판 5×5는 무엇이 다른가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "5×5는 칸이 25개라 4×4보다 빈 공간이 많아 더 오래 버틸 수 있습니다. 기록은 판 크기별로 따로 저장됩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "오늘의 도전은 어떻게 다른가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "날짜를 시드로 새 타일이 나오는 순서를 정하기 때문에 같은 날에는 누구나 같은 순서로 도전합니다. ‘지난 도전’ 달력에서 지난 날짜에 다시 도전하거나 ‘이 판 공유하기’로 같은 판 링크를 보낼 수 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "자동 저장은 되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "한 수를 밀 때마다 판·점수·이동 수를 자동 저장합니다. 다른 게임에 다녀오거나 새로고침해도 하던 판을 그대로 이어서 할 수 있어요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "힌트는 어떤 기준으로 알려 주나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "한 번 밀었을 때의 결과를 비교해 ① 큰 타일이 구석에 남는지 ② 합칠 수 있는 타일이 있는지 ③ 빈 칸이 늘어나는지를 점수로 계산해 가장 좋은 방향을 고르고, 왜 그 방향이 좋은지 말풍선으로 설명합니다."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body data-page="game-2048" data-tab="play">
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <div class="bg-deco" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="logo" href="index.html" aria-label="Hey, My Brain! 홈">
+        <span class="logo-mark"><svg class="logo-svg" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true" focusable="false"><defs><linearGradient id="hmb-logo-h-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#246b4b"/><stop offset="1" stop-color="#11352b"/></linearGradient><linearGradient id="hmb-logo-h-tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf7ea"/><stop offset="1" stop-color="#ece3cb"/></linearGradient><linearGradient id="hmb-logo-h-spade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#358a63"/><stop offset="1" stop-color="#16543c"/></linearGradient><linearGradient id="hmb-logo-h-spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc96"/><stop offset="1" stop-color="#c99e52"/></linearGradient></defs><rect width="64" height="64" fill="url(#hmb-logo-h-bg)"/><rect x="11" y="12.6" width="42" height="42" rx="10" fill="#0a2a20" opacity=".34"/><rect x="11" y="11" width="42" height="42" rx="10" fill="url(#hmb-logo-h-tile)" stroke="#d8ccad" stroke-width="1"/><rect x="12.2" y="12.2" width="39.6" height="39.6" rx="9" fill="none" stroke="#fffdf5" stroke-width="1" opacity=".75"/><path d="M32 22.2C30 24.4 23.4 27.8 23.4 33C23.4 35.7 25.5 37.7 28.1 37.7C29.5 37.7 30.7 37.1 31.5 36.2C31.3 38.3 30.4 39.9 28.9 40.8C28.5 41.1 28.7 41.8 29.2 41.8H34.8C35.3 41.8 35.5 41.1 35.1 40.8C33.6 39.9 32.7 38.3 32.5 36.2C33.3 37.1 34.5 37.7 35.9 37.7C38.5 37.7 40.6 35.7 40.6 33C40.6 27.8 34 24.4 32 22.2Z" transform="translate(32 32) scale(1.07) translate(-32 -32)" fill="url(#hmb-logo-h-spade)"/><path d="M38.8 21.4C39.1 23 39.8 23.7 41.4 24C39.8 24.3 39.1 25 38.8 26.6C38.5 25 37.8 24.3 36.2 24C37.8 23.7 38.5 23 38.8 21.4Z" transform="translate(39 23.8) scale(1.15) translate(-38.8 -24)" fill="url(#hmb-logo-h-spark)"/></svg></span>
+        <span class="logo-text"><strong>Hey, My Brain!</strong><small>잠든 뇌를 깨우다.</small></span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-sidebar" aria-label="메뉴 열기"><span></span></button>
+      <nav class="site-nav" id="site-nav" aria-label="주요 메뉴"><a href="index.html#games">게임 전체</a><a href="about.html">소개</a><a href="contact.html">문의</a><a href="privacy.html">개인정보처리방침</a></nav>
+      <div class="theme-switch" id="theme-switch" role="radiogroup" aria-label="화면 테마">
+        <span class="theme-switch-thumb" aria-hidden="true"></span>
+        <button type="button" class="theme-switch-btn" role="radio" data-theme-value="light" aria-checked="true" tabindex="0">라이트</button>
+        <button type="button" class="theme-switch-btn" role="radio" data-theme-value="dark" aria-checked="false" tabindex="-1">다크</button>
+      </div>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+  <aside class="sidebar" id="site-sidebar" aria-label="게임 메뉴">
+    <div class="sidebar-head">
+      <a class="sidebar-brand" href="index.html" aria-label="Hey, My Brain! 홈"><span class="logo-mark"><svg class="logo-svg" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true" focusable="false"><defs><linearGradient id="hmb-logo-s-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#246b4b"/><stop offset="1" stop-color="#11352b"/></linearGradient><linearGradient id="hmb-logo-s-tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf7ea"/><stop offset="1" stop-color="#ece3cb"/></linearGradient><linearGradient id="hmb-logo-s-spade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#358a63"/><stop offset="1" stop-color="#16543c"/></linearGradient><linearGradient id="hmb-logo-s-spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc96"/><stop offset="1" stop-color="#c99e52"/></linearGradient></defs><rect width="64" height="64" fill="url(#hmb-logo-s-bg)"/><rect x="11" y="12.6" width="42" height="42" rx="10" fill="#0a2a20" opacity=".34"/><rect x="11" y="11" width="42" height="42" rx="10" fill="url(#hmb-logo-s-tile)" stroke="#d8ccad" stroke-width="1"/><rect x="12.2" y="12.2" width="39.6" height="39.6" rx="9" fill="none" stroke="#fffdf5" stroke-width="1" opacity=".75"/><path d="M32 22.2C30 24.4 23.4 27.8 23.4 33C23.4 35.7 25.5 37.7 28.1 37.7C29.5 37.7 30.7 37.1 31.5 36.2C31.3 38.3 30.4 39.9 28.9 40.8C28.5 41.1 28.7 41.8 29.2 41.8H34.8C35.3 41.8 35.5 41.1 35.1 40.8C33.6 39.9 32.7 38.3 32.5 36.2C33.3 37.1 34.5 37.7 35.9 37.7C38.5 37.7 40.6 35.7 40.6 33C40.6 27.8 34 24.4 32 22.2Z" transform="translate(32 32) scale(1.07) translate(-32 -32)" fill="url(#hmb-logo-s-spade)"/><path d="M38.8 21.4C39.1 23 39.8 23.7 41.4 24C39.8 24.3 39.1 25 38.8 26.6C38.5 25 37.8 24.3 36.2 24C37.8 23.7 38.5 23 38.8 21.4Z" transform="translate(39 23.8) scale(1.15) translate(-38.8 -24)" fill="url(#hmb-logo-s-spark)"/></svg></span><span class="sidebar-brand-text"><strong>Hey, My Brain!</strong><small>잠든 뇌를 깨우다.</small></span></a>
+      <button type="button" class="sidebar-close" id="sidebar-close" aria-label="메뉴 닫기"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8"/></svg></button>
+    </div>
+    <nav class="side-nav" aria-label="전체 메뉴">
+      <a class="side-link side-home" href="index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/></svg><span>홈 · 전체 게임</span></a>
+      <div class="side-group">
+        <div class="side-group-title gold">매일 · 공략</div>
+        <a class="side-link" href="daily-puzzle.html"><svg class="ui-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.8 5.4 13.2h5.7L11 21.2l7.6-10.4h-5.6l.2-8Z"/></svg> 오늘의 3분 한 수</a>
+        <a class="side-link" href="guides.html"><svg class="ui-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.6C10.2 5.2 8 4.6 4.8 4.6v12.8c3.2 0 5.4.6 7.2 2 1.8-1.4 4-2 7.2-2V4.6c-3.2 0-5.4.6-7.2 2Z"/><path d="M12 6.6v12.8"/></svg> 인터랙티브 공략</a>
+      </div>
+      <div class="side-group"><div class="side-group-title green">카드 게임</div><a class="side-link" href="freecell.html">프리셀 (FreeCell)</a><a class="side-link" href="klondike.html">클론다이크 솔리테어</a><a class="side-link" href="spider.html">스파이더 솔리테어</a><a class="side-link" href="pyramid.html">피라미드 솔리테어 (Pyramid Solitaire)</a></div>
+      <div class="side-group"><div class="side-group-title teal">두뇌 퍼즐</div><a class="side-link" href="sudoku.html">스도쿠 (Sudoku)</a><a class="side-link" href="minesweeper.html">지뢰찾기 (Minesweeper)</a><a class="side-link" href="mahjong.html">마작 솔리테어 (Mahjong Solitaire)</a><a class="side-link" href="shisensho.html">사천성 (Shisen-Sho)</a><a class="side-link" href="gomoku.html">오목 (Gomoku)</a><a class="side-link" href="block-puzzle.html">블록 퍼즐 (Block Puzzle)</a><a class="side-link" href="nonogram.html">노노그램 (Nonogram)</a><a class="side-link" href="game-2048.html" aria-current="page">2048 (숫자 합치기)</a></div>
+      <div class="side-group">
+        <div class="side-group-title violet">안내</div>
+        <a class="side-link" href="about.html">사이트 소개</a>
+        <a class="side-link" href="contact.html">문의</a>
+        <a class="side-link" href="privacy.html">개인정보처리방침</a>
+      </div>
+    </nav>
+    <div class="side-foot" aria-label="사이트 안내">
+      <a href="about.html">사이트 소개</a>
+      <a href="contact.html">문의</a>
+      <a href="privacy.html">개인정보처리방침</a>
+    </div>
+  </aside>
+<main id="main">
+    <section class="game-bar" id="gameBar" aria-label="2048 게임 머리">
+      <div class="wrap game-bar-inner">
+        <div class="game-bar-title">
+          <span class="game-bar-ico violet" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="1.8"/><path d="M17.2 13.6v7.2M13.6 17.2h7.2"/></svg></span>
+          <h1>2048<span class="gb-en"> (숫자 합치기)</span></h1>
+        </div>
+        <button type="button" class="btn small game-bar-learn" id="btn-learn" aria-pressed="false" title="실제 게임판에서 한 수씩 눌러 보며 규칙을 배웁니다"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 9.2 12 5l8.8 4.2L12 13.4 3.2 9.2Z"/><path d="M6.4 11.2v4.2c1.6 1.4 3.4 2.1 5.6 2.1s4-.7 5.6-2.1v-4.2"/><path d="M20.8 9.4v4.6"/></svg> <span class="tb-learn-label">배우기</span></button>
+        <button type="button" class="btn small ghost game-bar-guide" id="btn-guide-faq" aria-controls="guideFaq" aria-expanded="false"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.6C10.2 5.2 8 4.6 4.8 4.6v12.8c3.2 0 5.4.6 7.2 2 1.8-1.4 4-2 7.2-2V4.6c-3.2 0-5.4.6-7.2 2Z"/><path d="M12 6.6v12.8"/></svg> 규칙·FAQ</button>
+      </div>
+    </section>
+    <section class="play-section" id="panel-play" aria-label="2048 (숫자 합치기) 게임 플레이">
+      <div class="wrap">
+      <div class="game-toolbar">
+        <div class="tb-main">
+          <div class="toolbar-group tb-primary">
+          <button type="button" class="btn primary small" id="btn-new"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.6 12a7.6 7.6 0 1 1-2.2-5.4"/><path d="M19.6 4.2v4.2h-4.2"/></svg> 새 게임</button>
+          <button type="button" class="btn small" id="btn-undo"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14.5 4.5 10 9 5.5"/><path d="M4.5 10h9.8a5.2 5.2 0 0 1 0 10.4H10"/></svg> 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 18.2h5.6"/><path d="M10.2 21h3.6"/><path d="M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.5.4.8 1 .9 1.6l.1.4h5.4l.1-.4c.1-.6.4-1.2.9-1.6A6.2 6.2 0 0 0 12 3.2Z"/></svg> 힌트</button>
+        </div>
+          <div class="toolbar-group tb-desk">
+          <button type="button" class="btn small" id="btn-daily"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/></svg> 오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/><path d="M12 12.2v5.6M9.4 15l2.6 2.8 2.6-2.8"/></svg> <span class="tb-cal-label">지난 도전</span></button>
+        </div>
+          <div class="toolbar-group tb-desk tb-settings-group">
+          <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.4 3.4h3.2l.5 2.1 1.2.7 1.9-.7 1.6 2.8-1.5 1.4v1.4l1.5 1.4-1.6 2.8-1.9-.7-1.2.7-.5 2.1h-3.2l-.5-2.1-1.2-.7-1.9.7-1.6-2.8 1.5-1.4v-1.4L4.1 11.8l1.6-2.8 1.9.7 1.2-.7.6-2.1Z"/></svg><span class="tb-hide"> 화면·테마</span></button>
+        </div>
+          <div class="toolbar-group tb-more-group">
+          <button type="button" class="btn small ghost tb-more" id="btn-tb-more" aria-expanded="false" aria-label="더 많은 조작 보기" title="더 많은 조작"><svg class="ui-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.2" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.8" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button>
+        </div>
+          <div class="toolbar-spacer"></div>
+        </div>
+        <div class="tb-extra-panel">
+          <div class="toolbar-group tb-extra">
+          <button type="button" class="btn small" id="btn-save-scene" title="지금 장면을 저장해 홈에서 다시 도전"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 3.8h5.6l-.9 5.1 2.8 2.6H7.3l2.8-2.6-.9-5.1Z"/><path d="M12 11.5v8"/></svg> 이 장면 저장</button>
+          <button type="button" class="btn small" id="btn-share" title="같은 판 링크 복사"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 13.8a4.2 4.2 0 0 0 5.9 0l2.4-2.4a4.2 4.2 0 0 0-5.9-5.9l-1.2 1.2"/><path d="M13.8 10.2a4.2 4.2 0 0 0-5.9 0l-2.4 2.4a4.2 4.2 0 0 0 5.9 5.9l1.2-1.2"/></svg> 이 판 공유하기</button>
+        </div>
+          <div class="toolbar-group tb-extra">
+          <div class="seg" role="group" aria-label="판 크기">
+            <button type="button" class="seg-btn" id="btn-normal" aria-pressed="true">일반 4×4</button>
+            <button type="button" class="seg-btn" id="btn-wide" aria-pressed="false">넓은 판 5×5</button>
+          </div>
+          <button type="button" class="toggle-btn" id="btn-pad" aria-pressed="false">방향 패드</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기"><svg class="ui-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.3L12 18.6V5.4L7.3 9.4H4Z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.9 6.6a7.7 7.7 0 0 1 0 10.8"/></svg></button>
+        </div>
+        </div>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-mode">일반 4×4</span>
+          <span class="stat-pill tb-core">점수 <b id="stat-score">0</b></span>
+          <span class="stat-pill tb-core tb-best">최고 <b id="stat-best">0</b></span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+        </div>
+      </div>
+      <div class="settings-pop" id="settingsPop" hidden role="dialog" aria-label="화면·테마 설정">
+        <div class="sp-row sp-mineonly">
+          <div class="sp-label"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="m15.4 8.6-1.9 4.9-4.9 1.9 1.9-4.9 4.9-1.9Z"/></svg> 추측 없는 판 (No-Guess)</div>
+          <button type="button" class="toggle-btn sp-noguess" id="opt-noguess" aria-pressed="true"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="m15.4 8.6-1.9 4.9-4.9 1.9 1.9-4.9 4.9-1.9Z"/></svg> 추측 없는 판</button>
+          <p class="sp-desc">첫 클릭 안전 구역 뒤로는 운에 맡겨 찍어야 하는 50:50 구역 없이, 논리만으로 끝까지 풀 수 있는 지뢰 배치만 냅니다. 끄면 일반 무작위 배치로 진행합니다.</p>
+        </div>
+        <div class="sp-row sp-challenge">
+          <div class="sp-label"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a6 6 0 0 0 6-6c0-3.4-2.3-5.1-3.5-7.6C13.8 5.8 13.2 4.2 12 2.6c-.6 2.7-2.9 4.4-3.8 7-.7 1.8-2.2 3.3-2.2 5.4A6 6 0 0 0 12 21Z"/></svg> 챌린지 모드 (선택 — 끄면 느긋한 기본 플레이)</div>
+          <button type="button" class="toggle-btn sp-nohint" id="opt-nohint" aria-pressed="false"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4 19 6v5.4c0 4.2-2.9 7.5-7 9.2-4.1-1.7-7-5-7-9.2V6l7-2.6Z"/></svg> 무힌트 챌린지</button>
+          <button type="button" class="toggle-btn sp-timer" id="opt-timer" aria-pressed="false"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.8 5.4 13.2h5.7L11 21.2l7.6-10.4h-5.6l.2-8Z"/></svg> 3분 타임어택</button>
+          <p class="sp-desc">켜면 힌트 버튼이 잠기거나 3:00 카운트다운이 시작됩니다. 기본 플레이는 그대로이고, 새 게임을 시작하면 타이머도 3:00으로 돌아갑니다.</p>
+        </div>
+        <div class="sp-row sp-badge-row">
+          <div class="sp-label"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.4h8v5.1a4 4 0 0 1-8 0V4.4Z"/><path d="M8 6H4.8v1.6a3.2 3.2 0 0 0 3.2 3.2M16 6h3.2v1.6A3.2 3.2 0 0 1 16 10.8"/><path d="M12 13.5v3.6M8.4 20.4h7.2M10 17.1h4"/></svg> 달성 배지 · 연속 달성</div>
+          <button type="button" class="btn small" id="btn-badge-open"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.4h8v5.1a4 4 0 0 1-8 0V4.4Z"/><path d="M8 6H4.8v1.6a3.2 3.2 0 0 0 3.2 3.2M16 6h3.2v1.6A3.2 3.2 0 0 1 16 10.8"/><path d="M12 13.5v3.6M8.4 20.4h7.2M10 17.1h4"/></svg> 내 배지 보기</button>
+          <p class="sp-desc">한 판 클리어·콤보·오늘의 도전을 이어 가면 배지가 모입니다. 획득 현황과 연속 일수를 확인해 보세요.</p>
+        </div>
+        <div class="sp-row sp-backup-row">
+          <div class="sp-label"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.6h11l3 3V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5.6a1 1 0 0 1 1-1Z"/><path d="M8 4.6v5h7v-5M8 20v-5.6h8V20"/></svg> 기록 백업·복원</div>
+          <button type="button" class="btn small" id="btn-backup" aria-haspopup="dialog"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.6h11l3 3V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5.6a1 1 0 0 1 1-1Z"/><path d="M8 4.6v5h7v-5M8 20v-5.6h8V20"/></svg> 기록 백업·복원</button>
+          <p class="sp-desc">기록은 이 브라우저에만 저장됩니다. 아래 ‘기록 백업·복원’에서 받은 백업 코드(MD1…)로 다른 기기·브라우저에 옮기거나 합칠 수 있어요.</p>
+        </div>
+        <div class="sp-row">
+          <div class="sp-label"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4 19 6v5.4c0 4.2-2.9 7.5-7 9.2-4.1-1.7-7-5-7-9.2V6l7-2.6Z"/></svg> 큰 글씨 모드 (시니어·눈 편한 모드)</div>
+          <button type="button" class="toggle-btn sp-bigfont" id="opt-bigfont" aria-pressed="false"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.2 19.2 4.6-12.4h1l4.6 12.4"/><path d="M4.9 15h7"/><path d="M18.8 19.2v-5.4a2.6 2.6 0 0 0-5.2 0v.3"/><path d="M18.8 16.2a2.6 2.6 0 1 0-4.9-1.1"/></svg> 큰 글씨 모드</button>
+          <p class="sp-desc">카드 숫자·문양, 스도쿠·지뢰찾기 숫자, 마작패·사천성 패 문양, 오목 좌표를 더 크고 굵게 보여 줍니다.</p>
+        </div>
+        <div class="sp-row">
+          <div class="sp-label"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.4 19.6 10.8-10.8"/><path d="m13.6 7.2 3.2 3.2"/><path d="M17.6 3.2v3M16.1 4.7h3M20.4 9v2.4M19.2 10.2h2.4M5.6 4.4v2M4.6 5.4h2"/></svg> 자동 도우미 (프리셀·클론다이크)</div>
+          <button type="button" class="toggle-btn sp-autofound" id="opt-autofound" aria-pressed="true"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 13.8 9l5.8 1.8-5.8 1.8L12 18.4l-1.8-5.8L4.4 10.8 10.2 9 12 3.2Z"/><path d="M18.6 16.2v3.4M16.9 17.9h3.4"/></svg> 안전한 카드 자동 올리기</button>
+          <button type="button" class="toggle-btn sp-autocomplete" id="opt-autocomplete" aria-pressed="true"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.8 5.4 13.2h5.7L11 21.2l7.6-10.4h-5.6l.2-8Z"/></svg> 자동 완성 자동 시작</button>
+          <p class="sp-desc">A·2처럼 더 이상 받침으로 쓰이지 않는 안전한 카드는 파운데이션으로 자동으로 올라가고, 남은 카드를 모두 정리할 수 있게 되면 자동 완성이 시작됩니다.</p>
+        </div>
+        <div class="sp-row sp-cardonly">
+          <div class="sp-label"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6h1.1a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h1.5a4 4 0 0 0 4-4 8.8 8.8 0 0 0-9-7.8Z"/><circle cx="7.8" cy="11.6" r="1.05" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15" cy="8.2" r="1.05" fill="currentColor" stroke="none"/></svg> 4색 카드 (♠검 ♥빨 ♦파 ♣초)</div>
+          <button type="button" class="toggle-btn sp-fourcolor" id="opt-fourcolor" aria-pressed="false"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6h1.1a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h1.5a4 4 0 0 0 4-4 8.8 8.8 0 0 0-9-7.8Z"/><circle cx="7.8" cy="11.6" r="1.05" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15" cy="8.2" r="1.05" fill="currentColor" stroke="none"/></svg> 4색 카드</button>
+          <p class="sp-desc">다이아몬드(♦)를 선명한 파랑, 클럽(♣)을 선명한 초록으로 표시해 무늬를 더 쉽게 구분합니다.</p>
+        </div>
+        <div class="sp-row sp-phoneonly">
+          <div class="sp-label"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.6" width="11" height="18.8" rx="2.4"/><path d="M10.6 18.4h2.8"/></svg> 모바일 엄지 조작 바</div>
+          <button type="button" class="toggle-btn sp-thumbbar" id="opt-thumbbar" aria-pressed="true"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.6" width="11" height="18.8" rx="2.4"/><path d="M10.6 18.4h2.8"/></svg> 엄지 조작 바</button>
+          <p class="sp-desc">모바일(720px 이하) 화면 아래에 되돌리기·힌트·새 게임 버튼을 고정해 엄지로 바로 누를 수 있게 합니다.</p>
+        </div>
+        <div class="sp-row">
+          <div class="sp-label"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6h1.1a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h1.5a4 4 0 0 0 4-4 8.8 8.8 0 0 0-9-7.8Z"/><circle cx="7.8" cy="11.6" r="1.05" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15" cy="8.2" r="1.05" fill="currentColor" stroke="none"/></svg> 테이블 테마</div>
+          <div class="theme-swatches" role="radiogroup" aria-label="테이블 테마">
+            <button type="button" class="theme-swatch" data-table-theme="green" data-label="클래식 그린" role="radio" aria-checked="true"><span class="sw-dot green"></span>클래식 그린</button>
+            <button type="button" class="theme-swatch" data-table-theme="navy" data-label="미드나잇 네이비" role="radio" aria-checked="false"><span class="sw-dot navy"></span>미드나잇 네이비</button>
+            <button type="button" class="theme-swatch" data-table-theme="wood" data-label="원목 우드" role="radio" aria-checked="false"><span class="sw-dot wood"></span>원목 우드</button>
+            <button type="button" class="theme-swatch" data-table-theme="white" data-label="미니멀 화이트" role="radio" aria-checked="false"><span class="sw-dot white"></span>미니멀 화이트</button>
+          </div>
+        </div>
+        <div class="sp-row">
+          <div class="sp-label"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.3L12 18.6V5.4L7.3 9.4H4Z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.9 6.6a7.7 7.7 0 0 1 0 10.8"/></svg> 집중 사운드 (100% Web Audio 합성)</div>
+          <div class="ambient-opts" role="radiogroup" aria-label="집중 사운드">
+            <button type="button" class="ambient-opt" data-ambient="off" role="radio" aria-checked="true">끔</button>
+            <button type="button" class="ambient-opt" data-ambient="rain" role="radio" aria-checked="false"><svg class="ui-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 15.4a4 4 0 0 1 .5-7.9 5.4 5.4 0 0 1 10.2 1.3 3.5 3.5 0 0 1-.6 6.6H7.2Z"/><path d="M8.4 18.4v1.8M12 18.4v1.8M15.6 18.4v1.8"/></svg> 빗소리</button>
+            <button type="button" class="ambient-opt" data-ambient="noise" role="radio" aria-checked="false"><svg class="ui-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a6 6 0 0 0 6-6c0-3.4-2.3-5.1-3.5-7.6C13.8 5.8 13.2 4.2 12 2.6c-.6 2.7-2.9 4.4-3.8 7-.7 1.8-2.2 3.3-2.2 5.4A6 6 0 0 0 12 21Z"/></svg> 화이트노이즈</button>
+          </div>
+          <p class="sp-desc">외부 오디오 파일 없이 합성한 앰비언트입니다. 첫 터치·클릭 후에 재생되며, 효과음과 따로 켜고 끌 수 있습니다.</p>
+        </div>
+      </div>
+      <div class="g2048-layout" id="g2048Layout">
+        <div class="g2048-card">
+          <div class="g2048-board" id="g2048Board" role="grid" aria-label="2048 판 4×4" data-n="4">
+            <div class="g2048-bg" id="g2048Bg" aria-hidden="true"></div>
+            <div class="g2048-tiles" id="g2048Tiles" aria-live="polite"></div>
+          </div>
+          <div class="game-overlay" id="overlay" hidden></div>
+        </div>
+        <div class="g2048-side">
+          <div class="g2048-pad" id="g2048Pad" role="group" aria-label="방향 패드" hidden>
+            <button type="button" class="g2048-dir g2048-up" data-dir="up" aria-label="위로 밀기"><svg class="ui-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
+            <button type="button" class="g2048-dir g2048-left" data-dir="left" aria-label="왼쪽으로 밀기"><svg class="ui-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+            <button type="button" class="g2048-dir g2048-right" data-dir="right" aria-label="오른쪽으로 밀기"><svg class="ui-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+            <button type="button" class="g2048-dir g2048-down" data-dir="down" aria-label="아래로 밀기"><svg class="ui-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button>
+          </div>
+          <p class="g2048-keys">방향키 <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> · 화면을 밀거나 스와이프해도 돼요 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기</p>
+        </div>
+      </div>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>
+        <div class="game-stats" id="gameStats" data-game-stats="game-2048" aria-label="2048 오늘·누적 전적">
+        <div class="gs-head">
+          <h2>게임 전적</h2>
+          <span class="gs-date" data-gs-date></span>
+          <span class="gs-total" data-gs-total>오늘 0승 · 누적 0승</span>
+        </div>
+        <div class="gs-table">
+          <div class="gs-row gs-row-head" aria-hidden="true"><span>난이도</span><span>오늘</span><span>누적</span></div>
+          <div class="gs-row" data-gs-row="normal">
+            <span class="gs-mode">일반 4×4</span>
+            <span class="gs-today" data-gs-cell="normal:today">—</span>
+            <span class="gs-all" data-gs-cell="normal:all">—</span>
+          </div>
+          <div class="gs-row" data-gs-row="wide">
+            <span class="gs-mode">넓은 판 5×5</span>
+            <span class="gs-today" data-gs-cell="wide:today">—</span>
+            <span class="gs-all" data-gs-cell="wide:all">—</span>
+          </div>
+          <div class="gs-row" data-gs-row="daily">
+            <span class="gs-mode">오늘의 도전</span>
+            <span class="gs-today" data-gs-cell="daily:today">—</span>
+            <span class="gs-all" data-gs-cell="daily:all">—</span>
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+    <div class="wrap">
+      <div class="article-section">
+        <section class="guide-faq" aria-label="2048 규칙·공략·FAQ">
+      <details class="guide-faq-box" id="guideFaq">
+        <summary><span class="gf-ico" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.6C10.2 5.2 8 4.6 4.8 4.6v12.8c3.2 0 5.4.6 7.2 2 1.8-1.4 4-2 7.2-2V4.6c-3.2 0-5.4.6-7.2 2Z"/><path d="M12 6.6v12.8"/></svg></span><span class="gf-title">규칙 · 공략 · FAQ</span><span class="gf-hint">펼쳐 보기</span></summary>
+        <div class="gf-body">
+          <div class="tool-panel" id="panel-guide">
+        <p class="lead-para"><b>2048 (숫자 합치기)</b>의 규칙과 이기는 데 도움이 되는 공략, 조작 방법을 정리했어요. 궁금할 때 펼쳐 보세요.</p>
+        <section><h2><span class="h-ico" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="m15.4 8.6-1.9 4.9-4.9 1.9 1.9-4.9 4.9-1.9Z"/></svg></span>2048 규칙</h2>
+<p>2048은 격자판 위의 숫자 타일을 <b>위·아래·왼쪽·오른쪽으로 밀어</b> 같은 숫자끼리 합쳐 더 큰 숫자를 만드는 퍼즐입니다. <b>2048 타일</b>을 만들면 승리이고, 그 뒤에도 계속 도전할 수 있습니다.</p>
+<h3>게임판과 규칙</h3>
+<ul class="tip-list">
+  <li><b>일반 4×4 / 넓은 판 5×5</b> — 판이 넓을수록 빈 공간이 많아 오래 버틸 수 있습니다.</li>
+  <li>한 방향으로 밀면 모든 타일이 그쪽 끝까지 미끄러지고, <b>같은 숫자 두 개가 만나면 하나로 합쳐져</b> 두 배가 됩니다.</li>
+  <li>한 번 민 뒤에는 빈 칸에 <b>새 타일(2 또는 4)</b>이 하나 나타납니다.</li>
+  <li>이동 결과가 변하지 않는 방향은 <b>움직이지 않습니다</b>.</li>
+  <li>빈 칸이 없고 이웃한 같은 숫자도 없으면 게임이 끝납니다.</li>
+</ul>
+</section>
+        <section><h2><span class="h-ico" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></span>공략 팁</h2>
+<ul class="tip-list">
+  <li><b>큰 타일은 한쪽 구석에</b> — 가장 큰 숫자 타일을 구석(예: 왼쪽 위)에 두면 합치기 편해요.</li>
+  <li><b>한 방향만 쓰세요</b> — 예를 들어 왼쪽·위·아래만 쓰고 오른쪽은 거의 쓰지 않으면 줄이 흐트러지지 않습니다. 오른쪽을 써야 할 때는 큰 타일이 구석에서 밀려나지 않게 주의하세요.</li>
+  <li><b>줄을 비워 두세요</b> — 큰 타일 옆의 줄을 차례로 채워 가면(스네이크 모양) 빈 칸이 생겨 막히지 않아요.</li>
+  <li><b>작은 타일을 먼저 합치세요</b> — 빈 칸이 부족하면 큰 타일을 합치는 대신 작은 숫자부터 정리합니다.</li>
+  <li>막히면 <b>되돌리기</b>로 한 수씩 되돌리고 <b>힌트</b>로 가장 좋은 방향과 이유를 확인해 보세요.</li>
+</ul>
+</section>
+        <section><h2><span class="h-ico" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 5.6V3.2M12 20.8v-2.4M5.6 12H3.2M20.8 12h-2.4M7.5 7.5 5.8 5.8M18.2 18.2l-1.7-1.7M16.5 7.5l1.7-1.7M5.8 18.2l1.7-1.7"/></svg></span>조작 방법</h2>
+<ol class="guide-steps">
+  <li><b>키보드</b> — 방향키 <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> 로 밉니다.</li>
+  <li><b>터치 스와이프</b> — 판 위를 손가락으로 미는 방향으로 타일이 움직입니다.</li>
+  <li><b>화면 방향 패드</b> — 모바일에서는 판 옆에 방향 패드가 자동으로 표시됩니다. ‘⋯’(더 보기) 안의 ‘방향 패드’로 언제든 켜고 끌 수 있습니다.</li>
+  <li><b>되돌리기</b> — <b>Ctrl+Z</b> 또는 ‘되돌리기’ 버튼으로 한 수씩 되돌립니다.</li>
+  <li><b>2048 달성 후 계속하기</b> — 2048 타일이 만들어지면 축하 창이 뜨고 ‘계속하기’로 더 큰 타일에 도전할 수 있습니다.</li>
+</ol>
+</section>
+        <section><h2><span class="h-ico" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.4 3.4h3.2l.5 2.1 1.2.7 1.9-.7 1.6 2.8-1.5 1.4v1.4l1.5 1.4-1.6 2.8-1.9-.7-1.2.7-.5 2.1h-3.2l-.5-2.1-1.2-.7-1.9.7-1.6-2.8 1.5-1.4v-1.4L4.1 11.8l1.6-2.8 1.9.7 1.2-.7.6-2.1Z"/></svg></span>화면·테마·힌트</h2><ul class="tip-list"><li><b>화면·테마</b> — 툴바의 ‘화면·테마’ 버튼에서 <b>큰 글씨 모드</b>(카드·숫자·마작패·사천성 패·오목 좌표를 더 크고 굵게), <b>테이블 테마 4종</b>(클래식 그린·미드나잇 네이비·원목 우드·미니멀 화이트), <b>집중 사운드</b>(100% Web Audio로 합성한 빗소리 · 화이트노이즈)를 켜고 끌 수 있어요. 설정은 이 브라우저에 저장돼요.</li><li><b> 단계별 힌트</b> — 힌트를 누르면 <b>① 어디를 볼지 → ② 왜 그런지(규칙·논리 이유) → ③ 정답 실행·강조</b> 순서로 말풍선의 <b>다음 단계</b> 버튼과 함께 안내해요. 말풍선의 로 언제든 닫을 수 있어요.</li><li><b>이 장면 저장 · 이 판 공유하기</b> — ⋯(더 보기) 안의 ‘이 장면 저장’은 지금 장면을 저장해 홈의 ‘막힌 장면 다시 풀기’에서 다시 도전하게 하고, ‘이 판 공유하기’는 문제 번호·난이도·규칙·생성 버전(<code>gen=1</code>)을 URL에 고정한 링크를 복사해 친구에게 같은 판을 보내 줍니다. 큰 글씨 모드를 켜면 카드·패·숫자와 버튼 터치 영역, 간격, 대비까지 함께 커집니다.</li></ul></section>
+        </div>
+          <div class="tool-panel" id="panel-faq">
+        <section><h2><span class="h-ico" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="M9.4 9.4a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.1-2.6 3.8"/><circle cx="12" cy="17.2" r="1" fill="currentColor" stroke="none"/></svg></span>자주 묻는 질문 (FAQ)</h2><div class="faq-list">
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>2048 타일을 만들면 게임이 끝나나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>아니요. 2048을 만들면 승리 연출이 나오고, ‘계속하기’를 눌러 더 큰 타일에 계속 도전할 수 있습니다. 빈 칸이 없고 합칠 수 있는 이웃 타일도 없으면 그때 게임이 끝납니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>같은 숫자 두 개가 만나면 어떻게 되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>한 번 미는 동안은 각 타일이 한 번만 합쳐집니다. 예를 들어 한 줄에 2, 2, 2, 2가 있으면 왼쪽으로 밀 때 4, 4가 됩니다(2, 4, 2처럼 여러 번 합쳐지지 않고, 합쳐진 타일은 그 이동에서 다시 합쳐지지 않습니다).</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>왜 어떤 방향으로 밀면 아무 일도 일어나지 않나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>그 방향으로 밀어도 타일이 움직이거나 합쳐지지 않으면 이동하지 않는 규칙입니다(새 타일도 나오지 않아요). 그런 수는 점수에 영향을 주지 않습니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>일반 4×4와 넓은 판 5×5는 무엇이 다른가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>5×5는 칸이 25개라 4×4보다 빈 공간이 많아 더 오래 버틸 수 있습니다. 기록은 판 크기별로 따로 저장됩니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>오늘의 도전은 어떻게 다른가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>날짜를 시드로 새 타일이 나오는 순서를 정하기 때문에 같은 날에는 누구나 같은 순서로 도전합니다. ‘지난 도전’ 달력에서 지난 날짜에 다시 도전하거나 ‘이 판 공유하기’로 같은 판 링크를 보낼 수 있어요.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>자동 저장은 되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>한 수를 밀 때마다 판·점수·이동 수를 자동 저장합니다. 다른 게임에 다녀오거나 새로고침해도 하던 판을 그대로 이어서 할 수 있어요.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트는 어떤 기준으로 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>한 번 밀었을 때의 결과를 비교해 ① 큰 타일이 구석에 남는지 ② 합칠 수 있는 타일이 있는지 ③ 빈 칸이 늘어나는지를 점수로 계산해 가장 좋은 방향을 고르고, 왜 그 방향이 좋은지 말풍선으로 설명합니다.</p></div></details>
+        </div></section></div>
+        </div>
+      </details>
+    </section>
+      </div>
+    </div>
+  </main>
+<footer class="site-footer">
+    <div class="site-footer-inner">
+      <nav class="site-footer-links" aria-label="사이트 안내">
+        <a href="about.html">사이트 소개</a><span class="sep" aria-hidden="true">·</span><a href="contact.html">문의</a><span class="sep" aria-hidden="true">·</span><a href="privacy.html">개인정보처리방침</a>
+      </nav>
+      <div class="site-footer-bottom">
+        <span>© <span data-year>2026</span> <b>Hey, My Brain!</b> · 문의 j2doc@naver.com</span>
+      </div>
+    </div>
+  </footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="assets/site.js?v=20261225g" defer></script>
+  <script src="assets/games-common.js?v=20261225g" defer></script>
+  <script src="js/game-2048.js?v=20261225g" defer></script>
+</body>
+</html>

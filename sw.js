@@ -1,13 +1,13 @@
 // =========================================================================
 // Hey, My Brain! — Service Worker (PWA 오프라인 실행)
-// · 설치 시 HTML 15종 · CSS · JS · 아이콘 · OG 이미지를 모두 미리 캐시합니다.
+// · 설치 시 HTML 18종 · CSS · JS · 아이콘 · OG 이미지를 모두 미리 캐시합니다.
 // · HTML 내비게이션: network-first → 오프라인이면 캐시로 엽니다.
 // · CSS·JS·이미지: cache-first + 백그라운드 갱신 (stale-while-revalidate)
 // · 교차 출처 요청은 가로채지 않습니다. (외부 요청 없음)
 // =========================================================================
 'use strict';
 
-const VERSION = '20261225f';
+const VERSION = '20261225g';
 const CACHE_PREFIX = 'minddeck-static-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 
@@ -26,6 +26,9 @@ const PRECACHE = [
   'shisensho.html',
   'gomoku.html',
   'block-puzzle.html',
+  'pyramid.html',
+  'nonogram.html',
+  'game-2048.html',
   'daily-puzzle.html',
   'guides.html',
   'manifest.json',
@@ -47,6 +50,9 @@ const PRECACHE = [
   'js/shisensho.js',
   'js/gomoku.js',
   'js/block-puzzle.js',
+  'js/pyramid.js',
+  'js/nonogram.js',
+  'js/game-2048.js',
   'js/home.js',
   'js/daily-puzzle.js',
   'js/guides.js'

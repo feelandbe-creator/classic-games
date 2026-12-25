@@ -14,11 +14,11 @@ ROOT = Path(__file__).resolve().parent.parent
 BRAND = "Hey, My Brain!"
 SLOGAN = "잠든 뇌를 깨우다."
 SITE = "https://feelandbe-creator.github.io/classic-games/"
-VERSION = "20261225f"
+VERSION = "20261225g"
 MAIL = "j2doc@naver.com"
 MAIL_SUBJECT = quote(BRAND + " 문의")
 OG_IMAGE = SITE + "assets/og-cover.png"
-DESC_SITE = "잠든 뇌를 깨우다. 프리셀·클론다이크·스파이더 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목, 블록 퍼즐 9종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
+DESC_SITE = "잠든 뇌를 깨우다. 프리셀·클론다이크·스파이더·피라미드 솔리테어 카드 게임, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목, 블록 퍼즐, 노노그램, 2048까지 12종을 설치 없이 브라우저에서 무료로 즐기는 고전 카드·두뇌 게임 사이트입니다."
 
 # ---------------------------------------------------------------------------
 # SVG 아이콘 (전부 직접 작성 · 외부 이미지 없음)
@@ -73,6 +73,9 @@ ICONS = {
     "shisensho": svg('<rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/>', 28),
     "gomoku": svg('<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>', 28),
     "blockpuzzle": svg('<rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8" fill="currentColor" stroke="none"/>', 28),
+    "pyramid": svg('<path d="M12 3.4 3.4 20.6h17.2L12 3.4Z"/><path d="M8.6 12.6h6.8M6.6 16.6h10.8M10.6 8.6h2.8"/>', 28),
+    "nonogram": svg('<rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><rect x="4.2" y="4.2" width="3.6" height="3.6" rx=".5" fill="currentColor" stroke="none"/><rect x="16.2" y="16.2" width="3.6" height="3.6" rx=".5" fill="currentColor" stroke="none"/>', 28),
+    "game2048": svg('<rect x="3" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="1.8"/><path d="M17.2 13.6v7.2M13.6 17.2h7.2"/>', 28),
     "note":svg('<path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8 12h8M8 16h6"/>', 28),
 }
 
@@ -213,6 +216,9 @@ STAT_MODES = {
     "shisensho": [("standard", "기본"), ("daily", "오늘의 도전")],
     "gomoku": [("easy", "AI 초급"), ("medium", "AI 중급"), ("expert", "AI 고급")],
     "block-puzzle": [("classic", "일반 10×10"), ("wide", "넓은 판 12×12"), ("challenge", "도전"), ("daily", "오늘의 도전")],
+    "pyramid": [("standard", "기본"), ("daily", "오늘의 도전")],
+    "nonogram": [("easy", "입문 5×5"), ("medium", "보통 10×10"), ("hard", "어려움 15×15")],
+    "game-2048": [("normal", "일반 4×4"), ("wide", "넓은 판 5×5"), ("daily", "오늘의 도전")],
 }
 
 # ---------------------------------------------------------------------------
@@ -251,6 +257,17 @@ GAMES = [
         "cardDesc": "104장 카드로 같은 무늬 K→A 세트 8개를 완성해요. 1수트·2수트·4수트 난이도를 고를 수 있어요.",
         "tags": ["104장", "3단계 난이도", "집중력"],
         "cardIcoClass": "red",
+    },
+    {
+        "id": "pyramid", "file": "pyramid.html", "group": "card",
+        "title": "피라미드 솔리테어 (Pyramid Solitaire)", "short": "피라미드", "ico": "pyramid", "icoClass": "gold",
+        "sub": "카드 게임 · 합 13 만들기",
+        "lead": "28장 카드를 7줄 피라미드로 쌓고, 두 장의 숫자 합이 13이 되는 카드(또는 K 한 장)를 짝지어 모두 없애는 솔리테어예요. 덱에서 한 장씩 뽑아 버린 카드 더미의 맨 위 카드와도 짝을 지을 수 있어요.",
+        "desc": "피라미드 솔리테어를 무료로 즐기세요. 28장 7줄 피라미드와 덱·버린 카드 더미, 합이 13이 되는 두 장 제거(K는 한 장), 재활용 2회·5회, 되돌리기, 이유를 알려 주는 3단계 힌트, 오늘의 도전, 자동 저장을 지원합니다.",
+        "chips": [("green", "🔒 설치·회원가입 없음"), ("gold", "합이 13 · K 한 장"), ("", "재활용 2회·5회"), ("", "무제한 되돌리기 · 힌트"), ("plain", "오늘의 도전")],
+        "cardDesc": "7줄 피라미드에서 합이 13이 되는 두 장(또는 K 한 장)을 짝지어 모두 없애요. 덱을 돌리며 버린 카드 더미와도 짝을 지어요.",
+        "tags": ["합 13", "52장", "재활용 2회"],
+        "cardIcoClass": "gold",
     },
     {
         "id": "sudoku", "file": "sudoku.html", "group": "brain",
@@ -318,11 +335,33 @@ GAMES = [
         "tags": ["블록", "10×10", "줄 지우기"],
         "cardIcoClass": "violet",
     },
+    {
+        "id": "nonogram", "file": "nonogram.html", "group": "brain",
+        "title": "노노그램 (Nonogram)", "short": "노노그램", "ico": "nonogram", "icoClass": "teal",
+        "sub": "두뇌 퍼즐 · 픽셀 그림",
+        "lead": "행과 열의 숫자 단서를 읽고 칸을 칠해 숨은 픽셀 그림을 완성하는 네모로직 퍼즐이에요. 입문 5×5부터 보통 10×10, 어려움 15×15까지 있고, 완성하면 컬러 그림과 제목이 공개돼요.",
+        "desc": "노노그램(네모로직)을 무료로 즐기세요. 입문 5×5·보통 10×10·어려움 15×15, 직접 만든 픽셀 그림 도안, 우클릭·토글 X 표시, 드래그 연속 칠하기, 완성된 줄 숫자 자동 회색 처리, 이유를 알려 주는 3단계 논리 힌트, 오늘의 퍼즐, 자동 저장을 지원합니다.",
+        "chips": [("green", "🔒 설치·회원가입 없음"), ("gold", "✓ 유일 해답 보장"), ("teal", "5×5 · 10×10 · 15×15"), ("", "드래그 칠하기 · X 표시"), ("plain", "완성 그림 공개")],
+        "cardDesc": "행과 열의 숫자 단서대로 칸을 칠해 숨은 픽셀 그림을 완성해요. 입문 5×5부터 어려움 15×15까지 있어요.",
+        "tags": ["네모로직", "3단계 난이도", "픽셀 그림"],
+        "cardIcoClass": "teal",
+    },
+    {
+        "id": "game-2048", "file": "game-2048.html", "group": "brain",
+        "title": "2048 (숫자 합치기)", "short": "2048", "ico": "game2048", "icoClass": "violet",
+        "sub": "두뇌 퍼즐 · 숫자 합치기",
+        "lead": "보드를 밀어 같은 숫자 타일을 합쳐 2048 타일을 만드는 퍼즐이에요. 일반 4×4와 넓은 판 5×5, 방향키·스와이프·화면 방향 패드로 조작하고, 2048을 만든 뒤에도 계속 도전할 수 있어요.",
+        "desc": "2048을 무료로 즐기세요. 일반 4×4와 넓은 판 5×5, 방향키·터치 스와이프·화면 방향 패드, 부드러운 타일 슬라이드·합체 애니메이션, 되돌리기, 코너 전략을 알려 주는 3단계 힌트, 2048 달성 후 계속하기, 오늘의 도전, 자동 저장을 지원합니다.",
+        "chips": [("green", "🔒 설치·회원가입 없음"), ("violet", "일반 4×4 · 넓은 판 5×5"), ("gold", "2048 달성 후 계속하기"), ("", "방향키 · 스와이프 · 패드"), ("plain", "3단계 힌트 · 되돌리기")],
+        "cardDesc": "같은 숫자 타일을 밀어 합쳐 2048을 만들어요. 일반 4×4와 넓은 판 5×5, 2048 달성 후 계속하기가 있어요.",
+        "tags": ["숫자 합치기", "4×4 · 5×5", "코너 전략"],
+        "cardIcoClass": "violet",
+    },
 ]
 GAME_BY_ID = {g["id"]: g for g in GAMES}
 NAV_GROUPS = [
-    ("card", "green", "카드 게임", ["freecell", "klondike", "spider"]),
-    ("brain", "teal", "두뇌 퍼즐", ["sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle"]),
+    ("card", "green", "카드 게임", ["freecell", "klondike", "spider", "pyramid"]),
+    ("brain", "teal", "두뇌 퍼즐", ["sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle", "nonogram", "game-2048"]),
 ]
 
 # ---------------------------------------------------------------------------
@@ -392,6 +431,7 @@ PAGE_FILE = {
     "freecell": "freecell.html", "klondike": "klondike.html", "spider": "spider.html",
     "sudoku": "sudoku.html", "minesweeper": "minesweeper.html", "mahjong": "mahjong.html",
     "shisensho": "shisensho.html", "gomoku": "gomoku.html", "block-puzzle": "block-puzzle.html",
+    "pyramid": "pyramid.html", "nonogram": "nonogram.html", "game-2048": "game-2048.html",
     "daily": "daily-puzzle.html", "guides": "guides.html",
 }
 
@@ -1052,6 +1092,143 @@ FAQ["block-puzzle"] = [
 ]
 
 
+GUIDE["pyramid"] = [
+    ("🧭", "피라미드 솔리테어 규칙", """
+<p>피라미드 솔리테어는 52장 카드 중 <b>28장을 7줄 피라미드</b>로 깔고, 남은 24장은 덱(스톡)에 둡니다. 피라미드의 카드를 모두 없애면 이기는 카드 게임입니다.</p>
+<h3>게임판 구성</h3>
+<ul class="tip-list">
+  <li><b>피라미드 7줄</b> — 맨 윗줄 1장부터 맨 아랫줄 7장까지 모두 28장입니다.</li>
+  <li><b>열린 카드</b> — 아직 남아 있는 카드 중, 아래 두 칸(왼쪽·오른쪽)이 모두 비어 있는 카드만 열려 있습니다. 맨 아랫줄 카드는 처음부터 모두 열려 있습니다.</li>
+  <li><b>덱(스톡)</b> — 남은 24장이 뒤집힌 채 쌓여 있습니다. 누를 때마다 맨 위 한 장을 뽑습니다.</li>
+  <li><b>버린 카드 더미(웨이스트)</b> — 덱에서 뽑은 카드가 앞면으로 놓입니다. 맨 위 카드 한 장만 열려 있습니다.</li>
+</ul>
+<h3>짝 맞추기 규칙</h3>
+<ol class="guide-steps">
+  <li>열린 카드 두 장의 <b>숫자 합이 13</b>이면 두 장을 함께 없앨 수 있습니다. A=1, J=11, Q=12, K=13입니다.</li>
+  <li>짝 예시: Q+A, J+2, 10+3, 9+4, 8+5, 7+6.</li>
+  <li><b>K(13)는 한 장만으로</b> 없앨 수 있습니다.</li>
+  <li>피라미드의 열린 카드끼리, 또는 피라미드 카드와 버린 카드 더미의 맨 위 카드를 짝지을 수 있습니다.</li>
+  <li><b>버린 카드 더미의 맨 위 카드는 한 장뿐</b>이라, 그 카드가 가려지면 다음 카드를 뽑아야 합니다.</li>
+  <li><b>재활용</b> — 덱이 비면 버린 카드 더미를 뒤집어 다시 덱으로 돌릴 수 있습니다. 기본은 <b>2회</b>, ‘재활용 5회’로 바꿀 수 있습니다.</li>
+</ol>
+"""),
+    ("🎯", "공략 팁", """
+<ul class="tip-list">
+  <li><b>K는 보이면 바로 없애세요.</b> K는 다른 카드를 기다리지 않고 혼자 없앨 수 있어요.</li>
+  <li><b>아래 카드를 드러내는 짝</b>을 우선하세요. 피라미드에서 카드를 없애면 그 위 카드가 새로 열립니다.</li>
+  <li><b>덱을 뽑기 전에</b> 지금 없앨 수 있는 짝이 없는지 먼저 살펴보세요. 버린 카드 더미는 맨 위 한 장만 쓰므로 순서가 중요합니다.</li>
+  <li><b>버린 카드 더미 맨 위</b>와 피라미드 카드를 짝지으면 덱을 덜 쓰고도 피라미드를 비울 수 있어요.</li>
+  <li><b>재활용 횟수</b>를 다 써 버리면 더는 덱을 돌릴 수 없으니, 마지막 재활용 전에 짝을 최대한 정리해 두세요.</li>
+  <li>막히면 <b>되돌리기</b>로 이전 수로 돌아가 다른 짝을 시도하거나 <b>힌트</b>의 3단계 안내를 따라가 보세요.</li>
+</ul>
+"""),
+    ("🖱️", "조작 방법", """
+<ol class="guide-steps">
+  <li><b>짝 없애기</b> — 카드를 한 장 누르면 노란 테두리로 선택됩니다. 이어서 합이 13이 되는 다른 열린 카드를 누르면 두 장이 함께 사라집니다. K는 한 번 누르면 바로 없어집니다.</li>
+  <li><b>선택 취소</b> — 선택한 카드를 다시 누르거나 <b>Esc</b>를 누르면 선택이 풀립니다.</li>
+  <li><b>덱 뽑기</b> — 덱(또는 빈 덱 자리)을 누르면 카드를 한 장 뽑고, 덱이 비어 있으면 재활용합니다. <b>Space</b>로도 뽑을 수 있습니다.</li>
+  <li><b>되돌리기</b> — <b>Ctrl+Z</b> 또는 ‘되돌리기’ 버튼으로 몇 번이든 되돌릴 수 있습니다.</li>
+  <li><b>힌트</b> — ① 어느 카드인지 강조 → ② 왜 그 짝이 좋은지(합 13·새로 열리는 카드) → ③ 실행 안내 순서로 알려 줍니다.</li>
+</ol>
+"""),
+]
+FAQ["pyramid"] = [
+    ("짝이 되는 숫자는 어떻게 되나요?", "A=1, 2~10은 숫자 그대로, J=11, Q=12, K=13입니다. 두 장의 합이 13이면 짝이 됩니다. Q(12)+A(1), J(11)+2, 10+3, 9+4, 8+5, 7+6이 모두 짝이고, K(13)는 한 장만으로 없앨 수 있습니다."),
+    ("어떤 카드를 없앨 수 있나요?", "다른 카드에 가려지지 않은 ‘열린 카드’만 없앨 수 있습니다. 피라미드에서는 아래 두 칸이 모두 비어 있는 카드가 열린 카드이고, 덱에서 뽑은 카드는 버린 카드 더미의 맨 위 한 장만 열려 있습니다."),
+    ("덱은 몇 번까지 돌릴 수 있나요?", "기본은 2회이고, 툴바의 ‘재활용 2회 / 재활용 5회’로 바꿀 수 있습니다. 덱이 비었을 때 덱 자리를 누르면 버린 카드 더미를 뒤집어 다시 덱으로 돌립니다."),
+    ("점수와 기록은 어떻게 계산되나요?", "짝을 없앨 때마다 점수를 얻고, 피라미드 28장을 모두 없애면 승리합니다. 승수·연승·최고 시간은 난이도별로 이 브라우저에 저장됩니다."),
+    ("오늘의 도전은 어떻게 다른가요?", "날짜를 시드로 카드 배치를 정하기 때문에 같은 날에는 누구나 같은 배치로 도전합니다. ‘지난 도전’ 달력에서 지난 날짜의 판을 다시 열 수 있고, ‘이 판 공유하기’로 같은 판 링크를 보낼 수 있습니다."),
+    ("자동 저장은 되나요?", "짝을 없애거나 덱을 뽑을 때마다 진행 상태를 자동 저장합니다. 다른 게임에 다녀오거나 새로고침해도 하던 판을 그대로 이어서 열 수 있어요."),
+    ("모든 판이 풀리나요?", "피라미드 솔리테어는 카드 배치에 따라 막히는 판이 나올 수 있습니다. 막히면 되돌리기로 다른 짝을 시도하거나 새 게임으로 새 배치에 도전해 보세요."),
+]
+
+GUIDE["nonogram"] = [
+    ("🧭", "노노그램 규칙", """
+<p>노노그램(네모로직)은 <b>행과 열의 숫자 단서</b>를 읽고 칸을 칠해 숨은 픽셀 그림을 완성하는 논리 퍼즐입니다. 모든 퍼즐은 <b>답이 하나뿐임을 확인한 도안</b>만 냅니다.</p>
+<h3>단서 읽는 법</h3>
+<ul class="tip-list">
+  <li><b>행 단서</b> — 왼쪽의 숫자는 그 행에서 <b>이어서 칠해야 하는 칸 수</b>를 순서대로 나타냅니다. 예를 들어 <b>3 1</b>은 세 칸 이어서, 한 칸 띄우고, 한 칸을 칠한다는 뜻입니다.</li>
+  <li><b>열 단서</b> — 위쪽의 숫자도 같은 규칙으로 그 열에 적용됩니다.</li>
+  <li>서로 다른 숫자 덩어리 사이에는 <b>반드시 한 칸 이상 빈칸(X)</b>이 있습니다.</li>
+  <li>단서 순서는 바뀌지 않습니다. 칠한 칸이 단서와 맞으면 그 줄의 숫자가 <b>자동으로 회색</b>이 됩니다.</li>
+</ul>
+<h3>난이도</h3>
+<ul class="tip-list">
+  <li><b>입문 5×5</b> — 처음 시작하기 좋은 작은 그림.</li>
+  <li><b>보통 10×10</b> — 기본 난이도. 오늘의 퍼즐도 이 크기입니다.</li>
+  <li><b>어려움 15×15</b> — 한 줄에 숫자가 여러 개인 큰 그림.</li>
+</ul>
+"""),
+    ("🎯", "공략 팁", """
+<ul class="tip-list">
+  <li><b>다 채울 수 있는 줄부터</b> — 예를 들어 5칸 줄에 단서가 <b>5</b>면 다섯 칸 모두 칠합니다. <b>4</b>면 어느 위치든 가운데 세 칸은 반드시 칠해집니다.</li>
+  <li><b>X도 단서예요</b> — 칠하지 않을 칸에 X를 표시해 두면 다음 추리가 쉬워집니다. PC에서는 <b>오른쪽 클릭</b>, 모바일·태블릿에서는 <b>X 표시</b> 버튼을 켜고 누르세요.</li>
+  <li><b>줄이 겹치는 곳을 보세요</b> — 행에서 칠한 칸은 열 단서에도 힌트가 됩니다. 칠한 칸을 기준으로 열을 다시 보면 확정되는 칸이 자주 나옵니다.</li>
+  <li><b>확정되지 않은 칸은 비워 두세요.</b> 짐작으로 칠하기보다 확실한 칸만 칠하는 편이 빠릅니다.</li>
+  <li>막히면 <b>힌트</b>를 누르세요. 지금 확정할 수 있는 줄과 칸을 이유와 함께 알려 줍니다.</li>
+</ul>
+"""),
+    ("🖱️", "조작 방법", """
+<ol class="guide-steps">
+  <li><b>채우기 / X 표시</b> — 아래 도구에서 ‘채우기’ 또는 ‘X 표시’를 고르고 칸을 누릅니다. 이미 표시된 칸을 같은 모드로 다시 누르면 지워집니다.</li>
+  <li><b>PC 마우스</b> — 왼쪽 클릭은 채우기, <b>오른쪽 클릭은 X 표시</b>입니다. 누른 채 끌면 지나간 칸이 연속으로 칠해집니다.</li>
+  <li><b>모바일 드래그</b> — 손가락으로 누른 채 끌면 지나간 칸이 연속으로 칠해집니다.</li>
+  <li><b>되돌리기</b> — <b>Ctrl+Z</b> 또는 ‘되돌리기’ 버튼으로 이전 상태로 돌아갑니다.</li>
+  <li><b>완성</b> — 모든 칸이 정답과 같아지면 숨은 그림이 컬러로 공개되고 제목이 나타납니다.</li>
+</ol>
+"""),
+]
+FAQ["nonogram"] = [
+    ("노노그램과 네모로직은 같은 게임인가요?", "네. 같은 퍼즐을 부르는 다른 이름입니다. 숫자 단서대로 칸을 칠해 숨은 그림을 완성한다는 점도 같습니다."),
+    ("답이 여러 개인 퍼즐은 없나요?", "없습니다. 출제하는 모든 도안은 답이 정확히 하나뿐인지 컴퓨터로 확인한 그림입니다."),
+    ("실수로 잘못 칠하면 알려 주나요?", "노노그램은 정답을 직접 알려 주지 않고 논리로 푸는 퍼즐이라, 칠한 칸이 틀렸다고 바로 표시하지 않습니다. 대신 힌트가 지금 확정할 수 있는 칸을 이유와 함께 알려 주고, 되돌리기로 언제든 되돌릴 수 있습니다."),
+    ("완성하면 무엇이 나오나요?", "각 퍼즐에는 직접 만든 픽셀 그림과 제목이 있습니다. 모든 칸을 정확히 맞추면 흑백 칸이 컬러 그림으로 바뀌며 제목이 공개됩니다."),
+    ("오늘의 퍼즐은 어떻게 다른가요?", "날짜를 기준으로 매일 같은 10×10 퍼즐이 정해집니다. ‘지난 도전’ 달력에서 지난 날짜의 퍼즐을 다시 열 수 있고, ‘이 판 공유하기’로 같은 퍼즐 링크를 보낼 수 있습니다."),
+    ("자동 저장은 되나요?", "칸을 칠하거나 X를 표시할 때마다 진행 상태를 자동 저장합니다. 다른 게임에 다녀오거나 새로고침해도 하던 퍼즐을 그대로 이어서 풀 수 있어요."),
+    ("기록은 어디에 저장되나요?", "완성 횟수·최고 시간은 서버가 아니라 지금 사용 중인 브라우저의 로컬 저장소에만 저장됩니다. ‘⚙️ 화면·테마’ 설정 안의 ‘기록 백업·복원’으로 다른 기기에 옮길 수 있습니다."),
+]
+
+GUIDE["game-2048"] = [
+    ("🧭", "2048 규칙", """
+<p>2048은 격자판 위의 숫자 타일을 <b>위·아래·왼쪽·오른쪽으로 밀어</b> 같은 숫자끼리 합쳐 더 큰 숫자를 만드는 퍼즐입니다. <b>2048 타일</b>을 만들면 승리이고, 그 뒤에도 계속 도전할 수 있습니다.</p>
+<h3>게임판과 규칙</h3>
+<ul class="tip-list">
+  <li><b>일반 4×4 / 넓은 판 5×5</b> — 판이 넓을수록 빈 공간이 많아 오래 버틸 수 있습니다.</li>
+  <li>한 방향으로 밀면 모든 타일이 그쪽 끝까지 미끄러지고, <b>같은 숫자 두 개가 만나면 하나로 합쳐져</b> 두 배가 됩니다.</li>
+  <li>한 번 민 뒤에는 빈 칸에 <b>새 타일(2 또는 4)</b>이 하나 나타납니다.</li>
+  <li>이동 결과가 변하지 않는 방향은 <b>움직이지 않습니다</b>.</li>
+  <li>빈 칸이 없고 이웃한 같은 숫자도 없으면 게임이 끝납니다.</li>
+</ul>
+"""),
+    ("🎯", "공략 팁", """
+<ul class="tip-list">
+  <li><b>큰 타일은 한쪽 구석에</b> — 가장 큰 숫자 타일을 구석(예: 왼쪽 위)에 두면 합치기 편해요.</li>
+  <li><b>한 방향만 쓰세요</b> — 예를 들어 왼쪽·위·아래만 쓰고 오른쪽은 거의 쓰지 않으면 줄이 흐트러지지 않습니다. 오른쪽을 써야 할 때는 큰 타일이 구석에서 밀려나지 않게 주의하세요.</li>
+  <li><b>줄을 비워 두세요</b> — 큰 타일 옆의 줄을 차례로 채워 가면(스네이크 모양) 빈 칸이 생겨 막히지 않아요.</li>
+  <li><b>작은 타일을 먼저 합치세요</b> — 빈 칸이 부족하면 큰 타일을 합치는 대신 작은 숫자부터 정리합니다.</li>
+  <li>막히면 <b>되돌리기</b>로 한 수씩 되돌리고 <b>힌트</b>로 가장 좋은 방향과 이유를 확인해 보세요.</li>
+</ul>
+"""),
+    ("🖱️", "조작 방법", """
+<ol class="guide-steps">
+  <li><b>키보드</b> — 방향키 <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> 로 밉니다.</li>
+  <li><b>터치 스와이프</b> — 판 위를 손가락으로 미는 방향으로 타일이 움직입니다.</li>
+  <li><b>화면 방향 패드</b> — 모바일에서는 판 옆에 방향 패드가 자동으로 표시됩니다. ‘⋯’(더 보기) 안의 ‘방향 패드’로 언제든 켜고 끌 수 있습니다.</li>
+  <li><b>되돌리기</b> — <b>Ctrl+Z</b> 또는 ‘되돌리기’ 버튼으로 한 수씩 되돌립니다.</li>
+  <li><b>2048 달성 후 계속하기</b> — 2048 타일이 만들어지면 축하 창이 뜨고 ‘계속하기’로 더 큰 타일에 도전할 수 있습니다.</li>
+</ol>
+"""),
+]
+FAQ["game-2048"] = [
+    ("2048 타일을 만들면 게임이 끝나나요?", "아니요. 2048을 만들면 승리 연출이 나오고, ‘계속하기’를 눌러 더 큰 타일에 계속 도전할 수 있습니다. 빈 칸이 없고 합칠 수 있는 이웃 타일도 없으면 그때 게임이 끝납니다."),
+    ("같은 숫자 두 개가 만나면 어떻게 되나요?", "한 번 미는 동안은 각 타일이 한 번만 합쳐집니다. 예를 들어 한 줄에 2, 2, 2, 2가 있으면 왼쪽으로 밀 때 4, 4가 됩니다(2, 4, 2처럼 여러 번 합쳐지지 않고, 합쳐진 타일은 그 이동에서 다시 합쳐지지 않습니다)."),
+    ("왜 어떤 방향으로 밀면 아무 일도 일어나지 않나요?", "그 방향으로 밀어도 타일이 움직이거나 합쳐지지 않으면 이동하지 않는 규칙입니다(새 타일도 나오지 않아요). 그런 수는 점수에 영향을 주지 않습니다."),
+    ("일반 4×4와 넓은 판 5×5는 무엇이 다른가요?", "5×5는 칸이 25개라 4×4보다 빈 공간이 많아 더 오래 버틸 수 있습니다. 기록은 판 크기별로 따로 저장됩니다."),
+    ("오늘의 도전은 어떻게 다른가요?", "날짜를 시드로 새 타일이 나오는 순서를 정하기 때문에 같은 날에는 누구나 같은 순서로 도전합니다. ‘지난 도전’ 달력에서 지난 날짜에 다시 도전하거나 ‘이 판 공유하기’로 같은 판 링크를 보낼 수 있어요."),
+    ("자동 저장은 되나요?", "한 수를 밀 때마다 판·점수·이동 수를 자동 저장합니다. 다른 게임에 다녀오거나 새로고침해도 하던 판을 그대로 이어서 할 수 있어요."),
+    ("힌트는 어떤 기준으로 알려 주나요?", "한 번 밀었을 때의 결과를 비교해 ① 큰 타일이 구석에 남는지 ② 합칠 수 있는 타일이 있는지 ③ 빈 칸이 늘어나는지를 점수로 계산해 가장 좋은 방향을 고르고, 왜 그 방향이 좋은지 말풍선으로 설명합니다."),
+]
+
 # ---------------------------------------------------------------------------
 # 게임별 플레이 영역 HTML
 # ---------------------------------------------------------------------------
@@ -1554,6 +1731,162 @@ PLAY["block-puzzle"] = f"""
           <div class="game-overlay" id="overlay" hidden></div>
         </div>
         <div class="bp-tray" id="bpTray" role="group" aria-label="블록 조각 3개"></div>
+      </div>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
+
+
+PLAY["pyramid"] = f"""
+      <div class="game-toolbar">
+        <div class="toolbar-group tb-primary">
+          <button type="button" class="btn primary small" id="btn-new">{ui('refresh', 14)} 새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)} 힌트</button>
+        </div>
+        <div class="toolbar-group tb-desk">
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
+        </div>
+        {SETTINGS_BTN}
+        {MORE_BTN}
+        <div class="toolbar-group tb-extra">
+          <div class="seg" role="group" aria-label="덱 재활용 횟수">
+            <button type="button" class="seg-btn" id="btn-rec2" aria-pressed="true">재활용 2회</button>
+            <button type="button" class="seg-btn" id="btn-rec5" aria-pressed="false">재활용 5회</button>
+          </div>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">{ui('soundOn', 16)}</button>
+        </div>
+        <div class="toolbar-group tb-extra">
+          <label class="sr-only" for="seed-input">게임 번호 (1~1,000,000)</label>
+          <input class="num-input" id="seed-input" type="number" min="1" max="1000000" inputmode="numeric" placeholder="게임 번호">
+          <button type="button" class="btn small ghost" id="btn-seed">번호로 시작</button>
+        </div>
+        <div class="toolbar-spacer"></div>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-mode">기본</span>
+          <span class="stat-pill green tb-wide" id="stat-game">게임 #</span>
+          <span class="stat-pill tb-core"><span class="tb-hide">남은 </span>카드 <b id="stat-left">52</b></span>
+          <span class="stat-pill tb-core">이동 <b id="stat-moves">0</b></span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-wins">0승 · 연승 0</span>
+        </div>
+      </div>
+      {SETTINGS_POP}
+      <div class="board-wrap py-wrap">
+        <div class="board-scroll">
+          <div class="game-board pyramid" id="board">
+            <div class="board-inner py-inner" id="boardInner">
+              <div class="side-panel side-left" id="sideLeft"></div>
+              <div class="top-row py-top" id="topRow"></div>
+              <div class="pyramid-rows" id="pyramid" role="group" aria-label="피라미드 7줄"></div>
+              <div class="side-panel side-right" id="sideRight"></div>
+            </div>
+          </div>
+        </div>
+        <div class="game-overlay" id="overlay" hidden></div>
+      </div>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
+
+PLAY["nonogram"] = f"""
+      <div class="game-toolbar">
+        <div class="toolbar-group tb-primary">
+          <div class="seg" role="group" aria-label="난이도">
+            <button type="button" class="seg-btn" id="btn-easy" aria-pressed="false">입문</button>
+            <button type="button" class="seg-btn" id="btn-medium" aria-pressed="true">보통</button>
+            <button type="button" class="seg-btn" id="btn-hard" aria-pressed="false">어려움</button>
+          </div>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)}<span class="tb-hide"> 힌트</span></button>
+          <button type="button" class="btn small primary" id="btn-new">{ui('refresh', 14)} 새 퍼즐</button>
+        </div>
+        <div class="toolbar-group tb-desk">
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 퍼즐</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
+        </div>
+        {SETTINGS_BTN}
+        {MORE_BTN}
+        <div class="toolbar-group tb-extra">
+          <button type="button" class="toggle-btn" id="btn-xmode" aria-pressed="false">{ui('close', 14)} X 표시 모드</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">{ui('soundOn', 16)}</button>
+        </div>
+        <div class="toolbar-spacer"></div>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-mode">보통 10×10</span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+          <span class="stat-pill tb-wide">채운 칸 <b id="stat-filled">0/100</b></span>
+          <span class="stat-pill gold tb-wide" id="stat-wins">0승</span>
+        </div>
+      </div>
+      {SETTINGS_POP}
+      <div class="ng-layout" id="ngLayout">
+        <div class="ng-board-card" id="ngCard">
+          <div class="ng-grid-wrap" id="ngWrap">
+            <div class="ng-corner" id="ngCorner" aria-hidden="true"></div>
+            <div class="ng-clues-top" id="ngCluesTop" aria-hidden="true"></div>
+            <div class="ng-clues-left" id="ngCluesLeft" aria-hidden="true"></div>
+            <div class="ng-grid" id="ngGrid" role="grid" aria-label="노노그램 퍼즐"></div>
+          </div>
+          <div class="game-overlay" id="overlay" hidden></div>
+        </div>
+        <div class="ng-tools" id="ngTools" role="group" aria-label="칠하기 도구">
+          <button type="button" class="toggle-btn on" id="btn-fill" aria-pressed="true">{ui('pencil', 14)} 채우기</button>
+          <button type="button" class="toggle-btn" id="btn-cross" aria-pressed="false">{ui('close', 14)} X 표시</button>
+          <button type="button" class="toggle-btn" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
+          <span class="ng-tools-note">PC: 왼쪽 클릭 채우기 · 오른쪽 클릭 X · 드래그로 연속 칠하기</span>
+        </div>
+      </div>
+      <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
+
+_ARR_UP = '<svg class="ui-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>'
+_ARR_DOWN = '<svg class="ui-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>'
+_ARR_LEFT = '<svg class="ui-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>'
+_ARR_RIGHT = '<svg class="ui-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>'
+
+PLAY["game-2048"] = f"""
+      <div class="game-toolbar">
+        <div class="toolbar-group tb-primary">
+          <button type="button" class="btn primary small" id="btn-new">{ui('refresh', 14)} 새 게임</button>
+          <button type="button" class="btn small" id="btn-undo">{ui('undo', 14)} 되돌리기</button>
+          <button type="button" class="btn small" id="btn-hint">{ui('bulb', 14)} 힌트</button>
+        </div>
+        <div class="toolbar-group tb-desk">
+          <button type="button" class="btn small" id="btn-daily">{ui('calendar', 14)} 오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력">{ui('calendarBack', 14)} <span class="tb-cal-label">지난 도전</span></button>
+        </div>
+        {SETTINGS_BTN}
+        {MORE_BTN}
+        <div class="toolbar-group tb-extra">
+          <div class="seg" role="group" aria-label="판 크기">
+            <button type="button" class="seg-btn" id="btn-normal" aria-pressed="true">일반 4×4</button>
+            <button type="button" class="seg-btn" id="btn-wide" aria-pressed="false">넓은 판 5×5</button>
+          </div>
+          <button type="button" class="toggle-btn" id="btn-pad" aria-pressed="false">방향 패드</button>
+          <button type="button" class="btn small icon-btn sound-toggle" id="btn-sound" aria-pressed="true" aria-label="효과음 끄기" title="효과음 끄기">{ui('soundOn', 16)}</button>
+        </div>
+        <div class="toolbar-spacer"></div>
+        <div class="toolbar-group tb-stats">
+          <span class="stat-pill green tb-wide" id="stat-mode">일반 4×4</span>
+          <span class="stat-pill tb-core">점수 <b id="stat-score">0</b></span>
+          <span class="stat-pill tb-core tb-best">최고 <b id="stat-best">0</b></span>
+          <span class="stat-pill tb-core">시간 <b id="stat-time">00:00</b></span>
+        </div>
+      </div>
+      {SETTINGS_POP}
+      <div class="g2048-layout" id="g2048Layout">
+        <div class="g2048-card">
+          <div class="g2048-board" id="g2048Board" role="grid" aria-label="2048 판 4×4" data-n="4">
+            <div class="g2048-bg" id="g2048Bg" aria-hidden="true"></div>
+            <div class="g2048-tiles" id="g2048Tiles" aria-live="polite"></div>
+          </div>
+          <div class="game-overlay" id="overlay" hidden></div>
+        </div>
+        <div class="g2048-side">
+          <div class="g2048-pad" id="g2048Pad" role="group" aria-label="방향 패드" hidden>
+            <button type="button" class="g2048-dir g2048-up" data-dir="up" aria-label="위로 밀기">{_ARR_UP}</button>
+            <button type="button" class="g2048-dir g2048-left" data-dir="left" aria-label="왼쪽으로 밀기">{_ARR_LEFT}</button>
+            <button type="button" class="g2048-dir g2048-right" data-dir="right" aria-label="오른쪽으로 밀기">{_ARR_RIGHT}</button>
+            <button type="button" class="g2048-dir g2048-down" data-dir="down" aria-label="아래로 밀기">{_ARR_DOWN}</button>
+          </div>
+          <p class="g2048-keys">방향키 <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> · 화면을 밀거나 스와이프해도 돼요 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기</p>
+        </div>
       </div>
       <div class="status-line"><span class="hint-msg" id="status-msg"></span><span class="status-stats" id="statusStats"></span></div>"""
 
@@ -2280,12 +2613,153 @@ def _pv_block_puzzle():
     return "".join(p)
 
 
+def _pv_pyramid():
+    pid = "pvpy"
+    p = [_pv_shell(pid)]
+    cw, ch = 21.5, 29.0
+    xs, ys = cw * 0.74, 14.8
+    rows = [
+        [("K", "C")],
+        [("Q", "H"), ("A", "S")],
+        [("J", "D"), ("2", "C"), ("9", "H")],
+        [("10", "S"), ("4", "H"), ("7", "D"), ("8", "C")],
+        [("6", "S"), ("3", "D"), ("Q", "C"), ("5", "H"), ("9", "S")],
+        [("A", "D"), ("10", "H"), ("8", "S"), ("4", "C"), ("J", "H"), ("6", "D")],
+        [("2", "H"), ("7", "S"), ("6", "H"), ("7", "D"), ("9", "C"), ("3", "S"), ("5", "D")],
+    ]
+    removed = {(2, 0), (3, 3), (4, 0), (5, 4), (6, 0), (6, 6)}
+    hi = {(6, 2), (6, 3)}
+    y0 = 5.0
+    for r, row in enumerate(rows):
+        cnt = len(row)
+        total = (cnt - 1) * xs + cw
+        x0 = (PV_W - total) / 2.0
+        y = y0 + r * ys
+        for c, (rk, st) in enumerate(row):
+            x = x0 + c * xs
+            if (r, c) in removed:
+                p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="2.5" fill="#0e4532" stroke="#2c7a5b" stroke-width="0.7" stroke-dasharray="2 1.6" opacity="0.9"/>' % (x, y, cw, ch))
+                continue
+            if (r, c) in hi:
+                p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="4" fill="#fde047" opacity="0.36"/>' % (x - 2.4, y - 2.4, cw + 4.8, ch + 4.8))
+            p.append(_pv_card(x, y, cw, ch, rk, st))
+            if (r, c) in hi:
+                p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="3.2" fill="none" stroke="#fde047" stroke-width="1.7"/>' % (x - 1.0, y - 1.0, cw + 2.0, ch + 2.0))
+    by = 150.0
+    p.append(_pv_back(112, by, cw, ch, pid))
+    p.append('<rect x="108.4" y="146.6" width="28.2" height="35.8" rx="3" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="0.8"/>')
+    p.append('<text x="%.1f" y="%.1f" font-size="6.4" text-anchor="middle" fill="#ffffff" opacity="0.85">덱 24</text>' % (126.2, 180.5))
+    p.append(_pv_card(166, by, cw, ch, "4", "D"))
+    p.append(_pv_card(186, by, cw, ch, "2", "H"))
+    p.append('<text x="%.1f" y="%.1f" font-size="9" text-anchor="middle" fill="#fde68a" font-weight="800">6 + 7 = 13</text>' % (244, 175.5))
+    return "".join(p)
+
+
+def _pv_nonogram():
+    p = ['<rect width="%d" height="%d" rx="10" fill="#f7f4ea"/>' % (PV_W, PV_H),
+         '<rect width="%d" height="%d" rx="10" fill="none" stroke="#dcd5c2" stroke-width="1.2"/>' % (PV_W, PV_H)]
+    n, cs = 10, 11.4
+    clue_w, clue_h = 44.0, 40.0
+    gx, gy = 84.0, 40.0
+    grid_w = n * cs
+    p.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="#efe9d8"/>' % (gx - clue_w, gy - clue_h, clue_w + grid_w + 4, clue_h + grid_w + 4))
+    art = [
+        "..##..##..",
+        ".########.",
+        ".########.",
+        ".########.",
+        "..######..",
+        "...####...",
+        "....##....",
+        "..........",
+        "..........",
+        "..........",
+    ]
+    filled = set()
+    for r in range(6):
+        for c in range(10):
+            if art[r][c] == "#":
+                filled.add((r, c))
+    row_clues = [[2, 2], [8], [8], [8], [6], [4], [2], [], [], []]
+    col_clues = [[4], [6], [8], [8], [8], [8], [8], [8], [6], [4]]
+    fs = 5.6
+    for r in range(n):
+        for k, v in enumerate(row_clues[r]):
+            tx = gx - clue_w + 8 + k * 11.5
+            ty = gy + r * cs + cs * 0.78
+            p.append('<text x="%.1f" y="%.1f" font-size="%.1f" font-weight="800" fill="#334155">%d</text>' % (tx, ty, fs, v))
+    for c in range(n):
+        for k, v in enumerate(col_clues[c]):
+            tx = gx + c * cs + cs * 0.62
+            ty = gy - clue_h + 10 + k * 11.5
+            p.append('<text x="%.1f" y="%.1f" font-size="%.1f" font-weight="800" fill="#334155">%d</text>' % (tx, ty, fs, v))
+    shown_fill = {(r, c) for (r, c) in filled if r <= 5 and not (r in (4, 5) and c in (0, 7, 8, 9)) and not (r == 5 and c in (1, 2, 3, 6, 7))}
+    xs = {(1, 0), (4, 0), (5, 0), (4, 1), (5, 1), (6, 0), (6, 1), (6, 2), (0, 0), (0, 1), (0, 8), (0, 9), (1, 9)}
+    for r in range(n):
+        for c in range(n):
+            x = gx + c * cs
+            y = gy + r * cs
+            if (r, c) in shown_fill:
+                p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="1.6" fill="#1f8a5a"/>' % (x + 0.5, y + 0.5, cs - 1.0, cs - 1.0))
+                p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="1.4" fill="#2fa36d" opacity="0.55"/>' % (x + 1.6, y + 1.6, cs - 3.2, cs * 0.34))
+            else:
+                p.append('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="1.6" fill="#ffffff" stroke="#cfc7b2" stroke-width="0.55"/>' % (x + 0.5, y + 0.5, cs - 1.0, cs - 1.0))
+            if (r, c) in xs:
+                p.append('<path d="M%.2f %.2f l%.2f %.2f M%.2f %.2f l%.2f %.2f" stroke="#b45309" stroke-width="1.15" stroke-linecap="round"/>' % (
+                    x + 3.1, y + 3.1, cs - 6.2, cs - 6.2, x + cs - 3.1, y + 3.1, -(cs - 6.2), cs - 6.2))
+    p.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="none" stroke="#475569" stroke-width="1.2"/>' % (gx, gy, grid_w, grid_w))
+    p.append('<text x="%.1f" y="%.1f" font-size="9.4" font-weight="800" fill="#1e293b">노노그램</text>' % (14, 20))
+    p.append('<text x="%.1f" y="%.1f" font-size="6.8" fill="#64748b">단서를 읽고 칸을 칠해요</text>' % (14, 30))
+    p.append('<text x="%.1f" y="%.1f" font-size="8.2" font-weight="700" fill="#1f8a5a">완성하면 그림이!</text>' % (14, 166))
+    return "".join(p)
+
+
+_PV_2048 = {2: ("#eee4da", "#b8a99a", "#6b5f52"), 4: ("#ede0c8", "#b5a38a", "#6b5f52"), 8: ("#f2b179", "#c98a55", "#ffffff"),
+            16: ("#f59563", "#c4713f", "#ffffff"), 32: ("#f67c5f", "#c9563c", "#ffffff"), 64: ("#f65e3b", "#c43d1d", "#ffffff"),
+            128: ("#edcf72", "#c2a349", "#ffffff"), 256: ("#edcc61", "#c1a03c", "#ffffff"), 512: ("#edc850", "#c19b2a", "#ffffff"),
+            1024: ("#edc53f", "#bf971e", "#ffffff"), 2048: ("#edc22e", "#bd9210", "#ffffff")}
+
+
+def _pv_game2048():
+    pid = "pv2048"
+    p = [_pv_shell(pid)]
+    n, cs, gp, pad = 4, 27.0, 4.4, 7.0
+    bw = n * cs + (n - 1) * gp
+    box = bw + pad * 2
+    bx = (PV_W - box) / 2.0
+    by = (PV_H - box) / 2.0
+    p.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="9" fill="#0f4633" stroke="#2c7a5b" stroke-width="1.2"/>' % (bx, by, box, box))
+    grid = [
+        [2, 4, 8, 16],
+        [4, 16, 32, 64],
+        [8, 32, 64, 128],
+        [0, 8, 0, 256],
+    ]
+    for r in range(n):
+        for c in range(n):
+            x = bx + pad + c * (cs + gp)
+            y = by + pad + r * (cs + gp)
+            v = grid[r][c]
+            if not v:
+                p.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4.2" fill="#ffffff" opacity="0.09"/>' % (x, y, cs, cs))
+                continue
+            c1, c2, tc = _PV_2048.get(v, ("#3c3a32", "#2b2a24", "#ffffff"))
+            p.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4.2" fill="%s"/>' % (x, y, cs, cs, c2))
+            p.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4.2" fill="%s"/>' % (x, y, cs, cs * 0.82, c1))
+            p.append('<rect x="%.1f" y="%.1f" width="%.1f" height="1.4" rx="0.7" fill="#ffffff" opacity="0.42"/>' % (x + 2.4, y + 1.8, cs - 4.8))
+            fs = 12.5 if v < 100 else (10.5 if v < 1000 else 8.2)
+            p.append('<text x="%.1f" y="%.1f" font-size="%.1f" font-weight="800" text-anchor="middle" fill="%s">%d</text>' % (x + cs / 2, y + cs * 0.64, fs, tc, v))
+    p.append('<text x="%.1f" y="%.1f" font-size="8.4" font-weight="800" fill="#fde68a" text-anchor="middle">합치면 두 배, 2048까지!</text>' % (160, 181))
+    return "".join(p)
+
+
 def game_preview_svg(gid):
     """홈 카드용 — 실제 게임 화면을 축소한 320×184 미리보기 SVG (표시 비율 160/92와 동일)."""
     builders = {
         "freecell": _pv_freecell, "klondike": _pv_klondike, "spider": _pv_spider, "sudoku": _pv_sudoku,
         "minesweeper": _pv_minesweeper, "mahjong": _pv_mahjong, "shisensho": _pv_shisensho,
         "gomoku": _pv_gomoku, "block-puzzle": _pv_block_puzzle,
+        "pyramid": _pv_pyramid, "nonogram": _pv_nonogram, "game-2048": _pv_game2048,
     }
     inner = builders[gid]()
     return f'<svg class="gc-preview-svg" viewBox="0 0 {PV_W} {PV_H}" role="img" aria-label="{gid} 판 미리보기">{inner}</svg>'
@@ -2312,7 +2786,8 @@ def build_home():
     # 오늘의 도전 메뉴 (보조 버튼)
     today_menu = []
     for gid, file, nm in [("freecell", "freecell.html", "프리셀"), ("klondike", "klondike.html", "클론다이크"), ("spider", "spider.html", "스파이더"),
-                          ("sudoku", "sudoku.html", "스도쿠"), ("mahjong", "mahjong.html", "마작"), ("shisensho", "shisensho.html", "사천성"), ("gomoku", "gomoku.html", "오목"), ("block-puzzle", "block-puzzle.html", "블록 퍼즐")]:
+                          ("sudoku", "sudoku.html", "스도쿠"), ("mahjong", "mahjong.html", "마작"), ("shisensho", "shisensho.html", "사천성"), ("gomoku", "gomoku.html", "오목"), ("block-puzzle", "block-puzzle.html", "블록 퍼즐"),
+                          ("pyramid", "pyramid.html", "피라미드"), ("nonogram", "nonogram.html", "노노그램"), ("game-2048", "game-2048.html", "2048")]:
         today_menu.append(f'<a class="daily-chip" href="{file}?daily=TODAY">{nm} 오늘의 도전</a>')
     today_menu_html = "".join(today_menu)
 
@@ -2347,7 +2822,7 @@ def build_home():
     <section class="home-hero" aria-label="{BRAND} 시작">
       <div class="wrap">
         <h1 class="home-title">{BRAND} <span aria-hidden="true">·</span> <em>{SLOGAN}</em></h1>
-        <p class="home-tagline">가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.</p>
+        <p class="home-tagline">가볍게 즐기는 두뇌 게임 12종, 막힐 때는 차근차근 이유까지.</p>
         <div class="hero-actions">
           <a class="btn primary hero-main-cta" id="btn-3min" href="daily-puzzle.html">{ui('bolt', 16)} 오늘의 3분 한 수 시작</a>
           <button type="button" class="btn hero-sub-cta" id="btn-today-daily" aria-expanded="false" aria-controls="todayDailyMenu">{ui('calendar', 16)} 오늘의 도전</button>
@@ -2368,7 +2843,7 @@ def build_home():
       </div>
     </section>
 
-    <section class="home-games" id="games" aria-label="게임 9종">
+    <section class="home-games" id="games" aria-label="게임 12종">
       <div class="wrap">
         <p class="home-learn-note"><span class="hln-ico" aria-hidden="true">{ui('learn', 15)}</span><span>처음이신가요? 게임 화면 위의 <b>배우기</b>를 누르면 실제 판에서 한 수씩 눌러 보며 규칙과 요령을 차근차근 알려드려요.</span></p>
         <div class="games-grid">
@@ -2397,6 +2872,7 @@ def build_home():
               <span class="ud-arrow" aria-hidden="true">{ui('next', 14)}</span>
             </summary>
             <ul class="update-list">
+              <li><b>2026-12-25</b><span>새 게임 3종 — 피라미드 솔리테어(합이 13이 되는 짝 맞추기), 노노그램(숫자 단서로 픽셀 그림 완성), 2048(숫자 타일 합치기)을 더해 카드 게임 4종·두뇌 퍼즐 8종, 모두 12종이 되었어요.</span></li>
               <li><b>2026-12-25</b><span>문구 다듬기 — 홈 태그라인을 새 문구로 바꾸고, 사이트 곳곳의 안내 문구를 더 쉽고 간단하게 다듬었어요. 휴대폰 가로 화면에서도 공략·소개·문의·개인정보 페이지를 그대로 볼 수 있어요.</span></li>
               <li><b>2026-12-24</b><span>도파민 업그레이드 — 승리 카드 폭포·팡파레, 콤보 음정 상승·플로팅 점수(+스도쿠 숫자 9칸 완성 반짝임·‘숫자 N 완성!’ 배지), 연속 달성(스트릭)·배지 12종, 새 최고 기록 강조·‘아깝다’ 격려, 선택형 무힌트 챌린지·3분 타임어택.</span></li>
               <li><b>2026-12-24</b><span>새 게임 — 9번째 게임 ‘블록 퍼즐(10×10)’: 3조각 세트·줄 지우기·동시 콤보 보너스, 일반 10×10·넓은 판 12×12·도전·오늘의 도전, 드래그·누르기 배치, 3단계 힌트.</span></li>
@@ -2410,7 +2886,7 @@ def build_home():
       </div>
     </section>
   </main>"""
-    return page_html("home", f"{BRAND} — {SLOGAN} 무료 고전 카드·두뇌 게임 9종", DESC_SITE, main, ld)
+    return page_html("home", f"{BRAND} — {SLOGAN} 무료 고전 카드·두뇌 게임 12종", DESC_SITE, main, ld)
 
 
 
@@ -2426,7 +2902,7 @@ def build_about():
           <span class="game-title-ico">{ICONS['info']}</span>
           <div>
             <h1>{BRAND} 사이트 소개</h1>
-            <p class="game-lead">{SLOGAN} 프리셀·클론다이크·스파이더 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목, 블록 퍼즐 9종을 설치 없이 브라우저에서 즐기는 무료 고전 카드·두뇌 게임 사이트입니다.</p>
+            <p class="game-lead">{SLOGAN} 프리셀·클론다이크·스파이더·피라미드 솔리테어, 스도쿠, 지뢰찾기, 마작 솔리테어, 사천성, 오목, 블록 퍼즐, 노노그램, 2048까지 12종을 설치 없이 브라우저에서 즐기는 무료 고전 카드·두뇌 게임 사이트입니다.</p>
           </div>
         </div>
       </div>
@@ -2438,7 +2914,7 @@ def build_about():
             <h2>{BRAND}을 만든 이유</h2>
             <p>사이트 이름 ‘{BRAND}’과 슬로건 ‘{SLOGAN}’에는 하루 몇 분, 가벼운 한 판으로 잠든 머리를 깨워 기분 좋게 하루를 시작하시길 바라는 마음을 담았어요. 고전 카드 게임과 두뇌 퍼즐은 잠깐 쉬어 가기 좋지만, 광고 팝업이 뜨거나 로그인·설치를 요구하는 곳도 많죠. {BRAND}은 누구나 부담 없이 열어 바로 즐길 수 있도록 아래 원칙으로 만들었어요.</p>
             <ul>
-              <li><b>100% 자체 제작</b> — 카드 그림, 마작패·사천성 패 그림, 게임 규칙, 퍼즐과 판 만들기, 오목 AI까지 외부 게임 라이브러리나 남의 이미지·소리 없이 직접 만들었어요.</li>
+              <li><b>100% 자체 제작</b> — 카드 그림, 마작패·사천성 패 그림, 노노그램 픽셀 그림 도안, 게임 규칙, 퍼즐과 판 만들기, 오목 AI까지 외부 게임 라이브러리나 남의 이미지·소리 없이 직접 만들었어요.</li>
               <li><b>설치·회원가입 없음</b> — 페이지를 열면 바로 게임이 시작돼요. 계정도, 입력할 정보도 필요 없어요.</li>
               <li><b>기록은 내 기기 안에</b> — 승리 횟수, 연승, 최고 기록, 최근 기록, 오늘의 도전 완료 여부는 서버가 아니라 내 브라우저에만 저장돼요.</li>
               <li><b>전면 동영상 광고 · 하트/에너지 제한 없음</b> — 게임 사이에 전면 동영상 광고를 끼워 넣거나, 하트·에너지가 떨어지면 멈추는 제한이 없어요. 하고 싶을 때 얼마든지 즐길 수 있어요.</li>
@@ -2449,7 +2925,7 @@ def build_about():
               <li><b>오프라인 실행</b> — 한 번 방문하면 페이지와 게임 파일이 브라우저에 저장되어, 오프라인에서도 게임을 즐길 수 있어요.</li>
             </ul>
 
-            <h2>수록 게임 9종</h2>
+            <h2>수록 게임 12종</h2>
             <h3>프리셀 (FreeCell)</h3>
             <p>빈칸 4개(프리셀)와 8개 열, 홈칸 4개로 52장 카드를 정리하는 카드 게임이에요. 카드가 모두 앞면이라 수 읽기와 빈칸 활용이 핵심이에요. 모든 판은 끝까지 풀 수 있는지 확인한 <b>풀리는 판</b>만 내고, 클릭·더블클릭·드래그 이동, 무제한 되돌리기, 이유까지 알려 주는 전략 힌트, 자동 완성, 게임 번호와 오늘의 도전, 승수·연승 기록이 있어요.</p>
             <h3>클론다이크 솔리테어 (Klondike)</h3>
@@ -2468,6 +2944,12 @@ def build_about():
             <p>15×15 바둑판(화점 5개)에서 가로·세로·대각선으로 다섯 알을 먼저 이으면 이기는 보드 게임이에요. <b>초급·중급·고급 AI 대전</b>과 2인 대전, 흑·백 선택, 렌주룰 금수(3-3·4-4·장목 금지) 옵션이 있어요. 직접 만든 AI, 원목 바둑판과 테이블 테마 4종, 입체 흑·백 돌, 마지막 착수 표시와 5목 줄 강조, 바둑알 소리, 무르기, 전략 힌트, ‘오늘의 대결’이 있어요.</p>
             <h3>블록 퍼즐 (Block Puzzle)</h3>
             <p>10×10 판(넓은 판 12×12) 아래에 주어진 블록 조각 3개를 빈 칸에 채워 가로·세로 한 줄을 지우는 퍼즐이에요. 3조각을 모두 놓으면 새 세트가 나오고, 어느 조각도 놓을 수 없으면 한 판이 끝나요. 떨어지는 블록·회전·시간 압박 없이 생각하며 놓아요. 드래그와 눌러서 놓기, 미리보기와 줄 완성 예고, 되돌리기, 이유를 알려 주는 3단계 힌트, 동시에 2줄 이상 지우는 콤보 보너스, 일반 10×10·넓은 판 12×12·도전 모드, 오늘의 도전, 자동 저장이 있어요.</p>
+            <h3>피라미드 솔리테어 (Pyramid Solitaire)</h3>
+            <p>28장 카드를 7줄 피라미드로 쌓고, 열린 두 카드의 숫자 합이 13이 되면(또는 K 한 장) 짝지어 없애는 카드 게임이에요. 덱에서 한 장씩 뽑아 버린 카드 더미 맨 위 카드와도 짝을 지을 수 있고, 덱은 기본 2회(또는 5회)까지 재활용해요. 무제한 되돌리기, 이유를 알려 주는 3단계 힌트, 오늘의 도전, 자동 저장이 있어요.</p>
+            <h3>노노그램 (Nonogram)</h3>
+            <p>행과 열의 숫자 단서를 읽고 칸을 칠해 숨은 픽셀 그림을 완성하는 논리 퍼즐이에요. 입문 5×5·보통 10×10·어려움 15×15 난이도가 있고, 모든 도안은 답이 하나뿐인지 확인한 직접 만든 그림이에요. PC 우클릭·모바일 X 표시, 드래그 연속 칠하기, 완성된 줄 숫자 자동 회색 처리, 이유를 알려 주는 3단계 논리 힌트, 완성 시 컬러 그림 공개, 오늘의 퍼즐, 자동 저장이 있어요.</p>
+            <h3>2048 (숫자 합치기)</h3>
+            <p>보드를 밀어 같은 숫자 타일을 합쳐 2048 타일을 만드는 퍼즐이에요. 일반 4×4와 넓은 판 5×5, 방향키·터치 스와이프·화면 방향 패드, 부드러운 슬라이드·합체 애니메이션, 되돌리기, 코너 전략을 알려 주는 3단계 힌트, 2048 달성 후 계속하기, 오늘의 도전, 자동 저장이 있어요.</p>
 
             <h2>이용 방법</h2>
             <ol>
@@ -2485,7 +2967,7 @@ def build_about():
       </div>
     </div>
   </main>"""
-    desc = f"{BRAND} 소개 — {SLOGAN} 프리셀·클론다이크·스파이더·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목·블록 퍼즐 9종을 100% 자체 제작으로 제공하는 무료 고전 카드·두뇌 게임 사이트의 원칙과 이용 방법."
+    desc = f"{BRAND} 소개 — {SLOGAN} 프리셀·클론다이크·스파이더·피라미드 솔리테어·스도쿠·지뢰찾기·마작 솔리테어·사천성·오목·블록 퍼즐·노노그램·2048 12종을 100% 자체 제작으로 제공하는 무료 고전 카드·두뇌 게임 사이트의 원칙과 이용 방법."
     return page_html("about", "사이트 소개", desc, main)
 
 
@@ -2787,11 +3269,28 @@ def build_guides():
         <div class="guides-list">
           {demos}
         </div>
+        <section class="guides-all" aria-label="12종 게임 공략 한눈에 보기">
+          <h2 class="guides-all-title">12종 게임 공략 한눈에 보기</h2>
+          <ul class="guides-all-list">
+            <li><a href="freecell.html"><b>프리셀</b></a> — 빈 프리셀과 빈 열을 아끼고 A·2부터 홈으로</li>
+            <li><a href="klondike.html"><b>클론다이크</b></a> — 뒤집힌 카드를 드러내는 수를 먼저, K는 빈 열에</li>
+            <li><a href="spider.html"><b>스파이더</b></a> — 같은 무늬 내림차순 묶음을 만들어 한 세트씩 K→A로</li>
+            <li><a href="pyramid.html"><b>피라미드 솔리테어</b></a> — 합이 13이 되는 두 장, K는 한 장으로 바로 제거</li>
+            <li><a href="sudoku.html"><b>스도쿠</b></a> — 단독 후보와 숨은 단독 후보부터, 후보는 메모로</li>
+            <li><a href="minesweeper.html"><b>지뢰찾기</b></a> — 숫자 주변의 지뢰 수를 세어 안전한 칸과 지뢰를 확정</li>
+            <li><a href="mahjong.html"><b>마작 솔리테어</b></a> — 열린 패 두 장을 맞추고 막히면 섞기</li>
+            <li><a href="shisensho.html"><b>사천성</b></a> — 두 번 이하로 꺾이는 선, 바깥 여백도 길로 사용</li>
+            <li><a href="gomoku.html"><b>오목</b></a> — 상대 4목을 막고 내 열린 3을 만들기, 렌주룰 금수 주의</li>
+            <li><a href="block-puzzle.html"><b>블록 퍼즐</b></a> — 큰 조각을 위해 넓은 빈 공간을 남기고 여러 줄을 함께</li>
+            <li><a href="nonogram.html"><b>노노그램</b></a> — 다 채울 수 있는 줄과 겹치는 줄부터, X도 단서로</li>
+            <li><a href="game-2048.html"><b>2048</b></a> — 가장 큰 타일을 한쪽 구석에 두고 한 방향 위주로 밀기</li>
+          </ul>
+        </section>
         <p class="note-text guides-note">규칙 전체를 보려면 <a href="index.html#games">게임 선택</a>에서 게임 이름을 고르고, 게임 화면 아래의 ‘📖 규칙 · 공략 · FAQ’를 펼쳐 보세요.</p>
       </div>
     </div>
   </main>"""
-    desc = f"{BRAND} 인터랙티브 공략 — 프리셀에서 여러 장이 안 옮겨지는 이유(슈퍼무브), 스도쿠 메모(연필) 쓰는 법, 사천성 바깥 여백 연결 조건, 오목 3-3 금수와 자유 오목의 차이를 직접 눌러 보는 데모 보드로 설명합니다."
+    desc = f"{BRAND} 인터랙티브 공략 — 프리셀에서 여러 장이 안 옮겨지는 이유(슈퍼무브), 스도쿠 메모(연필) 쓰는 법, 사천성 바깥 여백 연결 조건, 오목 3-3 금수와 자유 오목의 차이를 직접 눌러 보는 데모 보드로 설명하고, 12종 게임 공략을 한눈에 정리했습니다."
     return page_html("guides", "인터랙티브 공략 — 직접 눌러 익히는 4가지", desc, main)
 
 

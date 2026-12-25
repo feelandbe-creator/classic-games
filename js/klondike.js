@@ -965,6 +965,10 @@
     layout();
     var land = MD.landscapeCompact ? MD.landscapeCompact() : false;
     var prevRects = suppressFlip ? null : MD.captureRects(inner);
+    // 버린 카드 더미의 직전 맨 위 카드 — 새 카드가 날아오는 동안 아래에 깔아 둘 카드(20261225g)
+    var prevWasteCard = null;
+    var pwOld = inner.querySelector('.waste-pile .playing-card');
+    if (pwOld && pwOld.dataset.card) prevWasteCard = pwOld.dataset.card;
     topRow.innerHTML = '';
     if (sideLeft) sideLeft.innerHTML = '';
     // 가로 사이드 배치에서는 덱·버린 더미·파운데이션을 왼쪽 사이드 패널 하나에 모아 놓습니다.
@@ -1072,6 +1076,25 @@
       tabRow.appendChild(colEl);
     }
     if (prevRects) MD.playFlip(inner, prevRects);
+    // 20261225g · 홈칸(파운데이션) 쌓임 연출: 새 카드가 날아가는 동안 직전 맨 위 카드를 목적지에 깔아 둡니다.
+    if (prevRects && MD.pileUnderlay) {
+      for (var fs = 0; fs < 4; fs++) {
+        if (state.found[fs] < 2) continue;
+        var fPile = inner.querySelector('.foundation-pile[data-s="' + fs + '"]');
+        var fTop = fPile ? fPile.querySelector('.playing-card') : null;
+        if (fPile && fTop) MD.pileUnderlay(fPile, { r: state.found[fs] - 1, s: fs }, fTop, fTop);
+      }
+      // 버린 카드 더미: 직전 맨 위 카드가 지금 더미에 보이지 않으면(1장 뽑기 등) 그 카드를 아래에 깔아 둡니다.
+      var wPile = inner.querySelector('.waste-pile');
+      var wTop = wPile ? wPile.querySelector('.playing-card[data-z="waste"]') : null;
+      if (wPile && wTop && prevWasteCard) {
+        var shown = Array.prototype.map.call(wPile.querySelectorAll('.playing-card'), function (e) { return e.dataset.card || ''; });
+        if (shown.indexOf(prevWasteCard) === -1) {
+          var pp = prevWasteCard.split('-');
+          MD.pileUnderlay(wPile, { r: +pp[0], s: +pp[1] }, wTop, wTop);
+        }
+      }
+    }
     stats();
   }
 

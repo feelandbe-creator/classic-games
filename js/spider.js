@@ -45,6 +45,13 @@
   var dealTimers = [];
   var DEAL_FLY_MS = 340;       // 카드 한 장이 날아 안착하는 시간(320~360ms)
   var DEAL_STAGGER_MS = 60;    // 1열→10열 순차 시차(55~75ms)
+  // K→A 13장 완성 2단계 연출(20261225g)
+  //   ① 착지 — 마지막 카드(더미)가 목표 줄 아래로 날아와 K~A 13장이 한 줄로 완성된 모습을 잠시 보여 줍니다.
+  //   ② 걷어가기 — 그 다음 완성된 13장이 완성 슬롯으로 차례로 날아갑니다.
+  var SET_LAND_MS = 320;              // ① 착지 확인 시간(250~350ms)
+  var SET_SWEEP_STAGGER_MS = 14;      // ② 걷어가기 카드 간 시차
+  var setSweepBusy = false;           // 2단계 연출 동안 입력을 잠급니다
+  var setSweepTimers = [];
   var INITIAL_FLY_MS = 340;    // 새 게임 초기 54장 배분 — 카드 한 장 비행(320~360ms)
   var INITIAL_STAGGER_MS = 16; // 초기 54장은 1→10열 라운드 로빈으로 16ms 간격 → 전체 약 1.2초에 시원하게 펼침
   var suitPref = [1, 2, 4].indexOf(MD.get('spider:suits', 1)) !== -1 ? MD.get('spider:suits', 1) : 1;
@@ -246,6 +253,7 @@
       completed: [], moves: 0, elapsed: 0, won: false, _t0: null, ops: wd.ops
     };
     history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
+    clearSetSweep();
     MD.clearEnded();
     MD.hideOverlay(overlay);
     suppressFlip = true;
@@ -301,6 +309,7 @@
     function mk(c, forceDown) { return c ? { id: 'ABCD'[c.s] + c.r + '-r' + (++uidSeq), r: c.r, s: c.s, faceUp: forceDown ? false : (c.faceUp !== false) } : null; }
     suitPref = (o.suits === 2 || o.suits === 4) ? o.suits : 1;
     clearDealAnimation();
+    clearSetSweep();
     suppressDealAnim = true;
     deal(o.seed >>> 0, !!o.daily, o.dailyKey || null);
     suppressDealAnim = false;
@@ -375,7 +384,23 @@
       MD.floatBadge(removed > 1 ? removed + '세트 완성!' : '세트 완성!', p && p.x, p && p.y, { chain: 1, ttl: 1100 });
     }
   }
-  function removeCompleteSets() {
+  // 완성 2단계 연출 타이머 정리(새 게임·복원·배우기 진입 등)
+  function clearSetSweep() {
+    for (var i = 0; i < setSweepTimers.length; i++) clearTimeout(setSweepTimers[i]);
+    setSweepTimers = [];
+    setSweepBusy = false;
+    pendingSetFlights = [];
+  }
+  // 지금 K→A 13장이 한 줄로 완성된 열 목록( 상태는 아직 그대로 둡니다 )
+  function completeColumns() {
+    var out = [];
+    for (var c = 0; c < 10; c++) if (isCompleteRun(state.tab[c])) out.push(c);
+    return out;
+  }
+  // 덱 나누기 후 10장이 다 날아 꽂힐 때까지의 시간(착지 기준)
+  function dealAnimMs(n) { return (n - 1) * DEAL_STAGGER_MS + DEAL_FLY_MS + 80; }
+
+  function removeCompleteSets(starts) {
     var removed = 0;
     for (var pass = 0; pass < 10; pass++) {
       var any = false;
@@ -387,7 +412,10 @@
           var runCards = col.slice(col.length - 13).map(function (cd) { return { r: cd.r, s: cd.s }; });
           col.length -= 13;
           state.completed.push(suit);
-          pendingSetFlights.push({ col: c, suit: suit, cards: runCards, slot: state.completed.length - 1, fan: colFans[c] || lastFanUp || 0 });
+          var fl = { col: c, suit: suit, cards: runCards, slot: state.completed.length - 1, fan: colFans[c] || lastFanUp || 0 };
+          // ① 착지 때의 열 위치 — 걷어가기 출발점입니다(열이 줄어든 뒤 다시 재지 않습니다).
+          if (starts && starts[c]) fl.start = starts[c];
+          pendingSetFlights.push(fl);
           flipExposed(col);
           removed++; any = true;
         }
@@ -397,13 +425,44 @@
     return removed;
   }
 
-  function move(src, dst) {
+  // K→A 완성 2단계 연출: ① 완성된 13장을 잠시 보여 주고(착지) → ② 완성 슬롯으로 걷어 갑니다.
+  //  · 그동안 setSweepBusy 로 카드 조작·덱 나누기·되돌리기를 잠급니다.
+  function startSetSweepLanding(cols, delayMs) {
+    setSweepBusy = true;
+    var land = (typeof delayMs === 'number' && delayMs >= 0) ? delayMs : SET_LAND_MS;
+    setMsg(cols.length > 1 ? cols.length + '개 줄에서 K→A 13장이 완성됐어요! 잠시 뒤 완성 슬롯으로 걷어 갑니다…' : 'K→A 13장 완성! 잠시 뒤 완성 슬롯으로 걷어 갑니다…');
+    setSweepTimers.push(setTimeout(function () {
+      if (!state) { setSweepBusy = false; return; }
+      var starts = {};
+      for (var i = 0; i < cols.length; i++) {
+        var colEl = tabRow.querySelector('.col[data-c="' + cols[i] + '"]');
+        if (colEl) { var rr = colEl.getBoundingClientRect(); if (rr && rr.width) starts[cols[i]] = { left: rr.left, top: rr.top }; }
+      }
+      var removed = removeCompleteSets(starts);
+      var wonNow = state.completed.length >= 8;
+      MD.sound('complete');
+      if (removed) { MD.confetti({ count: 90 }); setComboFx(removed); }
+      setMsg(removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)');
+      render(); stats();
+      if (!wonNow) persistSave();
+      var sweepMs = (MD.FLIP_MS || 720) + 13 * SET_SWEEP_STAGGER_MS + 160;
+      setSweepTimers.push(setTimeout(function () {
+        setSweepBusy = false;
+        if (!state) return;
+        if (wonNow) win();
+      }, sweepMs));
+    }, land));
+  }
+
+  function move(src, dst, opts) {
     if (!src || !dst || dst.z !== 't') return false;
     if (src.c === dst.c) return false;
+    if (setSweepBusy) return false; // 완성 세트 걷어가기 연출 중에는 다음 수를 받지 않습니다(중복 입력 잠금)
     var col = state.tab[src.c];
     if (!isValidSeq(col, src.i)) return false;
     var cards = col.slice(src.i);
     if (!canDropOnCol(cards[0], state.tab[dst.c])) return false;
+    var instant = !!(opts && opts.instant) || (MD.prefersReducedMotion && MD.prefersReducedMotion());
 
     history.push(snapshot());
     col.length = src.i;
@@ -412,14 +471,24 @@
     state.moves++; startTimer(); sel = null; hint = null; lastTap = null;
     if (MD.cancelHintFlow) MD.cancelHintFlow();
     MD.sound('place');
-    var removed = checkCompleteSets();
-    if (removed) setMsg(removed + '세트를 완성했습니다! (' + state.completed.length + ' / 8)');
-    if (state.completed.length >= 8) { win(); return true; }
-    if (removed) { MD.sound('complete'); MD.confetti({ count: 90 }); }
-    render();
-    if (removed) setComboFx(removed);
-    if (!removed) setDefaultMsg();
+    if (instant) {
+      var removedI = checkCompleteSets();
+      if (removedI) setMsg(removedI + '세트를 완성했습니다! (' + state.completed.length + ' / 8)');
+      if (state.completed.length >= 8) { win(); return true; }
+      if (removedI) { MD.sound('complete'); MD.confetti({ count: 90 }); }
+      render();
+      if (removedI) setComboFx(removedI);
+      if (!removedI) setDefaultMsg();
+      persistSave();
+      return true;
+    }
+    // ① 착지: 옮긴 카드(또는 카드 더미)가 목표 줄 아래로 날아가 K→A 13장이 한 줄로 완성된 모습을 먼저 보여 줍니다.
+    render(); stats();
+    var comp = completeColumns();
+    if (!comp.length) { setDefaultMsg(); persistSave(); return true; }
     persistSave();
+    // ② 걷어가기: 잠시 뒤 완성 슬롯으로 13장이 날아갑니다.
+    startSetSweepLanding(comp, SET_LAND_MS);
     return true;
   }
 
@@ -557,7 +626,7 @@
 
   function dealStock(opts) {
     var animate = !(opts && opts.animate === false) && !MD.prefersReducedMotion();
-    if (dealing && animate) return; // 촤라락 배급 중 중복 탭 무시
+    if ((dealing && animate) || setSweepBusy) return; // 촤라락 배급·세트 걷어가기 연출 중 중복 탭 무시
     if (state.won) return;
     if (!state.stock.length) { MD.toast('덱에 남은 카드가 없습니다.'); return; }
     for (var i = 0; i < 10; i++) {
@@ -578,6 +647,17 @@
     state.moves++; startTimer(); sel = null; hint = null;
     if (MD.cancelHintFlow) MD.cancelHintFlow();
     MD.sound('draw');
+    var compD = completeColumns();
+    if (animate && compD.length) {
+      // ① 착지: 나눈 카드가 각 줄에 날아 꽂혀 K→A 13장이 완성된 모습을 보여 준 뒤 → ② 걷어가기
+      render(); stats();
+      setMsg('10줄에 새 카드를 1장씩 나눴습니다. 덱에 ' + state.stock.length + '장 남았습니다.');
+      if (state.stock.length === 0) MD.toast('마지막 덱까지 나눴습니다.');
+      startDealAnimation(dealt, stockRect);
+      persistSave();
+      startSetSweepLanding(compD, dealAnimMs(dealt.length));
+      return;
+    }
     var removed = checkCompleteSets();
     if (state.completed.length >= 8) { win(); return; }
     if (removed) { MD.sound('complete'); MD.confetti({ count: 90 }); }
@@ -590,6 +670,7 @@
   }
 
   function undo() {
+    if (setSweepBusy) { MD.toast('세트를 걷어 가는 중입니다…'); return; }
     if (!history.length) { MD.toast('되돌릴 수 있는 이동이 없습니다.'); return; }
     if (MD.cancelHintFlow) MD.cancelHintFlow();
     restore(history.pop());
@@ -633,6 +714,7 @@
     if (!dst) return false;
     var cards = state.tab[src.c].slice(src.i);
     if (!move(src, dst)) return false;
+    if (setSweepBusy) return true; // K→A 완성: 착지 → 걷어가기 안내 문구를 유지합니다
     if (!state.won) setMsg(MD.cardText(cards[0]) + (cards.length > 1 ? ' ' + cards.length + '장 묶음을 ' : ' 카드를 ') + (dst.c + 1) + '번째 줄로 자동 이동했습니다.');
     return true;
   }
@@ -688,7 +770,7 @@
   }
 
   function showHint() {
-    if (dealing) return;
+    if (dealing || setSweepBusy) return;
     if (!state || state.won) return;
     if (MD.hintBlocked && MD.hintBlocked()) { MD.toast('무힌트 챌린지 중에는 힌트를 쓸 수 없어요 — 챌린지를 끄면 다시 사용할 수 있어요.'); return; }
     state.hintUsed = true;
@@ -956,8 +1038,9 @@
     var slots = inner.querySelectorAll('.sp-sets .set-slot');
     flights.forEach(function (fl) {
       var colEl = tabRow.querySelector('.col[data-c="' + fl.col + '"]');
-      if (!colEl) return;
-      var cr = colEl.getBoundingClientRect();
+      // ① 착지 순간에 기록해 둔 시작 위치(없으면 지금 열 위치로 대체)
+      var cr = fl.start ? { left: fl.start.left, top: fl.start.top } : (colEl ? colEl.getBoundingClientRect() : null);
+      if (!cr) return;
       var fan = fl.fan || lastFanUp || 0;
       var sr = slots[fl.slot] ? slots[fl.slot].getBoundingClientRect() : null;
       var tx, ty;
@@ -1081,7 +1164,7 @@
 
   var DROP_SEL = '#tabRow .col';
   inner.addEventListener('pointerdown', function (e) {
-    if (dealing) return; // 덱 나누기 촤라락 애니메이션 중에는 카드 조작을 잠시 잠급니다.
+    if (dealing || setSweepBusy) return; // 덱 나누기 촤라락·세트 걷어가기 연출 중에는 카드 조작을 잠시 잠급니다.
     if (!state || state.won) return; // 끝난 판(승리·시간 초과)은 카드 조작을 받지 않습니다
     if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
@@ -1152,7 +1235,7 @@
   });
 
   inner.addEventListener('dblclick', function (e) {
-    if (dealing) return;
+    if (dealing || setSweepBusy) return;
     if (MD.oneTapOn()) return; // 원탭 ON이면 첫 클릭에서 이미 이동했으므로 두 번 이동하지 않음
     var cardEl = e.target.closest ? e.target.closest('.playing-card') : null;
     if (!cardEl || cardEl.dataset.z !== 't') return;
@@ -1205,7 +1288,7 @@
   MD.setChallengeHooks && MD.setChallengeHooks({
     freeze: function () {
       if (!state || state.won) return false;
-      clearDealAnimation(); stopTimer(); state.won = true; sel = null; hint = null;
+      clearDealAnimation(); clearSetSweep(); stopTimer(); state.won = true; sel = null; hint = null;
       MD.cancelHintFlow && MD.cancelHintFlow();
       clearSave(); render();
       return true;
@@ -1304,6 +1387,7 @@
   var tutSaved = null;
   function tutEnter() {
     if (typeof clearDealAnimation === 'function') clearDealAnimation();
+    clearSetSweep();
     if (MD.cancelHintFlow) MD.cancelHintFlow();
     MD.hideOverlay(overlay);
     tutSaved = { state: state, history: history.slice(), sel: sel, hint: hint, lastTap: lastTap, lastOneTap: lastOneTap };
@@ -1316,6 +1400,7 @@
   }
   function tutExit() {
     if (typeof clearDealAnimation === 'function') clearDealAnimation();
+    clearSetSweep();
     if (tutSaved) {
       state = tutSaved.state; history = tutSaved.history; sel = tutSaved.sel; hint = tutSaved.hint;
       lastTap = tutSaved.lastTap; lastOneTap = tutSaved.lastOneTap; tutSaved = null;
@@ -1326,6 +1411,7 @@
   }
   function tutRestart() {
     if (typeof clearDealAnimation === 'function') clearDealAnimation();
+    clearSetSweep();
     state = tutBuildState(); history = []; sel = null; hint = null;
     suppressFlip = true; render(); suppressFlip = false;
     setMsg('배우기 — 반짝이는 카드를 차례대로 눌러 보세요.');
@@ -1413,7 +1499,7 @@
       } else if (op.t === 'T2T') {
         var col = state.tab[op.to];
         if (col.length < op.k) return -3;
-        if (!move({ z: 't', c: op.to, i: col.length - op.k }, { z: 't', c: op.from })) return -4;
+        if (!move({ z: 't', c: op.to, i: col.length - op.k }, { z: 't', c: op.from }, { instant: true })) return -4;
       }
       if (state.won || state.completed.length >= 8) return state.completed.length;
     }
@@ -1436,11 +1522,14 @@
         if (patch.tab) state.tab = patch.tab.map(function (col) { return col.map(mk); });
         if (patch.stock) state.stock = patch.stock.map(function (c) { var x = mk(c); x.faceUp = false; return x; });
         if (patch.completed) state.completed = patch.completed.slice();
+        clearSetSweep();
         state.won = false; history = []; sel = null; hint = null; lastTap = null; lastOneTap = null;
         suppressFlip = true; render(); suppressFlip = false; stats(); return true;
       },
-      move: function (src, dst) { return move(src, dst); },
+      move: function (src, dst, opts) { return move(src, dst, opts || { instant: true }); },
       dealStock: function (opts) { dealStock(opts); return true; },
-      dealing: function () { return dealing; } };
+      dealing: function () { return dealing; },
+      setSweeping: function () { return setSweepBusy; },
+      completeColumns: function () { return completeColumns(); } };
   }
 })();

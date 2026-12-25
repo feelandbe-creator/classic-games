@@ -20,7 +20,8 @@
   var GAME_NAMES = {
     freecell: '프리셀', klondike: '클론다이크', spider: '스파이더',
     sudoku: '스도쿠', minesweeper: '지뢰찾기', mahjong: '마작 솔리테어',
-    shisensho: '사천성', gomoku: '오목', 'block-puzzle': '블록 퍼즐'
+    shisensho: '사천성', gomoku: '오목', 'block-puzzle': '블록 퍼즐',
+    pyramid: '피라미드 솔리테어', nonogram: '노노그램', 'game-2048': '2048'
   };
 
 
@@ -93,7 +94,10 @@
     shisensho: '<rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/>',
     gomoku: '<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>',
     blockpuzzle: '<rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8" fill="currentColor" stroke="none"/>',
-    learn: '<path d="M3.2 9.2 12 5l8.8 4.2L12 13.4 3.2 9.2Z"/><path d="M6.4 11.2v4.2c1.6 1.4 3.4 2.1 5.6 2.1s4-.7 5.6-2.1v-4.2"/><path d="M20.8 9.4v4.6"/>'
+    learn: '<path d="M3.2 9.2 12 5l8.8 4.2L12 13.4 3.2 9.2Z"/><path d="M6.4 11.2v4.2c1.6 1.4 3.4 2.1 5.6 2.1s4-.7 5.6-2.1v-4.2"/><path d="M20.8 9.4v4.6"/>',
+    pyramid: '<path d="M12 3.4 3.4 20.6h17.2L12 3.4Z"/><path d="M8.6 12.6h6.8M6.6 16.6h10.8M10.6 8.6h2.8"/>',
+    nonogram: '<rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><rect x="4.2" y="4.2" width="3.6" height="3.6" rx=".5" fill="currentColor" stroke="none"/><rect x="16.2" y="16.2" width="3.6" height="3.6" rx=".5" fill="currentColor" stroke="none"/>',
+    game2048: '<rect x="3" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="1.8"/><path d="M17.2 13.6v7.2M13.6 17.2h7.2"/>'
   };
   function icon(name, size) {
     var p = ICON_PATHS[name];
@@ -540,7 +544,10 @@
   var STATS_KEY = 'stats';
   var RECENT_KEY = 'recent';
   var DAY_KEEP = 21; // 일자별 전적 보관 일수(오늘 화면용 · 누적은 byMode에 계속 보관)
-  var GAME_IDS = ['freecell', 'klondike', 'spider', 'sudoku', 'minesweeper', 'mahjong', 'shisensho', 'gomoku', 'block-puzzle'];
+  var GAME_IDS = ['freecell', 'klondike', 'spider', 'pyramid', 'sudoku', 'minesweeper', 'mahjong', 'shisensho', 'gomoku', 'block-puzzle', 'nonogram', 'game-2048'];
+  // 점수형 게임(한 판 종료 시 최고 점수 기록을 따로 보관하는 게임): 게임 id → 설정 키
+  var SCORE_BEST_KEY = { 'block-puzzle': 'block-puzzle:best', 'game-2048': 'game-2048:best' };
+  function isScoreGame(game) { return !!SCORE_BEST_KEY[game]; }
   // 게임별 난이도·모드 구분 (홈 '게임 전적'과 게임 내 기록이 같은 기준을 쓴다)
   var GAME_MODES = {
     freecell: [ { id: 'standard', name: '기본' }, { id: 'daily', name: '오늘의 도전' } ],
@@ -549,9 +556,12 @@
     sudoku: [ { id: 'easy', name: '쉬움' }, { id: 'medium', name: '보통' }, { id: 'hard', name: '어려움' } ],
     minesweeper: [ { id: 'beginner', name: '초급' }, { id: 'intermediate', name: '중급' }, { id: 'expert', name: '고급' } ],
     mahjong: [ { id: 'turtle', name: '거북이' }, { id: 'fortress', name: '성' }, { id: 'pyramid', name: '피라미드' } ],
+    pyramid: [ { id: 'standard', name: '기본' }, { id: 'daily', name: '오늘의 도전' } ],
     shisensho: [ { id: 'standard', name: '기본' }, { id: 'daily', name: '오늘의 도전' } ],
     gomoku: [ { id: 'easy', name: 'AI 초급' }, { id: 'medium', name: 'AI 중급' }, { id: 'expert', name: 'AI 고급' } ],
-    'block-puzzle': [ { id: 'classic', name: '일반 10×10' }, { id: 'wide', name: '넓은 판 12×12' }, { id: 'challenge', name: '도전' }, { id: 'daily', name: '오늘의 도전' } ]
+    'block-puzzle': [ { id: 'classic', name: '일반 10×10' }, { id: 'wide', name: '넓은 판 12×12' }, { id: 'challenge', name: '도전' }, { id: 'daily', name: '오늘의 도전' } ],
+    nonogram: [ { id: 'easy', name: '입문 5×5' }, { id: 'medium', name: '보통 10×10' }, { id: 'hard', name: '어려움 15×15' } ],
+    'game-2048': [ { id: 'normal', name: '일반 4×4' }, { id: 'wide', name: '넓은 판 5×5' }, { id: 'daily', name: '오늘의 도전' } ]
   };
   var LEGACY_MODE = 'legacy';
   function blankModeEntry() { return { wins: 0, losses: 0, bestTime: null, bestScore: null, bestMoves: null }; }
@@ -575,6 +585,18 @@
     if (game === 'block-puzzle') {
       if (mode === 'daily' || opts.daily) return 'daily';
       return (mode === 'wide' || mode === 'challenge') ? mode : 'classic';
+    }
+    if (game === 'pyramid') {
+      if (mode === 'daily' || mode === 'standard') return mode;
+      return opts.daily ? 'daily' : 'standard';
+    }
+    if (game === 'nonogram') {
+      if (mode === 'daily') return 'medium'; // 오늘의 퍼즐은 보통(10×10)과 같다
+      return (mode === 'easy' || mode === 'hard') ? mode : 'medium';
+    }
+    if (game === 'game-2048') {
+      if (mode === 'daily' || opts.daily) return 'daily';
+      return mode === 'wide' ? 'wide' : 'normal';
     }
     return mode || 'default';
   }
@@ -658,6 +680,9 @@
       shisensho: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       gomoku: { wins: 0, losses: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       'block-puzzle': { wins: 0, losses: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
+      pyramid: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
+      nonogram: { wins: 0, bestTime: {} },
+      'game-2048': { wins: 0, losses: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       byMode: {},
       byDay: {},
       daily: {}
@@ -683,7 +708,7 @@
     var dk = opts.dateKey || dateKey();
     var mode = normalizeMode(game, opts);
     g.wins = (g.wins || 0) + 1;
-    if (game === 'freecell' || game === 'klondike' || game === 'spider' || game === 'mahjong' || game === 'shisensho' || game === 'gomoku') {
+    if (game === 'freecell' || game === 'klondike' || game === 'spider' || game === 'pyramid' || game === 'mahjong' || game === 'shisensho' || game === 'gomoku') {
       if (g.lastWinDate === dk || g.lastWinDate === prevDateKey(new Date(dk + 'T12:00:00'))) {
         g.streak = (g.streak || 0) + 1;
       } else g.streak = 1;
@@ -691,7 +716,7 @@
       g.lastWinDate = dk;
     }
     if (typeof opts.time === 'number' && opts.time >= 0) {
-      if (game === 'sudoku' || game === 'minesweeper') {
+      if (game === 'sudoku' || game === 'minesweeper' || game === 'nonogram') {
         if (!g.bestTime) g.bestTime = {};
         var mk = opts.mode || 'default';
         if (g.bestTime[mk] == null || opts.time < g.bestTime[mk]) g.bestTime[mk] = opts.time;
@@ -744,7 +769,7 @@
       if (opts.noHint) awardBadge('no-hint');
       if (game === 'gomoku' && totalWins > 0 && ((s.gomoku && s.gomoku.wins) || 0) >= 3) awardBadge('gomoku3');
       if (opts.daily) { awardBadge('daily-first'); markStreak('daily', dk); }
-      if ((game === 'freecell' || game === 'klondike' || game === 'spider') && typeof opts.time === 'number' && opts.time <= 180) awardBadge('speedster');
+      if ((game === 'freecell' || game === 'klondike' || game === 'spider' || game === 'pyramid') && typeof opts.time === 'number' && opts.time <= 180) awardBadge('speedster');
       if (clearedGames >= 5) awardBadge('explorer');
       if (totalWins >= 10) awardBadge('veteran');
     } catch (eBadge) { /* 배지 실패는 기록에 영향 없음 */ }
@@ -843,20 +868,20 @@
     if (!e) return blankModeEntry();
     return { wins: e.wins || 0, losses: e.losses || 0, bestTime: (typeof e.bestTime === 'number') ? e.bestTime : null };
   }
-  // 점수형 게임(블록 퍼즐): 한 판이 끝날 때까지 두면 기록이 남습니다 → ‘N판’으로 표시하고 최고 점수는 md:block-puzzle:best 를 읽습니다.
-  function bestScoreMap() { var m = get('block-puzzle:best', {}); return (m && typeof m === 'object') ? m : {}; }
+  // 점수형 게임(블록 퍼즐·2048): 한 판이 끝날 때까지 두면 기록이 남습니다 → ‘N판’으로 표시하고 최고 점수는 md:<game>:best 를 읽습니다.
+  function bestScoreMap(game) { var m = get(SCORE_BEST_KEY[game || 'block-puzzle'] || 'block-puzzle:best', {}); return (m && typeof m === 'object') ? m : {}; }
   function gsPlayText(rec, game) {
     var w = rec.wins || 0, l = rec.losses || 0;
     if (w + l === 0) return '';
-    if (game === 'block-puzzle') return (w + l) + '판';
+    if (isScoreGame(game)) return (w + l) + '판';
     return w + '승' + (l > 0 ? ' ' + l + '패' : '');
   }
   function gsAllText(rec, game, mode) {
     var parts = [];
     var p = gsPlayText(rec, game);
     if (p) parts.push(p);
-    if (game === 'block-puzzle') {
-      var bs = bestScoreMap()[mode];
+    if (isScoreGame(game)) {
+      var bs = bestScoreMap(game)[mode];
       if (typeof bs === 'number' && bs > 0) parts.push('최고 ' + commaNum(bs) + '점');
       return parts.length ? parts.join(' · ') : '—';
     }
@@ -867,7 +892,7 @@
   }
   function gsTotalText(rec, game) {
     var w = rec.wins || 0, l = rec.losses || 0;
-    if (game === 'block-puzzle') return (w + l) + '판';
+    if (isScoreGame(game)) return (w + l) + '판';
     return w + '승' + (l > 0 ? ' ' + l + '패' : '');
   }
   function gsSum(container, game) {
@@ -884,7 +909,7 @@
   function gsPaintRow(row, mode, today, all, game) {
     var tEl = row.querySelector('[data-gs-cell="' + mode + ':today"]');
     var aEl = row.querySelector('[data-gs-cell="' + mode + ':all"]');
-    var isBp = game === 'block-puzzle';
+    var isBp = isScoreGame(game);
     if (tEl) {
       tEl.textContent = gsPlayText(today, game) || '—';
       tEl.title = (today.wins + today.losses > 0) ? ('오늘 ' + gsTotalText(today, game)) : '오늘 기록 없음';
@@ -894,7 +919,7 @@
       var tip = ['누적 ' + gsTotalText(all, game)];
       if (!isBp && all.losses > 0) tip.push('승률 ' + Math.round(all.wins / (all.wins + all.losses) * 100) + '%');
       if (isBp) {
-        var bs = bestScoreMap()[mode];
+        var bs = bestScoreMap(game)[mode];
         if (typeof bs === 'number' && bs > 0) tip.push('최고 점수 ' + commaNum(bs) + '점');
       } else if (all.bestTime != null) tip.push('최고 기록 ' + fmtTime(all.bestTime));
       aEl.title = (all.wins + all.losses > 0 || all.bestTime != null) ? tip.join(' · ') : '누적 기록 없음';
@@ -2067,6 +2092,29 @@
       }, FLIP_REVEAL_MS + 30);
     })(el);
   }
+  // ---- 목적지 더미 '쌓임' 언더레이 (20261225g) ----
+  //  · 카드가 홈칸(파운데이션)이나 버린 더미로 날아가는(FLIP .flipping) 동안, 그 자리에 있던
+  //    직전 맨 위 카드를 목적지에 깔아 둡니다. → 날아가는 동안에도 목적지가 텅 비어 보이지 않고
+  //    "기존 더미 위에 새 카드가 얹히는" 느낌이 납니다.
+  //  · 비행이 끝나면(FLIP_MS + 220ms) 조용히 제거합니다. 비행 중이 아니면 아무것도 만들지 않습니다.
+  //  · 데이터 속성(data-uid·data-z)은 붙이지 않아 FLIP 짝짓기·조작 선택자에 끼어들지 않습니다.
+  function pileUnderlay(pile, prev, top, beforeEl) {
+    if (!pile || !prev || !top || prefersReducedMotion()) return null;
+    if (!top.classList.contains('flipping')) return null;
+    if (pile.querySelector('.playing-card.found-under')) return null;
+    var under = createCardEl({ r: prev.r, s: prev.s }, true);
+    under.classList.add('found-under');
+    under.setAttribute('aria-hidden', 'true');
+    under.removeAttribute('data-uid');
+    under.removeAttribute('data-z');
+    under.removeAttribute('data-i');
+    under.removeAttribute('data-c');
+    under.style.pointerEvents = 'none';
+    if (beforeEl && beforeEl.parentNode === pile) pile.insertBefore(under, beforeEl);
+    else pile.insertBefore(under, pile.firstChild);
+    setTimeout(function () { if (under && under.parentNode) under.parentNode.removeChild(under); }, FLIP_MS + 220);
+    return under;
+  }
   function playFlip(root, prev, opts) {
     if (!root || !prev || prefersReducedMotion()) return 0;
     opts = opts || {};
@@ -2489,7 +2537,8 @@
   //  · 넓은 화면(>720px)으로 돌아오면 원래 자리(.tb-stats / 툴바)로 되돌립니다. 같은 DOM 노드를 옮겨 붙이므로 ID·기능은 그대로입니다.
   var MOBILE_STATUS_STATS = {
     freecell: ['stat-moves'], klondike: ['stat-moves'], spider: ['stat-moves'],
-    gomoku: ['stat-moves'], 'block-puzzle': ['stat-score', 'stat-lines']
+    gomoku: ['stat-moves'], 'block-puzzle': ['stat-score', 'stat-lines'],
+    pyramid: ['stat-left', 'stat-moves'], nonogram: ['stat-time'], 'game-2048': ['stat-score', 'stat-best', 'stat-time']
   };
   var MOBILE_BELOW_BAR = {
     minesweeper: ['btn-flag', '.game-toolbar .seg[aria-label="난이도"]']
@@ -2742,7 +2791,7 @@
   //  · md:stats(승수·연승·최고 기록·오늘의 도전 완료)와 게임 설정을 짧은 코드로 내보내고,
   //    다른 기기에서 붙여넣어 '합치기' 또는 '덮어쓰기'로 복원합니다. 서버 전송·로그인 없음.
   //  · 형식: MD1.<base64url(JSON)>.<FNV-1a 체크섬(base36)>
-  var BACKUP_SETTING_KEYS = ['bigfont', 'table-theme', 'fourcolor', 'thumbbar', 'sound', 'autofound', 'autocomplete', 'onepoint', 'ambient', 'block-puzzle:best'];
+  var BACKUP_SETTING_KEYS = ['bigfont', 'table-theme', 'fourcolor', 'thumbbar', 'sound', 'autofound', 'autocomplete', 'onepoint', 'ambient', 'block-puzzle:best', 'game-2048:best'];
   var backupPending = null;
   function readRawSetting(k) { try { return window.localStorage.getItem('md:' + k); } catch (e) { return null; } }
   function writeRawSetting(k, v) { try { if (v == null) window.localStorage.removeItem('md:' + k); else window.localStorage.setItem('md:' + k, v); } catch (e) { /* noop */ } }
@@ -3074,7 +3123,10 @@
     { id: 'mahjong', name: '마작 솔리테어', file: 'mahjong.html' },
     { id: 'shisensho', name: '사천성', file: 'shisensho.html' },
     { id: 'gomoku', name: '오목', file: 'gomoku.html' },
-    { id: 'block-puzzle', name: '블록 퍼즐', file: 'block-puzzle.html' }
+    { id: 'block-puzzle', name: '블록 퍼즐', file: 'block-puzzle.html' },
+    { id: 'pyramid', name: '피라미드 솔리테어', file: 'pyramid.html' },
+    { id: 'nonogram', name: '노노그램', file: 'nonogram.html' },
+    { id: 'game-2048', name: '2048', file: 'game-2048.html' }
   ];
   function dailyGameInfo(id) {
     for (var i = 0; i < DAILY_GAMES.length; i++) if (DAILY_GAMES[i].id === id) return DAILY_GAMES[i];
@@ -3332,6 +3384,7 @@
     freecell: 'freecell.html', klondike: 'klondike.html', spider: 'spider.html', sudoku: 'sudoku.html',
     minesweeper: 'minesweeper.html', mahjong: 'mahjong.html', shisensho: 'shisensho.html', gomoku: 'gomoku.html',
     'block-puzzle': 'block-puzzle.html',
+    pyramid: 'pyramid.html', nonogram: 'nonogram.html', 'game-2048': 'game-2048.html',
     daily: 'daily-puzzle.html', guides: 'guides.html'
   };
   function gamePageFile(game) { return GAME_FILES[game] || (game ? game + '.html' : currentPageFile()); }
@@ -4488,7 +4541,7 @@
     prepareDropZones: prepareDropZones, hoverDropZone: hoverDropZone,
     clearDropZones: clearDropZones, setDropHover: setDropHover,
     closestEl: closestEl,
-    captureRects: captureRects, playFlip: playFlip, prefersReducedMotion: prefersReducedMotion,
+    captureRects: captureRects, playFlip: playFlip, pileUnderlay: pileUnderlay, prefersReducedMotion: prefersReducedMotion,
     FLIP_MS: FLIP_MS, FLIP_EASE: FLIP_EASE, AUTO_STEP_MS: AUTO_STEP_MS, FLIP_REVEAL_MS: FLIP_REVEAL_MS,
     sound: playSound, soundEnabled: soundEnabled, bindSoundToggle: bindSoundToggle,
     icon: icon, iconLabelHtml: iconLabelHtml, ICON_PATHS: ICON_PATHS, EMOJI_ICON_MAP: EMOJI_ICON_MAP,
