@@ -728,7 +728,7 @@ def main():
         page.locator("#btn-cal").click(); page.wait_for_timeout(220)
         cl = page.evaluate("""() => { const m = document.getElementById('dailyCalModal'); const tk = MD.dateKey(); const cell = document.querySelector('.cal-cell[data-cal-date="' + tk + '"]');
           return { shown: !m.hidden, chips: document.querySelectorAll('#calGames .cal-game-chip').length, today: !!cell, month: document.getElementById('calMonthLabel').textContent }; }""")
-        check("라이브 1단계", "게임 화면 ‘지난 도전’ 달력 모달: 게임 칩 8개 · 이번 달 · 오늘 날짜 칸 표시", cl["shown"] and cl["chips"] == 8 and cl["today"], str(cl))
+        check("라이브 1단계", "게임 화면 ‘지난 도전’ 달력 모달: 게임 칩 11개(클리어 기록 있는 11게임) · 이번 달 · 오늘 날짜 칸 표시", cl["shown"] and cl["chips"] == 11 and cl["today"], str(cl))
         page.screenshot(path=str(PROJECT / "preview-live-calendar-modal.png"))
         page.locator("#calClose").click(); page.wait_for_timeout(100)
 
@@ -2045,8 +2045,6 @@ def main():
         tmp.screenshot(path=str(PROJECT / "preview-live-20261225c-home-mobile.png"))
         tmctx.close()
 
-        mctx.close()
-
         # ================= 라이브 20261225c: 카드 뒤집기 애니메이션 · 자동 이동 완화 · 스파이더 클릭 버그 · 클리어 판 중복 방지 =================
         f_cat = "라이브 20261225c 뒤집기·자동이동"
         EASE_NEW = "cubic-bezier(0.3, 0.55, 0.22, 1)"
@@ -2475,11 +2473,11 @@ def main():
         g3ng = g3p.evaluate("""() => { const s = window.__mdTest.state(); const vers = Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ');
             const cells = document.querySelectorAll('.ng-cell').length; const first = document.querySelectorAll('.ng-cell')[0]; const r = first ? first.getBoundingClientRect() : null;
             return { cells: cells, vers: vers, title: document.title, filled: document.getElementById('stat-filled').textContent, inView: !!r && r.top >= 0 && r.bottom <= 900 && r.left >= 0 && r.right <= 1440 }; }""")
-        check(g3_cat, "라이브 노노그램: 5×5 입문 퍼즐 25칸 · 숫자 단서 · v=20261225g · 화면 안",
-              g3ng["cells"] == 25 and "nonogram" in g3ng["vers"] and "v=20261225g" in g3ng["vers"] and g3ng["inView"] and "노노그램" in g3ng["title"] and g3ng["filled"].startswith("0/"), str(g3ng)[:220])
+        check(g3_cat, "라이브 노노그램: 10×10 기본 퍼즐 100칸 · 숫자 단서 · v=20261225g · 화면 안",
+              g3ng["cells"] == 100 and "nonogram" in g3ng["vers"] and "v=20261225g" in g3ng["vers"] and g3ng["inView"] and "노노그램" in g3ng["title"] and g3ng["filled"].startswith("0/"), str(g3ng)[:220])
         g3p.locator(".ng-cell[data-i='0']").click(); g3p.wait_for_timeout(220)
         g3ngc = g3p.evaluate("() => ({ filled: document.getElementById('stat-filled').textContent, has: document.querySelector(\".ng-cell[data-i='0']\").classList.contains('filled') })")
-        check(g3_cat, "라이브 노노그램 조작: 첫 칸 클릭 → 채움(1/25) · 칸 수 표시 갱신", g3ngc["has"] and g3ngc["filled"].startswith("1/"), str(g3ngc))
+        check(g3_cat, "라이브 노노그램 조작: 첫 칸 클릭 → 채움(1/100) · 칸 수 표시 갱신", g3ngc["has"] and g3ngc["filled"].startswith("1/"), str(g3ngc))
         g3p.locator("#btn-hint").click(); g3p.wait_for_timeout(360)
         g3ngh = g3p.evaluate("""() => { const b = document.getElementById('hintBubble'); return { show: b.classList.contains('show'), step: +b.dataset.step, text: (b.querySelector('.hb-text') || {}).textContent || '', marks: document.querySelectorAll('.ng-cell.ng-hint').length }; }""")
         check(g3_cat, "라이브 노노그램 힌트 1단계 말풍선(어디를 볼지) · 노란 테두리 힌트 칸 표시",

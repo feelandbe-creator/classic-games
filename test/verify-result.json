@@ -1,11 +1,11 @@
 {
-  "passed": 1404,
+  "passed": 1593,
   "failed": 0,
-  "total": 1404,
+  "total": 1593,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-25 20:08:36",
-  "note": "v=20261225f — 전체를 14개 배치(데스크톱·다크 321 · 모바일 코어 168 · 업그레이드·종료 배너 108 · 카드 가시성·전적 83 · 1·2단계·원탭 131 · 가로·신규 81 · 아이콘 모션·블록퍼즐·자동저장 117 · 도파민 61 · 배우기 78 · 툴바·다크대비 84 · 브랜드·홈·툴바 미리보기 79 · 20261225c 45 · 20261225d/e 36 · 20261225f 페이지 로고 12)로 나눠 실행, 모두 ALL PASS(콘솔 에러 0 · 요청 실패 0 · 외부 요청 0). 신규 12항목: 페이지 로고 3안(헤더·사이드바 인라인 SVG — HTML 15개 자리 2곳·그라데이션 id 8개 고유·옛 카드 로고 0, styles.css·빌더, 데스크톱 40×40·다크 링·캔버스 렌더 색(아이보리/그린/금빛), 대표 9개 페이지, 모바일 36×36 헤더·드로어)."
+  "timestamp": "2026-12-25 22:37:07",
+  "note": "v=20261225g — 단일 전체 실행이 셸 1회 제한(300초)을 넘어 test/verify.py를 21개 MD_ONLY 배치로 나눠 전 함수(58개)를 실행했습니다(각 배치 RESULT: ALL PASS · 콘솔 에러 0 · 요청 실패 0 · 외부 요청 0). 배치별 통과 수: A 68(index_desktop·static_pages·html_static·home_records·guide_screenshot) · B 144(mobile·mobile_compact) · C 12(home_stats·game_page_stats) · D 126(freecell·klondike·sudoku·minesweeper(102) + spider(24, res_D2)) · E 166(mahjong·shisensho·gomoku·dark_game·tabs·3종 모바일) · F 46(upgrades·upgrades_mobile·desktop_onetap) · G 75(end_banner·card_visibility·card_auto_rules) · H 68(stage1_ui(43) + stage1_record_tools(25, res_H2)) · I 64(stage2_noguess·stage2_review·card_realism) · J 52(landscape_immersive·landscape_cards(32) + onetap_polish(20, res_J2)) · K 95(new_features_20261224·block_puzzle·block_puzzle_mobile) · L 71(20261224b_icons_motion·20261224d_autosave_modal_motion) · M 61(20261224e_dopamine) · N 102(20261224f_tutorial (12게임)) · O 102(20261224g_toolbar_stable·20261224h_dark_contrast) · P 16(20261224i_brand(12) + 20261224i_home_flow(4, res_P2)) · Q 78(20261225b_toolbar_preview (12게임)) · R 28(20261225c_flip_motion·20261225c_spider_fix) · S 18(20261225c_cleared_no_repeat) · T 51(20261225d_landscape_modal·20261225e_icons·20261225f_logo) · U 150(diff_features + 20261225g_new_games(83) + 20261225g_spider_set_landing + 20261225g_foundation_stack(25)) = 합계 1593. 재실행으로 대체된 배치(spider D2·stage1_record_tools H2·onetap_polish J2·home_flow P2)는 최종 값만 반영. 신규/변경: 피라미드·노노그램·2048 12종 확장 검증 + 스파이더 K→A 2단계(착지 320ms→걷어가기 FLIP 720ms·입력 잠금) + 홈칸/버린 더미 쌓임 언더레이(클론다이크·프리셀)."
 }
