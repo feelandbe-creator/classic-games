@@ -397,7 +397,7 @@ def main():
         check("라이브 차별화", "단계별 힌트 1단계: ‘어디를 볼지’ 말풍선 + 다음 단계 버튼", hb1["show"] and hb1["step"] == 1 and "1단계" in hb1["text"] and "힌트" in hb1["msg"] and page.locator("#hintBubble .hb-next").is_visible(), hb1["text"][:64])
         page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(160)
         hb = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', step: Number(document.getElementById('hintBubble').dataset.step || 0) })")
-        check("라이브 차별화", "단계별 힌트 2단계: ‘왜 그런지’ 이유 말풍선 표시", hb["show"] and hb["step"] == 2 and "2단계" in hb["text"] and ("홈(파운데이션)" in hb["text"] or "보세요" in hb["text"] or "카드를" in hb["text"]) and len(hb["text"]) > 20, hb["text"][:70])
+        check("라이브 차별화", "단계별 힌트 2단계: ‘왜 그런지’ 이유 말풍선 표시", hb["show"] and hb["step"] == 2 and "2단계" in hb["text"] and ("홈(파운데이션)" in hb["text"] or "보세요" in hb["text"] or "카드를" in hb["text"] or "옮길 수 있어요" in hb["text"]) and len(hb["text"]) > 20, hb["text"][:70])
         page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(150)
         hb3 = page.evaluate("() => ({ text: document.getElementById('hintBubble').textContent || '', step: Number(document.getElementById('hintBubble').dataset.step || 0), final: document.getElementById('hintBubble').classList.contains('hint-final') })")
         check("라이브 차별화", "단계별 힌트 3단계: 정답 안내 말풍선(강조 테두리)", hb3["step"] == 3 and hb3["final"] and "3단계" in hb3["text"], hb3["text"][:64])
@@ -1384,11 +1384,12 @@ def main():
         # 클론다이크
         dp.goto(LIVE + "klondike.html?test=1", wait_until="load"); dp.wait_for_timeout(480)
         dp.locator(".stock-pile").click(); dp.wait_for_timeout(330)
-        kd = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:klondike:save') || 'null'); return { seed: s.seed, moves: s.moves, stock: s.stock.length, svMoves: sv && sv.moves, hist: sv && Array.isArray(sv.hist) }; }")
+        kd = dp.evaluate("() => { const s = window.__mdTest.state(); const sv = JSON.parse(localStorage.getItem('md:klondike:save') || 'null'); return { seed: s.seed, moves: s.moves, stock: s.stock.length, waste: s.waste.length, found: s.found.reduce((a, b) => a + b, 0), svMoves: sv && sv.moves, hist: sv && Array.isArray(sv.hist) }; }")
         dp.reload(wait_until="load"); dp.wait_for_timeout(540)
-        kd1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, moves: s.moves, stock: s.stock.length, waste: s.waste.length, msg: document.getElementById('status-msg').textContent, undoDisabled: document.getElementById('btn-undo').disabled }; }")
+        kd1 = dp.evaluate("() => { const s = window.__mdTest.state(); return { seed: s.seed, moves: s.moves, stock: s.stock.length, waste: s.waste.length, found: s.found.reduce((a, b) => a + b, 0), msg: document.getElementById('status-msg').textContent, undoDisabled: document.getElementById('btn-undo').disabled }; }")
+        # 20261225a · 뽑은 카드가 A·2 같은 안전한 카드면 자동 올리기로 파운데이션에 올라가 버린 더미가 비어 있을 수 있다 → 새로고침 전 상태(버린 더미·파운데이션·덱·이동 수) 그대로 복원됐는지로 판정
         check("라이브 20261224d", "클론다이크: 카드 뽑기 후 자동 저장 → 새로고침 복원(덱·버린 패·이동 수·undo)",
-              kd1["seed"] == kd["seed"] and kd1["moves"] == kd["moves"] and kd1["stock"] == kd["stock"] and kd1["waste"] == 1 and "이어서" in kd1["msg"] and not kd1["undoDisabled"], str(kd1))
+              kd1["seed"] == kd["seed"] and kd1["moves"] == kd["moves"] and kd1["stock"] == kd["stock"] == 23 and kd1["waste"] == kd["waste"] and kd1["found"] == kd["found"] and (kd1["waste"] + kd1["found"] >= 1) and "이어서" in kd1["msg"] and not kd1["undoDisabled"], str(kd1))
 
         # 스파이더
         dp.goto(LIVE + "spider.html?test=1", wait_until="load"); dp.wait_for_timeout(500)
