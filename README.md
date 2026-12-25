@@ -81,8 +81,9 @@ projects/classic-games/
 │   ├── freecell.js · klondike.js · spider.js · sudoku.js · minesweeper.js · mahjong.js · shisensho.js · gomoku.js
 │   └── home.js           홈(게임 카드 하단 기록 요약)
 ├── tools/
-│   ├── build_pages.py    공통 레이아웃 + 게임별 규칙·FAQ로 HTML 12종 생성
-│   └── make_icons.py     PWA 아이콘 PNG 생성
+│   ├── build_pages.py    공통 레이아웃 + 게임별 규칙·FAQ로 HTML 15종 생성
+│   ├── make_icons.py     PWA 아이콘 PNG 생성 (icon-source-1024.png → 512·192·180 LANCZOS)
+│   └── icon-source-1024.png  PWA 아이콘 원본 도안 (2026-12-25 3안 · 아이보리 타일 & 스페이드)
 ├── test/
 │   ├── verify.py         Playwright 전수 검증 스크립트(752항목)
 │   └── verify-result.json

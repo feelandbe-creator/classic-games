@@ -26,7 +26,7 @@ PAGES = ["", "freecell.html", "klondike.html", "spider.html", "sudoku.html", "mi
 ASSETS = ["manifest.json", "sw.js", "assets/styles.css", "assets/site.js", "assets/games-common.js",
           "js/freecell.js", "js/klondike.js", "js/spider.js", "js/sudoku.js", "js/minesweeper-pool.js", "js/minesweeper.js",
           "js/mahjong.js", "js/shisensho.js", "js/gomoku.js", "js/block-puzzle.js", "js/home.js", "js/daily-puzzle.js", "js/guides.js",
-          "assets/icon-192.png", "assets/icon-512.png", "assets/favicon.svg", "assets/og-cover.png", "robots.txt", "sitemap.xml"]
+          "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png", "assets/favicon.svg", "assets/og-cover.png", "robots.txt", "sitemap.xml"]
 
 results = []
 console_errors = []
@@ -47,6 +47,13 @@ def http_status(url):
             return r.status, len(r.read())
     except Exception as e:
         return getattr(e, "code", 0), str(e)
+
+
+def http_get(url):
+    """no-cache 요청으로 상태·헤더(소문자 키)·본문 바이트를 가져온다."""
+    req = Request(url, headers={"Cache-Control": "no-cache, no-store, max-age=0", "Pragma": "no-cache"})
+    with urlopen(req, timeout=20) as r:
+        return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read()
 
 
 def attach(page, tag):
@@ -305,7 +312,7 @@ def main():
                    hints: document.querySelectorAll('#topRow .slot-hint').length, sound: !!document.getElementById('btn-sound'),
                    pressed: document.getElementById('btn-sound').getAttribute('aria-pressed'), svg: document.querySelectorAll('#btn-sound svg').length };
         }""")
-        check("라이브 업그레이드", "캐시 버스팅 v=20261225d 배포 반영", "v=20261225d" in up["css"] and "v=20261225d" in up["js"], up["css"][:80])
+        check("라이브 업그레이드", "캐시 버스팅 v=20261225e 배포 반영", "v=20261225e" in up["css"] and "v=20261225e" in up["js"], up["css"][:80])
         check("라이브 업그레이드", "펄트 그라데이션 · 모서리 인덱스 · 빈 슬롯(A·빈칸)", "gradient" in up["bg"] and up["felt"] == "#1d7a53" and up["tl"] == 52 and up["br"] == 52 and up["hints"] == 8, up["felt"])
         check("라이브 업그레이드", "⋯ 안 효과음 토글 기본 켜짐(자체 SVG 아이콘)", up["sound"] and up["pressed"] == "true" and up["svg"] == 1)
         open_more(page)
@@ -1841,8 +1848,8 @@ def main():
             return { wrap: !!document.querySelector('.game-toolbar .tb-main') && !!document.querySelector('.game-toolbar .tb-extra-panel'), nowrap: cs ? cs.flexWrap : null, minH: cs ? cs.minHeight : null,
               tabular: cb ? cb.fontVariantNumeric : null, timeMin: cb ? parseFloat(cb.minWidth) : 0, cssRule: css.indexOf('flex-wrap: nowrap') >= 0 && css.indexOf('tabular-nums') >= 0,
               vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' ') }; }""")
-        check(g_cat, "라이브 CSS·구조: v=20261225d · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
-              ("v=20261225d" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
+        check(g_cat, "라이브 CSS·구조: v=20261225e · .tb-main/.tb-extra-panel 래퍼 · .tb-stats nowrap+min-height 34px · .stat-pill b tabular-nums + 자리수 고정폭(min-width)",
+              ("v=20261225e" in g_live["vers"]) and g_live["wrap"] and g_live["nowrap"] == "nowrap" and g_live["minH"] == "34px"
               and g_live["tabular"] == "tabular-nums" and g_live["timeMin"] > 20 and g_live["cssRule"], str(g_live))
         for gg in ("freecell", "sudoku", "minesweeper", "mahjong", "gomoku"):
             gp.goto(LIVE + gg + ".html?test=1", wait_until="load"); gp.wait_for_timeout(460)
@@ -1915,8 +1922,8 @@ def main():
         hp.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
         hp.goto(LIVE + "daily-puzzle.html", wait_until="load"); hp.wait_for_timeout(600)
         hdp = hp.evaluate(HCELL)
-        check(h_cat, "라이브 daily-puzzle 다크: v=20261225d 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
-              ("v=20261225d" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
+        check(h_cat, "라이브 daily-puzzle 다크: v=20261225e 배포 · 판·빈칸 배경 rgb(19,28,46) · 주어진 숫자 흰 글자(rgb(241,245,249)) 대비 최소 ≥7:1 · 흰 배경 아님",
+              ("v=20261225e" in hdp["vers"]) and hdp["theme"] == "dark" and hdp["body"] == "rgb(11, 18, 32)" and hdp["boardBg"] == "rgb(19, 28, 46)"
               and hdp["n"] == 81 and hdp["givens"] >= 22 and hdp["minG"] >= 7.0 and hdp["gBg"] == "rgb(24, 35, 58)" and hdp["gFg"] == "rgb(241, 245, 249)"
               and hdp["eBg"] == "rgb(19, 28, 46)" and hdp["eCr"] >= 7.0 and hdp["gBorder"] in ("rgb(51, 69, 106)", "rgb(203, 213, 225)") and hdp["sw"] <= 1441,
               str(hdp)[:420])
@@ -2016,10 +2023,10 @@ def main():
                      vis: !!(t && cs.display !== 'none' && r.width > 0), old: document.body.innerText.indexOf('잠깐 쉬어가는 한 판') >= 0,
                      vers: Array.from(document.querySelectorAll('link[rel=stylesheet],script[src]')).map(e => e.getAttribute('href') || e.getAttribute('src')).join(' '),
                      kicker: (document.getElementById('quickKicker') || {}).textContent || '', sw: document.documentElement.scrollWidth }; }""")
-        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225d 반영 · ‘지금 바로 한 판’ 유지",
-              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225d" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
+        check(t_cat, "라이브 1440 홈: 태그라인 ‘가볍게 즐기는 두뇌 게임 9종, 막힐 때는 차근차근 이유까지.’ 표시·잘림 없음 · 옛 태그라인 0건 · v=20261225e 반영 · ‘지금 바로 한 판’ 유지",
+              td["tag"] == TAG_NEW and td["vis"] and not td["clip"] and td["right"] <= 1440 and not td["old"] and "v=20261225e" in td["vers"] and "지금 바로 한 판" in td["kicker"] and td["sw"] <= 1441, str(td))
         sw_txt = tp.evaluate("() => fetch('sw.js').then(r => r.text())")
-        check(t_cat, "라이브 sw.js 캐시 버전 20261225d", "const VERSION = '20261225d'" in sw_txt, sw_txt[:80])
+        check(t_cat, "라이브 sw.js 캐시 버전 20261225e", "const VERSION = '20261225e'" in sw_txt, sw_txt[:80])
         og_bytes = tp.evaluate("() => fetch('assets/og-cover.png', {cache: 'no-store'}).then(r => r.blob()).then(b => b.size)")
         check(t_cat, "라이브 OG 이미지(og-cover.png) 재생성 반영 · 1200×630 PNG", isinstance(og_bytes, int) and og_bytes > 20000, str(og_bytes))
         tp.evaluate("() => window.scrollTo(0, 0)"); tp.wait_for_timeout(150)
@@ -2237,6 +2244,130 @@ def main():
             if lw == 844:
                 lp.screenshot(path=str(PROJECT / "preview-live-20261225d-badge-modal-landscape.png"))
             lctx.close()
+
+        # ---- 라이브 20261225e: 웹앱·파비콘·홈 화면 아이콘 3안(아이보리 타일 & 스페이드) ----
+        import hashlib, io, struct
+        from PIL import Image
+        e_cat = "라이브 20261225e 아이콘 3안"
+        E_VER = "20261225e"
+        PNG_SIG = b"\x89PNG\r\n\x1a\n"
+        icon_files = [("assets/icon-512.png", (512, 512), "image/png"), ("assets/icon-192.png", (192, 192), "image/png"),
+                      ("assets/apple-touch-icon.png", (180, 180), "image/png"), ("assets/favicon.svg", None, "image/svg+xml")]
+        live_icon = {}
+        for rel, dims, ctype in icon_files:
+            try:
+                st, hd, body = http_get(LIVE + rel + "?v=" + E_VER)
+            except Exception as ex:
+                st, hd, body = 0, {}, str(ex).encode()
+            local = (PROJECT / rel).read_bytes()
+            ct = (hd.get("content-type") or "").split(";")[0].strip()
+            dims_ok = True
+            if dims is not None:
+                dims_ok = body[:8] == PNG_SIG and len(body) >= 24 and struct.unpack(">II", body[16:24]) == dims
+            svg_ok = True
+            if rel.endswith(".svg"):
+                tx = body.decode("utf-8", "ignore")
+                svg_ok = 'viewBox="0 0 64 64"' in tx and "M32 22.2" in tx and "M38.8 21.4" in tx and "#c81e3a" not in tx
+            live_icon[rel] = body
+            check(e_cat, f"{rel}?v={E_VER}: HTTP 200 · {ctype} · 로컬 파일과 바이트 일치" + (f" · {dims[0]}×{dims[1]}" if dims else " · 3안 64×64 벡터(스페이드·스파크)"),
+                  st == 200 and ct == ctype and body == local and dims_ok and svg_ok,
+                  f"status={st} ct={ct} len={len(body)} local={len(local)} sha={hashlib.sha256(body).hexdigest()[:12]}")
+        png_ok, png_detail = False, ""
+        try:
+            im = Image.open(io.BytesIO(live_icon["assets/icon-512.png"])).convert("RGB")
+            px = {"bg": im.getpixel((18, 18)), "bg_br": im.getpixel((494, 494)), "tile": im.getpixel((150, 150)),
+                  "spade": im.getpixel((252, 280)), "spark": im.getpixel((310, 192))}
+            png_ok = (px["bg"][1] > px["bg"][0] + 30 and px["bg_br"][1] < px["bg"][1] - 25
+                      and px["tile"][0] > 225 and px["tile"][1] > 220 and 60 < px["spade"][1] < 120
+                      and px["spark"][0] > 200 and px["spark"][0] - px["spark"][2] > 70)
+            png_detail = str(px)
+        except Exception as ex:
+            png_detail = str(ex)
+        check(e_cat, "icon-512.png 라이브 픽셀: 딥 포레스트 그린 배경(그라데이션) · 아이보리 타일 · 에메랄드 스페이드 · 금빛 스파크",
+              png_ok, png_detail)
+        try:
+            st, hd, mbody = http_get(LIVE + "manifest.json?v=" + E_VER)
+            lman = json.loads((PROJECT / "manifest.json").read_text(encoding="utf-8"))
+            lman_live = json.loads(mbody.decode("utf-8")) if st == 200 else {}
+            got_icons = [(i.get("src"), i.get("sizes"), i.get("purpose")) for i in lman_live.get("icons", [])]
+            exp_icons = [("assets/favicon.svg", "any", "any"), ("assets/icon-192.png", "192x192", "any"), ("assets/icon-192.png", "192x192", "maskable"),
+                         ("assets/icon-512.png", "512x512", "any"), ("assets/icon-512.png", "512x512", "maskable")]
+            check(e_cat, "manifest.json 라이브: 로컬과 동일 · favicon.svg(any) · icon-192/512(any·maskable) 5항목 · short_name Hey, My Brain!",
+                  st == 200 and lman_live == lman and got_icons == exp_icons and lman_live.get("short_name") == "Hey, My Brain!",
+                  f"status={st} icons={got_icons}")
+        except Exception as ex:
+            check(e_cat, "manifest.json 라이브: 로컬과 동일 · 아이콘 5항목", False, str(ex))
+        try:
+            st, hd, swb = http_get(LIVE + "sw.js")
+            swl = swb.decode("utf-8", "ignore")
+            check(e_cat, f"sw.js 라이브: VERSION '{E_VER}' · 아이콘 4종 프리캐시 포함 · 로컬과 바이트 일치",
+                  st == 200 and f"const VERSION = '{E_VER}';" in swl and swb == (PROJECT / "sw.js").read_bytes()
+                  and all(x in swl for x in ["assets/favicon.svg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"]),
+                  f"status={st} len={len(swb)}")
+        except Exception as ex:
+            check(e_cat, f"sw.js 라이브: VERSION '{E_VER}' · 아이콘 4종 프리캐시 포함", False, str(ex))
+        try:
+            bad_pages = []
+            for pn in [(pg or "index.html") for pg in PAGES]:
+                st, hd, body = http_get(LIVE + pn)
+                tx = body.decode("utf-8", "ignore")
+                if not (st == 200 and f'href="assets/favicon.svg?v={E_VER}"' in tx and f'href="assets/apple-touch-icon.png?v={E_VER}"' in tx
+                        and f'href="manifest.json?v={E_VER}"' in tx and "v=20261225d" not in tx):
+                    bad_pages.append((pn, st))
+            check(e_cat, f"15개 페이지 라이브: favicon.svg · apple-touch-icon.png · manifest.json 링크 ?v={E_VER} · 이전 ?v=20261225d 잔여 0",
+                  not bad_pages, str(bad_pages))
+        except Exception as ex:
+            check(e_cat, "15개 페이지 라이브 아이콘 링크 ?v=20261225e", False, str(ex))
+        try:
+            st, hd, ogb = http_get(LIVE + "assets/og-cover.png?v=" + E_VER)
+            logb = (PROJECT / "assets" / "og-cover.png").read_bytes()
+            check(e_cat, "og-cover.png 라이브: 새 아이콘(3안)으로 재생성된 로컬 파일과 바이트 일치 · 1200×630 PNG",
+                  st == 200 and ogb == logb and ogb[:8] == PNG_SIG and struct.unpack(">II", ogb[16:24]) == (1200, 630),
+                  f"status={st} len={len(ogb)} local={len(logb)}")
+        except Exception as ex:
+            check(e_cat, "og-cover.png 라이브: 새 아이콘(3안)으로 재생성된 파일과 일치", False, str(ex))
+
+        # 브라우저: 라이브 홈의 파비콘 링크·아이콘 로드·3안 렌더 확인 + 크기별 미리보기
+        egctx = browser.new_context(viewport={"width": 1280, "height": 800})
+        egp = egctx.new_page(); attach(egp, "live-25e-icons"); egp.set_default_timeout(9000)
+        try:
+            egp.goto(LIVE, wait_until="load"); egp.wait_for_timeout(600)
+            eginfo = egp.evaluate("""async () => {
+              const link = document.querySelector('link[rel="icon"]'), apple = document.querySelector('link[rel="apple-touch-icon"]'), man = document.querySelector('link[rel="manifest"]');
+              const urls = ['assets/favicon.svg?v=20261225e', 'assets/icon-192.png?v=20261225e', 'assets/icon-512.png?v=20261225e', 'assets/apple-touch-icon.png?v=20261225e'];
+              const res = {};
+              for (const u of urls) { const r = await fetch(u, {cache: 'no-store'}); res[u] = { status: r.status, type: (r.headers.get('content-type') || '').split(';')[0], len: (await r.blob()).size }; }
+              const svg = await fetch('assets/favicon.svg?v=20261225e').then(r => r.text());
+              const img = new Image(); img.src = 'assets/favicon.svg?v=20261225e'; await img.decode();
+              const c = document.createElement('canvas'); c.width = 64; c.height = 64; const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, 64, 64);
+              const d = cx.getImageData(0, 0, 64, 64).data; let ivory = 0, green = 0, gold = 0;
+              for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i+1], b = d[i+2];
+                if (r > 220 && g > 210 && b > 180) ivory++; else if (r > 190 && g > 150 && b < 170) gold++; else if (g > r + 20) green++; }
+              return { icon: link ? link.getAttribute('href') : '', apple: apple ? apple.getAttribute('href') : '', manifest: man ? man.getAttribute('href') : '',
+                       res, img: { w: img.naturalWidth, h: img.naturalHeight }, spade: svg.indexOf('M32 22.2') >= 0, old: svg.indexOf('#c81e3a') >= 0, px: { ivory, green, gold } };
+            }""")
+            tc = {u: v["type"] for u, v in eginfo["res"].items()}
+            ok_res = all(v["status"] == 200 and v["len"] > 500 for v in eginfo["res"].values())
+            check(e_cat, "라이브 홈 브라우저: <link rel=icon>·apple-touch-icon·manifest href = ?v=20261225e · 아이콘 4종 fetch 200 · SVG 64×64 디코드",
+                  eginfo["icon"] == "assets/favicon.svg?v=20261225e" and eginfo["apple"] == "assets/apple-touch-icon.png?v=20261225e"
+                  and eginfo["manifest"] == "manifest.json?v=20261225e" and ok_res and tc.get("assets/favicon.svg?v=20261225e") == "image/svg+xml"
+                  and all(tc.get(u) == "image/png" for u in tc if u.endswith(".png"))
+                  and eginfo["img"] == {"w": 64, "h": 64} and eginfo["spade"] and not eginfo["old"],
+                  str({"icon": eginfo["icon"], "res": eginfo["res"], "img": eginfo["img"]}))
+            check(e_cat, "라이브 favicon.svg 64×64 캔버스 렌더: 아이보리 타일 · 포레스트/에메랄드 그린 · 금빛 스파크 픽셀 모두 존재",
+                  eginfo["px"]["ivory"] > 500 and eginfo["px"]["green"] > 500 and eginfo["px"]["gold"] > 8, str(eginfo["px"]))
+            try:
+                egp.set_viewport_size({"width": 560, "height": 240})
+                egp.set_content("<body style='margin:0;background:#8a8f8c;height:240px;box-sizing:border-box;display:flex;gap:16px;align-items:flex-end;padding:16px;font:12px sans-serif;color:#fff'>" + "".join(
+                    f"<div style='text-align:center'><img src='{LIVE}assets/favicon.svg?v={E_VER}' width='{s}' height='{s}' style='display:block'><div>{s}px</div></div>" for s in (16, 32, 64, 128, 180)) + "</body>")
+                egp.wait_for_timeout(400)
+                egp.screenshot(path=str(PROJECT / "preview-live-20261225e-favicon-sizes.png"))
+            except Exception:
+                pass
+        except Exception as ex:
+            check(e_cat, "라이브 홈 브라우저 파비콘 로드·렌더", False, str(ex))
+        finally:
+            egctx.close()
 
         browser.close()
 

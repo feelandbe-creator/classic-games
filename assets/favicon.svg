@@ -1,13 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#22a05c"/>
-      <stop offset="1" stop-color="#14532d"/>
+      <stop offset="0" stop-color="#246b4b"/>
+      <stop offset="1" stop-color="#11352b"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf7ea"/>
+      <stop offset="1" stop-color="#ece3cb"/>
+    </linearGradient>
+    <linearGradient id="spade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#358a63"/>
+      <stop offset="1" stop-color="#16543c"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6dc96"/>
+      <stop offset="1" stop-color="#c99e52"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
-  <rect x="23" y="10" width="27" height="36" rx="5" fill="#f6f2e6" stroke="#0b1a3a" stroke-width="1.5"/>
-  <path d="M36.5 20 43 28l-6.5 8-6.5-8Z" fill="#c81e3a"/>
-  <rect x="14" y="18" width="27" height="36" rx="5" fill="#fffdf7" stroke="#0b1a3a" stroke-width="1.5"/>
-  <path d="M27.5 28c-4.6 0-7.6 3.2-6.3 6.4.9 2.2 3.5 2.3 4.8 1-.2 2-1 3.5-2.2 4.8h7.4c-1.2-1.3-2-2.8-2.2-4.8 1.3 1.3 3.9 1.2 4.8-1 1.3-3.2-1.7-6.4-6.3-6.4Z" fill="#14532d"/>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="12" y="12" width="40" height="40" rx="9.5" fill="url(#tile)" stroke="#d8ccad" stroke-width="1"/>
+  <rect x="13.2" y="13.2" width="37.6" height="37.6" rx="8.5" fill="none" stroke="#fffdf5" stroke-width="1" opacity=".75"/>
+  <path d="M32 22.2C30 24.4 23.4 27.8 23.4 33C23.4 35.7 25.5 37.7 28.1 37.7C29.5 37.7 30.7 37.1 31.5 36.2C31.3 38.3 30.4 39.9 28.9 40.8C28.5 41.1 28.7 41.8 29.2 41.8H34.8C35.3 41.8 35.5 41.1 35.1 40.8C33.6 39.9 32.7 38.3 32.5 36.2C33.3 37.1 34.5 37.7 35.9 37.7C38.5 37.7 40.6 35.7 40.6 33C40.6 27.8 34 24.4 32 22.2Z" fill="url(#spade)"/>
+  <path d="M38.8 21.4C39.1 23 39.8 23.7 41.4 24C39.8 24.3 39.1 25 38.8 26.6C38.5 25 37.8 24.3 36.2 24C37.8 23.7 38.5 23 38.8 21.4Z" fill="url(#spark)"/>
 </svg>
