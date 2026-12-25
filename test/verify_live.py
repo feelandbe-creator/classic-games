@@ -634,6 +634,8 @@ def main():
                 gs_bad.append((gid, info))
         check("라이브 게임 전적", "9종 게임 페이지: 게임판(#status-msg) 아래·규칙/FAQ 위 전적 블록 · 가로 넘침 0 · 잘림 0", not gs_bad, str(gs_bad[:2]))
         page.goto(LIVE + "freecell.html?test=1", wait_until="load"); page.wait_for_timeout(450)
+        # 20261225c · 오늘의 도전을 이미 깼으면 일반 진입은 새 무작위 판 → 명시적 '오늘의 도전' 버튼으로 오늘의 판을 연 뒤 승리
+        page.evaluate("() => document.getElementById('btn-daily').click()"); page.wait_for_timeout(260)
         before_cell = page.evaluate("() => document.querySelector('#gameStats [data-gs-cell=\"daily:today\"]').textContent.trim()")
         before_today_total = page.evaluate("() => document.querySelector('#gameStats [data-gs-total]').textContent.trim()")
         page.evaluate("() => window.__mdTest.win()"); page.wait_for_timeout(320)
@@ -1571,7 +1573,7 @@ def main():
         ep.locator("#btn-easy").click()
         ep.wait_for_function("() => window.__mdTest && window.__mdTest.state().mode === 'easy' && window.__mdTest.state().puzzle.filter(x => x === 0).length > 0", timeout=5000); ep.wait_for_timeout(250)
         e_dig = ep.evaluate("""() => { const st = window.__mdTest.state(); let best = null;
-            for (let d = 1; d <= 9; d++) { const todo = []; for (let i = 0; i < 81; i++) if (st.solution[i] === d && st.puzzle[i] === 0) todo.push(i); if (!best || todo.length < best.todo.length) best = { d: d, todo: todo }; }
+            for (let d = 1; d <= 9; d++) { const todo = []; for (let i = 0; i < 81; i++) if (st.solution[i] === d && st.puzzle[i] === 0) todo.push(i); if (!todo.length) continue; if (!best || todo.length < best.todo.length) best = { d: d, todo: todo }; }
             return best; }""")
         ed, etodo = e_dig["d"], e_dig["todo"]
         ep.evaluate("() => MD.clearSoundLog()")
