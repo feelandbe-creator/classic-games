@@ -20,8 +20,8 @@
   var GAME_NAMES = {
     freecell: '프리셀', klondike: '클론다이크', spider: '스파이더',
     sudoku: '스도쿠', minesweeper: '지뢰찾기', mahjong: '마작 솔리테어',
-    shisensho: '사천성', gomoku: '오목', 'block-puzzle': '블록 퍼즐',
-    pyramid: '피라미드 솔리테어', nonogram: '노노그램', 'game-2048': '2048'
+    shisensho: '사천성', gomoku: '오목', kakuro: '카쿠로',
+    pyramid: '피라미드 솔리테어', nonogram: '노노그램', memory: '기억력 짝 맞추기'
   };
 
 
@@ -93,11 +93,11 @@
     mahjong: '<rect x="5.5" y="2.6" width="13" height="18.8" rx="2.6"/><circle cx="12" cy="8" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.35" fill="currentColor" stroke="none"/>',
     shisensho: '<rect x="2.6" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="2.6" width="7.6" height="7.6" rx="1.6"/><rect x="2.6" y="13.8" width="7.6" height="7.6" rx="1.6"/><rect x="13.8" y="13.8" width="6" height="6" rx="1.4" stroke-dasharray="2 2"/><path d="M6.4 12h11.2M12 6.4v11.2M17.6 12v-1.6"/>',
     gomoku: '<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="2.2"/><path d="M8.5 2.8v18.4M15.5 2.8v18.4M2.8 8.5h18.4M2.8 15.5h18.4"/><circle cx="8.5" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="2.1"/>',
-    blockpuzzle: '<rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8" fill="currentColor" stroke="none"/>',
+    kakuro: '<rect x="3" y="3" width="18" height="18" rx="2.4"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/><path d="m10.2 13.8 1.6 1.6 3-3.2"/>',
     learn: '<path d="M3.2 9.2 12 5l8.8 4.2L12 13.4 3.2 9.2Z"/><path d="M6.4 11.2v4.2c1.6 1.4 3.4 2.1 5.6 2.1s4-.7 5.6-2.1v-4.2"/><path d="M20.8 9.4v4.6"/>',
     pyramid: '<path d="M12 3.4 3.4 20.6h17.2L12 3.4Z"/><path d="M8.6 12.6h6.8M6.6 16.6h10.8M10.6 8.6h2.8"/>',
     nonogram: '<rect x="3" y="3" width="18" height="18" rx="2.2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><rect x="4.2" y="4.2" width="3.6" height="3.6" rx=".5" fill="currentColor" stroke="none"/><rect x="16.2" y="16.2" width="3.6" height="3.6" rx=".5" fill="currentColor" stroke="none"/>',
-    game2048: '<rect x="3" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="1.8"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="1.8"/><path d="M17.2 13.6v7.2M13.6 17.2h7.2"/>',
+    memory: '<rect x="3" y="5" width="11" height="14" rx="2"/><rect x="10" y="4" width="11" height="14" rx="2" transform="rotate(8 15.5 11)"/><path d="M14.6 12.2c-.8-1-2.3-.7-2.3.6 0 1.2 2.3 2.6 2.3 2.6s2.3-1.4 2.3-2.6c0-1.3-1.5-1.6-2.3-.6Z" fill="currentColor" stroke="none"/>',
     // 20261225h · 도파민 보상 4종(크라운·두뇌·도감·백업 파일)
     crown: '<path d="M4 8.4 8.2 12 12 5.6 15.8 12 20 8.4l-1.6 10H5.6L4 8.4Z"/><path d="M6.4 21h11.2"/>',
     brain: '<path d="M12 5.4A3.1 3.1 0 0 0 6.6 6.6 3.2 3.2 0 0 0 4.8 12.4 3.3 3.3 0 0 0 8.2 18.6 3.1 3.1 0 0 0 12 19.6V5.4Z"/><path d="M12 5.4a3.1 3.1 0 0 1 5.4 1.2 3.2 3.2 0 0 1 1.8 5.8 3.3 3.3 0 0 1-3.4 6.2A3.1 3.1 0 0 1 12 19.6"/>',
@@ -551,9 +551,9 @@
   var STATS_KEY = 'stats';
   var RECENT_KEY = 'recent';
   var DAY_KEEP = 21; // 일자별 전적 보관 일수(오늘 화면용 · 누적은 byMode에 계속 보관)
-  var GAME_IDS = ['freecell', 'klondike', 'spider', 'pyramid', 'sudoku', 'minesweeper', 'mahjong', 'shisensho', 'gomoku', 'block-puzzle', 'nonogram', 'game-2048'];
+  var GAME_IDS = ['freecell', 'klondike', 'spider', 'pyramid', 'sudoku', 'minesweeper', 'mahjong', 'shisensho', 'gomoku', 'kakuro', 'nonogram', 'memory'];
   // 점수형 게임(한 판 종료 시 최고 점수 기록을 따로 보관하는 게임): 게임 id → 설정 키
-  var SCORE_BEST_KEY = { 'block-puzzle': 'block-puzzle:best', 'game-2048': 'game-2048:best' };
+  var SCORE_BEST_KEY = {};
   function isScoreGame(game) { return !!SCORE_BEST_KEY[game]; }
   // 게임별 난이도·모드 구분 (홈 '게임 전적'과 게임 내 기록이 같은 기준을 쓴다)
   var GAME_MODES = {
@@ -601,9 +601,13 @@
       if (mode === 'daily') return 'medium'; // 오늘의 퍼즐은 보통(10×10)과 같다
       return (mode === 'easy' || mode === 'hard') ? mode : 'medium';
     }
-    if (game === 'game-2048') {
+    if (game === 'memory') {
       if (mode === 'daily' || opts.daily) return 'daily';
-      return mode === 'wide' ? 'wide' : 'normal';
+      return (mode === 'easy' || mode === 'hard') ? mode : 'normal';
+    }
+    if (game === 'kakuro') {
+      if (mode === 'daily' || opts.daily) return 'daily';
+      return (mode === 'easy' || mode === 'hard') ? mode : 'medium';
     }
     return mode || 'default';
   }
@@ -686,10 +690,10 @@
       mahjong: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       shisensho: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       gomoku: { wins: 0, losses: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
-      'block-puzzle': { wins: 0, losses: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
+      kakuro: { wins: 0, bestTime: {} },
       pyramid: { wins: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
       nonogram: { wins: 0, bestTime: {} },
-      'game-2048': { wins: 0, losses: 0, streak: 0, bestStreak: 0, bestTime: null, lastWinDate: '' },
+      memory: { wins: 0, bestTime: {} },
       byMode: {},
       byDay: {},
       daily: {}
@@ -1024,10 +1028,35 @@
     var el = document.getElementById('toast');
     if (!el) return;
     el.textContent = msg;
+    var dur = Math.max(2200, Math.min(4200, 1400 + String(msg || '').length * 28));
+    el.classList.remove('show');
+    void el.offsetWidth;
     el.classList.add('show');
+    el.dataset.hideAt = String(Date.now() + dur);
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, dur);
   }
+  // 20261226b · 토스트 잔류 방지 감시기 — 타이머가 탭 숨김·중복 호출 등으로 늦어도 제때 사라지게 합니다.
+  function sweepToasts() {
+    try {
+      var now = Date.now();
+      var t = document.getElementById('toast');
+      if (t && t.classList.contains('show')) {
+        var until = Number(t.dataset.hideAt || 0);
+        if (until && now > until + 600) t.classList.remove('show');
+      }
+      var b = document.getElementById('badgeToast');
+      if (b && b.classList.contains('show')) {
+        var bUntil = Number(b.dataset.hideAt || 0);
+        if (bUntil && now > bUntil + 900) {
+          b.classList.remove('show');
+          var nx = b._afterHide; b._afterHide = null;
+          if (typeof nx === 'function') setTimeout(nx, 280);
+        }
+      }
+    } catch (e) { /* noop */ }
+  }
+  try { setInterval(sweepToasts, 500); } catch (eSw0) { /* noop */ }
 
   // ---- 전략 힌트 말풍선 (왜 이 수가 좋은지 한 줄 이유) + 이유를 보여주는 단계별 힌트 ----
   //  · 1단계: 어디를 볼지 → 2단계: 왜 그런지(규칙·논리 이유) → 3단계: 정답 실행/강조
@@ -1036,8 +1065,60 @@
   function escHtml(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+
+  // ---- 20261226b · 한국어 조사 받침 맞춤 (을/를 · 이/가 · 은/는 …) ----
+  //  · 한글은 마지막 글자의 받침 번호, 숫자는 읽는 소리(0영·1일·3삼·6육·7칠·8팔 = 받침 있음),
+  //    영문 한 글자는 이름의 끝소리(L 엘 · M 엠 · N 엔 · R 알 = 받침 있음)로 판단합니다.
+  //  · 최소 1음절은 재미있게 도와주려고, 말이 잘못된 조사를 고치면 "위" → "위를", "카드" → "카드와",
+  //    "스페이드 10" → "을", "스페이드 A" → "를" 처럼 카드 이름·숫자·라벨 뒤에 붙는 조사를 정확히 고릅니다.
+  //  kind: '을' → 을/를 · '이' → 이/가 · '은' → 은/는 · '과' → 과/와 · '으로' → 으로/로 · '이에요' → 이에요/예요
+  function josaBatchimIdx(word) {
+    var w = String(word == null ? '' : word);
+    var ch = '', i;
+    for (i = w.length - 1; i >= 0; i--) { var c0 = w.charAt(i); if (/[가-힣0-9A-Za-z]/.test(c0)) { ch = c0; break; } }
+    if (!ch) return 0;
+    var code = ch.charCodeAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) return (code - 0xAC00) % 28;
+    if (ch >= '0' && ch <= '9') return '013678'.indexOf(ch) !== -1 ? 4 : 0;   // 영·일·삼·육·칠·팔
+    if (ch >= 'A' && ch <= 'Z') ch = ch.toLowerCase();
+    if (ch >= 'a' && ch <= 'z') return 'lmnr'.indexOf(ch) !== -1 ? 8 : 0;     // 엘·엠·엔·알
+    return 0;
+  }
+  function josa(word, kind) {
+    var b = josaBatchimIdx(word);
+    var has = b !== 0;
+    switch (kind) {
+      case '을': case '를': return has ? '을' : '를';
+      case '이': case '가': return has ? '이' : '가';
+      case '은': case '는': return has ? '은' : '는';
+      case '과': case '와': return has ? '과' : '와';
+      case '으로': case '로': return (has && b !== 8) ? '으로' : '로';   // ㄹ 받침은 '로'
+      case '이에요': case '예요': return has ? '이에요' : '예요';
+      default: return kind == null ? '' : String(kind);
+    }
+  }
   var HINT_STEP_LABEL = ['1단계 · 어디를 볼지', '2단계 · 왜 그런지', '3단계 · 정답'];
   var hintFlowState = null;
+  // ---- 20261226b · 힌트 안내바 — 보드 아래 고정 안내바(#hintBar)에 내려 보드를 가리지 않게 ----
+  //  · 게임 페이지에는 보드 바로 아래에 '#hintBar' 가 있어 힌트 말풍선을 그 안에 넣습니다.
+  //    (없는 페이지는 예전처럼 document.body 에 띄움)
+  //  · 모바일(≤720px)에서는 화면 아래 고정 바(bottom dock)로 보드 밖에 뜨고, 엄지 조작 바는 잠시 숨깁니다.
+  //  · 데스크톱에서는 보드 아래 흐름 안에 자리 잡고, 힌트가 뜨면 화면 안으로 가볍게 스크롤합니다.
+  function hintBarEl() { return document.getElementById('hintBar'); }
+  function syncHintBarOpen() {
+    var bar = hintBarEl();
+    var on = !!(bar && bar.firstElementChild && bar.querySelector('#hintBubble.show'));
+    if (bar) bar.classList.toggle('open', on);
+    if (document.body && document.body.classList) document.body.classList.toggle('hint-open', on);
+  }
+  function revealHintBar() {
+    syncHintBarOpen();
+    var bar = hintBarEl();
+    if (!bar) return;
+    var fixed = false;
+    try { fixed = window.getComputedStyle(bar).position === 'fixed'; } catch (e) { /* noop */ }
+    if (!fixed) { try { bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e2) { /* noop */ } }
+  }
   function ensureHintBubble() {
     var el = document.getElementById('hintBubble');
     if (!el) {
@@ -1049,7 +1130,9 @@
       el.innerHTML = '<span class="hb-ico" aria-hidden="true">' + icon('bulb', 16) + '</span><span class="hb-text"></span>' +
         '<span class="hb-actions"><button type="button" class="hb-next" aria-label="힌트 다음 단계"></button>' +
         '<button type="button" class="hb-close" aria-label="힌트 닫기">' + icon('close', 12) + '</button></span>';
-      document.body.appendChild(el);
+      var host = hintBarEl();
+      if (host) { host.appendChild(el); el.classList.add('in-bar'); }
+      else document.body.appendChild(el);
       el.querySelector('.hb-next').addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); hintNext(); });
       el.querySelector('.hb-close').addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); cancelHintFlow(); });
     }
@@ -1059,6 +1142,7 @@
     hintFlowState = null;
     var el = document.getElementById('hintBubble');
     if (el) { el.classList.remove('show', 'hint-final'); el.removeAttribute('data-step'); el.removeAttribute('data-steps'); }
+    syncHintBarOpen();
   }
   function hintBubble(text) {
     if (!text) return;
@@ -1071,8 +1155,9 @@
     var nx = el.querySelector('.hb-next'); if (nx) nx.hidden = true;
     var cl = el.querySelector('.hb-close'); if (cl) cl.hidden = false;
     el.classList.add('show');
+    revealHintBar();
     clearTimeout(hintBubble._t);
-    hintBubble._t = setTimeout(function () { el.classList.remove('show'); }, 9500);
+    hintBubble._t = setTimeout(function () { el.classList.remove('show'); syncHintBarOpen(); }, 9500);
   }
   function paintHintStep(idx) {
     if (!hintFlowState) return;
@@ -1093,6 +1178,7 @@
       nx.textContent = idx === 0 ? '2단계 · 왜 그런지 →' : '3단계 · 정답 보기 →';
     }
     var cl = el.querySelector('.hb-close'); if (cl) cl.hidden = false;
+    revealHintBar();
   }
   function hintFlow(opts) {
     opts = opts || {};
@@ -1117,6 +1203,7 @@
     hintFlowState = null;
     var el = document.getElementById('hintBubble');
     if (el) { el.classList.remove('show', 'hint-final'); el.removeAttribute('data-step'); el.removeAttribute('data-steps'); }
+    syncHintBarOpen();
     if (f && f.opts && typeof f.opts.onClose === 'function') { try { f.opts.onClose(); } catch (e) { /* noop */ } }
   }
   function hintStepNow() { return hintFlowState ? hintFlowState.idx + 1 : 0; }
@@ -1259,7 +1346,7 @@
     };
   }
   function xpForWin(game, opts, info) {
-    var base = { freecell: 40, klondike: 35, spider: 45, pyramid: 25, mahjong: 30, shisensho: 30, sudoku: 30, minesweeper: 30, gomoku: 30, 'block-puzzle': 30, nonogram: 30, 'game-2048': 40 }[game] || 25;
+    var base = { freecell: 40, klondike: 35, spider: 45, pyramid: 25, mahjong: 30, shisensho: 30, sudoku: 30, minesweeper: 30, gomoku: 30, kakuro: 30, nonogram: 30, memory: 30 }[game] || 25;
     var xp = base;
     var mode = normalizeMode(game, opts);
     if (game === 'spider') xp += mode === '4' ? 20 : (mode === '2' ? 10 : 0);
@@ -1339,6 +1426,72 @@
   function setBigFont(on) {
     set('bigfont', !!on);
     applyBigFont();
+  }
+  // =========================================================================
+  // 20261226b · 화면 보기 옵션 — 큰 보드 모드(기본 켜짐) · 보드 줌 · 왼손잡이 모드 · 전체화면
+  //  · 큰 보드: 게임 화면 폭을 넓혀(데스크톱) 카드·보드를 더 크게 보여줍니다. (모바일은 그대로)
+  //  · 줌: 보드만 75~200%로 확대/축소 (html[data-zoom] + --board-zoom, 보드 밖으로 넘치면 안쪽 가로 스크롤)
+  //  · 왼손잡이: 엄지 조작 바·보드 좌우 패널·설정 팝오버를 왼손 기준으로 뒤집습니다.
+  // =========================================================================
+  var ZOOM_LEVELS = [75, 100, 125, 150, 175, 200];
+  function bigBoardOn() {
+    var v = get('bigboard', null);
+    if (v === false || v === 0 || v === '0' || v === 'off') return false;
+    return true; // 기본값: 큰 보드 모드 ON
+  }
+  function setBigBoard(on) {
+    set('bigboard', !!on);
+    applyViewOptions();
+    if (typeof window.MD_LAYOUT_REFRESH === 'function') { try { window.MD_LAYOUT_REFRESH(); } catch (e) { /* noop */ } }
+  }
+  function zoomPct() {
+    var v = parseInt(get('zoom', 100), 10);
+    if (ZOOM_LEVELS.indexOf(v) === -1) v = 100;
+    return v;
+  }
+  function setZoomPct(v) {
+    if (ZOOM_LEVELS.indexOf(v) === -1) v = 100;
+    set('zoom', v);
+    applyViewOptions();
+    if (typeof window.MD_LAYOUT_REFRESH === 'function') { try { window.MD_LAYOUT_REFRESH(); } catch (e) { /* noop */ } }
+    return v;
+  }
+  function zoomStep(dir) {
+    var i = ZOOM_LEVELS.indexOf(zoomPct());
+    var n = Math.max(0, Math.min(ZOOM_LEVELS.length - 1, i + (dir > 0 ? 1 : -1)));
+    return setZoomPct(ZOOM_LEVELS[n]);
+  }
+  function zoomFactor() { return zoomPct() / 100; }
+  function leftHandOn() {
+    var v = get('lefthand', null);
+    return v === true || v === 1 || v === '1' || v === 'on';
+  }
+  function setLeftHand(on) {
+    set('lefthand', !!on);
+    applyViewOptions();
+  }
+  function applyViewOptions() {
+    var de = document.documentElement;
+    de.dataset.bigboard = bigBoardOn() ? 'on' : 'off';
+    de.dataset.lefthand = leftHandOn() ? 'on' : 'off';
+    de.dataset.zoom = String(zoomPct());
+    try { de.style.setProperty('--board-zoom', String(zoomPct() / 100)); } catch (e) { /* noop */ }
+  }
+  function fullscreenOn() {
+    try { return !!(document.fullscreenElement || document.webkitFullscreenElement); } catch (e) { return false; }
+  }
+  function toggleFullscreen() {
+    try {
+      if (fullscreenOn()) {
+        var ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if (ex) { var pr = ex.call(document); if (pr && pr.catch) pr.catch(function () { /* noop */ }); }
+        return false;
+      }
+      var el = document.documentElement;
+      var fn = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (fn) { var p = fn.call(el); if (p && p.catch) p.catch(function () { /* noop */ }); return true; }
+    } catch (e2) { /* noop */ }
+    return false;
   }
   function tableTheme() {
     var v = get('table-theme', 'green');
@@ -1443,6 +1596,19 @@
     if (fc) { fc.setAttribute('aria-pressed', fourColorOn() ? 'true' : 'false'); fc.classList.toggle('on', fourColorOn()); }
     var th = document.getElementById('opt-thumbbar');
     if (th) { th.setAttribute('aria-pressed', thumbbarOn() ? 'true' : 'false'); th.classList.toggle('on', thumbbarOn()); }
+    // 20261226b · 화면 보기 옵션 상태 동기화
+    var bb = document.getElementById('opt-bigboard');
+    if (bb) { bb.setAttribute('aria-pressed', bigBoardOn() ? 'true' : 'false'); bb.classList.toggle('on', bigBoardOn()); }
+    var lh = document.getElementById('opt-lefthand');
+    if (lh) { lh.setAttribute('aria-pressed', leftHandOn() ? 'true' : 'false'); lh.classList.toggle('on', leftHandOn()); }
+    var zv = document.getElementById('zoomVal');
+    if (zv) zv.textContent = zoomPct() + '%';
+    var zo = document.getElementById('btn-zoom-out');
+    if (zo) zo.disabled = ZOOM_LEVELS.indexOf(zoomPct()) <= 0;
+    var zi = document.getElementById('btn-zoom-in');
+    if (zi) zi.disabled = ZOOM_LEVELS.indexOf(zoomPct()) >= ZOOM_LEVELS.length - 1;
+    var fsb = document.getElementById('btn-fs');
+    if (fsb) { fsb.setAttribute('aria-pressed', fullscreenOn() ? 'true' : 'false'); var fsT = fsb.querySelector('.fs-txt'); if (fsT) fsT.textContent = fullscreenOn() ? '전체화면 종료' : '전체화면'; }
     Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch:not(.back-swatch)'), function (b) {
       var id = b.getAttribute('data-table-theme');
       b.setAttribute('aria-checked', id === tableTheme() ? 'true' : 'false');
@@ -1485,7 +1651,8 @@
       var vw = window.innerWidth || document.documentElement.clientWidth;
       var vh = window.innerHeight || document.documentElement.clientHeight;
       var w = Math.min(340, vw - 16);
-      var left = r.right - w;
+      // 20261226b · 왼손잡이 모드는 버튼 왼쪽 끝에 맞춰 엽니다.
+      var left = leftHandOn() ? r.left : r.right - w;
       if (left < 8) left = 8;
       if (left + w > vw - 8) left = vw - 8 - w;
       pop.style.width = w + 'px';
@@ -1500,6 +1667,12 @@
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
         var open = pop.hidden;
+        if (open) {
+          // 20261226b · 설정 팝오버를 열면 '⋯ 더 보기' 패널은 닫아 서로 겹치지 않게 합니다.
+          var tb = btn.closest ? btn.closest('.game-toolbar') : null;
+          if (tb) tb.classList.remove('expanded');
+          var mb = document.getElementById('btn-tb-more'); if (mb) mb.setAttribute('aria-expanded', 'false');
+        }
         pop.hidden = !open;
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         placePop();
@@ -1563,6 +1736,38 @@
       syncSettingsUI();
       toast(next ? '📱 엄지 조작 바 켜짐 — 화면 아래 버튼을 손가락으로 바로 누를 수 있습니다.' : '📱 엄지 조작 바 꺼짐.');
     });
+    // 20261226b · 화면 보기 옵션: 큰 보드 모드 · 보드 줌 · 왼손잡이 모드 · 전체화면
+    var bbo = document.getElementById('opt-bigboard');
+    if (bbo) bbo.addEventListener('click', function () {
+      var next = !bigBoardOn();
+      setBigBoard(next);
+      syncSettingsUI();
+      toast(next ? '큰 보드 모드 켜짐 — 게임 화면 폭을 넓혀 보드를 더 크게 보여 줍니다.' : '큰 보드 모드 꺼짐 — 기본 폭으로 돌아갑니다.');
+    });
+    var lho = document.getElementById('opt-lefthand');
+    if (lho) lho.addEventListener('click', function () {
+      var next = !leftHandOn();
+      setLeftHand(next);
+      syncSettingsUI();
+      placePop();
+      toast(next ? '왼손잡이 모드 켜짐 — 아래 버튼과 보드 좌우를 왼손 기준으로 바꿉니다.' : '왼손잡이 모드 꺼짐.');
+    });
+    var fsb = document.getElementById('btn-fs');
+    if (fsb) fsb.addEventListener('click', function () {
+      toggleFullscreen();
+      setTimeout(function () { syncSettingsUI(); }, 120);
+    });
+    var zOut = document.getElementById('btn-zoom-out');
+    if (zOut) zOut.addEventListener('click', function () {
+      var v = zoomStep(-1); syncSettingsUI(); placePop();
+      toast('보드 축소 — ' + v + '%');
+    });
+    var zIn = document.getElementById('btn-zoom-in');
+    if (zIn) zIn.addEventListener('click', function () {
+      var v = zoomStep(1); syncSettingsUI(); placePop();
+      toast('보드 확대 — ' + v + '%' + (v > 100 ? ' (보드가 넓어지면 좌우로 밀어 볼 수 있어요)' : ''));
+    });
+    try { document.addEventListener('fullscreenchange', function () { try { syncSettingsUI(); } catch (eFs) { /* noop */ } }); } catch (eFs0) { /* noop */ }
     Array.prototype.forEach.call(document.querySelectorAll('.theme-swatch:not(.back-swatch)'), function (b) {
       b.addEventListener('click', function () {
         var v = b.getAttribute('data-table-theme');
@@ -1922,6 +2127,8 @@
     var avail = bw - pad * 2;
     // 어떤 화면 폭에서도 열이 잘리거나 가로 스크롤이 생기지 않도록 가용 폭 안에 맞춘다.
     var fit = Math.floor((avail - gap * (cols - 1)) / cols);
+    // 20261226b · 큰 보드 모드(기본 켜짐): 데스크톱에서 카드 상한을 20% 키워 보드를 더 크게 보여 줍니다.
+    if (!land && bigBoardOn()) max = Math.round(max * (bigFontOn() ? 1.06 : 1.12));
     var cw = Math.max(12, Math.min(max, fit));
     // 가로 몰입 뷰: 화면 폭이 넓어도 카드를 억지로 늘리지 않고 뷰포트 높이 기준으로 상한을 둡니다.
     // 상단 셀 1줄 + 아래 열 카드 12장이 모두 인덱스 높이(--hd) 이상의 간격으로 들어가야
@@ -2834,8 +3041,8 @@
   //  · 넓은 화면(>720px)으로 돌아오면 원래 자리(.tb-stats / 툴바)로 되돌립니다. 같은 DOM 노드를 옮겨 붙이므로 ID·기능은 그대로입니다.
   var MOBILE_STATUS_STATS = {
     freecell: ['stat-moves'], klondike: ['stat-moves'], spider: ['stat-moves'],
-    gomoku: ['stat-moves'], 'block-puzzle': ['stat-score', 'stat-lines'],
-    pyramid: ['stat-left', 'stat-moves'], nonogram: ['stat-time'], 'game-2048': ['stat-score', 'stat-best', 'stat-time']
+    gomoku: ['stat-moves'], kakuro: ['stat-filled', 'stat-mistakes'],
+    pyramid: ['stat-left', 'stat-moves'], nonogram: ['stat-time'], memory: ['stat-pairs', 'stat-moves', 'stat-combo']
   };
   var MOBILE_BELOW_BAR = {
     minesweeper: ['btn-flag', '.game-toolbar .seg[aria-label="난이도"]']
@@ -3020,17 +3227,20 @@
     var land = landscapeCompactOn();
     var expanded = false;
     try { expanded = !!document.querySelector('.game-toolbar.expanded'); } catch (e) { /* noop */ }
-    if (cardBoardCache.w !== w || cardBoardCache.vh !== vh || cardBoardCache.thumb !== thumb || cardBoardCache.land !== land) {
-      cardBoardCache.w = w; cardBoardCache.vh = vh; cardBoardCache.thumb = thumb; cardBoardCache.land = land; cardBoardCache.h = 0;
-    }
-    // 툴바를 펼쳐 게임판이 잠시 내려가더라도 판 높이는 변하지 않습니다.
-    if (expanded && cardBoardCache.h) return cardBoardCache.h;
     var rect = board.getBoundingClientRect();
     // 가로 몰입 뷰에서는 판이 뷰포트 전체(고정 .board-wrap)를 채우므로 상단 오프셋이 없습니다.
     var docTop = land ? 0 : (rect.top + (window.scrollY || window.pageYOffset || 0));
+    // 20261226b · 큰 보드 모드로 게임판이 위로 올라가면(docTop 변화) 캐시를 갱신해 남는 판 높이를 다시 계산합니다.
+    if (cardBoardCache.w !== w || cardBoardCache.vh !== vh || cardBoardCache.thumb !== thumb || cardBoardCache.land !== land
+        || Math.abs((cardBoardCache.top || 0) - docTop) > 1 || cardBoardCache.big !== bigBoardOn()) {
+      cardBoardCache.w = w; cardBoardCache.vh = vh; cardBoardCache.thumb = thumb; cardBoardCache.land = land; cardBoardCache.top = docTop; cardBoardCache.big = bigBoardOn(); cardBoardCache.h = 0;
+    }
+    // 툴바를 펼쳐 게임판이 잠시 내려가더라도 판 높이는 변하지 않습니다.
+    if (expanded && cardBoardCache.h) return cardBoardCache.h;
     // 모바일 가로 몰입 뷰에서는 주변 UI가 숨겨져 있으니 여백 없이 화면을 꽉 채웁니다.
     // 모바일은 하단 엄지 조작 바(켜져 있을 때)에 가리지 않도록 그 높이만큼 덜어 냅니다.
-    var reserve = land ? 0 : (mobile ? (thumb ? 96 : 20) : 36);
+    // 20261226b · 큰 보드 모드에서는 아래 여백을 줄여 판 높이를 조금 더 확보합니다.
+    var reserve = land ? 0 : (mobile ? (thumb ? 96 : 20) : (bigBoardOn() ? 16 : 36));
     var h = Math.round(vh - docTop - reserve);
     h = Math.max(240, Math.min(1400, h));
     if (!expanded) cardBoardCache.h = h;
@@ -3584,10 +3794,10 @@
     { id: 'mahjong', name: '마작 솔리테어', file: 'mahjong.html' },
     { id: 'shisensho', name: '사천성', file: 'shisensho.html' },
     { id: 'gomoku', name: '오목', file: 'gomoku.html' },
-    { id: 'block-puzzle', name: '블록 퍼즐', file: 'block-puzzle.html' },
+    { id: 'kakuro', name: '카쿠로', file: 'kakuro.html' },
     { id: 'pyramid', name: '피라미드 솔리테어', file: 'pyramid.html' },
     { id: 'nonogram', name: '노노그램', file: 'nonogram.html' },
-    { id: 'game-2048', name: '2048', file: 'game-2048.html' }
+    { id: 'memory', name: '기억력 짝 맞추기', file: 'memory.html' }
   ];
   function dailyGameInfo(id) {
     for (var i = 0; i < DAILY_GAMES.length; i++) if (DAILY_GAMES[i].id === id) return DAILY_GAMES[i];
@@ -3844,8 +4054,8 @@
   var GAME_FILES = {
     freecell: 'freecell.html', klondike: 'klondike.html', spider: 'spider.html', sudoku: 'sudoku.html',
     minesweeper: 'minesweeper.html', mahjong: 'mahjong.html', shisensho: 'shisensho.html', gomoku: 'gomoku.html',
-    'block-puzzle': 'block-puzzle.html',
-    pyramid: 'pyramid.html', nonogram: 'nonogram.html', 'game-2048': 'game-2048.html',
+    kakuro: 'kakuro.html',
+    pyramid: 'pyramid.html', nonogram: 'nonogram.html', memory: 'memory.html',
     daily: 'daily-puzzle.html', guides: 'guides.html'
   };
   function gamePageFile(game) { return GAME_FILES[game] || (game ? game + '.html' : currentPageFile()); }
@@ -3885,6 +4095,54 @@
       toast(ok ? '🔗 이 판 링크를 복사했습니다 — 친구에게 붙여넣어 보내 보세요.' : '링크를 복사하지 못했어요.\n' + text);
     });
     return text;
+  }
+  // ---- 20261226b · 판 번호 공유 · 카카오톡 공유 ----
+  //  · 외부 SDK 없이 Web Share API(navigator.share)를 먼저 쓰고, 없으면 클립보드 복사로 대신합니다.
+  //  · 모바일에서는 공유 시트에 카카오톡·문자 등이 함께 뜨고, PC에서는 링크를 복사해 붙여넣습니다.
+  function seedShareText(o) {
+    o = o || {};
+    var name = o.gameName || GAME_NAMES[o.game] || '';
+    var numTxt = (o.daily && o.dateKey) ? (dailyTag(o.dateKey) + ' 도전') : (o.seed != null && o.seed !== '' ? '판 번호 #' + o.seed : '');
+    var url = o.url || buildGameUrl(o.game, o);
+    return 'Hey, My Brain! ' + name + ' ' + numTxt + (o.modeLabel ? ' · ' + o.modeLabel : '') + ' — 같은 판에 도전해 보세요!\n' + url;
+  }
+  function webShareAvailable() {
+    try { return typeof navigator !== 'undefined' && typeof navigator.share === 'function'; } catch (e) { return false; }
+  }
+  function shareWithApp(text, o) {
+    return new Promise(function (resolve) {
+      if (webShareAvailable()) {
+        try {
+          var p = navigator.share({ title: (o && o.title) || 'Hey, My Brain!', text: text });
+          if (p && p.then) {
+            p.then(function () { resolve('shared'); }).catch(function (err) {
+              if (err && err.name === 'AbortError') { resolve('cancelled'); return; }
+              copyText(text).then(function (ok) { resolve(ok ? 'copied' : 'failed'); });
+            });
+          } else resolve('shared');
+          return;
+        } catch (e) { /* 복사로 대신 */ }
+      }
+      copyText(text).then(function (ok) { resolve(ok ? 'copied' : 'failed'); });
+    });
+  }
+  function shareToKakao(o, opts) {
+    o = o || {};
+    var text = opts && opts.text ? opts.text : seedShareText(o);
+    return shareWithApp(text, { title: 'Hey, My Brain!' }).then(function (how) {
+      if (how === 'shared') toast('공유 창에서 카카오톡을 골라 보내 보세요.');
+      else if (how === 'copied') toast('💬 클립보드에 복사했어요 — 카카오톡 대화방에 붙여넣어 보내세요.');
+      else if (how === 'failed') toast('공유하지 못했어요.\n' + text);
+      return how;
+    });
+  }
+  function shareSeedNumber(o) {
+    o = o || {};
+    var text = seedShareText(o);
+    return copyText(text).then(function (ok) {
+      toast(ok ? '🔢 판 번호와 링크를 복사했습니다 — 친구에게 붙여넣어 보내 보세요.' : '복사하지 못했어요.\n' + text);
+      return ok ? 'copied' : 'failed';
+    });
   }
   function setShareInfo(fn) { shareInfoProvider = fn; }
   function setSceneProvider(fn) { sceneProvider = fn; }
@@ -4120,7 +4378,7 @@
     if (!parts.length) return null;
     return { kinds: kinds, text: parts.join(' · '), float: floatParts.join(' · ') };
   }
-  var OVERTAKE_BOARD_SEL = '#board, .game-board, .sudoku-grid, #sudokuGrid, .sudoku-board-card, .ms-board, #msBoard, .mj-board, #mjBoard, .ss-board, #ssBoard, .go-board, #goBoard, .bp-board, #bpBoard, .ng-board-card, #ngCard, .g2048-board, #g2048Board';
+  var OVERTAKE_BOARD_SEL = '#board, .game-board, .sudoku-grid, #sudokuGrid, .sudoku-board-card, .ms-board, #msBoard, .mj-board, #mjBoard, .ss-board, #ssBoard, .go-board, #goBoard, .kk-grid, #kkGrid, .ng-board-card, #ngCard, .mem-board, #memBoard';
   // 직전 기록 추월 연출: 전용 크라운 플로팅 배지 + 보드 테두리 반짝임 + 특별 사운드
   function overtakeFx(info, game) {
     var ov = info && (info.overtake || overtakeInfo(info));
@@ -4236,7 +4494,7 @@
     { id: 'first-win', name: '첫 승리', desc: '아무 게임이나 처음으로 한 판을 클리어', icon: 'trophy' },
     { id: 'no-hint', name: '무힌트 클리어', desc: '힌트를 한 번도 쓰지 않고 한 판을 클리어', icon: 'sparkle' },
     { id: 'combo3', name: '3콤보 달성', desc: '연속 콤보·연속 제거·연속 올림 3단계 달성', icon: 'bolt' },
-    { id: 'quad-line', name: '4줄 동시 제거', desc: '블록 퍼즐에서 한 번에 4줄 이상 지우기', icon: 'blockpuzzle' },
+    { id: 'kakuro-clear', name: '카쿠로 달인', desc: '카쿠로 퍼즐을 실수 없이 한 판 클리어', icon: 'kakuro' },
     { id: 'gomoku3', name: '오목 3승', desc: '오목 AI 대전에서 3승 달성', icon: 'gomoku' },
     { id: 'daily-first', name: '오늘의 도전 클리어', desc: '오늘의 도전 판을 처음으로 클리어', icon: 'calendarCheck' },
     { id: 'daily3', name: '3분 한 수 완료', desc: '오늘의 3분 한 수 문제를 풀기', icon: 'target' },
@@ -4309,8 +4567,11 @@
       el.classList.remove('show');
       void el.offsetWidth;
       el.classList.add('show');
+      var dur = d._unlock ? 2800 : 2400;
+      el.dataset.hideAt = String(Date.now() + dur);
       clearTimeout(el._t);
-      el._t = setTimeout(function () { el.classList.remove('show'); setTimeout(next, 280); }, d._unlock ? 2800 : 2400);
+      el._afterHide = next;
+      el._t = setTimeout(function () { el.classList.remove('show'); el._afterHide = null; setTimeout(next, 280); }, dur);
     })();
   }
   // opts.silent=true 면 토스트 없이 기록만(복원 등)
@@ -4549,6 +4810,18 @@
       try { info = typeof shareInfoProvider === 'function' ? shareInfoProvider() : null; } catch (eS) { info = null; }
       if (info) shareGameLink(info);
     });
+    var btnShareNum = document.getElementById('btn-share-num');
+    if (btnShareNum) btnShareNum.addEventListener('click', function () {
+      var info = null;
+      try { info = typeof shareInfoProvider === 'function' ? shareInfoProvider() : null; } catch (eS2) { info = null; }
+      if (info) shareSeedNumber(info);
+    });
+    var btnShareKakao = document.getElementById('btn-share-kakao');
+    if (btnShareKakao) btnShareKakao.addEventListener('click', function () {
+      var info = null;
+      try { info = typeof shareInfoProvider === 'function' ? shareInfoProvider() : null; } catch (eS3) { info = null; }
+      if (info) shareToKakao(info);
+    });
     var btnSaveScene = document.getElementById('btn-save-scene');
     if (btnSaveScene) btnSaveScene.addEventListener('click', saveSceneNow);
     var btnBadgeOpen = document.getElementById('btn-badge-open');
@@ -4568,6 +4841,7 @@
 
   // 초기 적용: 큰 글씨 모드 · 테이블 테마 · 카드 뒷면 · 4색 카드 · 엄지 조작 바 · 챌린지 UI
   try { applyBigFont(); document.documentElement.dataset.tableTheme = tableTheme(); applyCardBack(); } catch (e) { /* noop */ }
+  try { applyViewOptions(); } catch (eVo) { /* noop */ }
   try { applyFourColor(); applyThumbBar(); buildThumbBar(); buildLandscapeChips(); } catch (eFc) { /* noop */ }
   try { if (!(typeof TUT !== 'undefined' && TUT.active)) checkUnlocks({ silent: true }); } catch (eUnl0) { /* noop */ }
   try { if (!(typeof TUT !== 'undefined' && TUT.active)) checkBackupNudge(); } catch (eNudge) { /* noop */ }
@@ -5255,6 +5529,7 @@
     hintFlow: hintFlow, hintNext: hintNext, hintStep: hintStepNow, cancelHintFlow: cancelHintFlow,
     GEN_VERSION: GEN_VERSION, queryParams: queryParams, qStr: qStr, qInt: qInt,
     buildGameUrl: buildGameUrl, shareTextFor: shareTextFor, shareGameLink: shareGameLink,
+    seedShareText: seedShareText, shareToKakao: shareToKakao, shareSeedNumber: shareSeedNumber, webShareAvailable: webShareAvailable, shareWithApp: shareWithApp,
     setShareInfo: setShareInfo, setSceneProvider: setSceneProvider, shareQuery: shareQuery, gamePageFile: gamePageFile,
     getScenes: getScenes, saveScene: saveScene, removeScene: removeScene, getScene: getScene, sceneUrl: sceneUrl, takeSceneFromQuery: takeSceneFromQuery,
     getProgressMap: getProgressMap, saveProgressNow: saveProgressNow, touchProgress: touchProgress, flushProgress: flushProgress, clearProgress: clearProgress,
@@ -5271,6 +5546,10 @@
     renderGameStats: renderGameStats,
     fmtTime: fmtTime, commaNum: commaNum, calcScore: calcScore,
     toast: toast, showOverlay: showOverlay, hideOverlay: hideOverlay,
+    josa: josa, josaWord: function (w, kind) { return String(w == null ? '' : w) + josa(w, kind); },
+    bigBoardOn: bigBoardOn, setBigBoard: setBigBoard, zoomPct: zoomPct, setZoomPct: setZoomPct, zoomStep: zoomStep, zoomFactor: zoomFactor, ZOOM_LEVELS: ZOOM_LEVELS,
+    leftHandOn: leftHandOn, setLeftHand: setLeftHand, applyViewOptions: applyViewOptions,
+    toggleFullscreen: toggleFullscreen, fullscreenOn: fullscreenOn,
     // 도파민 업그레이드 (2026-12-24e)
     comboFx: comboFx, floatBadge: floatBadge, playComboSound: playComboSound, comboNote: comboNote,
     nextChain: nextChain, resetChain: resetChain, autoFoundComboFx: autoFoundComboFx, vibrate: vibrate,

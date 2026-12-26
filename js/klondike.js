@@ -554,10 +554,10 @@
           var dcol = state.tab[d];
           var dtop = dcol.length ? dcol[dcol.length - 1] : null;
           var whyW = dcol.length
-            ? '버린 카드 더미의 ' + ko(wc2) + '를 ' + (d + 1) + '번째 줄 ' + ko(dtop) + ' 위로 올려 줄을 길게 이어요.'
-            : '빈 열에는 K만 놓을 수 있어요 — 버린 카드 더미의 ' + ko(wc2) + '로 빈 열을 채워 보세요.';
+            ? '버린 카드 더미의 ' + ko(wc2) + MD.josa(ko(wc2), '을') + ' ' + (d + 1) + '번째 줄 ' + ko(dtop) + ' 위로 올려 줄을 길게 이어요.'
+            : '빈 열에는 K만 놓을 수 있어요 — 버린 카드 더미의 ' + ko(wc2) + MD.josa(ko(wc2), '으로') + ' 빈 열을 채워 보세요.';
           consider({ z: 'waste' }, { z: 't', c: d }, dcol.length ? 90 : 30, whyW,
-            '버린 카드 더미 맨 위의 ' + ko(wc2) + ' 카드와 ' + (d + 1) + '번째 줄' + (dtop ? ' ' + ko(dtop) + ' 위' : '(빈 줄)') + '을 보세요.',
+            '버린 카드 더미 맨 위의 ' + ko(wc2) + ' 카드와 ' + (d + 1) + '번째 줄' + (dtop ? ' ' + ko(dtop) + ' 위' : '(빈 줄)') + MD.josa(dtop ? '위' : '(빈 줄)', '을') + ' 보세요.',
             ko(wc2) + ' 카드를 ' + (d + 1) + '번째 줄' + (dcol.length ? ' ' + ko(dtop) + ' 위' : '(빈 줄)') + '로 옮기세요.');
         }
       }
@@ -578,13 +578,13 @@
           var sc = emptyDest ? 25 : 60;
           var why = [];
           if (i > 0 && !src[i - 1].faceUp) { sc += 20; why.push('뒤집힌 카드를 새로 열 수 있는 이동이에요'); }
-          if (emptyDest) why.push('빈 열에 ' + MD.RANK[src[i].r] + '를 옮겨 막힌 줄을 정리할 수 있어요');
-          if (!emptyDest && i > 0 && src[i - 1].faceUp) why.push(ko(src[i]) + '를 ' + ko(destCol[destCol.length - 1]) + ' 위로 옮기면 다음 수가 열려요');
+          if (emptyDest) why.push('빈 열에 ' + MD.RANK[src[i].r] + MD.josa(MD.RANK[src[i].r], '을') + ' 옮겨 막힌 줄을 정리할 수 있어요');
+          if (!emptyDest && i > 0 && src[i - 1].faceUp) why.push(ko(src[i]) + MD.josa(ko(src[i]), '을') + ' ' + ko(destCol[destCol.length - 1]) + ' 위로 옮기면 다음 수가 열려요');
           sc -= seqLen;
           var moveTxt = ko(src[i]) + (seqLen > 1 ? ' ' + seqLen + '장 묶음을 ' : ' 카드를 ') + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '로 옮기세요.';
           consider({ z: 't', c: s, i: i }, { z: 't', c: t }, sc,
             why.length ? why.join(', ') + '.' : '내림차순이면서 빨간색과 검정색이 번갈아 놓인 카드라 이 줄로 옮길 수 있어요.',
-            (s + 1) + '번째 줄의 ' + ko(src[i]) + (seqLen > 1 ? '부터 ' + seqLen + '장 묶음' : ' 카드') + '과 ' + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '을 보세요.',
+            (s + 1) + '번째 줄의 ' + ko(src[i]) + (seqLen > 1 ? '부터 ' + seqLen + '장 묶음' : ' 카드') + MD.josa(seqLen > 1 ? '묶음' : '카드', '과') + ' ' + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + MD.josa(emptyDest ? '(빈 줄)' : '위', '을') + ' 보세요.',
             moveTxt);
         }
       }
@@ -843,7 +843,7 @@
       if (!state || state !== wonState || !state.won) return;
       MD.showOverlay(overlay, {
         icon: 'trophy', title: '클리어!',
-        text: (state.daily ? MD.dailyTag(state.dailyKey) : '게임 #' + state.seed) + '을 해결했습니다.',
+        text: (state.daily ? MD.dailyTag(state.dailyKey) : '게임 #' + state.seed) + MD.josa(state.daily ? String(state.dailyKey || '').slice(-2) : String(state.seed), '을') + ' 해결했습니다.',
         best: best,
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },

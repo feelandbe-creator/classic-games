@@ -476,7 +476,7 @@
     var row = Math.floor(i / 9) + 1, col = i % 9 + 1;
     var why = kind === 'naked'
       ? '행 ' + row + ', 열 ' + col + ' 칸은 같은 행·열·3×3 박스에 이미 8가지 숫자가 차 있어 들어갈 수 있는 숫자가 ' + digit + ' 하나뿐이에요.'
-      : (unit || '한 행·열·박스') + '에서 숫자 ' + digit + '이(가) 들어갈 수 있는 칸은 이곳 하나뿐이에요. 다른 빈칸은 같은 줄·박스에 이미 ' + digit + '이(가) 있어 들어갈 수 없어요.';
+      : (unit || '한 행·열·박스') + '에서 숫자 ' + digit + MD.josa(String(digit), '이') + ' 들어갈 수 있는 칸은 이곳 하나뿐이에요. 다른 빈칸은 같은 줄·박스에 이미 ' + digit + MD.josa(String(digit), '이') + ' 있어 들어갈 수 없어요.';
     sdResult.hidden = false;
     sdResult.className = 'dp-result ok';
     sdResult.innerHTML = '<b>정답! ' + head + '</b><span>' + why + ' (정답 숫자 ' + digit + ')</span>';
@@ -492,6 +492,7 @@
     if (sdMsg) sdMsg.textContent = '아직 확정할 수 없는 칸이에요 — 이 칸에 들어갈 수 있는 후보가 ' + (n > 1 ? n + '가지' : n + '가지(확정!)') + '예요. 행·열·3×3 박스에서 숫자가 하나만 남는 칸을 찾아보세요.';
   }
   function sdSuccess() {
+    if (!sdState.done) { sdState.tries++; if (sdTriesEl) sdTriesEl.textContent = String(sdState.tries); }
     sdState.done = true;
     var el = sdBoard.querySelector('.dp-s-cell[data-i="' + sudokuPuzzle.target + '"]');
     if (el) { el.classList.remove('empty'); el.classList.add('ok', 'revealed'); el.textContent = String(sudokuPuzzle.digit); }
@@ -535,6 +536,7 @@
     goBoard.innerHTML = html;
   }
   function goSuccess() {
+    if (!goState.done) { goState.tries++; if (goTriesEl) goTriesEl.textContent = String(goState.tries); }
     goState.done = true;
     var t = gomokuPuzzle.target;
     var el = goBoard.querySelector('.dp-go-pt[data-r="' + t.r + '"][data-c="' + t.c + '"]');

@@ -466,18 +466,18 @@
     for (var f = 0; f < 4; f++) {
       var fc = state.free[f];
       if (fc && canFound(fc)) consider({ z: 'f', i: f }, { z: 'b', s: fc.s }, 200 - fc.r,
-        ko(fc) + '를 홈(파운데이션)으로 바로 올릴 수 있어요.',
+        ko(fc) + MD.josa(ko(fc), '을') + ' 홈(파운데이션)으로 바로 올릴 수 있어요.',
         '프리셀 ' + (f + 1) + '번 칸의 ' + ko(fc) + ' 카드를 보세요.',
-        ko(fc) + '를 파운데이션(홈)으로 올리세요.');
+        ko(fc) + MD.josa(ko(fc), '을') + ' 파운데이션(홈)으로 올리세요.');
     }
     for (var c = 0; c < 8; c++) {
       var col = state.tab[c];
       if (col.length) {
         var top = col[col.length - 1];
         if (canFound(top)) consider({ z: 't', c: c, i: col.length - 1 }, { z: 'b', s: top.s }, 200 - top.r,
-          ko(top) + '를 홈(파운데이션)으로 바로 올릴 수 있어요.',
+          ko(top) + MD.josa(ko(top), '을') + ' 홈(파운데이션)으로 바로 올릴 수 있어요.',
           (c + 1) + '번째 줄 맨 위의 ' + ko(top) + ' 카드를 보세요.',
-          ko(top) + '를 파운데이션(홈)으로 올리세요.');
+          ko(top) + MD.josa(ko(top), '을') + ' 파운데이션(홈)으로 올리세요.');
       }
     }
     if (best) return best;
@@ -491,11 +491,12 @@
           var dtop = dcol.length ? dcol[dcol.length - 1] : null;
           var sc = dcol.length ? 80 : 20;
           var why = dcol.length
-            ? '프리셀에 막아 둔 ' + ko(card) + '를 ' + (d + 1) + '번째 줄 ' + ko(dtop) + ' 위로 옮기면 빈 프리셀을 하나 더 확보할 수 있어요.'
-            : '빈 프리셀을 활용해 막힌 열을 풀 수 있어요 — ' + ko(card) + '를 ' + (d + 1) + '번째 빈 줄로 옮겨 보세요.';
+            ? '프리셀에 막아 둔 ' + ko(card) + MD.josa(ko(card), '을') + ' ' + (d + 1) + '번째 줄 ' + ko(dtop) + ' 위로 옮기면 빈 프리셀을 하나 더 확보할 수 있어요.'
+            : '빈 프리셀을 활용해 막힌 열을 풀 수 있어요 — ' + ko(card) + MD.josa(ko(card), '을') + ' ' + (d + 1) + '번째 빈 줄로 옮겨 보세요.';
+          var tailTxt = (d + 1) + '번째 줄' + (dtop ? ' ' + ko(dtop) + ' 위' : '(빈 줄)');
           consider({ z: 'f', i: fs }, { z: 't', c: d }, sc - d, why,
-            '프리셀 ' + (fs + 1) + '번 칸의 ' + ko(card) + ' 카드와 ' + (d + 1) + '번째 줄' + (dtop ? ' ' + ko(dtop) + ' 위' : '(빈 줄)') + '을 보세요.',
-            ko(card) + '를 ' + (d + 1) + '번째 줄' + (dcol.length ? ' ' + ko(dtop) + ' 위' : '(빈 줄)') + '로 옮기세요.');
+            '프리셀 ' + (fs + 1) + '번 칸의 ' + ko(card) + ' 카드와 ' + tailTxt + MD.josa(tailTxt, '을') + ' 보세요.',
+            ko(card) + MD.josa(ko(card), '을') + ' ' + tailTxt + '로 옮기세요.');
         }
       }
     }
@@ -516,14 +517,14 @@
           var why2 = [];
           if (!emptyDest) score2 += 25;
           if (i > 0) score2 += 8;
-          if (i > 0 && state.found[src[i - 1].s] === src[i - 1].r - 1) { score2 += 30; why2.push(ko(src[i - 1]) + '를 드러내면 홈으로 바로 올릴 수 있어요'); }
+          if (i > 0 && state.found[src[i - 1].s] === src[i - 1].r - 1) { score2 += 30; why2.push(ko(src[i - 1]) + MD.josa(ko(src[i - 1]), '을') + ' 드러내면 홈으로 바로 올릴 수 있어요'); }
           if (i === 0) { score2 += 6; why2.push((s + 1) + '번째 줄을 비워 빈 열을 만들 수 있어요'); }
           if (emptyDest) why2.push('빈 열은 어떤 카드라도 받아 줄 수 있는 임시 공간이 돼요');
           score2 -= seqLen;
           var moveTxt = ko(src[i]) + (seqLen > 1 ? ' ' + seqLen + '장 묶음을 ' : ' 카드를 ') + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '로 옮기세요.';
           consider({ z: 't', c: s, i: i }, { z: 't', c: t }, score2,
             why2.length ? why2.join(', ') + '.' : '내림차순이면서 빨간색과 검정색이 번갈아 놓인 묶음이라 이 열로 옮길 수 있어요.',
-            (s + 1) + '번째 줄의 ' + ko(src[i]) + (seqLen > 1 ? '부터 ' + seqLen + '장 묶음' : ' 카드') + '과 ' + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + '을 보세요.',
+            (s + 1) + '번째 줄의 ' + ko(src[i]) + (seqLen > 1 ? '부터 ' + seqLen + '장 묶음' : ' 카드') + MD.josa(seqLen > 1 ? '묶음' : '카드', '과') + ' ' + (t + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(destCol[destCol.length - 1]) + ' 위') + MD.josa(emptyDest ? '(빈 줄)' : '위', '을') + ' 보세요.',
             moveTxt);
         }
       }
@@ -733,7 +734,7 @@
       MD.showOverlay(overlay, {
         icon: 'trophy',
         title: '클리어!',
-        text: (state.daily ? MD.dailyTag(state.dailyKey) : '게임 #' + state.seed) + '을 해결했습니다.',
+        text: (state.daily ? MD.dailyTag(state.dailyKey) : '게임 #' + state.seed) + MD.josa(state.daily ? String(state.dailyKey || '').slice(-2) : String(state.seed), '을') + ' 해결했습니다.',
         best: best,
         stats: [
           { label: '점수', value: MD.commaNum(score) + '점', cls: 'gold' },

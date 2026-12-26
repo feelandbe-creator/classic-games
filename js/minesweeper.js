@@ -728,7 +728,12 @@
       if (fitH > 0) cell = Math.min(cell, fitH);
     }
     var minCell = rot ? 16 : 16;
-    cell = Math.max(minCell, Math.min(MODES[state.mode].maxCell, cell));
+    // 20261226b · 모바일 터치: 칸이 너무 작으면(중급·고급 21px) 손가락으로 누르기 어려워 최소 30px까지 키우고 보드 안에서 좌우로 밀어 봅니다.
+    if (mobile && !land) cell = Math.max(cell, 30);
+    // 20261226b · 큰 보드 모드(데스크톱): 칸 상한 15% 확대
+    var capCell = MODES[state.mode].maxCell;
+    if (!mobile && !land && MD.bigBoardOn && MD.bigBoardOn()) capCell = Math.round(capCell * 1.15);
+    cell = Math.max(minCell, Math.min(capCell, cell));
     msBoard.style.setProperty('--cell', cell + 'px');
     msBoard.style.gridTemplateColumns = 'repeat(' + cols + ', var(--cell))';
     msBoard.dataset.orient = rot ? 'rotated' : 'normal';

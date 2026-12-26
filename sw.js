@@ -7,7 +7,7 @@
 // =========================================================================
 'use strict';
 
-const VERSION = '20261226a';
+const VERSION = '20261226b';
 const CACHE_PREFIX = 'minddeck-static-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 
@@ -25,10 +25,10 @@ const PRECACHE = [
   'mahjong.html',
   'shisensho.html',
   'gomoku.html',
-  'block-puzzle.html',
   'pyramid.html',
+  'kakuro.html',
   'nonogram.html',
-  'game-2048.html',
+  'memory.html',
   'daily-puzzle.html',
   'guides.html',
   'manifest.json',
@@ -49,10 +49,11 @@ const PRECACHE = [
   'js/mahjong.js',
   'js/shisensho.js',
   'js/gomoku.js',
-  'js/block-puzzle.js',
   'js/pyramid.js',
+  'js/kakuro.js',
+  'js/kakuro-puzzles.js',
+  'js/memory.js',
   'js/nonogram.js',
-  'js/game-2048.js',
   'js/home.js',
   'js/daily-puzzle.js',
   'js/guides.js'

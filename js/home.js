@@ -28,7 +28,7 @@
     if (g === 'gomoku') {
       return (s.wins || s.losses) ? '승리 ' + (s.wins || 0) + ' · 패 ' + (s.losses || 0) : '아직 기록 없음';
     }
-    if (g === 'block-puzzle' || g === 'game-2048') {
+    if (g === 'kakuro' || g === 'memory') {
       var bm = MD.get(g + ':best', {}) || {};
       var bs = 0, played = 0, mk;
       for (mk in bm) if (typeof bm[mk] === 'number' && bm[mk] > bs) bs = bm[mk];
@@ -67,10 +67,10 @@
     { id: 'mahjong', file: 'mahjong.html', name: '마작 솔리테어', line: '거북이·성·피라미드 — 짝을 이어 144패 정리', icon: 'mahjong' },
     { id: 'shisensho', file: 'shisensho.html', name: '사천성', line: '같은 패를 두 번 이하로 꺾어 이어 없애요', icon: 'shisensho' },
     { id: 'gomoku', file: 'gomoku.html', name: '오목', line: 'AI 초급·중급·고급과 한 판, 2인 대전도', icon: 'gomoku' },
-    { id: 'block-puzzle', file: 'block-puzzle.html', name: '블록 퍼즐', line: '3조각을 놓아 줄을 지우는 10×10 퍼즐', icon: 'blockpuzzle' },
+    { id: 'kakuro', file: 'kakuro.html', name: '카쿠로', line: '합계 단서에 맞춰 1~9를 채우는 숫자 퍼즐', icon: 'kakuro' },
     { id: 'pyramid', file: 'pyramid.html', name: '피라미드 솔리테어', line: '합이 13이 되는 두 장(또는 K 한 장)을 없애요', icon: 'pyramid' },
     { id: 'nonogram', file: 'nonogram.html', name: '노노그램', line: '숫자 단서로 숨은 픽셀 그림을 완성해요', icon: 'nonogram' },
-    { id: 'game-2048', file: 'game-2048.html', name: '2048', line: '밀어서 같은 숫자를 합쳐 2048까지', icon: 'game2048' }
+    { id: 'memory', file: 'memory.html', name: '기억력 짝 맞추기', line: '카드를 두 장씩 뒤집어 같은 짝 찾기', icon: 'memory' }
   ];
   function quickPick() {
     var dk = MD.dateKey();
@@ -120,7 +120,7 @@
   }
 
   // ---- 막힌 장면 다시 풀기 (저장해 둔 장면만) ----
-  var GAME_ICON = { freecell: 'freecell', klondike: 'klondike', spider: 'spider', pyramid: 'pyramid', sudoku: 'sudoku', minesweeper: 'minesweeper', mahjong: 'mahjong', shisensho: 'shisensho', gomoku: 'gomoku', 'block-puzzle': 'blockpuzzle', nonogram: 'nonogram', 'game-2048': 'game2048' };
+  var GAME_ICON = { freecell: 'freecell', klondike: 'klondike', spider: 'spider', pyramid: 'pyramid', sudoku: 'sudoku', minesweeper: 'minesweeper', mahjong: 'mahjong', shisensho: 'shisensho', gomoku: 'gomoku', kakuro: 'kakuro', nonogram: 'nonogram', memory: 'memory' };
   function escHtml(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }

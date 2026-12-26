@@ -200,7 +200,7 @@
   }
   function progressInfo() {
     if (!state || state.over || state.won) return null;
-    var left = state.pyramid.filter(Boolean).length;
+    var left = totalLeft();
     return { title: '피라미드 솔리테어', note: modeLabel(state) + ' · 남은 카드 ' + left + '장 · ' + MD.fmtTime(getElapsed()), state: null };
   }
   function persistSave() {
@@ -409,7 +409,7 @@
       state.waste.push(c);
       state.moves++; startTimer(); state.sel = null;
       MD.sound('draw');
-      setMsg('덱에서 ' + cardText(c) + '을(를) 뽑았어요 — 합이 13이 되는 열린 카드를 찾아보세요.');
+      setMsg('덱에서 ' + pyKo(c) + MD.josa(pyKo(c), '을') + ' 뽑았어요 — 합이 13이 되는 열린 카드를 찾아보세요.');
       render(); persistSave();
       return true;
     }
@@ -513,7 +513,7 @@
     state.over = true; state.sel = null; state.hint = null;
     if (MD.cancelHintFlow && MD.hintStep && MD.hintStep() > 0) MD.cancelHintFlow();
     var t = Math.round(getElapsed());
-    var left = state.pyramid.filter(Boolean).length;
+    var left = totalLeft();
     clearSave();
     MD.markClearedSeed('pyramid', state.seed);
     MD.recordLose('pyramid', {
@@ -560,15 +560,15 @@
     var where, why, answer;
     if (h.kind === 'move') {
       var m = h.move, a = m.a, b = m.b;
-      var aName = cardText(a.card), bName = b ? cardText(b.card) : null;
+      var aName = pyKo(a.card), bName = b ? pyKo(b.card) : null;
       var aPos = a.z === 'py' ? (ROW_OF[a.p] + 1) + '번째 줄 ' + (COL_OF[a.p] + 1) + '번째 카드' : '버린 카드 더미 맨 위 카드';
       if (m.type === 'k') {
-        where = aPos + ' ' + aName + '(K)를 보세요 — K는 한 장만으로 없앨 수 있어요.';
+        where = aPos + ' ' + aName + MD.josa(aName, '을') + ' 보세요 — K는 한 장만으로 없앨 수 있어요.';
         why = 'K는 숫자가 13이라 다른 카드와 합칠 필요 없이 혼자서 바로 없앨 수 있어요.' + (a.z === 'py' && exposesAfter(a.p) ? ' 게다가 이 K를 없애면 위에 가려져 있던 카드가 새로 열려요.' : ' 보이면 바로 없애 두는 것이 좋아요.');
         answer = aName + ' 카드를 한 번 누르세요 — 노란 테두리로 강조된 카드입니다.';
         state.hint = { cards: [{ z: a.z, p: a.p }], final: false };
       } else {
-        where = aPos + ' ' + aName + (b.z === 'py' ? '와 ' + (ROW_OF[b.p] + 1) + '번째 줄 ' + (COL_OF[b.p] + 1) + '번째 카드 ' : '와 ') + bName + '을(를) 보세요 — 합이 13이에요.';
+        where = aPos + ' ' + aName + MD.josa(aName, '과') + ' ' + (b.z === 'py' ? (ROW_OF[b.p] + 1) + '번째 줄 ' + (COL_OF[b.p] + 1) + '번째 카드 ' : '') + bName + MD.josa(bName, '을') + ' 보세요 — 합이 13이에요.';
         var ex = (a.z === 'py' && exposesAfter(a.p)) || (b.z === 'py' && exposesAfter(b.p));
         why = a.card.r + ' + ' + b.card.r + ' = 13이라 두 장을 함께 없앨 수 있어요.' + (ex ? ' 두 장을 없애면 위에 가려져 있던 카드가 새로 열려 다음 짝을 찾기 쉬워져요.' : ' 피라미드 카드는 아래 두 칸이 비어야 열리니, 열린 카드부터 차근차근 정리해요.');
         answer = aName + ' 카드를 누르고 이어서 ' + bName + ' 카드를 누르세요 — 두 카드 모두 노란 테두리로 강조됩니다.';
@@ -635,7 +635,7 @@
       var sb = document.createElement('span'); sb.className = 'stock-badge'; sb.textContent = String(state.stock.length); stockEl.appendChild(sb);
     } else {
       var se = document.createElement('span'); se.className = 'stock-empty';
-      se.innerHTML = MD.icon('refresh', 18) + '<small class="py-rec-left">재활용 ' + Math.max(0, state.recycleLimit - state.recycles) + '회</small>';
+      se.innerHTML = MD.icon('refresh', 18) + '<small class="py-rec-left">재활용 ' + Math.max(0, state.recycleLimit - state.recycles) + '회 남음</small>';
       stockEl.appendChild(se);
     }
     if (isHintCard('stock', 0)) stockEl.classList.add('hint-to', 'py-hint-card');
@@ -668,13 +668,17 @@
     if (!land) {
       var sp = document.createElement('div'); sp.className = 'top-spacer'; topRow.appendChild(sp);
       var info = document.createElement('div'); info.className = 'py-deck-info';
-      info.innerHTML = '<span class="stat-pill tb-core">재활용 <b id="pyRecycle">' + state.recycles + ' / ' + state.recycleLimit + '</b></span>';
+      info.innerHTML = '<span class="stat-pill tb-core" title="쓴 횟수 / 전체 재활용 횟수">재활용 <b id="pyRecycle">' + state.recycles + ' / ' + state.recycleLimit + '</b>회</span>';
       info.style.position = 'static';
       topRow.appendChild(info);
     }
     if (MD.mountLandscapeChips) MD.mountLandscapeChips(land ? host : null);
   }
   function cardNameOf(c) { return MD.cardName(c); }
+  // 20261226b · 조사 맞춤용 카드 이름 (무늬 이름 + 숫자: '하트 7' → '하트 7을', '하트 A' → '하트 A를')
+  function pyKo(c) { return MD.SUITS[c.s].name + ' ' + MD.RANK[c.r]; }
+  // 20261226b · 남은 카드 = 피라미드 + 덱 + 버린 카드 더미 (도구막대·막힘 안내·장면 메모에서 같은 기준)
+  function totalLeft() { return state.pyramid.filter(Boolean).length + state.stock.length + state.waste.length; }
 
   function renderPyramid() {
     if (!pyEl) return;
@@ -731,7 +735,7 @@
     var st = MD.getStats().pyramid || { wins: 0, streak: 0, bestTime: null };
     if (elMode) elMode.textContent = modeLabel(state);
     if (elGame) elGame.textContent = state.daily ? MD.dailyTag(state.dailyKey) : ('게임 #' + state.seed);
-    if (elLeft) elLeft.textContent = String(state.pyramid.filter(Boolean).length + state.stock.length + state.waste.length);
+    if (elLeft) elLeft.textContent = String(totalLeft());
     if (elMoves) elMoves.textContent = String(state.moves);
     if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
     if (elWins) elWins.textContent = (st.wins || 0) + '승 · 연승 ' + (st.streak || 0);
@@ -774,7 +778,7 @@
       var mobile = bw <= 720;
       var availW = Math.min(bw, mobile ? bw : 720) - (mobile ? 8 : 36);
       cw = Math.floor(availW / (1 + 6 * xsRatio));
-      cw = Math.min(cw, mobile ? 72 : 98);
+      cw = Math.min(cw, mobile ? 72 : (MD.bigBoardOn ? (MD.bigBoardOn() ? 110 : 98) : 98));
       // 화면 높이에 맞춰 너무 크지 않게 조정(세로에서 아래 내용이 크게 밀리지 않도록)
       var top = 0;
       try { top = board.getBoundingClientRect().top + (window.pageYOffset || 0); } catch (e) { top = 0; }

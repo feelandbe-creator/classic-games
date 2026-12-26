@@ -335,10 +335,10 @@
       if (state.mistakeCheck && n !== state.solution[i]) {
         state.wrong[i] = true;
         state.mistakes++;
-        setMsg('실수! ' + n + '은(는) 이 칸의 정답이 아닙니다. (실수 ' + state.mistakes + '회)');
+        setMsg('실수! ' + n + MD.josa(String(n), '은') + ' 이 칸의 정답이 아닙니다. (실수 ' + state.mistakes + '회)');
       } else {
         state.wrong[i] = false;
-        setMsg('숫자 ' + n + '을(를) 입력했습니다.');
+        setMsg('숫자 ' + n + MD.josa(String(n), '을') + ' 입력했습니다.');
       }
     }
     state.moves++; startTimer();
@@ -643,8 +643,8 @@
         return { i: ei, num: d, kind: 'naked',
           where: rc + ' 칸(3×3 박스 포함)을 보세요 — 이 칸에 들어갈 수 있는 숫자가 하나뿐입니다.',
           why: '같은 행·열·3×3 박스에 이미 8가지 숫자가 채워져 있어, 남은 숫자는 ' + d + ' 하나뿐이에요. (단독 후보)',
-          answer: '이 칸에 ' + d + '을(를) 넣으면 됩니다.',
-          text: '이 행과 열, 3×3 박스를 소거하면 들어갈 수 있는 숫자가 1개뿐이에요 (단독 후보). ' + d + '을(를) 이 칸에 넣어 보세요.' };
+          answer: '이 칸에 ' + d + MD.josa(String(d), '을') + ' 넣으면 됩니다.',
+          text: '이 행과 열, 3×3 박스를 소거하면 들어갈 수 있는 숫자가 1개뿐이에요 (단독 후보). ' + d + MD.josa(String(d), '을') + ' 이 칸에 넣어 보세요.' };
       }
     }
     // 2) 숨은 단독 후보 (hidden single): 행 · 열 · 박스
@@ -657,10 +657,10 @@
           if (state.grid[idx] === 0 && !isGiven(idx) && (cand[idx] & b2)) { cnt++; found = idx; }
         }
         if (cnt === 1) return { i: found, num: d2, kind: 'hidden',
-          where: label + '을 보세요 — ' + label + '에서 숫자 ' + d2 + '이(가) 들어갈 수 있는 칸은 이곳 하나뿐입니다.',
-          why: label + '의 다른 빈칸들은 같은 줄이나 박스에 이미 ' + d2 + '(이)가 있어 들어갈 수 없어요. 그래서 숫자 ' + d2 + '은(는) 이 칸이 정답이 됩니다. (숨은 단독 후보)',
-          answer: '이 칸에 ' + d2 + '을(를) 넣으면 됩니다.',
-          text: label + '에서 숫자 ' + d2 + '이(가) 들어갈 수 있는 칸이 여기 하나뿐이에요 (숨은 단독 후보).' };
+          where: label + MD.josa(label, '을') + ' 보세요 — ' + label + '에서 숫자 ' + d2 + MD.josa(String(d2), '이') + ' 들어갈 수 있는 칸은 이곳 하나뿐입니다.',
+          why: label + '의 다른 빈칸들은 같은 줄이나 박스에 이미 ' + d2 + MD.josa(String(d2), '이') + ' 있어 들어갈 수 없어요. 그래서 숫자 ' + d2 + MD.josa(String(d2), '은') + ' 이 칸이 정답이 됩니다. (숨은 단독 후보)',
+          answer: '이 칸에 ' + d2 + MD.josa(String(d2), '을') + ' 넣으면 됩니다.',
+          text: label + '에서 숫자 ' + d2 + MD.josa(String(d2), '이') + ' 들어갈 수 있는 칸이 여기 하나뿐이에요 (숨은 단독 후보).' };
       }
       return null;
     }

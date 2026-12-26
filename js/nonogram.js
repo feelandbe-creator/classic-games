@@ -646,6 +646,7 @@
     for (r = 0; r < n; r++) if (pz.rowClues[r].length > maxRowClues) maxRowClues = pz.rowClues[r].length;
     for (c = 0; c < n; c++) if (pz.colClues[c].length > maxColClues) maxColClues = pz.colClues[c].length;
     var cellMax = n <= 5 ? 58 : (n <= 10 ? 36 : 26);
+    if (!land && vw > 720 && MD.bigBoardOn && MD.bigBoardOn()) cellMax = Math.round(cellMax * 1.15);
     if (land) cellMax = Math.min(cellMax, 34);
     var availW = land ? (vw - 170) : Math.min(vw - (vw <= 720 ? 26 : 60), 640);
     var availH = land ? (vh - 16) : Math.max(200, vh - 300);

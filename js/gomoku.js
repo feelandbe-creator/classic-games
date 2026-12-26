@@ -416,7 +416,7 @@
     var b0 = blunders[0];
     var summary;
     if (b0) {
-      summary = (b0.missedWin ? '놓친 승리 수: ' : '가장 크게 기운 패착: ') + b0.step + '번째 수 ' + coordName(b0.r, b0.c) + ' (' + stoneName(b0.p) + ') → 대신 ' + coordName(b0.alt.r, b0.alt.c) + '가 좋았어요.';
+      summary = (b0.missedWin ? '놓친 승리 수: ' : '가장 크게 기운 패착: ') + b0.step + '번째 수 ' + coordName(b0.r, b0.c) + ' (' + stoneName(b0.p) + ') → 대신 ' + coordName(b0.alt.r, b0.alt.c) + MD.josa(coordName(b0.alt.r, b0.alt.c), '이') + ' 좋았어요.';
       if (b0.oppFive) summary += ' 이 수 뒤 상대가 바로 이길 수 있는 자리가 생겼어요. (' + b0.reason + ')';
     } else {
       summary = '패착으로 짚을 만큼 크게 기운 수는 없어요 — 흐름을 지키며 둔 한 판입니다.';
@@ -707,7 +707,7 @@
     } else {
       fitH = Math.floor((vh - topPx - extraH) / SIZE);
     }
-    var maxCell = land ? 26 : (mobile ? 26 : 40);
+    var maxCell = land ? 26 : (mobile ? 26 : ((MD.bigBoardOn && MD.bigBoardOn()) ? 46 : 40));
     var minCell = land ? 12 : (mobile ? 12 : 34);
     var cell = Math.max(minCell, Math.min(maxCell, fitW, fitH));
     goFrame.style.setProperty('--cell', cell + 'px');
@@ -1005,14 +1005,14 @@
     } else if (!isAi) {
       icon = winner === BLACK ? 'stoneBlack' : 'stoneWhite'; title = stoneName(winner) + ' 승리!';
       text = '5목을 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수';
-      setMsg('축하합니다! ' + stoneName(winner) + '이(가) 5목을 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
+      setMsg('축하합니다! ' + stoneName(winner) + MD.josa(stoneName(winner), '이') + ' 5목을 완성했습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
     } else if (humanWin) {
       icon = 'trophy'; title = '승리!';
-      text = 'AI ' + LEVELS[state.level].name + '을(를) 상대로 5목을 완성했습니다.';
-      setMsg('축하합니다! AI ' + LEVELS[state.level].name + '을(를) 이겼습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
+      text = 'AI ' + LEVELS[state.level].name + MD.josa(LEVELS[state.level].name, '을') + ' 상대로 5목을 완성했습니다.';
+      setMsg('축하합니다! AI ' + LEVELS[state.level].name + MD.josa(LEVELS[state.level].name, '을') + ' 이겼습니다 — ' + MD.fmtTime(t) + ' · ' + state.moves + '수');
     } else {
       icon = 'faceSad'; title = '아쉽게 패배';
-      text = 'AI ' + LEVELS[state.level].name + '이(가) 5목을 먼저 완성했습니다. 무르기·힌트로 다시 도전해 보세요.';
+      text = 'AI ' + LEVELS[state.level].name + MD.josa(LEVELS[state.level].name, '이') + ' 5목을 먼저 완성했습니다. 무르기·힌트로 다시 도전해 보세요.';
       encourage = '아깝다! 조금만 더 하면 이길 수 있었어요 — 이 게임 한 번 더로 같은 판에 다시 도전해 보세요.';
       setMsg('아쉽게 패배했습니다 — AI가 5목을 먼저 완성했습니다. 무르기·힌트로 다시 도전해 보세요.');
     }

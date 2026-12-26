@@ -543,8 +543,10 @@
     var availH = Math.max(220, vh - topPx - (mobile ? 12 : 26));
     if (MD.landscapeCompact && MD.landscapeCompact()) availH = Math.max(120, vh - 10);
     var fitH = Math.floor(availH / (rows + 1));
-    var maxTw = mobile ? 44 : 56;
+    var maxTw = mobile ? 44 : ((MD.bigBoardOn && MD.bigBoardOn()) ? 66 : 56);
     var tw = Math.max(14, Math.min(maxTw, fitW, fitH));
+    // 20261226b · 모바일 터치: 패가 32px보다 작으면(작은 폰에서 28px) 누르기 어려워 최소 32px로 키웁니다.
+    if (mobile) tw = Math.max(tw, Math.min(32, fitW));
     var W = (cols + 1) * tw, H = (rows + 1) * tw;
     var m = Math.round(tw * 0.5);
     board.style.setProperty('--tw', tw + 'px');

@@ -147,12 +147,12 @@
       if (value) { if (live) live.textContent = '이미 정답 숫자가 들어가 있어요. ‘다시 세우기’로 처음부터 해 보세요.'; return; }
       if (memoOn) {
         notes ^= (1 << (n - 1));
-        if (live) live.textContent = '메모 모드: ' + n + '을(를) 후보에 ' + ((notes & (1 << (n - 1))) ? '켜' : '꺼') + '습니다. 여러 후보를 한 칸에 적어 두고, 정답이 보이면 메모 모드를 끄고 숫자를 넣어 보세요.';
+        if (live) live.textContent = '메모 모드: ' + n + MD.josa(String(n), '을') + ' 후보에 ' + ((notes & (1 << (n - 1))) ? '켜' : '꺼') + '습니다. 여러 후보를 한 칸에 적어 두고, 정답이 보이면 메모 모드를 끄고 숫자를 넣어 보세요.';
       } else if (n === answer) {
         value = n; notes = 0;
-        if (live) live.textContent = '정답! 정답 숫자 ' + n + '을(를) 넣으면 이 칸 메모가 지워지고, 같은 행·열·3×3 박스의 메모에서도 ' + n + '이(가) 자동으로 지워집니다.';
+        if (live) live.textContent = '정답! 정답 숫자 ' + n + MD.josa(String(n), '을') + ' 넣으면 이 칸 메모가 지워지고, 같은 행·열·3×3 박스의 메모에서도 ' + n + MD.josa(String(n), '이') + ' 자동으로 지워집니다.';
       } else {
-        if (live) live.textContent = n + '은(는) 이 칸의 정답이 아니에요. 메모(연필) 모드로 돌아가 후보를 정리해 보세요.';
+        if (live) live.textContent = n + MD.josa(String(n), '은') + ' 이 칸의 정답이 아니에요. 메모(연필) 모드로 돌아가 후보를 정리해 보세요.';
       }
       paint();
     });

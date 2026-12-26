@@ -726,6 +726,11 @@
       var text = why + ' ' + answer;
       if (!best || score > best.score) best = { src: src, dst: dst, score: score, why: why, where: where, answer: answer, text: text };
     }
+    // 20261226b · 힌트 품질 개선
+    //  · 같은 무늬로 잇기(45) · 뒤집힌 카드 열기(30) · 빈 열 만들기(25) · K→A 세트 완성(200)처럼
+    //    실제로 도움이 되는 수를 우선하고, 도움 안 되는 이동(다른 무늬 자리로 옮겨 왕복만 하게 되는 수)은
+    //    큰 감점을 줘 뒤로 미룹니다.
+    //  · 도움이 되는 수가 없으면 덱 나누기(새 카드 열기)를 먼저 추천합니다.
     for (var c = 0; c < 10; c++) {
       var col = state.tab[c];
       for (var i = 0; i < col.length; i++) {
@@ -740,32 +745,40 @@
           if (emptyDest && i === 0) continue;
           var sc = 0;
           var why = [];
+          var helpful = false;
+          var reveals = i > 0 && !col[i - 1].faceUp;
           if (!emptyDest) {
-            sc += 20;
-            if (dest[dest.length - 1].s === seq[0].s) { sc += 45; why.push('같은 무늬끼리 이어져 한 번에 옮길 수 있는 줄이 길어져요'); }
+            var dtop = dest[dest.length - 1];
+            if (dtop.s === seq[0].s) { sc += 45; helpful = true; why.push('같은 무늬끼리 이어져 한 번에 옮길 수 있는 줄이 길어져요'); }
+            else { sc -= 12; } // 다른 무늬 자리 — 보통은 왕복만 하게 되는 수
             var combined = dest.concat(seq);
-            if (isCompleteRun(combined)) { sc += 200; why.push('K부터 A까지 한 세트를 완성하는 수예요'); }
-          } else {
+            if (isCompleteRun(combined)) { sc += 200; helpful = true; why.push('K부터 A까지 한 세트를 완성하는 수예요'); }
+          }
+          if (reveals) { sc += 30; helpful = true; why.push('뒤집힌 카드를 여는 이동이에요'); }
+          if (i === 0) { sc += 25; helpful = true; why.push((c + 1) + '번째 줄을 비워 빈 열을 확보해요'); }
+          if (emptyDest) {
+            if (!reveals) sc -= 8; // 빈 열로의 이동은 그 자체로는 진전이 아님(뒤집힌 카드를 열 때만 도움)
             why.push('빈 열은 어떤 카드든 받아 주는 자리예요');
           }
-          if (i > 0 && !col[i - 1].faceUp) { sc += 30; why.push('뒤집힌 카드를 여는 이동이에요'); }
-          if (i === 0) { sc += 8; why.push((c + 1) + '번째 줄을 비워 빈 열을 확보해요'); }
+          if (!helpful) sc -= 20;
           sc -= seq.length;
-          var moveTxt = ko(seq[0]) + (seq.length > 1 ? ' ' + seq.length + '장 묶음을 ' : ' 카드를 ') + (d + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(dest[dest.length - 1]) + ' 위') + '로 옮기세요.';
+          var tailTxt = (d + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(dest[dest.length - 1]) + ' 위');
+          var moveTxt = ko(seq[0]) + (seq.length > 1 ? ' ' + seq.length + '장 묶음을 ' : ' 카드를 ') + tailTxt + '로 옮기세요.';
           consider({ z: 't', c: c, i: i }, { z: 't', c: d }, sc,
             why.length ? why.join(', ') + '.' : '놓여 있는 카드보다 정확히 1 높은 카드 위로만 옮길 수 있어요.',
-            (c + 1) + '번째 줄의 ' + ko(seq[0]) + (seq.length > 1 ? '부터 ' + seq.length + '장 묶음' : ' 카드') + '과 ' + (d + 1) + '번째 줄' + (emptyDest ? '(빈 줄)' : ' ' + ko(dest[dest.length - 1]) + ' 위') + '을 보세요.',
+            (c + 1) + '번째 줄의 ' + ko(seq[0]) + (seq.length > 1 ? '부터 ' + seq.length + '장 묶음' : ' 카드') + MD.josa(seq.length > 1 ? '묶음' : '카드', '과') + ' ' + tailTxt + MD.josa(emptyDest ? '(빈 줄)' : '위', '을') + ' 보세요.',
             moveTxt);
         }
       }
     }
-    if (best) return best;
     var hasEmpty = state.tab.some(function (col) { return col.length === 0; });
+    if (best && best.score > 0) return best;
     if (state.stock.length && !hasEmpty) return { src: { z: 'stock' }, dst: null, score: 1,
       where: '왼쪽 위 덱(스톡)을 보세요.',
-      why: '빈 열이 없으니 덱을 눌러 10줄에 새 카드를 1장씩 나눠 줄 수 있어요.',
+      why: '지금 바로 이어 줄 수 있는 수가 없으니 덱을 눌러 10줄에 새 카드를 1장씩 나눠 줄 수 있어요.',
       answer: '덱을 눌러 카드를 10줄에 1장씩 나누세요.',
       text: '빈 열이 없으니 덱을 눌러 10줄에 새 카드를 1장씩 나눠 주세요.' };
+    if (best) return best; // 도움 되는 수가 없고 덱도 못 나눌 때 — 남은 이동이라도 안내
     return null;
   }
 
@@ -1095,7 +1108,7 @@
   function setMsg(t) { if (elMsg) elMsg.textContent = t; }
   function setDefaultMsg() {
     if (MD.hideHintBubble) MD.hideHintBubble();
-    if (MD.oneTapOn()) setMsg('덱 탭 = 1장씩 나누기 · 카드 탭 = 자동 이동');
+    if (MD.oneTapOn()) setMsg('덱 탭 = 10줄에 1장씩 나누기 · 카드 탭 = 자동 이동');
     else setMsg('같은 수트의 내림차순 묶음만 옮길 수 있습니다. 덱을 누르면 10줄에 카드를 1장씩 나눠 줍니다.');
   }
   function syncSuitButtons() {

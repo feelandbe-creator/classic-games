@@ -153,6 +153,12 @@
       if (!tb) return;
       var open = tb.classList.toggle('expanded');
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      // 20261226b · '⋯' 패널을 열면 화면·테마 설정 팝오버는 닫아 서로 겹치지 않게 합니다.
+      if (open) {
+        var pop = document.getElementById('settingsPop'), sb = document.getElementById('btn-settings');
+        if (pop) pop.hidden = true;
+        if (sb) sb.setAttribute('aria-expanded', 'false');
+      }
     });
   });
 
