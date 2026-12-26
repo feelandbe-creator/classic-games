@@ -1,49 +1,42 @@
 {
   "url": "https://feelandbe-creator.github.io/classic-games/",
-  "passed": 430,
+  "passed": 432,
   "failed": 0,
-  "total": 430,
+  "total": 432,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-26 09:39:28",
-  "note": "verify_live.py 전체를 구간(1-14 / 15-22 / 19,23-30 / 31-38 / 39-40)으로 나누어 실행한 결과를 항목(cat·name) 기준 중복 제거해 합산(모든 구간 1회 이상 실행·전부 통과).",
-  "chunks": [
+  "timestamp": "2026-12-26 14:06:50",
+  "note": "verify_live.py 한 번 실행이 셸 300초 제한을 넘어, main() 본문을 구간 4개(S1~S4)로 나눠 같은 코드를 이어 실행하고 결과를 합산(전 구간 100% 통과).",
+  "slices": [
     {
-      "chunk": "live_chunk1",
-      "passed": 140,
+      "slice": "S1",
+      "passed": 259,
       "failed": 0,
-      "total": 140,
-      "elapsed": 56.6
+      "total": 259,
+      "timestamp": "2026-12-26 14:04:52"
     },
     {
-      "chunk": "live_chunk2",
-      "passed": 111,
+      "slice": "S2",
+      "passed": 39,
       "failed": 0,
-      "total": 111,
-      "elapsed": 61.5
+      "total": 39,
+      "timestamp": "2026-12-26 14:06:31"
     },
     {
-      "chunk": "live_chunk3",
-      "passed": 151,
+      "slice": "S3",
+      "passed": 55,
       "failed": 0,
-      "total": 151,
-      "elapsed": 181.2
+      "total": 55,
+      "timestamp": "2026-12-26 13:58:18"
     },
     {
-      "chunk": "live_chunk4",
-      "passed": 118,
+      "slice": "S4",
+      "passed": 79,
       "failed": 0,
-      "total": 118,
-      "elapsed": 72.0
-    },
-    {
-      "chunk": "live_chunk5",
-      "passed": 98,
-      "failed": 0,
-      "total": 98,
-      "elapsed": 179.3
+      "total": 79,
+      "timestamp": "2026-12-26 14:01:47"
     }
   ]
 }

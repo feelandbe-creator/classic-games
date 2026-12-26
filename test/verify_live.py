@@ -194,7 +194,7 @@ def main():
               h0["tag"] == "가볍게 즐기는 두뇌 게임 12종, 막힐 때는 차근차근 이유까지." and h0["ctaHref"] == "daily-puzzle.html" and "오늘의 3분 한 수 시작" in h0["ctaText"]
               and "오늘의 도전" in h0["subText"] and "Hey, My Brain!" in h0["h1"] and "잠든 뇌를 깨우다." in h0["h1"] and h0["svgs"] == 12 and h0["lines"] == 12, str({k: h0[k] for k in ("tag", "ctaHref", "svgs", "lines")}))
         check("라이브 홈", "차별점 ‘큰 글씨 · 설명하는 힌트 · 가입 없이 바로’ · 공략·접힌 업데이트 소식 · 이어하기/내 전적 박스 없음 · 초슬림 2줄 푸터 · 가로 넘침 0",
-              "큰 글씨" in h0["diff"] and "설명하는 힌트" in h0["diff"] and "가입 없이 바로" in h0["diff"] and h0["updOpen"] is False and h0["updVis"] is False
+              "큰 글씨" in h0["diff"] and ("3단계 이유 설명 힌트" in h0["diff"] or "설명하는 힌트" in h0["diff"]) and "가입 없이 바로" in h0["diff"] and h0["updOpen"] is False and h0["updVis"] is False
               and h0["updSum"].startswith("업데이트 소식") and "눌러서 보기" in h0["updSum"] and h0["statsBox"] == 0 and h0["resumeLinks"] == 0
               and "이어하기" not in h0["homeTxt"] and "내 전적" not in h0["homeTxt"]
               and h0["guide"] and h0["updates"] and h0["first"] and h0["cont"] is None
@@ -744,6 +744,12 @@ def main():
         check("라이브 3분 한 수", "스도쿠 정답 → 학습 피드백(발견한 논리) + 완료 기록 저장(localStorage md:daily3)",
               dres["ok"] and want in dres["res"] and dp0["date"] in dres["rec"] and dres["rec"][dp0["date"]].get("sudoku", {}).get("done") and "스도쿠 ✓" in dres["chip"], dres["res"][:70])
         page.screenshot(path=str(PROJECT / "preview-live-daily-sudoku.png"))
+        dmod = page.evaluate("""() => ({ open: window.__dpTest.doneOpen(), shown: !document.getElementById('dpDoneModal').hidden, title: document.getElementById('dpDoneTitle').textContent, sum: document.getElementById('dpDoneSummary').textContent,
+            badge: document.getElementById('dpDoneBadge').textContent, meta: document.getElementById('dpDoneMeta').textContent, share: window.__dpTest.shareText() })""")
+        check("라이브 3분 한 수", "스도쿠 정답 → 완료 모달(‘오늘의 3분 한 수 완료!’ · ‘스도쿠 · 결정적 한 칸’ · 핵심 풀이 1줄 요약 · 공유 문구에 요약·링크)",
+              dmod["open"] and dmod["shown"] and dmod["title"] == "오늘의 3분 한 수 완료!" and dmod["badge"] == "스도쿠 · 결정적 한 칸" and bool(dmod["sum"]) and "\n" not in dmod["sum"]
+              and "시도" in dmod["meta"] and "daily-puzzle.html?" in dmod["share"] and dmod["sum"] in dmod["share"] and "gen=1" in dmod["share"], str(dmod)[:240])
+        page.locator("#dpDoneClose").click(); page.wait_for_timeout(280)
         page.locator("#dpTabGomoku").click(); page.wait_for_timeout(200)
         page.evaluate("(g) => document.querySelector('#dpGoBoard .dp-go-pt[data-r=\"' + g.r + '\"][data-c=\"' + g.c + '\"]').click()", dp0["go"]); page.wait_for_timeout(300)
         gres = page.evaluate("""() => ({ ok: !document.getElementById('dpGomokuResult').hidden, res: document.getElementById('dpGomokuResult').textContent,
@@ -752,7 +758,11 @@ def main():
               page.locator("#dpGoBoard .dp-go-pt").count() == 225 and gres["ok"] and dp0["go"]["fb"] in gres["res"] and gres["win"]
               and dp0["date"] in gres["rec"] and gres["rec"][dp0["date"]].get("gomoku", {}).get("done"), gres["res"][:70])
         check("라이브 3분 한 수", "문제 공유 URL: daily-puzzle.html?date=YYYY-MM-DD&gen=1", ("daily-puzzle.html?" in dp0["share"] and ("date=" + dp0["date"]) in dp0["share"] and "gen=1" in dp0["share"]), dp0["share"])
+        gmod = page.evaluate("""() => ({ open: window.__dpTest.doneOpen(), badge: document.getElementById('dpDoneBadge').textContent, sum: document.getElementById('dpDoneSummary').textContent, other: document.getElementById('dpDoneOther').textContent })""")
+        check("라이브 3분 한 수", "오목 정답 → 완료 모달(‘오목 · 결정적 한 수’ · 핵심 풀이 1줄 요약 · [스도쿠 문제 풀기])",
+              gmod["open"] and gmod["badge"] == "오목 · 결정적 한 수" and gmod["sum"].startswith("흑 ") and gmod["other"] == "스도쿠 문제 풀기", str(gmod)[:200])
         page.screenshot(path=str(PROJECT / "preview-live-daily-gomoku.png"))
+        page.locator("#dpDoneClose").click(); page.wait_for_timeout(260)
 
         resp = page.goto(LIVE + "guides.html", wait_until="load"); page.wait_for_timeout(600)
         gd0 = page.evaluate("""() => ({ demos: document.querySelectorAll('.guide-demo').length, fc: !!document.getElementById('gdFcStack'), sd: document.querySelectorAll('#gdSudokuGrid .gd-s-cell').length,
@@ -1100,8 +1110,8 @@ def main():
         ms = mp.evaluate("""() => { const b = document.getElementById('msBoard'); const s = document.getElementById('msScroll'); const r = b.getBoundingClientRect();
           return {orient: b.dataset.orient, cols: b.dataset.cols, rows: b.dataset.rows, count: b.querySelectorAll('.ms-cell').length, cell: parseFloat(getComputedStyle(b).getPropertyValue('--cell')),
                   sw: s.scrollWidth, cw: s.clientWidth, right: r.right, docSW: document.documentElement.scrollWidth}; }""")
-        check("라이브 모바일", "지뢰찾기 고급 16×30 세로 회전 · 가로 스크롤 0",
-              ms["orient"] == "rotated" and ms["cols"] == "16" and ms["rows"] == "30" and ms["count"] == 480 and ms["sw"] <= ms["cw"] + 1 and ms["docSW"] <= 391 and ms["right"] <= 390 and ms["cell"] >= 18, str(ms))
+        check("라이브 모바일", "지뢰찾기 고급 16×30 세로 회전 · 터치용 30px 칸 · 보드 안 가로 스크롤(페이지 넘침 0)",
+              ms["orient"] == "rotated" and ms["cols"] == "16" and ms["rows"] == "30" and ms["count"] == 480 and 30 <= ms["cell"] <= 44 and ms["sw"] > ms["cw"] and ms["sw"] <= 560 and ms["docSW"] <= 391, str(ms))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-minesweeper-expert.png"))
 
         # 라이브 모바일: 스도쿠 한 화면 맞춤
@@ -1210,9 +1220,8 @@ def main():
         mc4 = mp.evaluate("""() => ({ four: document.documentElement.dataset.fourcolor, d: getComputedStyle(document.querySelector('.playing-card.suit-d')).color, c: getComputedStyle(document.querySelector('.playing-card.suit-c')).color, sw: document.documentElement.scrollWidth })""")
         check("라이브 1단계", "모바일 4색 카드 ON → ♦ 파랑·♣ 초록 · 가로 넘침 0", mc4["four"] == "on" and mc4["d"] == "rgb(29, 78, 216)" and mc4["c"] == "rgb(21, 128, 61)" and mc4["sw"] <= 391, str(mc4))
         mp.screenshot(path=str(PROJECT / "preview-live-mobile-fourcolor.png"))
-        # ⋯ 펼침을 닫고 맨 위로 — 고정 판 높이 측정
-        mp.locator("#btn-tb-more").tap(); mp.wait_for_timeout(120)
-        mp.evaluate("() => window.scrollTo(0, 0)"); mp.wait_for_timeout(120)
+        # 20261226b: 설정 팝오버를 열면 ⋯ 패널이 접히므로 Esc 뒤에는 다시 누르지 않습니다(펼침 정리 보장) · 맨 위로 — 고정 판 높이 측정
+        mp.evaluate("() => { const tb = document.querySelector('.game-toolbar'); if (tb && tb.classList.contains('expanded')) document.getElementById('btn-tb-more').click(); window.scrollTo(0, 0); }"); mp.wait_for_timeout(150)
         for gid, ko in (("freecell", "프리셀"), ("klondike", "클론다이크"), ("spider", "스파이더")):
             if gid != "freecell":
                 mp.goto(LIVE + gid + ".html?test=1", wait_until="load"); mp.wait_for_timeout(550)
@@ -1290,8 +1299,8 @@ def main():
           a: document.querySelectorAll('#btn-3min svg.ui-svg').length, b: document.querySelectorAll('#btn-today-daily svg.ui-svg').length,
           diff: document.querySelectorAll('.diff-line svg.ui-svg').length, guide: document.querySelectorAll('.home-guide-link b svg.ui-svg').length,
           undo: 0 })""")
-        check("라이브 20261224b", "홈 주요 버튼(라이브): 오늘의 3분 한 수·오늘의 도전·차별점 3종·공략 링크 자체 SVG 아이콘",
-              hb["a"] == 1 and hb["b"] == 1 and hb["diff"] == 3 and hb["guide"] == 1, str(hb))
+        check("라이브 20261224b", "홈 주요 버튼(라이브): 오늘의 3분 한 수·오늘의 도전·차별점 줄 5개·공략 링크 자체 SVG 아이콘",
+              hb["a"] == 1 and hb["b"] == 1 and hb["diff"] == 5 and hb["guide"] == 1, str(hb))
 
         # 스파이더 초기 54장 배분 — 페이지 열자마자 관찰
         bp.goto(LIVE + "spider.html?test=1", wait_until="load"); bp.wait_for_timeout(180)
