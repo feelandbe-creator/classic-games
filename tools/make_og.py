@@ -63,15 +63,16 @@ def text_bold(draw, xy, s, fnt, fill, stroke=2):
 
 
 def chips(draw, labels, x0, y0):
-    f = font(SANS, 23)
+    # 12종 칩이 오른쪽 트럼프 카드(x=816~)와 겹치지 않도록 크기를 맞춥니다.
+    f = font(SANS, 21)
+    pad, gap, h = 34, 10, 44
     x = x0
     for lab in labels:
         tw = draw.textlength(lab, font=f)
-        w = int(tw) + 46
-        h = 46
-        rounded(draw, [x, y0, x + w, y0 + h], 23, fill=(16, 50, 36), outline=(96, 160, 128), width=2)
-        draw.text((x + 23, y0 + 8), lab, font=f, fill=(214, 238, 224))
-        x += w + 12
+        w = int(tw) + pad
+        rounded(draw, [x, y0, x + w, y0 + h], 22, fill=(16, 50, 36), outline=(96, 160, 128), width=2)
+        draw.text((x + pad / 2, y0 + 8), lab, font=f, fill=(214, 238, 224))
+        x += w + gap
 
 
 def suits(draw):

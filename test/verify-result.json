@@ -1,153 +1,125 @@
 {
-  "passed": 1692,
+  "passed": 1701,
   "failed": 0,
-  "total": 1692,
+  "total": 1701,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-26 09:15:55",
-  "note": "verify.py 전체 테스트 함수를 MD_ONLY 그룹(20개)으로 나누어 실행한 결과를 합산(모든 함수 1회 이상 실행·전부 통과).",
+  "timestamp": "2026-12-26 13:38:38",
+  "note": "verify.py 전체 테스트 함수를 MD_ONLY 그룹(16개)으로 나누어 실행한 결과를 합산(모든 함수 1회 이상 실행·전부 통과). v=20261226b(2) 마무리 검증.",
   "chunks": [
     {
-      "chunk": "bA2",
-      "passed": 151,
-      "failed": 0,
-      "total": 151,
-      "timestamp": "2026-12-26 09:12:59"
-    },
-    {
-      "chunk": "bB",
+      "chunk": "A1",
       "passed": 170,
       "failed": 0,
       "total": 170,
-      "timestamp": "2026-12-26 08:33:49"
+      "timestamp": "2026-12-26 13:29:37"
     },
     {
-      "chunk": "bC",
-      "passed": 183,
+      "chunk": "A2",
+      "passed": 151,
       "failed": 0,
-      "total": 183,
-      "timestamp": "2026-12-26 08:35:04"
+      "total": 151,
+      "timestamp": "2026-12-26 13:30:40"
     },
     {
-      "chunk": "bD",
-      "passed": 88,
+      "chunk": "M1",
+      "passed": 188,
       "failed": 0,
-      "total": 88,
-      "timestamp": "2026-12-26 08:36:31"
+      "total": 188,
+      "timestamp": "2026-12-26 13:32:00"
     },
     {
-      "chunk": "bE",
-      "passed": 96,
+      "chunk": "M2",
+      "passed": 184,
       "failed": 0,
-      "total": 96,
-      "timestamp": "2026-12-26 08:37:50"
+      "total": 184,
+      "timestamp": "2026-12-26 13:34:40"
     },
     {
-      "chunk": "bF",
+      "chunk": "M3",
+      "passed": 92,
+      "failed": 0,
+      "total": 92,
+      "timestamp": "2026-12-26 13:37:11"
+    },
+    {
+      "chunk": "M4",
       "passed": 80,
       "failed": 0,
       "total": 80,
-      "timestamp": "2026-12-26 08:40:15"
+      "timestamp": "2026-12-26 13:38:23"
     },
     {
-      "chunk": "bG",
-      "passed": 63,
-      "failed": 0,
-      "total": 63,
-      "timestamp": "2026-12-26 08:41:14"
-    },
-    {
-      "chunk": "bH",
-      "passed": 81,
-      "failed": 0,
-      "total": 81,
-      "timestamp": "2026-12-26 08:42:25"
-    },
-    {
-      "chunk": "bI",
-      "passed": 117,
-      "failed": 0,
-      "total": 117,
-      "timestamp": "2026-12-26 08:43:57"
-    },
-    {
-      "chunk": "bJ",
-      "passed": 61,
-      "failed": 0,
-      "total": 61,
-      "timestamp": "2026-12-26 08:45:11"
-    },
-    {
-      "chunk": "bK2",
+      "chunk": "M5",
       "passed": 102,
       "failed": 0,
       "total": 102,
-      "timestamp": "2026-12-26 08:53:28"
+      "timestamp": "2026-12-26 13:25:38"
     },
     {
-      "chunk": "bK3",
+      "chunk": "M6",
+      "passed": 87,
+      "failed": 0,
+      "total": 87,
+      "timestamp": "2026-12-26 13:09:52"
+    },
+    {
+      "chunk": "M7",
+      "passed": 104,
+      "failed": 0,
+      "total": 104,
+      "timestamp": "2026-12-26 13:16:04"
+    },
+    {
+      "chunk": "M8",
+      "passed": 102,
+      "failed": 0,
+      "total": 102,
+      "timestamp": "2026-12-26 13:13:17"
+    },
+    {
+      "chunk": "M9",
       "passed": 56,
       "failed": 0,
       "total": 56,
-      "timestamp": "2026-12-26 08:56:45"
+      "timestamp": "2026-12-26 13:28:53"
     },
     {
-      "chunk": "bK4",
+      "chunk": "M10",
       "passed": 84,
       "failed": 0,
       "total": 84,
-      "timestamp": "2026-12-26 09:00:40"
+      "timestamp": "2026-12-26 13:19:36"
     },
     {
-      "chunk": "bL",
-      "passed": 18,
+      "chunk": "M11",
+      "passed": 82,
       "failed": 0,
-      "total": 18,
-      "timestamp": "2026-12-26 09:01:09"
+      "total": 82,
+      "timestamp": "2026-12-26 13:20:49"
     },
     {
-      "chunk": "bM",
-      "passed": 13,
+      "chunk": "M12",
+      "passed": 38,
       "failed": 0,
-      "total": 13,
-      "timestamp": "2026-12-26 09:01:58"
+      "total": 38,
+      "timestamp": "2026-12-26 13:21:37"
     },
     {
-      "chunk": "bN3",
+      "chunk": "M13",
       "passed": 106,
       "failed": 0,
       "total": 106,
-      "timestamp": "2026-12-26 09:07:58"
+      "timestamp": "2026-12-26 13:22:47"
     },
     {
-      "chunk": "bN2",
-      "passed": 18,
+      "chunk": "M14",
+      "passed": 75,
       "failed": 0,
-      "total": 18,
-      "timestamp": "2026-12-26 09:06:41"
-    },
-    {
-      "chunk": "bO",
-      "passed": 51,
-      "failed": 0,
-      "total": 51,
-      "timestamp": "2026-12-26 09:09:22"
-    },
-    {
-      "chunk": "bP2",
-      "passed": 108,
-      "failed": 0,
-      "total": 108,
-      "timestamp": "2026-12-26 09:11:06"
-    },
-    {
-      "chunk": "bP3",
-      "passed": 46,
-      "failed": 0,
-      "total": 46,
-      "timestamp": "2026-12-26 09:12:10"
+      "total": 75,
+      "timestamp": "2026-12-26 13:24:28"
     }
   ]
 }

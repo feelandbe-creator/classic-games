@@ -566,9 +566,9 @@
     pyramid: [ { id: 'standard', name: '기본' }, { id: 'daily', name: '오늘의 도전' } ],
     shisensho: [ { id: 'standard', name: '기본' }, { id: 'daily', name: '오늘의 도전' } ],
     gomoku: [ { id: 'easy', name: 'AI 초급' }, { id: 'medium', name: 'AI 중급' }, { id: 'expert', name: 'AI 고급' } ],
-    'block-puzzle': [ { id: 'classic', name: '일반 10×10' }, { id: 'wide', name: '넓은 판 12×12' }, { id: 'challenge', name: '도전' }, { id: 'daily', name: '오늘의 도전' } ],
+    kakuro: [ { id: 'easy', name: '입문 5×5' }, { id: 'medium', name: '보통 7×7' }, { id: 'hard', name: '어려움 9×9' }, { id: 'daily', name: '오늘의 도전' } ],
     nonogram: [ { id: 'easy', name: '입문 5×5' }, { id: 'medium', name: '보통 10×10' }, { id: 'hard', name: '어려움 15×15' } ],
-    'game-2048': [ { id: 'normal', name: '일반 4×4' }, { id: 'wide', name: '넓은 판 5×5' }, { id: 'daily', name: '오늘의 도전' } ]
+    memory: [ { id: 'easy', name: '쉬움 4×3' }, { id: 'normal', name: '보통 4×4' }, { id: 'hard', name: '어려움 6×4' }, { id: 'daily', name: '오늘의 도전' } ]
   };
   var LEGACY_MODE = 'legacy';
   function blankModeEntry() { return { wins: 0, losses: 0, bestTime: null, bestScore: null, bestMoves: null }; }
@@ -589,10 +589,6 @@
     if (game === 'minesweeper') return (mode === 'intermediate' || mode === 'expert') ? mode : 'beginner';
     if (game === 'mahjong') return (mode === 'fortress' || mode === 'pyramid') ? mode : 'turtle';
     if (game === 'gomoku') return (mode === 'easy' || mode === 'expert') ? mode : 'medium';
-    if (game === 'block-puzzle') {
-      if (mode === 'daily' || opts.daily) return 'daily';
-      return (mode === 'wide' || mode === 'challenge') ? mode : 'classic';
-    }
     if (game === 'pyramid') {
       if (mode === 'daily' || mode === 'standard') return mode;
       return opts.daily ? 'daily' : 'standard';
@@ -889,8 +885,8 @@
     if (!e) return blankModeEntry();
     return { wins: e.wins || 0, losses: e.losses || 0, bestTime: (typeof e.bestTime === 'number') ? e.bestTime : null };
   }
-  // 점수형 게임(블록 퍼즐·2048): 한 판이 끝날 때까지 두면 기록이 남습니다 → ‘N판’으로 표시하고 최고 점수는 md:<game>:best 를 읽습니다.
-  function bestScoreMap(game) { var m = get(SCORE_BEST_KEY[game || 'block-puzzle'] || 'block-puzzle:best', {}); return (m && typeof m === 'object') ? m : {}; }
+  // 점수형 게임이 생기면 SCORE_BEST_KEY 에 설정 키를 등록합니다(현재 12종은 모두 시간·완료형).
+  function bestScoreMap(game) { var m = get(SCORE_BEST_KEY[game] || ((game || 'memory') + ':best'), {}); return (m && typeof m === 'object') ? m : {}; }
   function gsPlayText(rec, game) {
     var w = rec.wins || 0, l = rec.losses || 0;
     if (w + l === 0) return '';
@@ -3230,13 +3226,14 @@
     var rect = board.getBoundingClientRect();
     // 가로 몰입 뷰에서는 판이 뷰포트 전체(고정 .board-wrap)를 채우므로 상단 오프셋이 없습니다.
     var docTop = land ? 0 : (rect.top + (window.scrollY || window.pageYOffset || 0));
+    // 툴바를 펼쳐 게임판이 잠시 내려가더라도 판 높이는 변하지 않습니다.
+    // 20261226b(2) · 펼침으로 docTop 이 바뀐 것을 캐시 무효화로 오인하지 않도록 무효화 검사보다 먼저 돌려줍니다.
+    if (expanded && cardBoardCache.h) return cardBoardCache.h;
     // 20261226b · 큰 보드 모드로 게임판이 위로 올라가면(docTop 변화) 캐시를 갱신해 남는 판 높이를 다시 계산합니다.
     if (cardBoardCache.w !== w || cardBoardCache.vh !== vh || cardBoardCache.thumb !== thumb || cardBoardCache.land !== land
         || Math.abs((cardBoardCache.top || 0) - docTop) > 1 || cardBoardCache.big !== bigBoardOn()) {
       cardBoardCache.w = w; cardBoardCache.vh = vh; cardBoardCache.thumb = thumb; cardBoardCache.land = land; cardBoardCache.top = docTop; cardBoardCache.big = bigBoardOn(); cardBoardCache.h = 0;
     }
-    // 툴바를 펼쳐 게임판이 잠시 내려가더라도 판 높이는 변하지 않습니다.
-    if (expanded && cardBoardCache.h) return cardBoardCache.h;
     // 모바일 가로 몰입 뷰에서는 주변 UI가 숨겨져 있으니 여백 없이 화면을 꽉 채웁니다.
     // 모바일은 하단 엄지 조작 바(켜져 있을 때)에 가리지 않도록 그 높이만큼 덜어 냅니다.
     // 20261226b · 큰 보드 모드에서는 아래 여백을 줄여 판 높이를 조금 더 확보합니다.
@@ -3298,7 +3295,7 @@
   //  · md:stats(승수·연승·최고 기록·오늘의 도전 완료)와 게임 설정을 짧은 코드로 내보내고,
   //    다른 기기에서 붙여넣어 '합치기' 또는 '덮어쓰기'로 복원합니다. 서버 전송·로그인 없음.
   //  · 형식: MD1.<base64url(JSON)>.<FNV-1a 체크섬(base36)>
-  var BACKUP_SETTING_KEYS = ['bigfont', 'table-theme', 'cardback', 'fourcolor', 'thumbbar', 'sound', 'autofound', 'autocomplete', 'onepoint', 'ambient', 'block-puzzle:best', 'game-2048:best', 'game-2048:tilexp'];
+  var BACKUP_SETTING_KEYS = ['bigfont', 'table-theme', 'cardback', 'fourcolor', 'thumbbar', 'sound', 'autofound', 'autocomplete', 'onepoint', 'ambient', 'memory:diff', 'kakuro:diff'];
   var backupPending = null;
   function readRawSetting(k) { try { return window.localStorage.getItem('md:' + k); } catch (e) { return null; } }
   function writeRawSetting(k, v) { try { if (v == null) window.localStorage.removeItem('md:' + k); else window.localStorage.setItem('md:' + k, v); } catch (e) { /* noop */ } }
@@ -4102,9 +4099,11 @@
   function seedShareText(o) {
     o = o || {};
     var name = o.gameName || GAME_NAMES[o.game] || '';
-    var numTxt = (o.daily && o.dateKey) ? (dailyTag(o.dateKey) + ' 도전') : (o.seed != null && o.seed !== '' ? '판 번호 #' + o.seed : '');
+    var numTxt = (o.daily && o.dateKey) ? dailyTag(o.dateKey) : (o.seed != null && o.seed !== '' ? '판 번호 #' + o.seed : '');
+    // 오늘의 도전은 판 번호 자리에 이미 '오늘의 도전'/'N월 N일 도전'이 들어가므로 모드 이름을 겹쳐 쓰지 않습니다.
+    var ml = (o.modeLabel && o.modeLabel !== numTxt && !(o.daily && /도전$/.test(o.modeLabel))) ? ' · ' + o.modeLabel : '';
     var url = o.url || buildGameUrl(o.game, o);
-    return 'Hey, My Brain! ' + name + ' ' + numTxt + (o.modeLabel ? ' · ' + o.modeLabel : '') + ' — 같은 판에 도전해 보세요!\n' + url;
+    return 'Hey, My Brain! ' + name + (numTxt ? ' ' + numTxt : '') + ml + ' — 같은 판에 도전해 보세요!\n' + url;
   }
   function webShareAvailable() {
     try { return typeof navigator !== 'undefined' && typeof navigator.share === 'function'; } catch (e) { return false; }
@@ -4983,12 +4982,13 @@
     p.classList.toggle('stage-2', stg === 2);
     p.classList.add('on');
     var pw = p.offsetWidth, ph = p.offsetHeight;
-    var hdr = 0;
-    try { var hd = document.querySelector('.site-header'); if (hd) { var hr = hd.getBoundingClientRect(); if (hr.height > 0) hdr = Math.min(hr.height, Math.max(0, hr.bottom)); } } catch (e) {}
+    var hdrHead = 0;
+    try { var hd = document.querySelector('.site-header'); if (hd) { var hr = hd.getBoundingClientRect(); if (hr.height > 0) hdrHead = Math.min(hr.height, Math.max(0, hr.bottom)); } } catch (e) {}
+    var hdr = hdrHead, cardBottom = 0;
     if (TUT.card) {
       try {
         var cr = TUT.card.getBoundingClientRect();
-        if (cr.height > 0 && cr.bottom > hdr) hdr = Math.max(hdr, Math.min(cr.bottom, vh));
+        if (cr.height > 0 && cr.bottom > hdr) { hdr = Math.max(hdr, Math.min(cr.bottom, vh)); cardBottom = Math.min(cr.bottom, vh); }
       } catch (eC) {}
     }
     var minTop = hdr + 6;
@@ -4996,7 +4996,13 @@
     left = Math.max(6, Math.min(left, vw - pw - 6));
     var top = r.top - ph - 12;
     var below = false;
-    if (top < minTop) { top = r.bottom + 12; below = true; }
+    if (top < minTop) {
+      // 20261226b(2) · 대상이 안내 카드보다 위(툴바·숫자 패드 등)에 있으면 말풍선을 대상 위에 띄워
+      // 카드를 가리지 않게 합니다. 위에도 자리가 없을 때만 대상 아래로 둡니다.
+      var upTop = r.top - ph - 8;
+      if (cardBottom > 0 && r.bottom <= cardBottom + 2 && upTop >= hdrHead + 4) { top = upTop; below = false; }
+      else { top = r.bottom + 12; below = true; }
+    }
     if (top + ph > vh - 4) {
       var up = r.top - ph - 12;
       if (up >= minTop) { top = up; below = false; }

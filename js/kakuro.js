@@ -368,6 +368,7 @@
     var levelName = levelLabel();
     var winInfo = MD.recordWin('kakuro', { time: t, mode: state.daily ? 'daily' : state.mode, daily: state.daily, dateKey: state.dailyKey || undefined, label: '카쿠로 · ' + levelName + (state.daily ? '' : ' (' + state.mode + ')'), noHint: !state.hintUsed, moves: state.moves });
     MD.markClearedSeed('kakuro', state.seed);
+    if (MD.awardBadge && state.mistakes === 0) MD.awardBadge('kakuro-clear');
     setMsg('축하합니다! 카쿠로를 완성했습니다 — ' + MD.fmtTime(t) + ' · 실수 ' + state.mistakes + '회');
     var wonState = state;
     var showModal = function () {

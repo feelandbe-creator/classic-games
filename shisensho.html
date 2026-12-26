@@ -313,6 +313,11 @@
         </div>
       </div>
       <div class="board-wrap ss-wrap">
+        <div class="ss-pickbar" id="ssPickBar" hidden aria-live="polite">
+          <span class="spb-chip" id="ssPickChip" aria-hidden="true"></span>
+          <span class="spb-txt"><b id="ssPickName">선택한 패</b><small>같은 패 한 장을 고르세요</small></span>
+          <button type="button" class="spb-x" id="ssPickCancel" aria-label="선택 취소"></button>
+        </div>
         <div class="ss-scroll" id="ssScroll">
           <div class="ss-board" id="ssBoard" role="group" aria-label="사천성 패판">
             <svg class="ss-beam-svg" id="ssBeam" aria-hidden="true"></svg>

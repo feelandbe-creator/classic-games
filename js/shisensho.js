@@ -357,6 +357,31 @@
   var seedInput = document.getElementById('seed-input');
   var reviewCta = document.getElementById('reviewCta');
   var btnReview = document.getElementById('btn-review');
+  // 20261226b · 모바일(≤760px) 선택 패 큰 미리보기 칩 — 첫 패를 고르면 화면 상단 고정 바에 크게 띄웁니다.
+  var pickBar = document.getElementById('ssPickBar');
+  if (pickBar && pickBar.parentNode !== document.body) document.body.appendChild(pickBar); // 헤더(z=60)보다 위에 고정되도록 body 직속으로 옮깁니다.
+  var pickChip = document.getElementById('ssPickChip');
+  var pickName = document.getElementById('ssPickName');
+  var pickCancel = document.getElementById('ssPickCancel');
+  function syncPickBar() {
+    if (!pickBar) return;
+    var sel = (state && !state.won && !state.tut && state.selected != null && state.present[state.selected]) ? state.selected : null;
+    if (sel == null) {
+      pickBar.classList.remove('show');
+      pickBar.hidden = true;
+      pickBar.dataset.kind = '';
+      return;
+    }
+    var kind = KIND_BY_ID[state.kinds[sel]];
+    if (!kind) { pickBar.classList.remove('show'); pickBar.hidden = true; return; }
+    if (pickBar.dataset.kind !== kind.id) {
+      if (pickChip) pickChip.innerHTML = kind.face;
+      pickBar.dataset.kind = kind.id;
+    }
+    if (pickName) pickName.textContent = kind.name + ' 패';
+    pickBar.hidden = false;
+    pickBar.classList.add('show');
+  }
 
   var state = null;
   var history = [];
@@ -611,6 +636,7 @@
       el.setAttribute('aria-pressed', sel === i ? 'true' : 'false');
       el.setAttribute('aria-label', tileLabel(i));
     }
+    syncPickBar();
     stats();
   }
 
@@ -807,6 +833,7 @@
     }
     state.hint = [best.a, best.b];
     state.selected = null;
+    syncPickBar();
     MD.sound('select');
     drawPreview(best.path);
     var name = KIND_BY_ID[state.kinds[best.a]].name;
@@ -1225,6 +1252,13 @@
   if (btnShuffle) btnShuffle.addEventListener('click', shuffleRemaining);
   if (btnSeed) btnSeed.addEventListener('click', goSeed);
   if (btnReview) btnReview.addEventListener('click', openReviewShisensho);
+  if (pickCancel) pickCancel.addEventListener('click', function () {
+    if (!state || state.won) return;
+    state.selected = null;
+    MD.sound('select');
+    setMsg('선택을 취소했습니다.');
+    refresh();
+  });
   if (seedInput) seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); goSeed(); } });
   MD.bindSoundToggle(document.getElementById('btn-sound'));
 
@@ -1387,6 +1421,8 @@
     tutPaintGone();
     refresh();
     setDefaultMsg(); stats();
+    // 배우기 카드가 사라진 뒤 화면 높이를 다시 재어 원래 판 크기(tw)로 되돌립니다.
+    setTimeout(function () { if (state && !state.tut) layout(); }, 0);
   }
   function tutRestart() {
     clearPopTimers(); clearBeam(); clearPreview();

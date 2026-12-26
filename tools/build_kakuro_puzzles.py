@@ -55,9 +55,9 @@ def runs_of(n, black):
     return out
 
 
-def valid_black(n, black):
+def valid_black(n, black, rmax=0.60):
     """검은 칸 배치 검증: 흰 칸이 가로·세로 어느 쪽에서든 길이 2 이상 구간에 속해야 하고,
-    구간 길이는 2~8, 검은 칸 비율 25~60%."""
+    구간 길이는 2~8, 검은 칸 비율 25%~rmax(기본 60% · 9×9 어려움은 70%까지)."""
     if black[0] == 0 or black[n * n - 1] == 0:
         return False
     for r in range(n):
@@ -83,7 +83,7 @@ def valid_black(n, black):
             if r - st < 2 or r - st > 8:
                 return False
     ratio = sum(black) / (n * n)
-    return 0.25 <= ratio <= 0.60
+    return 0.25 <= ratio <= rmax
 
 
 def repair_black(n, black):
@@ -280,13 +280,15 @@ def make_puzzle(n, rng):
     """1) 흰 칸 배치(검은 칸 42% 무작위 → 고립 칸 정리)에 해답을 채웁니다.
     2) '조합 후보 소거 논리로 확정되는 칸 수'가 늘어나는 쪽으로 흰 칸을 하나씩 검은 칸으로 바꾸는
        탐욕 탐색을 해, 기본 논리만으로 끝까지 풀리는(그래서 해답이 유일한) 퍼즐까지 좁힙니다.
+       (9×9 어려움은 기본 논리로 끝까지 풀리려면 단서 밀도가 높아야 해 검은 칸 비율 상한을 70%까지 허용합니다.)
     3) 마지막으로 백트래킹 솔버로 해답이 정확히 1개인지 다시 확인합니다."""
+    rmax = 0.70 if n >= 9 else 0.60
     p = 0.42
     black = [1 if rng.random() < p else 0 for _ in range(n * n)]
     black[0] = 1
     black[n * n - 1] = 1
     black = repair_black(n, black)
-    if not valid_black(n, black):
+    if not valid_black(n, black, rmax):
         return None
     runs = runs_of(n, black)
     if len(runs) < 4:
@@ -305,7 +307,7 @@ def make_puzzle(n, rng):
         for i in cands[:40]:
             b2 = black[:]
             b2[i] = 1
-            if not valid_black(n, b2):
+            if not valid_black(n, b2, rmax):
                 continue
             runs2 = runs_of(n, b2)
             if len(runs2) < 4:

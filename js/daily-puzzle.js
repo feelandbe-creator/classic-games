@@ -491,7 +491,7 @@
     var n = POP[cand];
     if (sdMsg) sdMsg.textContent = '아직 확정할 수 없는 칸이에요 — 이 칸에 들어갈 수 있는 후보가 ' + (n > 1 ? n + '가지' : n + '가지(확정!)') + '예요. 행·열·3×3 박스에서 숫자가 하나만 남는 칸을 찾아보세요.';
   }
-  function sdSuccess() {
+  function sdSuccess(silent) {
     if (!sdState.done) { sdState.tries++; if (sdTriesEl) sdTriesEl.textContent = String(sdState.tries); }
     sdState.done = true;
     var el = sdBoard.querySelector('.dp-s-cell[data-i="' + sudokuPuzzle.target + '"]');
@@ -500,8 +500,11 @@
     if (sdMsg) sdMsg.textContent = '맞습니다! ' + (sudokuPuzzle.kind === 'naked' ? '단독 후보' : '숨은 단독 후보') + '로 확정된 칸이에요.';
     sdShowResult(sudokuPuzzle.kind, sudokuPuzzle.digit, sudokuPuzzle.unit, sudokuPuzzle.target);
     saveRecord('sudoku', { done: true, kind: sudokuPuzzle.kind, tries: sdState.tries });
-    MD.sound && MD.sound('win');
-    MD.toast('🔢 오늘의 스도쿠 문제를 풀었습니다!');
+    if (!silent) {
+      MD.sound && MD.sound('win');
+      MD.toast('🔢 오늘의 스도쿠 문제를 풀었습니다!');
+      openDoneModal('sudoku');
+    }
   }
   if (sdBoard) sdBoard.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.dp-s-cell') : null;
@@ -535,7 +538,7 @@
     }
     goBoard.innerHTML = html;
   }
-  function goSuccess() {
+  function goSuccess(silent) {
     if (!goState.done) { goState.tries++; if (goTriesEl) goTriesEl.textContent = String(goState.tries); }
     goState.done = true;
     var t = gomokuPuzzle.target;
@@ -549,8 +552,11 @@
       goResult.innerHTML = '<b>' + gomokuPuzzle.feedback + '</b><span>' + coordName(t.r, t.c) + ' — ' + gomokuPuzzle.explain + '</span>';
     }
     saveRecord('gomoku', { done: true, type: gomokuPuzzle.type, tries: goState.tries });
-    MD.sound && MD.sound('win');
-    MD.toast('⚫ 오늘의 오목 문제를 풀었습니다!');
+    if (!silent) {
+      MD.sound && MD.sound('win');
+      MD.toast('⚫ 오늘의 오목 문제를 풀었습니다!');
+      openDoneModal('gomoku');
+    }
   }
   function goWrong(el) {
     if (!el) return;
@@ -601,6 +607,78 @@
     });
   });
 
+  // =========================================================================
+  // 8) 완료 모달 — 오늘의 문제 핵심 풀이 1줄 요약 + 결과 공유(공유 시트/클립보드) · 20261226b
+  // =========================================================================
+  var doneModal = document.getElementById('dpDoneModal');
+  var doneBadge = document.getElementById('dpDoneBadge');
+  var doneSummary = document.getElementById('dpDoneSummary');
+  var doneMeta = document.getElementById('dpDoneMeta');
+  var doneTab = 'sudoku';
+  var GO_DONE_SUM = {
+    block_open3: function (cn) { return '흑 ' + cn + ' — 상대의 열린 3을 막으면서 내 3줄을 잇는 유일한 자리예요.'; },
+    block4: function (cn) { return '흑 ' + cn + ' — 상대가 다음 수에 5목을 완성할 수 있는 자리, 막을 곳은 이 한 곳뿐이에요.'; },
+    make_four: function (cn) { return '흑 ' + cn + ' — 한 수로 열린 4목(또는 이중 4)을 만들어 다음 수에 반드시 이기는 자리예요.'; },
+    win_five: function (cn) { return '흑 ' + cn + ' — 바로 5목을 완성하는 유일한 자리예요.'; }
+  };
+  function sudokuSummary() {
+    if (!sudokuPuzzle) return '';
+    var i = sudokuPuzzle.target, row = Math.floor(i / 9) + 1, col = i % 9 + 1, d = sudokuPuzzle.digit;
+    if (sudokuPuzzle.kind === 'naked') return '행 ' + row + ', 열 ' + col + ' 칸에 들어갈 숫자는 ' + d + ' 하나뿐 — 같은 행·열·3×3 박스에 이미 다른 숫자가 8개 차 있어요.';
+    return (sudokuPuzzle.unit || '한 행·열·박스') + '에서 ' + d + MD.josa(String(d), '이') + ' 들어갈 칸은 행 ' + row + ', 열 ' + col + ' 한 곳뿐 — 다른 빈칸은 같은 줄·박스에 ' + d + MD.josa(String(d), '이') + ' 이미 있어요.';
+  }
+  function gomokuSummary() {
+    if (!gomokuPuzzle) return '';
+    var t = gomokuPuzzle.target, cn = coordName(t.r, t.c);
+    var fn = GO_DONE_SUM[gomokuPuzzle.type];
+    return fn ? fn(cn) : (cn + ' — ' + gomokuPuzzle.typeName + ' 자리예요.');
+  }
+  function doneShareText(tab) {
+    var isS = tab !== 'gomoku';
+    var sum = isS ? sudokuSummary() : gomokuSummary();
+    var tries = isS ? sdState.tries : goState.tries;
+    return 'Hey, My Brain! 오늘의 3분 한 수 — ' + MD.dateLabel(DK) + ' ' + (isS ? '스도쿠 · 결정적 한 칸' : '오목 · 결정적 한 수') + ' 완료!\n' +
+      sum + '\n시도 ' + tries + '회 · ' + shareUrl();
+  }
+  function openDoneModal(tab) {
+    if (!doneModal) return;
+    doneTab = tab === 'gomoku' ? 'gomoku' : 'sudoku';
+    var isS = doneTab === 'sudoku';
+    if (doneBadge) doneBadge.textContent = isS ? '스도쿠 · 결정적 한 칸' : '오목 · 결정적 한 수';
+    if (doneSummary) doneSummary.textContent = isS ? sudokuSummary() : gomokuSummary();
+    if (doneMeta) doneMeta.textContent = MD.dateLabel(DK) + ' · 시도 ' + (isS ? sdState.tries : goState.tries) + '회' + (IS_TODAY ? ' · 오늘의 문제' : ' · 지난 문제');
+    var otherBtn = document.getElementById('dpDoneOther');
+    if (otherBtn) otherBtn.textContent = isS ? '오목 문제 풀기' : '스도쿠 문제 풀기';
+    MD.openModal(doneModal);
+  }
+  var doneClose = document.getElementById('dpDoneClose');
+  if (doneClose) doneClose.addEventListener('click', function () { MD.closeModal(doneModal); });
+  if (doneModal) doneModal.addEventListener('click', function (e) { if (e.target === doneModal) MD.closeModal(doneModal); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && doneModal && !doneModal.hidden) MD.closeModal(doneModal); });
+  var doneCopy = document.getElementById('dpDoneCopy');
+  if (doneCopy) doneCopy.addEventListener('click', function () {
+    var text = doneShareText(doneTab);
+    MD.copyText(text).then(function (ok) {
+      MD.toast(ok ? '📋 오늘의 결과를 복사했습니다 — 카톡·메시지에 붙여넣어 보내 보세요.' : '복사하지 못했어요.\n' + text);
+    });
+  });
+  var doneShare = document.getElementById('dpDoneShare');
+  if (doneShare) doneShare.addEventListener('click', function () {
+    var text = doneShareText(doneTab);
+    MD.shareWithApp(text, { title: 'Hey, My Brain! 오늘의 3분 한 수' }).then(function (how) {
+      if (how === 'shared') MD.toast('📤 결과를 공유했습니다.');
+      else if (how === 'copied') MD.toast('📋 결과를 복사했어요 — 카톡·메시지에 붙여넣어 보내 보세요.');
+      else if (how === 'failed') MD.toast('공유하지 못했어요.\n' + text);
+    });
+  });
+  var doneOther = document.getElementById('dpDoneOther');
+  if (doneOther) doneOther.addEventListener('click', function () {
+    var next = doneTab === 'sudoku' ? 'gomoku' : 'sudoku';
+    MD.closeModal(doneModal);
+    selectTab(next);
+    try { (document.getElementById(next === 'sudoku' ? 'dpPanelSudoku' : 'dpPanelGomoku')).scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eScr) { /* noop */ }
+  });
+
   // 초기화
   renderSudoku();
   renderGomoku();
@@ -608,8 +686,8 @@
   // 이미 푼 문제는 기록을 표시
   (function restoreDone() {
     var rec = getRecords()[DK] || {};
-    if (rec.sudoku && rec.sudoku.done && sudokuPuzzle) { sdState.done = true; sdState.tries = rec.sudoku.tries || 0; if (sdTriesEl) sdTriesEl.textContent = String(sdState.tries); sdSuccess(); }
-    if (rec.gomoku && rec.gomoku.done && gomokuPuzzle) { goState.done = true; goState.tries = rec.gomoku.tries || 0; if (goTriesEl) goTriesEl.textContent = String(goState.tries); goSuccess(); }
+    if (rec.sudoku && rec.sudoku.done && sudokuPuzzle) { sdState.done = true; sdState.tries = rec.sudoku.tries || 0; if (sdTriesEl) sdTriesEl.textContent = String(sdState.tries); sdSuccess(true); }
+    if (rec.gomoku && rec.gomoku.done && gomokuPuzzle) { goState.done = true; goState.tries = rec.gomoku.tries || 0; if (goTriesEl) goTriesEl.textContent = String(goState.tries); goSuccess(true); }
   })();
 
   // 검증용 훅 (?test=1)
@@ -621,6 +699,10 @@
       deduce: function () { return sudokuPuzzle ? deduceAll(sudokuPuzzle.given) : []; },
       state: function () { return { sdTries: sdState.tries, sdDone: sdState.done, goTries: goState.tries, goDone: goState.done }; },
       shareUrl: shareUrl,
+      shareText: function () { return doneShareText(doneTab); },
+      doneOpen: function () { return !!(doneModal && !doneModal.hidden); },
+      doneSummary: function () { return doneSummary ? doneSummary.textContent : ''; },
+      closeDone: function () { if (doneModal) MD.closeModal(doneModal); },
       selectTab: selectTab,
       records: function () { return getRecords(); },
       _probe2: function (seed) {

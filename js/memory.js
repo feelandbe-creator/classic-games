@@ -260,6 +260,8 @@
     if (state.matched[i] || state.open.indexOf(i) !== -1) return;
     if (MD.hintStep && MD.hintStep() > 0) MD.cancelHintFlow();
     startTimer();
+    history.push(snapshot());
+    if (history.length > 80) history.shift();
     state.hint = null;
     state.lastPair = null;
     state.open.push(i); state.seen[i] = true; state.moves++;

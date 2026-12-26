@@ -1645,6 +1645,11 @@ PLAY["shisensho"] = f"""
       </div>
       {SETTINGS_POP}
       <div class="board-wrap ss-wrap">
+        <div class="ss-pickbar" id="ssPickBar" hidden aria-live="polite">
+          <span class="spb-chip" id="ssPickChip" aria-hidden="true"></span>
+          <span class="spb-txt"><b id="ssPickName">선택한 패</b><small>같은 패 한 장을 고르세요</small></span>
+          <button type="button" class="spb-x" id="ssPickCancel" aria-label="선택 취소">✕</button>
+        </div>
         <div class="ss-scroll" id="ssScroll">
           <div class="ss-board" id="ssBoard" role="group" aria-label="사천성 패판">
             <svg class="ss-beam-svg" id="ssBeam" aria-hidden="true"></svg>
@@ -2929,7 +2934,7 @@ def build_about():
             <h3>사천성 (Shisen-Sho)</h3>
             <p>144장 마작패(36종 × 4장)를 18×8 판(모바일은 9×16)에 펼쳐, 같은 패 두 장을 <b>두 번 이하로 꺾이는 선</b>으로 이어 모두 없애는 퍼즐이에요. 보드 바깥 여백으로도 이을 수 있고, 해법을 검증한 배치만 내요. 꺾은선 빔 연출, 무제한 되돌리기, 꺾임 수와 이유를 알려 주는 전략 힌트, 남은 패 섞기, 게임 번호와 오늘의 도전이 있어요.</p>
             <h3>오목 (Gomoku)</h3>
-            <p>15×15 바둑판(화점 5개)에서 가로·세로·대각선으로 다섯 알을 먼저 이으면 이기는 보드 게임이에요. <b>초급·중급·고급 AI 대전</b>과 2인 대전, 흑·백 선택, 렌주룰 금수(3-3·4-4·장목 금지) 옵션이 있어요. 직접 만든 AI, 원목 바둑판과 테이블 테마 4종, 입체 흑·백 돌, 마지막 착수 표시와 5목 줄 강조, 바둑알 소리, 무르기, 전략 힌트, ‘오늘의 대결’이 있어요.</p>
+            <p>15×15 바둑판(화점 5개)에서 가로·세로·대각선으로 다섯 알을 먼저 이으면 이기는 보드 게임이에요. <b>초급·중급·고급 AI 대전</b>과 2인 대전, 흑·백 선택, 렌주룰 금수(3-3·4-4·장목 금지) 옵션이 있어요. 직접 만든 AI, 원목 바둑판과 테이블 테마 7종, 입체 흑·백 돌, 마지막 착수 표시와 5목 줄 강조, 바둑알 소리, 무르기, 전략 힌트, ‘오늘의 대결’이 있어요.</p>
             <h3>카쿠로 (Kakuro · 숫자 합계 퍼즐)</h3>
             <p>검은 단서 칸에 적힌 합계 숫자에 맞춰 흰 칸에 1~9를 채우는 고전 숫자 퍼즐이에요. 한 구간 안에서는 같은 숫자를 두 번 쓸 수 없고, 합계를 넘거나 숫자가 겹치면 바로 경고가 떠요. 입문 5×5·보통 7×7·어려움 9×9 모든 퍼즐은 파이썬 솔버로 유일한 정답과 논리 풀이 가능성을 미리 검증했고, 숫자 패드·메모(후보 숫자)·3단계 이유 힌트·배우기 튜토리얼·오늘의 도전·자동 저장을 지원해요.</p>
             <h3>피라미드 솔리테어 (Pyramid Solitaire)</h3>
@@ -3124,6 +3129,21 @@ def build_daily_puzzle():
         </div>
       </div>
     </section>
+
+    <div class="md-modal" id="dpDoneModal" hidden role="dialog" aria-modal="true" aria-labelledby="dpDoneTitle">
+      <div class="md-modal-card dp-done-card">
+        <button type="button" class="md-modal-close" id="dpDoneClose" aria-label="닫기">✕</button>
+        <span class="dp-done-badge" id="dpDoneBadge">스도쿠 · 결정적 한 칸</span>
+        <h3 id="dpDoneTitle">오늘의 3분 한 수 완료!</h3>
+        <p class="dp-done-sum" id="dpDoneSummary"></p>
+        <p class="dp-done-meta" id="dpDoneMeta"></p>
+        <div class="dp-done-actions">
+          <button type="button" class="btn small primary" id="dpDoneShare">{ui('link', 14)} 결과 공유</button>
+          <button type="button" class="btn small" id="dpDoneCopy">{ui('check', 14)} 결과 복사</button>
+          <button type="button" class="btn small ghost" id="dpDoneOther">다른 문제 풀기</button>
+        </div>
+      </div>
+    </div>
 
     <div class="wrap">
       <div class="article-section">

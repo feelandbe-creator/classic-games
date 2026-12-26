@@ -137,6 +137,21 @@
       </div>
     </section>
 
+    <div class="md-modal" id="dpDoneModal" hidden role="dialog" aria-modal="true" aria-labelledby="dpDoneTitle">
+      <div class="md-modal-card dp-done-card">
+        <button type="button" class="md-modal-close" id="dpDoneClose" aria-label="닫기"></button>
+        <span class="dp-done-badge" id="dpDoneBadge">스도쿠 · 결정적 한 칸</span>
+        <h3 id="dpDoneTitle">오늘의 3분 한 수 완료!</h3>
+        <p class="dp-done-sum" id="dpDoneSummary"></p>
+        <p class="dp-done-meta" id="dpDoneMeta"></p>
+        <div class="dp-done-actions">
+          <button type="button" class="btn small primary" id="dpDoneShare"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 13.8a4.2 4.2 0 0 0 5.9 0l2.4-2.4a4.2 4.2 0 0 0-5.9-5.9l-1.2 1.2"/><path d="M13.8 10.2a4.2 4.2 0 0 0-5.9 0l-2.4 2.4a4.2 4.2 0 0 0 5.9 5.9l1.2-1.2"/></svg> 결과 공유</button>
+          <button type="button" class="btn small" id="dpDoneCopy"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.6 4.4 4.4L19 7.4"/></svg> 결과 복사</button>
+          <button type="button" class="btn small ghost" id="dpDoneOther">다른 문제 풀기</button>
+        </div>
+      </div>
+    </div>
+
     <div class="wrap">
       <div class="article-section">
         <section class="guide-faq" aria-label="오늘의 3분 한 수 안내">
