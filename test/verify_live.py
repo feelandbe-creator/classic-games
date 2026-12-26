@@ -1713,14 +1713,12 @@ def main():
         fp.screenshot(path=str(PROJECT / "preview-live-20261224f-home.png"))
 
         FG = ["freecell", "klondike", "spider", "pyramid", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "block-puzzle", "nonogram", "game-2048"]
-        def _flive_click(page, game):
+        def _flive_click(page, game, mobile=False):
             loc = page.locator(".tut-target").first
             if loc.count() == 0: return False
             bb = loc.bounding_box()
-            if bb and bb["height"] >= 70 and bb["width"] >= 40:
-                loc.click(position={"x": min(24, bb["width"] * 0.4), "y": 8})
-            else:
-                loc.click()
+            kw = {"position": {"x": min(24, bb["width"] * 0.4), "y": min(8, bb["height"] * 0.25)}} if (bb and bb["height"] >= 30 and bb["width"] >= 26) else {}
+            (loc.tap if mobile else loc.click)(timeout=4500, **kw)
             return True
         for fg in FG:
             fp.goto(LIVE + fg + ".html", wait_until="load"); fp.wait_for_timeout(560)
@@ -1734,18 +1732,15 @@ def main():
             fp.locator("#btn-learn").click(); fp.wait_for_timeout(340)
             st = fp.evaluate("() => MD.tutorial.state()")
             lab = fp.evaluate("""() => ({ t: document.querySelector('#btn-learn .tb-learn-label').textContent.trim(), p: document.getElementById('btn-learn').getAttribute('aria-pressed'), card: !!document.getElementById('tutCard') })""")
-            check("라이브 20261224f 배우기", f"라이브 {fg}: ‘배우기’ 클릭 → 안내 카드(1 / {st['total']} · 무엇을/왜) · 대상 강조 {st['targets']}개 · 버튼 ‘배우기 종료’",
-                  st["active"] and (4 <= st["total"] <= 6) and st["targets"] >= 1 and st["count"] == "1 / %d" % st["total"] and bool(st["what"]) and bool(st["why"]) and lab["t"] == "배우기 종료" and lab["p"] == "true" and lab["card"], str((st, lab)))
+            check("라이브 20261224f 배우기", f"라이브 {fg}: ‘배우기’ 클릭 → 안내 카드(1 / {st['total']}단계 · 태그 {st.get('tag','')} · 무엇을/왜 · 말풍선) · 대상 강조 {st['targets']}개 · 버튼 ‘배우기 종료’",
+                  st["active"] and (4 <= st["total"] <= 6) and st["targets"] >= 1 and st["count"] == "1 / %d단계" % st["total"] and bool(st["what"]) and bool(st["why"])
+                  and bool(st.get("tag")) and bool(st.get("pointer")) and lab["t"] == "배우기 종료" and lab["p"] == "true" and lab["card"], str((st, lab)))
             seq = []
-            for i in range(16):
+            for i in range(24):
                 s1 = fp.evaluate("() => MD.tutorial.state()"); seq.append(s1["idx"])
                 if s1["done"]: break
-                before = s1["idx"]
                 if not _flive_click(fp, fg): seq.append("NO_TARGET"); break
-                fp.wait_for_timeout(650)
-                s2 = fp.evaluate("() => MD.tutorial.state()")
-                if s2["idx"] == before and fg == "minesweeper":
-                    fp.locator("#btn-flag").click(); fp.wait_for_timeout(250); _flive_click(fp, fg); fp.wait_for_timeout(650)
+                fp.wait_for_timeout(720)
             fin = fp.evaluate("""(g) => ({ st: MD.tutorial.state(), done: !document.getElementById('tutDone').hidden, title: document.querySelector('#tutDone .tut-done-title').textContent.trim(), btns: Array.from(document.querySelectorAll('#tutDone .tut-actions button')).map(b => b.textContent.trim()), save: localStorage.getItem('md:' + g + ':save') })""", fg)
             sseq = [x for x in seq if isinstance(x, int)]
             check("라이브 20261224f 배우기", f"라이브 {fg}: 클릭으로 {st['total'] - 1}단계 진행 → 완료 화면(‘기본 규칙을 모두 익혔어요!’ + 3버튼) · 자동 저장 미오염({seq})",
@@ -1781,7 +1776,7 @@ def main():
         fmm = fmp.evaluate("""() => { const c = document.getElementById('tutCard'); const r = c.getBoundingClientRect(); return { active: MD.tutorial.state().active, left: Math.round(r.left), right: Math.round(r.right), sw: document.documentElement.scrollWidth, tg: MD.tutorial.state().targets }; }""")
         check("라이브 20261224f 배우기(모바일)", "390px 마작 배우기: 안내 카드 화면 안(가로 넘침 0) · 대상 강조 표시",
               fmm["active"] and fmm["left"] >= 0 and fmm["right"] <= 390 and fmm["sw"] <= 391 and fmm["tg"] >= 1, str(fmm))
-        _flive_click(fmp, "mahjong"); fmp.wait_for_timeout(720)
+        _flive_click(fmp, "mahjong", mobile=True); fmp.wait_for_timeout(720)
         fmp.screenshot(path=str(PROJECT / "preview-live-20261224f-tut-mobile-mahjong.png"))
         fmp.locator("#tutExit").tap(); fmp.wait_for_timeout(250)
         fmt = fmp.evaluate("() => ({ active: MD.tutorial.state().active, card: !!document.getElementById('tutCard') })")

@@ -1,12 +1,49 @@
 {
   "url": "https://feelandbe-creator.github.io/classic-games/",
-  "passed": 332,
+  "passed": 430,
   "failed": 0,
-  "total": 332,
+  "total": 430,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-25 23:54:00",
-  "note": "v=20261225h — 라이브 검증(커밋 7dbd880 배포 후)을 5개 파트로 나눠 실행, 모두 ALL PASS(콘솔 에러 0 · 요청 실패 0 · 외부 요청 0): A HTTP 18페이지·에셋 + 데스크톱 121 · B 모바일 390 49 · C 20261224d~25i(자동 저장·배우기·툴바·다크·브랜드) 96 · D 20261225b~g(태그라인·뒤집기·가로 팝업·아이콘·로고) 34 · E 20261225h 신규 3종(11) + 보상 4종·백업 파일(.json) 21 = 32 = 332. 라이브 스크린샷 preview-live-20261225h-home-tier·theme-locked·theme-unlocked·overtake·pace·gallery·backup·home-mobile·mobile-settings 등 갱신."
+  "timestamp": "2026-12-26 09:39:28",
+  "note": "verify_live.py 전체를 구간(1-14 / 15-22 / 19,23-30 / 31-38 / 39-40)으로 나누어 실행한 결과를 항목(cat·name) 기준 중복 제거해 합산(모든 구간 1회 이상 실행·전부 통과).",
+  "chunks": [
+    {
+      "chunk": "live_chunk1",
+      "passed": 140,
+      "failed": 0,
+      "total": 140,
+      "elapsed": 56.6
+    },
+    {
+      "chunk": "live_chunk2",
+      "passed": 111,
+      "failed": 0,
+      "total": 111,
+      "elapsed": 61.5
+    },
+    {
+      "chunk": "live_chunk3",
+      "passed": 151,
+      "failed": 0,
+      "total": 151,
+      "elapsed": 181.2
+    },
+    {
+      "chunk": "live_chunk4",
+      "passed": 118,
+      "failed": 0,
+      "total": 118,
+      "elapsed": 72.0
+    },
+    {
+      "chunk": "live_chunk5",
+      "passed": 98,
+      "failed": 0,
+      "total": 98,
+      "elapsed": 179.3
+    }
+  ]
 }
