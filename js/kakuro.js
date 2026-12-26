@@ -86,10 +86,23 @@
     return { n: n, black: black.slice(), sol: sol.slice(), across: across, down: down, runs: runs, cellRuns: cellRuns };
   }
 
-  function pickPuzzle(mode, seed) {
+  // 20261226d · 데일리(보통 7×7 뱅크 · 90개 이상) — 날짜 순번에 서로소 간격(step)을 곱해 돌리는 순환이라
+  //   연속 90일이 서로 다른 문제입니다(기존 문제 id·순서는 그대로, 보통 뱅크에 medium-09~90 추가).
+  function gcdInt(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
+  function dailyPuzzleIdx(dKey) {
+    var list = bank().medium || [];
+    var n = list.length;
+    if (n <= 1) return 0;
+    var dayNo = Math.floor(new Date(dKey + 'T00:00:00Z').getTime() / 86400000);
+    var step = 7;
+    while (gcdInt(step, n) !== 1) step++;
+    return (((dayNo * step + 11) % n) + n) % n;
+  }
+  function pickPuzzle(mode, seed, dKey) {
     var key = (mode === 'daily') ? 'medium' : mode;
     var list = bank()[key] || [];
     if (!list.length) return null;
+    if (mode === 'daily') return list[dailyPuzzleIdx(dKey || MD.dateKey())];
     return list[(seed >>> 0) % list.length];
   }
 
@@ -101,7 +114,7 @@
   function startGame(mode, seed, dKey) {
     var md = DIFFS[mode] ? mode : 'medium';
     var isDaily = (mode === 'daily');
-    var pz = pickPuzzle(mode, seed);
+    var pz = pickPuzzle(mode, seed, dKey);
     if (!pz) { setMsg('퍼즐 뱅크를 불러오지 못했습니다.'); return; }
     var info = buildInfo(pz);
     state = {
@@ -152,8 +165,9 @@
   function restoreFromSave(sv) {
     if (!sv || typeof sv !== 'object' || sv.won) return false;
     if (!Array.isArray(sv.grid)) return false;
-    var mode = sv.mode === 'daily' ? 'daily' : (DIFFS[sv.mode] ? sv.mode : 'medium');
-    var pz = pickPuzzle(mode, sv.seed >>> 0);
+    // 20261226d · 데일리 저장은 mode='medium' + daily:true 로 남으므로 sv.daily 도 함께 보고 데일리로 복원합니다.
+    var mode = (sv.mode === 'daily' || sv.daily) ? 'daily' : (DIFFS[sv.mode] ? sv.mode : 'medium');
+    var pz = pickPuzzle(mode, sv.seed >>> 0, sv.daily ? (sv.dailyKey || MD.dateKey()) : undefined);
     if (!pz || (sv.pzId && sv.pzId !== pz.id && pz.id)) {
       // 시드가 시드 규칙과 다르면 저장된 격자 크기로 같은 퍼즐을 찾지 못함 → 새로 시작
       return false;
@@ -993,7 +1007,8 @@
       restoreSave: function (sv) { return restoreFromSave(sv); },
       logic: function () { return logicState(state); },
       applyHint: applyHint,
-      solve: function () { for (var i = 0; i < state.grid.length; i++) if (!state.black[i]) { state.selected = i; inputNumber(state.sol[i]); } }
+      solve: function () { for (var i = 0; i < state.grid.length; i++) if (!state.black[i]) { state.selected = i; inputNumber(state.sol[i]); } },
+      dailyIdx: function (dk) { return dailyPuzzleIdx(dk || MD.dateKey()); },
     };
   }
 })();

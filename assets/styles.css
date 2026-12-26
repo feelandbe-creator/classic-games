@@ -1044,6 +1044,35 @@ a { color: inherit; }
 
 .ms-wrap { position: relative; }
 .ms-scroll { overflow-x: auto; padding-bottom: 6px; border-radius: 16px; -webkit-overflow-scrolling: touch; }
+/* 20261226d · 지뢰찾기 보드가 화면보다 넓을 때(모바일 고급 16×30 · 중급 16×16) 좌우로 밀어 더 볼 수 있다는 안내 */
+.ms-scroll-hint {
+  display: flex; align-items: center; gap: 7px; width: fit-content; max-width: 100%;
+  margin: 0 auto 8px; padding: 5px 7px 5px 11px; border-radius: 999px;
+  background: var(--gold-soft); color: var(--ink-strong); border: 1px solid var(--gold);
+  font-size: 12.5px; font-weight: 800; line-height: 1.35; word-break: keep-all; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.ms-scroll-hint[hidden] { display: none; }
+.ms-sh-ico { display: inline-grid; place-items: center; color: var(--gold); flex: none; }
+.ms-sh-text { word-break: keep-all; }
+.ms-sh-go { flex: none; min-height: 28px; padding: 2px 9px; border: 1px solid var(--gold); background: var(--surface); color: var(--ink-strong); font-weight: 800; }
+.ms-sh-go[hidden] { display: none; }
+.ms-scroll-fade {
+  pointer-events: none; position: absolute; top: 0; bottom: 6px; right: 0; width: 44px; border-radius: 0 16px 16px 0;
+  opacity: 0; transition: opacity 0.2s ease; z-index: 4;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), var(--surface) 86%);
+}
+.ms-wrap.can-scroll-right .ms-scroll-fade { opacity: 0.96; }
+.ms-scroll-badge {
+  pointer-events: none; position: absolute; right: 7px; top: 50%; transform: translateY(-50%); z-index: 5;
+  display: none; align-items: center; gap: 2px; padding: 6px 8px 6px 7px; border-radius: 999px;
+  background: var(--gold); color: #3b1f00; font-size: 11.5px; font-weight: 800; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+.ms-wrap.show-scroll-badge .ms-scroll-badge { display: inline-flex; animation: ms-badge-bob 1.3s ease-in-out infinite; }
+@keyframes ms-badge-bob { 0%, 100% { transform: translateY(-50%) translateX(0); } 50% { transform: translateY(-50%) translateX(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ms-wrap.show-scroll-badge .ms-scroll-badge { animation: none; }
+}
 .ms-board-shell {
   width: fit-content; margin: 0 auto; padding: 10px; border-radius: 16px;
   background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
@@ -2505,6 +2534,7 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
     width: 100vw; height: 100dvh; padding: 0; overflow: hidden; border-radius: 0;
     display: flex; align-items: center; justify-content: center;
   }
+  .ms-scroll-hint, .ms-scroll-fade, .ms-scroll-badge { display: none !important; }
   .ms-board-shell { padding: 2px; }
   .mj-board, .ss-board { border-radius: 0; }
   .go-wrap { display: flex; align-items: center; justify-content: center; }
@@ -2698,6 +2728,25 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 .dp-prompt { font-size: 14.5px; line-height: 1.6; color: var(--ink-2); word-break: keep-all; margin-bottom: 10px; }
 .dp-prompt b { color: var(--ink-strong); }
 .dp-sudoku-wrap, .dp-gomoku-wrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+/* 20261226d · 오늘의 3분 한 수 — 사천성(빠른 3분 짝 맞추기) */
+.dp-shisen-wrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.dp-ss-board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; width: min(460px, 100%); padding: 6px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); flex: 0 1 460px; }
+.dp-ss-tile {
+  position: relative; aspect-ratio: 1 / 1.1; padding: 0; border-radius: 8px; border: 1px solid #c9b381;
+  background: linear-gradient(180deg, #fffdf4, #f3ecd8); cursor: pointer; display: grid; place-items: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
+}
+.dp-ss-tile svg { width: 86%; height: 86%; display: block; }
+.dp-ss-tile:hover:not(:disabled) { transform: translateY(-1px); }
+.dp-ss-tile.sel { outline: 3px solid var(--brand); outline-offset: 1px; box-shadow: 0 0 0 4px var(--brand-soft); z-index: 1; }
+.dp-ss-tile.hint { outline: 3px solid var(--gold); outline-offset: 1px; animation: dp-ss-pulse 0.9s ease-in-out infinite; z-index: 1; }
+.dp-ss-tile.gone { background: transparent; border-style: dashed; border-color: var(--line); box-shadow: none; cursor: default; opacity: 0.45; }
+.dp-ss-tile.gone svg { display: none; }
+.dp-ss-tile.wrong { animation: dp-shake 0.3s; }
+.dp-ss-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@keyframes dp-ss-pulse { 0%, 100% { box-shadow: 0 0 0 2px var(--gold-soft); } 50% { box-shadow: 0 0 0 6px var(--gold-soft); } }
+@media (prefers-reduced-motion: reduce) { .dp-ss-tile.hint { animation: none; } }
 .dp-sudoku { display: grid; grid-template-columns: repeat(9, 1fr); width: min(460px, 100%); aspect-ratio: 1; border: 2px solid var(--ink-2); border-radius: 10px; overflow: hidden; background: var(--surface); flex: 1 1 320px; max-width: 460px; }
 .dp-s-cell { display: grid; place-items: center; font-size: clamp(13px, 2.6vw, 21px); font-weight: 800; color: var(--brand-text); background: var(--surface); border: 0; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); cursor: pointer; padding: 0; }
 .dp-s-cell:nth-child(9n) { border-right: 0; }
@@ -2721,6 +2770,8 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 .dp-go-pt.black::after, .dp-go-pt.white::after { content: ''; position: absolute; inset: 9%; border-radius: 50%; z-index: 1; }
 .dp-go-pt.black::after { background: radial-gradient(circle at 35% 30%, #475569, #0f172a 70%); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
 .dp-go-pt.white::after { background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1 70%); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.dp-go-pt.pv::after { opacity: 0.55; }
+.dp-go-pt.pv { pointer-events: none; }
 .dp-go-pt.win::before { box-shadow: 0 0 0 2px var(--gold); }
 .dp-go-pt.win::after { outline: 4px solid var(--gold); outline-offset: -4px; }
 .dp-go-pt.wrong { animation: dp-shake 0.3s; }
@@ -2736,6 +2787,8 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
   .dp-tabs { display: flex; width: 100%; }
   .dp-tab { flex: 1 1 0; padding: 6px 8px; font-size: 12.5px; }
   .dp-sudoku, .dp-go-board { flex: 1 1 100%; width: 100%; max-width: none; }
+  .dp-shisen-wrap { gap: 10px; }
+  .dp-ss-board { flex: 1 1 100%; width: 100%; gap: 3px; padding: 4px; }
   .dp-side { flex: 1 1 100%; min-width: 0; }
   .dp-date { margin-left: 0; }
   .dp-prompt { font-size: 13.5px; }

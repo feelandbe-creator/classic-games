@@ -7,12 +7,12 @@
   <meta name="description" content="지뢰찾기를 무료로 즐기세요. 초급(9×9·10개)·중급(16×16·40개)·고급(30×16·99개) 난이도, 첫 클릭 안전 보장, 우클릭 깃발, 모바일 깃발 모드, 타이머와 남은 지뢰 수를 지원합니다.">
   <link rel="canonical" href="https://feelandbe-creator.github.io/classic-games/minesweeper.html">
   <meta name="theme-color" content="#15803d">
-  <link rel="manifest" href="manifest.json?v=20261226c">
+  <link rel="manifest" href="manifest.json?v=20261226d">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hey, My Brain!">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261226c">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261226d">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Hey, My Brain!">
   <meta property="og:title" content="지뢰찾기 (Minesweeper) | Hey, My Brain!">
@@ -27,9 +27,9 @@
   <meta name="twitter:title" content="지뢰찾기 (Minesweeper) | Hey, My Brain!">
   <meta name="twitter:description" content="지뢰찾기를 무료로 즐기세요. 초급(9×9·10개)·중급(16×16·40개)·고급(30×16·99개) 난이도, 첫 클릭 안전 보장, 우클릭 깃발, 모바일 깃발 모드, 타이머와 남은 지뢰 수를 지원합니다.">
   <meta name="twitter:image" content="https://feelandbe-creator.github.io/classic-games/assets/og-cover.png">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261226c">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261226d">
   <script>(function(){var t=null;try{t=localStorage.getItem('md:theme');}catch(e){}var d=(t==='dark')||(t!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=d?'dark':'light';document.documentElement.dataset.themeChoice=c;document.documentElement.dataset.theme=c;var bf=false,tt='green',cb='classic';try{var b=localStorage.getItem('md:bigfont');bf=(b==='true'||b==='1');tt=localStorage.getItem('md:table-theme')||'green';cb=localStorage.getItem('md:cardback')||'classic';}catch(e2){}if(['green','navy','emerald','wood','sky','white','gold'].indexOf(tt)===-1){tt='green';}if(['classic','hanji','emerald','nightsky','gold'].indexOf(cb)===-1){cb='classic';}document.documentElement.dataset.bigfont=bf?'on':'off';document.documentElement.dataset.tableTheme=tt;document.documentElement.dataset.cardback=cb;var fc=false,tb=true;try{var fv=localStorage.getItem('md:fourcolor');fc=(fv==='true'||fv==='1'||fv==='"1"'||fv==='"true"');var tv=localStorage.getItem('md:thumbbar');tb=!(tv==='false'||tv==='0'||tv==='"0"'||tv==='"false"');}catch(e3){}document.documentElement.dataset.fourcolor=fc?'on':'off';document.documentElement.dataset.thumbbar=tb?'on':'off';})();</script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261226c">
+  <link rel="stylesheet" href="assets/styles.css?v=20261226d">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -92,7 +92,15 @@
           "name": "고급 난이도는 화면이 작은 기기에서도 되나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "네. 고급(30×16) 보드는 화면 폭이 좁은 모바일·세로 화면에서 가로로 잘리지 않도록 16열 × 30행 세로 배치로 자동 회전해 보여 줍니다. 가로 화면·PC에서는 30×16 그대로 보이고, 가로로 스크롤할 수도 있습니다."
+            "text": "네. 고급(30×16) 보드는 화면 폭이 좁은 모바일·세로 화면에서 16열 × 30행 세로 배치로 자동 회전해 보여 줍니다. 손가락으로 누르기 쉽도록 칸을 30px 이상으로 키우기 때문에 보드가 화면보다 넓어질 수 있습니다. 이때는 보드 안을 좌우로 밀어서 오른쪽 칸을 볼 수 있고, 보드 위 안내 문구·오른쪽 그라데이션·‘밀어서 더 보기’ 배지가 옆으로 더 볼 칸이 있다는 것을 알려 줍니다. 가로 화면·PC에서는 30×16 그대로 보입니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "오늘의 도전은 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "날짜(YYYY-MM-DD) 시드로 만든 초급 9×9·지뢰 10개 고정 판입니다. 같은 날에는 누가 풀어도 같은 지뢰 배치가 열리고, 시작 칸(가운데 칸과 주변 8칸)이 자동으로 열린 채 시작하므로 첫 클릭은 항상 안전합니다. 추측 없는 판으로만 만들어 논리만으로 끝까지 풀 수 있고, 클리어하면 오늘의 도전 완료가 기록되어 연속 일수와 배지에 반영됩니다."
           }
         },
         {
@@ -195,6 +203,10 @@
           <button type="button" class="btn small" id="btn-hint"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 18.2h5.6"/><path d="M10.2 21h3.6"/><path d="M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.5.4.8 1 .9 1.6l.1.4h5.4l.1-.4c.1-.6.4-1.2.9-1.6A6.2 6.2 0 0 0 12 3.2Z"/></svg><span class="tb-hide"> 힌트</span></button>
           <button type="button" class="toggle-btn ms-flag-toggle" id="btn-flag" aria-pressed="false"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 21V3.8"/><path d="M6.2 4.8c2.8-1.5 5.7 1.4 8.5 0v7.8c-2.8 1.4-5.7-1.5-8.5 0"/></svg> 깃발<span class="tb-hide"> 모드</span></button>
           <button type="button" class="ms-face" id="ms-face" aria-label="새 게임 (같은 난이도로 다시 시작)"><svg class="ui-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="M8.2 14.2a4.6 4.6 0 0 0 7.6 0"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg></button>
+        </div>
+          <div class="toolbar-group tb-desk">
+          <button type="button" class="btn small" id="btn-daily"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/></svg> 오늘의 도전</button>
+          <button type="button" class="btn small" id="btn-cal" aria-haspopup="dialog" title="지난 도전 달력"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.7h17M8 3v4M16 3v4"/><path d="M12 12.2v5.6M9.4 15l2.6 2.8 2.6-2.8"/></svg> <span class="tb-cal-label">지난 도전</span></button>
         </div>
           <div class="toolbar-group tb-desk tb-settings-group">
           <button type="button" class="btn small settings-btn" id="btn-settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPop" aria-label="화면·테마 설정" title="화면·테마 설정"><svg class="ui-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.4 3.4h3.2l.5 2.1 1.2.7 1.9-.7 1.6 2.8-1.5 1.4v1.4l1.5 1.4-1.6 2.8-1.9-.7-1.2.7-.5 2.1h-3.2l-.5-2.1-1.2-.7-1.9.7-1.6-2.8 1.5-1.4v-1.4L4.1 11.8l1.6-2.8 1.9.7 1.2-.7.6-2.1Z"/></svg><span class="tb-hide"> 화면·테마</span></button>
@@ -310,12 +322,19 @@
           <p class="sp-desc">외부 오디오 파일 없이 합성한 앰비언트입니다. 첫 터치·클릭 후에 재생되며, 효과음과 따로 켜고 끌 수 있습니다.</p>
         </div>
       </div>
-      <div class="board-wrap ms-wrap">
+      <div class="ms-scroll-hint" id="msScrollHint" role="status" aria-live="polite" hidden>
+        <span class="ms-sh-ico" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15"/><path d="m8.5 8-4 4 4 4"/><path d="m15.5 8 4 4-4 4"/></svg></span>
+        <span class="ms-sh-text" id="msScrollHintText">보드가 화면보다 넓어요 — 좌우로 밀어서 더 보세요.</span>
+        <button type="button" class="btn small ghost ms-sh-go" id="msScrollHintGo">더 보기 →</button>
+      </div>
+      <div class="board-wrap ms-wrap" id="msWrap">
         <div class="ms-scroll" id="msScroll">
           <div class="ms-board-shell">
             <div class="ms-board" id="msBoard" role="grid" aria-label="지뢰찾기 보드"></div>
           </div>
         </div>
+        <div class="ms-scroll-fade" id="msScrollFade" aria-hidden="true"></div>
+        <div class="ms-scroll-badge" id="msScrollBadge" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>밀어서 더 보기</span></div>
         <div class="game-overlay" id="overlay" hidden></div>
       </div>
       <div class="below-bar" id="belowBar" hidden></div>
@@ -344,6 +363,11 @@
             <span class="gs-today" data-gs-cell="expert:today">—</span>
             <span class="gs-all" data-gs-cell="expert:all">—</span>
           </div>
+          <div class="gs-row" data-gs-row="daily">
+            <span class="gs-mode">오늘의 도전</span>
+            <span class="gs-today" data-gs-cell="daily:today">—</span>
+            <span class="gs-all" data-gs-cell="daily:all">—</span>
+          </div>
         </div>
         <div class="gs-brain" data-gs-brain aria-label="두뇌 점수와 티어"></div>
       </div>
@@ -371,7 +395,8 @@
 <ul class="tip-list">
   <li><b>초급</b> — 9×9, 지뢰 10개. 처음 시작하기 좋습니다.</li>
   <li><b>중급</b> — 16×16, 지뢰 40개. 추리의 재미가 본격적으로 살아납니다.</li>
-  <li><b>고급</b> — 30×16, 지뢰 99개. 넓은 보드에서 긴 추리와 집중력을 요구합니다. 모바일(폭 720px 이하)이나 세로 화면에서는 가로로 잘리지 않도록 자동으로 <b>16열 × 30행 세로 배치</b>로 회전해 보여 줍니다.</li>
+  <li><b>고급</b> — 30×16, 지뢰 99개. 넓은 보드에서 긴 추리와 집중력을 요구합니다. 모바일(폭 720px 이하)이나 세로 화면에서는 가로로 잘리지 않도록 자동으로 <b>16열 × 30행 세로 배치</b>로 회전해 보여 줍니다. 손가락으로 누르기 쉽게 칸을 30px 이상으로 키우기 때문에, 보드가 화면보다 넓으면 <b>좌우로 밀어서</b> 더 볼 수 있고 상단의 ‘좌우로 밀어서 더 보세요’ 안내와 오른쪽 그라데이션·‘밀어서 더 보기’ 배지가 남은 칸이 있음을 알려 줍니다.</li>
+  <li><b>오늘의 도전</b> — 날짜(YYYY-MM-DD) 시드로 만든 <b>초급 9×9·지뢰 10개 고정 판</b>입니다. 같은 날에는 누가 풀어도 같은 지뢰 배치가 열리고, 가운데 시작 칸(주변 8칸 포함)이 자동으로 열린 채 시작해 첫 클릭이 항상 안전합니다. 추측 없는 판으로 만들어 논리만으로 끝까지 풀 수 있고, 클리어하면 오늘의 도전 완료 기록·연속 일수·배지에 반영됩니다.</li>
 </ul>
 </section>
         <section><h2><span class="h-ico" aria-hidden="true"><svg class="ui-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></span>공략 팁</h2>
@@ -403,10 +428,11 @@
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>깃발 모드는 무엇인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>스마트폰처럼 오른쪽 클릭이 어려운 기기를 위한 기능입니다. ‘깃발 모드’를 켜면 칸을 누를 때 깃발이 꽂히고 다시 누르면 해제됩니다. 게임을 새로 시작해도 깃발 모드 설정은 유지됩니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>남은 지뢰 수가 −로 표시될 수 있나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>깃발을 지뢰 개수보다 많이 꽂으면 음수가 표시됩니다. 깃발은 추측을 돕기 위한 표시일 뿐이므로, 잘못 꽂은 깃발은 다시 눌러 해제하면 됩니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>숫자 칸을 두 번 누르면 어떻게 되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>주변에 꽂힌 깃발의 수가 그 숫자와 정확히 같으면, 깃발이 없는 주변 칸들을 한 번에 열어 줍니다. 이를 ‘코드(Chord)’ 기능이라고 합니다. 깃발이 틀린 곳에 꽂혀 있었다면 지뢰를 밟을 수 있으니 주의하세요.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>고급 난이도는 화면이 작은 기기에서도 되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 고급(30×16) 보드는 화면 폭이 좁은 모바일·세로 화면에서 가로로 잘리지 않도록 16열 × 30행 세로 배치로 자동 회전해 보여 줍니다. 가로 화면·PC에서는 30×16 그대로 보이고, 가로로 스크롤할 수도 있습니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>고급 난이도는 화면이 작은 기기에서도 되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 고급(30×16) 보드는 화면 폭이 좁은 모바일·세로 화면에서 16열 × 30행 세로 배치로 자동 회전해 보여 줍니다. 손가락으로 누르기 쉽도록 칸을 30px 이상으로 키우기 때문에 보드가 화면보다 넓어질 수 있습니다. 이때는 보드 안을 좌우로 밀어서 오른쪽 칸을 볼 수 있고, 보드 위 안내 문구·오른쪽 그라데이션·‘밀어서 더 보기’ 배지가 옆으로 더 볼 칸이 있다는 것을 알려 줍니다. 가로 화면·PC에서는 30×16 그대로 보입니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>오늘의 도전은 무엇인가요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>날짜(YYYY-MM-DD) 시드로 만든 초급 9×9·지뢰 10개 고정 판입니다. 같은 날에는 전 세계 누가 풀어도 같은 지뢰 배치가 열리고, 시작 칸(가운데 칸과 주변 8칸)이 자동으로 열린 채 시작하므로 첫 클릭은 항상 안전합니다. 추측 없는 판으로만 만들어 논리만으로 끝까지 풀 수 있어요. 클리어하면 오늘의 도전 완료가 기록되어 연속 일수와 배지에 반영되고, 이미 깬 날에 다시 들어오면 같은 판을 반복하지 않고 새 무작위 판을 시작합니다. 툴바의 ‘오늘의 도전’ 버튼으로는 이미 깬 판도 다시 열어 볼 수 있고, ‘지난 도전’ 달력에서 날짜를 골라 지난 판도 풀 수 있습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>기록은 어디에 저장되나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>승리 횟수와 난이도별 최고 기록이 브라우저의 로컬 저장소에 저장됩니다. 서버로 전송되지 않으며 브라우저 데이터를 지우면 사라집니다. 다만 게임 화면의 ‘화면·테마’ 설정 안 ‘기록 백업·복원’에서 받은 기록 백업 코드를 저장해 두셨다면 언제든 복원할 수 있습니다.</p></div></details>
         <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>힌트 버튼은 어떤 칸을 알려 주나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>‘힌트’를 누르면 ① 어디를 볼지(칸 강조) → ② 왜 그런지(주변 숫자와 깃발, 남은 지뢰 수를 따져 안전이나 지뢰가 확정된 이유) → ③ 정답(안전이면 열기, 지뢰면 깃발) 순서로 말풍선의 ‘다음 단계’ 버튼과 함께 단계별로 안내합니다. 첫 클릭 전에는 ‘첫 클릭은 항상 안전해요’를 안내합니다.</p></div></details>
-        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>추측 없는 판(No-Guess)이 정말 추측 없이 풀리나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 추측 없는 판을 켜면 첫 클릭 안전 구역(첫 클릭 칸과 주변 8칸)을 피해 지뢰를 배치하고, 숫자만으로 끝까지 풀 수 있는지 계산으로 확인한 판만 냅니다. 빠른 탐색에서 좋은 배치를 찾지 못하면 미리 만들어 검증해 둔 무추측 배치 풀(대칭 변환으로 클릭한 칸에 맞춤)에서 가져오므로, 일반 무작위 판으로 넘어가는 일 없이 100% 추측 없는 판만 시작합니다.</p></div></details>
+        <details class="faq-item"><summary><span class="faq-q" aria-hidden="true">Q</span><span>추측 없는 판(No-Guess)이 정말 추측 없이 풀리나요?</span><span class="faq-arrow" aria-hidden="true">+</span></summary><div class="faq-a"><p>네. 추측 없는 판을 켜면 첫 클릭 안전 구역(첫 클릭 칸과 주변 8칸)을 피해 지뢰를 배치하고, 숫자만으로 끝까지 풀 수 있는지 계산으로 확인한 판만 냅니다. 오늘의 도전 판도 같은 계산을 통과한 추측 없는 판만 날짜 시드로 만듭니다. 빠른 탐색에서 좋은 배치를 찾지 못하면 미리 만들어 검증해 둔 무추측 배치 풀(대칭 변환으로 클릭한 칸에 맞춤)에서 가져오므로, 일반 무작위 판으로 넘어가는 일 없이 100% 추측 없는 판만 시작합니다.</p></div></details>
         </div></section></div>
         </div>
       </details>
@@ -425,9 +451,9 @@
     </div>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/site.js?v=20261226c" defer></script>
-  <script src="assets/games-common.js?v=20261226c" defer></script>
-  <script src="js/minesweeper-pool.js?v=20261226c" defer></script>
-  <script src="js/minesweeper.js?v=20261226c" defer></script>
+  <script src="assets/site.js?v=20261226d" defer></script>
+  <script src="assets/games-common.js?v=20261226d" defer></script>
+  <script src="js/minesweeper-pool.js?v=20261226d" defer></script>
+  <script src="js/minesweeper.js?v=20261226d" defer></script>
 </body>
 </html>

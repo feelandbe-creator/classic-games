@@ -22,6 +22,11 @@
   var btnInter = document.getElementById('btn-intermediate');
   var btnExpert = document.getElementById('btn-expert');
   var btnHint = document.getElementById('btn-hint');
+  var btnDaily = document.getElementById('btn-daily');
+  var msWrap = document.getElementById('msWrap');
+  var msHint = document.getElementById('msScrollHint');
+  var msHintText = document.getElementById('msScrollHintText');
+  var msHintGo = document.getElementById('msScrollHintGo');
 
   var MODES = {
     beginner: { name: '초급', w: 9, h: 9, mines: 10, maxCell: 42 },
@@ -53,21 +58,36 @@
   function replaySame() {
     if (!state) return;
     var md = state.mode, sd = state.seed;
+    var wasDaily = !!state.daily, dk = state.dailyKey || null;
     var wasNoGuess = !!state.noguessMode;
     noGuessOn = wasNoGuess;
     MD.set('minesweeper:noguess', wasNoGuess ? '1' : '0');
     syncNoGuessBtn();
-    newGame(md, { seed: sd });
+    if (wasDaily) newGame('beginner', { seed: sd, daily: true, dailyKey: dk });
+    else newGame(md, { seed: sd });
+  }
+  // 오늘의 도전(20261226d) — 날짜(YYYY-MM-DD) 시드로 만든 초급 9×9·지뢰 10개 고정 판.
+  //  · 같은 날에는 누가 풀어도 같은 지뢰 배치(가운데 시작 칸 index 40 기준)가 열립니다.
+  //  · 시작 칸과 주변 8칸은 지뢰가 없고(newGame 에서 자동 공개) 추측 없는 판(logicSolve 통과)만 만듭니다.
+  var DAILY_MODE = 'beginner';
+  function dailyStartIdx() { return Math.floor(state.h / 2) * state.w + Math.floor(state.w / 2); }
+  function dailySeedOf(dk) { return MD.dailySeedInt('minesweeper', dk || MD.dateKey()) >>> 0; }
+  function startDaily(dk) {
+    dk = dk || MD.dateKey();
+    newGame(DAILY_MODE, { seed: MD.dailyNumber('minesweeper', dk), daily: true, dailyKey: dk });
   }
   function newGame(modeKey, opts) {
     opts = opts || {};
-    if (MODES[modeKey]) modePref = modeKey;
-    var cfg = MODES[modePref];
+    var isDaily = !!opts.daily;
+    if (!isDaily && MODES[modeKey]) modePref = modeKey;
+    var baseMode = isDaily ? DAILY_MODE : (MODES[modeKey] ? modeKey : modePref);
+    var cfg = MODES[baseMode];
     var cells = [];
     for (var i = 0; i < cfg.w * cfg.h; i++) cells.push({ mine: false, adj: 0, revealed: false, flagged: false });
     state = {
-      mode: modePref, w: cfg.w, h: cfg.h, mines: cfg.mines, cells: cells,
+      mode: baseMode, w: cfg.w, h: cfg.h, mines: cfg.mines, cells: cells,
       seed: (opts.seed != null ? (opts.seed >>> 0) : MD.freshSeed('minesweeper', 1000000)),
+      daily: isDaily, dailyKey: isDaily ? (opts.dailyKey || MD.dateKey()) : null,
       started: false, over: false, won: false, flags: 0, revealedCount: 0,
       exploded: -1, elapsed: 0, _t0: null, flagMode: state ? state.flagMode : false, hint: -1, hintAction: 'safe',
       noguess: false, noguessMode: false, genAttempts: 0, genMs: 0, firstIdx: -1, poolUsed: false
@@ -75,6 +95,7 @@
     MD.cancelHintFlow && MD.cancelHintFlow();
     MD.clearEnded();
     MD.hideOverlay(overlay);
+    if (msScroll) msScroll.scrollLeft = 0; // 새 판은 왼쪽 처음부터(모바일 가로 스크롤 안내와 함께)
     render();
     stats();
     var baseMsg = '첫 칸을 누르면 지뢰가 배치됩니다. 첫 클릭(주변 8칸 포함)은 항상 안전합니다.';
@@ -83,6 +104,12 @@
     else setMsg(baseMsg);
     syncButtons();
     clearSave(); // 새 판 시작 — 이전 판의 자동 저장을 지웁니다(중단 상태는 첫 클릭·깃발부터 다시 저장).
+    if (isDaily) {
+      // 시작 칸(가운데)과 주변 8칸을 자동으로 열어 둔 채 시작합니다 — 누구나 같은 출발점, 첫 클릭 안전 보장.
+      reveal(dailyStartIdx());
+      var dcfg = MODES[state.mode];
+      setMsg('📅 ' + MD.dailyTag(state.dailyKey) + ' — ' + dcfg.name + ' ' + dcfg.w + '×' + dcfg.h + '·지뢰 ' + dcfg.mines + '개 고정 판이에요. 같은 날에는 누가 풀어도 같은 지뢰 배치가 열리고, 가운데 시작 칸이 이미 열려 있어요(추측 없는 판).');
+    }
   }
 
   // ---------- 장면 저장 · 이어하기 ----------
@@ -90,6 +117,7 @@
     if (!state) return null;
     return {
       v: 1, seed: state.seed, mode: state.mode, w: state.w, h: state.h, mines: state.mines,
+      daily: !!state.daily, dailyKey: state.daily ? (state.dailyKey || null) : null,
       cells: state.cells.map(function (c) { return [c.mine ? 1 : 0, c.adj, c.revealed ? 1 : 0, c.flagged ? 1 : 0]; }),
       started: !!state.started, flags: state.flags, revealedCount: state.revealedCount, exploded: state.exploded,
       elapsed: Math.round(getElapsed() * 10) / 10, firstIdx: state.firstIdx, noguessMode: !!state.noguessMode, noguess: !!state.noguess, poolUsed: !!state.poolUsed
@@ -104,7 +132,8 @@
   function progressInfo() {
     if (!state || state.over || !state.started) return null;
     var cfg = MODES[state.mode];
-    return { title: '지뢰찾기', note: cfg.name + ' ' + cfg.w + '×' + cfg.h + ' · ' + state.revealedCount + '칸 열림 · ' + MD.fmtTime(getElapsed()), state: serializeSave() };
+    var plabel = state.daily ? MD.dailyTag(state.dailyKey) + ' (' + cfg.name + ' ' + cfg.w + '×' + cfg.h + ')' : cfg.name + ' ' + cfg.w + '×' + cfg.h;
+    return { title: '지뢰찾기', note: plabel + ' · ' + state.revealedCount + '칸 열림 · ' + MD.fmtTime(getElapsed()), state: serializeSave() };
   }
   // 진행 상태를 localStorage(md:minesweeper:save)에 자동 저장 (+ 홈 '하던 게임 이어하기' 진행 정보)
   function persistSave() {
@@ -122,12 +151,13 @@
   }
   function restoreFromObject(o) {
     if (!o || typeof o !== 'object' || !MODES[o.mode] || !Array.isArray(o.cells) || o.cells.length !== MODES[o.mode].w * MODES[o.mode].h) return false;
-    newGame(o.mode, { seed: o.seed });
+    newGame(o.mode, { seed: o.seed, daily: !!o.daily, dailyKey: o.daily ? (o.dailyKey || MD.dateKey()) : null });
     state.cells = o.cells.map(function (a) { return { mine: !!a[0], adj: a[1] || 0, revealed: !!a[2], flagged: !!a[3] }; });
     state.started = !!o.started; state.flags = o.flags || 0; state.revealedCount = o.revealedCount || 0;
     state.exploded = (typeof o.exploded === 'number') ? o.exploded : -1;
     state.firstIdx = (typeof o.firstIdx === 'number') ? o.firstIdx : -1;
     state.noguessMode = !!o.noguessMode; state.noguess = !!o.noguess; state.poolUsed = !!o.poolUsed;
+    state.daily = !!o.daily; state.dailyKey = o.daily ? (o.dailyKey || MD.dateKey()) : null;
     state.elapsed = (typeof o.elapsed === 'number' && o.elapsed >= 0) ? o.elapsed : 0;
     state.over = false; state.won = false;
     state._t0 = (state.started && state.elapsed > 0) ? Date.now() : (state.started ? Date.now() : null);
@@ -527,13 +557,34 @@
     return poolBoardToPlacement(mode, safeIdx, boards[variant]);
   }
 
+  // 오늘의 도전 판 배치 — 날짜 시드(MD.dailySeedInt('minesweeper', dk)) 기반 결정적 PRNG.
+  //  · 가운데 시작 칸(dailyStartIdx)만 기준으로 삼아, 기기·시각과 무관하게 모든 사용자에게 같은 판이 열립니다.
+  //  · 첫 클릭 안전 구역(시작 칸 + 주변 8칸)을 피해 지뢰를 배치하고, 숫자만으로 끝까지 풀리는지 logicSolve 로 확인한 판만 냅니다.
+  //  · 시간(Date.now) 기준을 쓰지 않으므로 느린 기기에서도 결과가 달라지지 않습니다. 안전망은 사전 검증 무추측 풀(결정적).
+  function dailyPlacement() {
+    var w = state.w, h = state.h, st = dailyStartIdx();
+    var rng = MD.mulberry32(dailySeedOf(state.dailyKey));
+    var nb = neighborTable(w, h);
+    for (var a = 1; a <= 200; a++) {
+      var cand = randomPlacement(st, rng);
+      if (logicSolve(cand.adj, nb, w, h, state.mines, st).solved) return { mine: cand.mine, adj: cand.adj, attempts: a, pool: false };
+    }
+    var fromPool = noGuessFromPool(state.mode, st, state.seed) || noGuessFromPool(state.mode, st, 1);
+    if (fromPool) return { mine: fromPool.mine, adj: fromPool.adj, attempts: 200, pool: true };
+    var last = randomPlacement(st, rng);
+    return { mine: last.mine, adj: last.adj, attempts: 201, pool: false };
+  }
   function placeMines(safeIdx) {
     var w = state.w, h = state.h, total = w * h;
-    state.firstIdx = safeIdx;
+    state.firstIdx = state.daily ? dailyStartIdx() : safeIdx;
     var chosen = null, attempts = 0, solved = false, t0 = Date.now();
     var gameSeed = state.seed || 1;
     var rng = MD.mulberry32((MD.hashStr('ms:' + gameSeed + ':' + safeIdx) ^ 0x9E3779B9) >>> 0);
-    if (noGuessOn) {
+    if (state.daily) {
+      var dl = dailyPlacement();
+      chosen = { mine: dl.mine, adj: dl.adj };
+      attempts = dl.attempts; solved = true; state.poolUsed = !!dl.pool;
+    } else if (noGuessOn) {
       var maxAttempts = state.mode === 'expert' ? 60 : (state.mode === 'intermediate' ? 120 : 160);
       var budgetMs = state.mode === 'expert' ? 1100 : (state.mode === 'intermediate' ? 450 : 320);
       var nb = neighborTable(w, h);
@@ -567,8 +618,8 @@
       state.cells[i].mine = !!chosen.mine[i];
       state.cells[i].adj = chosen.adj[i];
     }
-    state.noguessMode = noGuessOn;
-    state.noguess = noGuessOn ? true : false;
+    state.noguessMode = state.daily ? true : noGuessOn;
+    state.noguess = state.daily ? true : (noGuessOn ? true : false);
     state.genAttempts = attempts;
     state.genMs = Date.now() - t0;
   }
@@ -650,28 +701,34 @@
     var wonState = state;
     var t = Math.round(state.elapsed);
     var cfg = MODES[state.mode];
-    var winInfo = MD.recordWin('minesweeper', { time: t, mode: state.mode, label: '지뢰찾기 · ' + cfg.name, noHint: !state.hintUsed });
+    var wasDaily = !!state.daily;
+    var bestKey = wasDaily ? 'daily' : state.mode;
+    var winInfo = MD.recordWin('minesweeper', { time: t, mode: bestKey, daily: wasDaily, dateKey: wasDaily ? (state.dailyKey || undefined) : undefined, label: '지뢰찾기 · ' + (wasDaily ? MD.dailyTag(state.dailyKey) : cfg.name), noHint: !state.hintUsed });
     MD.markClearedSeed('minesweeper', state.seed);
     var st = MD.getStats().minesweeper;
     var best = MD.bestSummary(winInfo);
-    setMsg('축하합니다! ' + cfg.name + ' 지뢰찾기를 클리어했습니다 — ' + MD.fmtTime(t));
+    setMsg(wasDaily ? ('축하합니다! ' + MD.dailyTag(state.dailyKey) + ' 지뢰찾기(' + cfg.name + ' ' + cfg.w + '×' + cfg.h + ')를 클리어했습니다 — ' + MD.fmtTime(t)) : ('축하합니다! ' + cfg.name + ' 지뢰찾기를 클리어했습니다 — ' + MD.fmtTime(t)));
     var showModal = function () {
       if (!state || state !== wonState || !state.won) return;
+      var dailyBtn = wasDaily ? [{ label: '📤 결과 공유', cls: '', onClick: function () {
+        MD.shareDaily({ game: 'minesweeper', gameName: '지뢰찾기', seed: state.seed, time: t, dateKey: state.dailyKey, extra: cfg.name + ' ' + cfg.w + '×' + cfg.h });
+      } }] : [];
       MD.showOverlay(overlay, {
         icon: 'trophy', title: '클리어!',
-        text: cfg.name + ' (' + cfg.w + '×' + cfg.h + ' · 지뢰 ' + cfg.mines + '개)를 모두 찾았습니다.',
+        text: (wasDaily ? MD.dailyTag(state.dailyKey) + ' · ' : '') + cfg.name + ' (' + cfg.w + '×' + cfg.h + ' · 지뢰 ' + cfg.mines + '개)를 모두 찾았습니다.',
         best: best,
         stats: [
           { label: '시간', value: MD.fmtTime(t) },
-          { label: '난이도', value: cfg.name },
-          { label: '최고 기록', value: MD.fmtTime(st.bestTime ? st.bestTime[state.mode] : null) }
+          { label: '난이도', value: wasDaily ? MD.dailyTag(state.dailyKey) : cfg.name },
+          { label: '최고 기록', value: MD.fmtTime(st.bestTime ? st.bestTime[bestKey] : null) }
         ],
         buttons: MD.endModalButtons(overlay, {
-          onNew: function () { newGame(state.mode); },
-          onReplay: function () { replaySame(); }
+          onNew: function () { newGame(wasDaily ? modePref : state.mode); },
+          onReplay: function () { replaySame(); },
+          extra: dailyBtn
         })
       });
-      MD.markEnded({ daily: false, onNew: function () { newGame(state.mode); }, onReplay: function () { replaySame(); } });
+      MD.markEnded({ daily: wasDaily, onNew: function () { newGame(wasDaily ? modePref : state.mode); }, onReplay: function () { replaySame(); } });
     };
     // 콘페티가 터진 뒤 결과 모달
     MD.celebrate({ cascade: false, onDone: showModal });
@@ -688,23 +745,24 @@
     render(); stats();
     var t = Math.round(state.elapsed);
     var cfg = MODES[state.mode];
-    MD.recordLose('minesweeper', { time: t, mode: state.mode, label: '지뢰찾기 · ' + cfg.name });
+    var wasDailyL = !!state.daily;
+    MD.recordLose('minesweeper', { time: t, mode: wasDailyL ? 'daily' : state.mode, daily: wasDailyL, dateKey: wasDailyL ? (state.dailyKey || undefined) : undefined, label: '지뢰찾기 · ' + (wasDailyL ? MD.dailyTag(state.dailyKey) : cfg.name) });
     MD.markClearedSeed('minesweeper', state.seed);
     setMsg('펑! 지뢰를 밟았습니다. 다시 도전해 보세요.');
     MD.showOverlay(overlay, {
       icon: 'mine', title: '지뢰를 밟았습니다',
-      text: cfg.name + ' · ' + MD.fmtTime(t) + ' 만에 폭발했습니다.',
+      text: (wasDailyL ? MD.dailyTag(state.dailyKey) + ' · ' : '') + cfg.name + ' · ' + MD.fmtTime(t) + ' 만에 폭발했습니다.',
       encourage: '아깝다! 조금만 더 하면 찾을 수 있었어요 — 이 판 한 번 더로 같은 지뢰 배치에 다시 도전해 보세요.',
       stats: [
         { label: '시간', value: MD.fmtTime(t) },
         { label: '연 칸', value: state.revealedCount + '칸' }
       ],
       buttons: MD.endModalButtons(overlay, {
-        onNew: function () { newGame(state.mode); },
+        onNew: function () { newGame(wasDailyL ? modePref : state.mode); },
         onReplay: function () { replaySame(); }
       })
     });
-    MD.markEnded({ daily: false, onNew: function () { newGame(state.mode); }, onReplay: function () { replaySame(); } });
+    MD.markEnded({ daily: wasDailyL, onNew: function () { newGame(wasDailyL ? modePref : state.mode); }, onReplay: function () { replaySame(); } });
   }
 
   // ---------- 렌더링 ----------
@@ -783,26 +841,59 @@
     }
     msBoard.innerHTML = html;
     if (faceBtn) { faceBtn.innerHTML = MD.icon(state.over ? (state.won ? 'trophy' : 'faceSad') : 'faceHappy', 20); faceBtn.dataset.face = state.over ? (state.won ? 'win' : 'lose') : 'idle'; }
+    syncScrollHint();
   }
 
   function stats() {
     if (!state) return;
     var cfg = MODES[state.mode];
-    if (elLevel) elLevel.textContent = cfg.name + ' ' + (isRotated() ? state.h + '×' + state.w + ' 세로' : cfg.w + '×' + cfg.h);
+    var lvl = cfg.name + ' ' + (isRotated() ? state.h + '×' + state.w + ' 세로' : cfg.w + '×' + cfg.h);
+    if (state.daily) lvl = MD.dailyTag(state.dailyKey) + ' · ' + lvl;
+    if (elLevel) elLevel.textContent = lvl;
     if (elMines) elMines.textContent = String(state.mines - state.flags);
     if (elTime) elTime.textContent = MD.fmtTime(getElapsed());
     if (elWins) {
       var st = MD.getStats().minesweeper;
-      elWins.textContent = (st.wins || 0) + '승 · 최고 ' + MD.fmtTime(st.bestTime ? st.bestTime[state.mode] : null);
+      var bk = state.daily ? 'daily' : state.mode;
+      elWins.textContent = (st.wins || 0) + '승 · 최고 ' + MD.fmtTime(st.bestTime ? st.bestTime[bk] : null);
     }
   }
   function setMsg(t) { if (elMsg) elMsg.textContent = t; }
   function syncButtons() {
     if (btnFlag) btnFlag.setAttribute('aria-pressed', state && state.flagMode ? 'true' : 'false');
-    if (btnBeginner) btnBeginner.setAttribute('aria-pressed', state && state.mode === 'beginner' ? 'true' : 'false');
+    if (btnBeginner) btnBeginner.setAttribute('aria-pressed', state && !state.daily && state.mode === 'beginner' ? 'true' : 'false');
     if (btnInter) btnInter.setAttribute('aria-pressed', state && state.mode === 'intermediate' ? 'true' : 'false');
     if (btnExpert) btnExpert.setAttribute('aria-pressed', state && state.mode === 'expert' ? 'true' : 'false');
+    if (btnDaily) btnDaily.setAttribute('aria-pressed', state && state.daily ? 'true' : 'false');
   }
+
+  // ---------- 모바일 보드 가로 스크롤 안내 (20261226d) ----------
+  //  · 모바일 고급(16열×30행 · 30px 칸)·중급(16×16 · 30px 칸)은 보드가 화면보다 넓어 보드 안에서 좌우로 밀어야 합니다.
+  //  · 보드 위 안내 바(#msScrollHint: 문구 + ‘더 보기 →’) · 오른쪽 가장자리 그라데이션(.ms-scroll-fade) · ‘밀어서 더 보기’ 배지(#msScrollBadge).
+  function syncScrollHint() {
+    if (!msScroll || !msWrap) return;
+    var max = msScroll.scrollWidth - msScroll.clientWidth;
+    var sl = msScroll.scrollLeft;
+    var scrollable = max > 2;
+    var moreRight = scrollable && (max - sl) > 2;
+    var moreLeft = scrollable && sl > 2;
+    msWrap.classList.toggle('can-scroll', scrollable);
+    msWrap.classList.toggle('can-scroll-right', moreRight);
+    msWrap.classList.toggle('can-scroll-left', moreLeft);
+    msWrap.classList.toggle('show-scroll-badge', moreRight && sl < 10);
+    if (msHint) msHint.hidden = !scrollable;
+    if (msHintText) msHintText.textContent = moreRight
+      ? '보드가 화면보다 넓어요 — 좌우로 밀어서 더 보세요.'
+      : (moreLeft ? '오른쪽 끝까지 보셨어요 — 왼쪽으로 밀면 처음으로 돌아가요.' : '보드가 화면보다 넓어요 — 좌우로 밀어서 더 보세요.');
+    if (msHintGo) msHintGo.hidden = !moreRight;
+  }
+  if (msScroll) msScroll.addEventListener('scroll', syncScrollHint, { passive: true });
+  if (msHintGo) msHintGo.addEventListener('click', function () {
+    if (!msScroll) return;
+    try { msScroll.scrollBy({ left: Math.max(120, Math.round(msScroll.clientWidth * 0.8)), behavior: 'smooth' }); }
+    catch (e) { msScroll.scrollLeft = msScroll.scrollLeft + Math.max(120, Math.round(msScroll.clientWidth * 0.8)); }
+    setTimeout(syncScrollHint, 260);
+  });
 
   // ---------- 이유까지 알려주는 확정 추론 힌트 (제약 풀이) ----------
   function describeDeduction(action, r, count) {
@@ -961,10 +1052,16 @@
     setMsg(state.flagMode ? '깃발 모드가 켜졌습니다. 칸을 누르면 깃발이 꽂히고, 다시 누르면 해제됩니다. (길게 누르기는 모드와 상관없이 깃발)' : '깃발 모드가 꺼졌습니다. 칸을 누르면 열립니다. (스마트폰은 길게 누르기, PC는 우클릭으로도 깃발)');
     MD.toast(state.flagMode ? '🚩 깃발 모드 ON — 칸을 누르면 깃발을 꽂습니다.' : '깃발 모드 OFF — 칸을 누르면 엽니다. 길게 누르기로 깃발.');
   });
-  if (faceBtn) faceBtn.addEventListener('click', function () { if (state) newGame(state.mode); });
+  if (faceBtn) faceBtn.addEventListener('click', function () { if (!state) return; if (state.daily) startDaily(state.dailyKey); else newGame(state.mode); });
   if (btnBeginner) btnBeginner.addEventListener('click', function () { newGame('beginner'); MD.set('minesweeper:mode', 'beginner'); });
   if (btnInter) btnInter.addEventListener('click', function () { newGame('intermediate'); MD.set('minesweeper:mode', 'intermediate'); });
   if (btnExpert) btnExpert.addEventListener('click', function () { newGame('expert'); MD.set('minesweeper:mode', 'expert'); });
+  // ‘오늘의 도전’ 버튼 — 명시적으로 누르면 이미 깬 오늘의 판도 다시 엽니다.
+  if (btnDaily) btnDaily.addEventListener('click', function () {
+    startDaily();
+    if (MD.isDailyDone && MD.isDailyDone('minesweeper')) MD.toast('📅 오늘의 도전 판을 다시 열었어요 — 같은 판으로 한 번 더 도전해 보세요.');
+    else MD.toast('📅 오늘의 도전 — ' + MD.dateLabel(MD.dateKey()) + ' 고정 판(초급 9×9)이에요.');
+  });
   if (btnHint) btnHint.addEventListener('click', showHint);
   if (optNoGuess) optNoGuess.addEventListener('click', function () {
     noGuessOn = !noGuessOn;
@@ -975,7 +1072,7 @@
   });
   syncNoGuessBtn();
 
-  window.addEventListener('resize', function () { if (state) render(); });
+  window.addEventListener('resize', function () { if (state) render(); else syncScrollHint(); });
   tickTimer = setInterval(function () { if (state && state.started && !state.over) stats(); }, 500);
 
   // 선택형 챌린지(2026-12-24e): 3분 타임어택 종료·새 게임·이 판 다시
@@ -1006,12 +1103,14 @@
   var initShare = MD.shareQuery();
   if (!didInit && initShare.has) {
     var shMode = MODES[initShare.mode] ? initShare.mode : modePref;
-    if (initShare.rules === 'random') { noGuessOn = false; MD.set('minesweeper:noguess', '0'); syncNoGuessBtn(); }
+    var shDaily = !!initShare.daily;
+    if (shDaily) { noGuessOn = true; MD.set('minesweeper:noguess', '1'); syncNoGuessBtn(); }
+    else if (initShare.rules === 'random') { noGuessOn = false; MD.set('minesweeper:noguess', '0'); syncNoGuessBtn(); }
     else if (initShare.rules === 'noguess') { noGuessOn = true; MD.set('minesweeper:noguess', '1'); syncNoGuessBtn(); }
-    newGame(shMode, { seed: initShare.seed });
+    newGame(shDaily ? DAILY_MODE : shMode, { seed: initShare.seed, daily: shDaily, dailyKey: shDaily ? (initShare.daily || MD.dateKey()) : null });
     var firstIdx = MD.qInt('first', 0, 100000);
-    if (firstIdx != null && firstIdx >= 0 && firstIdx < state.cells.length) reveal(firstIdx);
-    MD.toast('🔗 공유된 판으로 시작했습니다 — 같은 자리를 누르면 같은 판이 열려요.');
+    if (!shDaily && firstIdx != null && firstIdx >= 0 && firstIdx < state.cells.length) reveal(firstIdx);
+    MD.toast(shDaily ? '🔗 공유된 오늘의 도전 판으로 시작했습니다 — 같은 날 누가 풀어도 같은 판이 열려요.' : '🔗 공유된 판으로 시작했습니다 — 같은 자리를 누르면 같은 판이 열려요.');
     didInit = true;
   }
   if (!didInit && MD.qStr('resume') === '1') {
@@ -1031,19 +1130,37 @@
       didInit = true;
     }
   }
-  if (!didInit) newGame(modePref);
+  if (!didInit) {
+    // ⑤ 오늘의 도전 — ① ?daily=YYYY-MM-DD(지난 날짜) ② ?daily=1·today(명시적 오늘 도전) ③ 일반 진입: 오늘의 도전을 아직 안 깼으면 오늘의 도전
+    //   ④ 이미 깼으면(20261225c 규칙) 같은 판을 다시 열지 않고 새 무작위 판을 시작합니다. ‘오늘의 도전’ 버튼으로는 다시 열 수 있어요.
+    var initDaily = MD.dailyFromQuery();
+    var qDaily = MD.qStr('daily');
+    var explicitToday = (qDaily === '1' || qDaily === 'today');
+    if (initDaily && initDaily !== MD.dateKey()) {
+      startDaily(initDaily);
+      MD.toast('📅 ' + MD.dateLabel(initDaily) + ' 도전 — 그날의 공용 판을 불러왔습니다.');
+    } else if (explicitToday || MD.shouldOpenDaily('minesweeper')) {
+      startDaily();
+    } else {
+      newGame(modePref);
+      MD.toast('오늘의 도전을 이미 깼어요 — 새 판을 시작합니다.');
+    }
+  }
 
   // 막힌 장면 저장 · 공유 링크 제공자
   MD.setSceneProvider(function () {
     if (!state || state.over) return null;
     var cfg = MODES[state.mode];
-    return { game: 'minesweeper', title: '지뢰찾기', note: cfg.name + ' ' + cfg.w + '×' + cfg.h + (state.started ? ' · ' + state.revealedCount + '칸 열림' : ' · 첫 클릭 전') + ' · ' + MD.fmtTime(getElapsed()), state: sceneState() };
+    var note = (state.daily ? MD.dailyTag(state.dailyKey) + ' (' + cfg.name + ' ' + cfg.w + '×' + cfg.h + ')' : cfg.name + ' ' + cfg.w + '×' + cfg.h) + (state.started ? ' · ' + state.revealedCount + '칸 열림' : ' · 첫 클릭 전') + ' · ' + MD.fmtTime(getElapsed());
+    return { game: 'minesweeper', title: '지뢰찾기', note: note, state: sceneState() };
   });
   MD.setShareInfo(function () {
     if (!state) return null;
     var cfg = MODES[state.mode];
-    return { game: 'minesweeper', gameName: '지뢰찾기', seed: state.seed, mode: state.mode, modeLabel: cfg.name + ' ' + cfg.w + '×' + cfg.h,
-      rules: (state.noguessMode || noGuessOn) ? 'noguess' : 'random', extra: { first: (state.started && state.firstIdx >= 0) ? state.firstIdx : undefined } };
+    return { game: 'minesweeper', gameName: '지뢰찾기', seed: state.seed, mode: state.daily ? 'daily' : state.mode,
+      modeLabel: (state.daily ? MD.dailyTag(state.dailyKey) + ' · ' : '') + cfg.name + ' ' + cfg.w + '×' + cfg.h,
+      daily: !!state.daily, dateKey: state.daily ? (state.dailyKey || undefined) : undefined,
+      rules: (state.noguessMode || noGuessOn) ? 'noguess' : 'random', extra: { first: (state.started && !state.daily && state.firstIdx >= 0) ? state.firstIdx : undefined } };
   });
   window.addEventListener('pagehide', function () { if (state && !state.over) persistSave(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.over) persistSave(); });
@@ -1226,6 +1343,33 @@
           if (!res2.solved) return false;
         }
         return true;
+      },
+      // 20261226d · 오늘의 도전 검증용: 날짜 시드로 같은 판이 재현되는지(결정적 PRNG) · 스크롤 안내 상태
+      dailySeed: function (dk) { return dailySeedOf(dk); },
+      dailyStart: function () { return dailyStartIdx(); },
+      dailyPlacementFor: function (dk) {
+        var cfg = MODES[DAILY_MODE], dkey = dk || MD.dateKey(), savedState = state;
+        state = { mode: DAILY_MODE, w: cfg.w, h: cfg.h, mines: cfg.mines, cells: [], dailyKey: dkey, seed: MD.dailyNumber('minesweeper', dkey) };
+        var dl = dailyPlacement();
+        var hex = '', n = cfg.w * cfg.h;
+        for (var i = 0; i < n; i += 4) { var v = 0; for (var b = 0; b < 4; b++) if (i + b < n && dl.mine[i + b]) v |= (1 << b); hex += v.toString(16); }
+        var out = { hex: hex, attempts: dl.attempts, pool: !!dl.pool, start: Math.floor(cfg.h / 2) * cfg.w + Math.floor(cfg.w / 2) };
+        state = savedState;
+        return out;
+      },
+      boardHex: function () {
+        if (!state) return '';
+        var hex = '', n = state.w * state.h;
+        for (var i = 0; i < n; i += 4) { var v = 0; for (var b = 0; b < 4; b++) if (i + b < n && state.cells[i + b].mine) v |= (1 << b); hex += v.toString(16); }
+        return hex;
+      },
+      scrollHint: function () {
+        return { hidden: msHint ? msHint.hidden : null, text: msHintText ? msHintText.textContent : '',
+          canRight: msWrap ? msWrap.classList.contains('can-scroll-right') : false,
+          badge: msWrap ? msWrap.classList.contains('show-scroll-badge') : false,
+          fadeOp: (function () { var f = document.getElementById('msScrollFade'); return f ? parseFloat(getComputedStyle(f).opacity) : null; })(),
+          sl: msScroll ? Math.round(msScroll.scrollLeft) : 0, max: msScroll ? msScroll.scrollWidth - msScroll.clientWidth : 0,
+          goHidden: msHintGo ? msHintGo.hidden : null };
       },
       noGuess: function () { return noGuessOn; },
       setNoGuess: function (on) { noGuessOn = !!on; MD.set('minesweeper:noguess', noGuessOn ? '1' : '0'); syncNoGuessBtn(); if (state) newGame(state.mode); },

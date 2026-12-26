@@ -174,10 +174,12 @@
       var cls = 'mem-card' + (open ? ' open' : '') + (state.matched[i] ? ' matched' : '');
       if (state.hint && state.hint.cards.indexOf(i) !== -1) cls += ' hint';
       if (state.lastPair && state.lastPair.indexOf(i) !== -1 && state.matched[i]) cls += ' just-matched';
+      // 20261226d · 접근성 — 뒤집혀 있는(비공개) 카드의 앞면 무늬·숫자는 aria-hidden 으로 접근성 트리에서 숨겨,
+      //   스크린 리더가 공개된 카드의 앞면만 읽도록 합니다(버튼 이름은 '뒤집힘'/'열림'+카드 이름 그대로).
       html += '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="' + (open ? cardKo(c) + ' 카드 (열림)' : (i + 1) + '번 칸 카드 (뒤집힘)') + '"' + (state.matched[i] ? ' disabled' : '') + '>' +
-        '<span class="mem-inner">' +
-        '<span class="mem-face mem-back"><span class="playing-card back"></span></span>' +
-        '<span class="mem-face mem-front">' + MD.createCardEl({ r: c.r, s: c.s }, true).outerHTML + '</span>' +
+        '<span class="mem-inner"' + (open ? '' : ' aria-hidden="true"') + '>' +
+        '<span class="mem-face mem-back" aria-hidden="true"><span class="playing-card back"></span></span>' +
+        '<span class="mem-face mem-front"' + (open ? '' : ' aria-hidden="true"') + '>' + MD.createCardEl({ r: c.r, s: c.s }, true).outerHTML + '</span>' +
         '</span></button>';
     }
     boardEl.innerHTML = html;

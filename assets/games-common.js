@@ -561,7 +561,7 @@
     klondike: [ { id: '1', name: '1장' }, { id: '3', name: '3장' } ],
     spider: [ { id: '1', name: '1무늬' }, { id: '2', name: '2무늬' }, { id: '4', name: '4무늬' } ],
     sudoku: [ { id: 'easy', name: '쉬움' }, { id: 'medium', name: '보통' }, { id: 'hard', name: '어려움' } ],
-    minesweeper: [ { id: 'beginner', name: '초급' }, { id: 'intermediate', name: '중급' }, { id: 'expert', name: '고급' } ],
+    minesweeper: [ { id: 'beginner', name: '초급' }, { id: 'intermediate', name: '중급' }, { id: 'expert', name: '고급' }, { id: 'daily', name: '오늘의 도전' } ],
     mahjong: [ { id: 'turtle', name: '거북이' }, { id: 'fortress', name: '성' }, { id: 'pyramid', name: '피라미드' } ],
     pyramid: [ { id: 'standard', name: '기본' }, { id: 'daily', name: '오늘의 도전' } ],
     shisensho: [ { id: 'standard', name: '기본' }, { id: 'daily', name: '오늘의 도전' } ],
@@ -586,7 +586,10 @@
       if (mode === 'daily') return 'medium'; // 오늘의 퍼즐(힌트 32개)은 보통 난이도와 같다
       return (mode === 'easy' || mode === 'hard') ? mode : 'medium';
     }
-    if (game === 'minesweeper') return (mode === 'intermediate' || mode === 'expert') ? mode : 'beginner';
+    if (game === 'minesweeper') {
+      if (mode === 'daily' || opts.daily) return 'daily'; // 오늘의 도전(초급 9×9 고정 판)은 별도 모드로 기록
+      return (mode === 'intermediate' || mode === 'expert') ? mode : 'beginner';
+    }
     if (game === 'mahjong') return (mode === 'fortress' || mode === 'pyramid') ? mode : 'turtle';
     if (game === 'gomoku') return (mode === 'easy' || mode === 'expert') ? mode : 'medium';
     if (game === 'pyramid') {
@@ -3400,7 +3403,7 @@
   // ---- 🖼️ 노노그램 완성 그림 도감 저장소 (20261225h) ----
   //  · md:nonogram:gallery = { 'easy:0': { at:'YYYY-MM-DD', time:초, moves } … } 도안 키는 난이도:도안번호
   var GALLERY_KEY = 'nonogram:gallery';
-  var GALLERY_TOTAL = 29;
+  var GALLERY_TOTAL = 106; // 20261226d · 보통 10×10 90종(무늬 14~90 추가) 포함 총 106종
   function getGalleryMap() {
     var m = get(GALLERY_KEY, null);
     return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {};
@@ -3788,6 +3791,7 @@
     { id: 'klondike', name: '클론다이크', file: 'klondike.html' },
     { id: 'spider', name: '스파이더', file: 'spider.html' },
     { id: 'sudoku', name: '스도쿠', file: 'sudoku.html' },
+    { id: 'minesweeper', name: '지뢰찾기', file: 'minesweeper.html' },
     { id: 'mahjong', name: '마작 솔리테어', file: 'mahjong.html' },
     { id: 'shisensho', name: '사천성', file: 'shisensho.html' },
     { id: 'gomoku', name: '오목', file: 'gomoku.html' },

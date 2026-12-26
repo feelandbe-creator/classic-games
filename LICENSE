@@ -30,8 +30,8 @@ All rights reserved. 모든 권리 보유.
    - 'FreeCell', 'Klondike', 'Spider', 'Sudoku(스도쿠)', 'Minesweeper(지뢰찾기)',
      'Memory(기억력 카드 짝 맞추기)',
      'Mahjong Solitaire(마작 솔리테어)', 'Shisen-Sho(사천성)', 'Gomoku(오목)',
-     'Nonogram(노노그램)', 'Block Puzzle(블록 퍼즐)', 'Pyramid Solitaire(피라미드
-     솔리테어)'는 일반화된 전통 게임 명칭으로만 사용합니다.
+     'Nonogram(노노그램)', 'Pyramid Solitaire(피라미드 솔리테어)'는
+     일반화된 전통 게임 명칭으로만 사용합니다.
    - 'Tetris' 등 상용 상표·브랜드 명칭은 사용하지 않습니다.
 
 4. 외부 구성 요소

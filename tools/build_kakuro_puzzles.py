@@ -352,7 +352,7 @@ def main():
     only = sys.argv[2] if len(sys.argv) > 2 else None
     rng = random.Random(int(time.time() * 1000) % 1000003)
     bank = load_existing()
-    plan = [("easy", 5, 8), ("medium", 7, 8), ("hard", 9, 8)]
+    plan = [("easy", 5, 8), ("medium", 7, 90), ("hard", 9, 8)]  # 20261226d: 데일리(medium) 90일분 이상 확보
     t0 = time.time()
     seen = {json.dumps([pz["n"], pz["black"], pz["sol"]]) for lv in bank.values() for pz in lv}
     for level, n, count in plan:
