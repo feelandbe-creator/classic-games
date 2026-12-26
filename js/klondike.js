@@ -1456,9 +1456,12 @@
 
   var tutSteps = [
     {
-      what: '반짝이는 ♠A 카드를 눌러 파운데이션으로 올려 보세요.',
-      why: '파운데이션(오른쪽 위 홈)은 같은 무늬를 A부터 K까지 쌓는 곳이에요. A가 빠지면 그 아래에 뒤집혀 있던 카드가 앞면으로 열려요.',
+      tag: '탭하기',
+      what: '반짝이는 ♠A 카드를 누르세요. 오른쪽 위 홈칸으로 저절로 올라가요.',
+      why: '오른쪽 위 홈칸은 같은 무늬를 A부터 K까지 차례로 쌓는 곳이에요. A를 치우면 그 아래 뒤집혀 있던 카드가 앞면으로 열려요.',
       targetLabel: '♠A 카드',
+      phase: function () { return (sel && sel.z === 't' && sel.c === 0) ? 2 : 1; },
+      pointer: function () { return (sel && sel.z === 't' && sel.c === 0) ? '② 여기에 놓으세요' : '① ♠A 카드를 누르세요'; },
       targets: function () {
         if (sel && sel.z === 't' && sel.c === 0) return document.querySelector('.foundation-pile[data-s="0"]');
         return tutUpCard(0, 1);
@@ -1468,12 +1471,18 @@
         return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="0"][data-i="1"]'));
       },
       done: function () { return tutIs(state.found[0] === 1 && state.tab[0].length === 1 && state.tab[0][0].faceUp); },
-      wrong: '지금은 반짝이는 ♠A 카드를 눌러 파운데이션으로 올려 보세요 — A가 올라가야 그 아래 뒤집힌 카드가 열려요.'
+      wrong: function () {
+        if (sel && sel.z === 't' && sel.c === 0) return '이제 반짝이는 오른쪽 위 홈칸(♠ 자리)을 누르세요.';
+        return '지금은 반짝이는 ♠A 카드를 먼저 누르세요.';
+      }
     },
     {
-      what: '3번째 줄의 ♥7을 눌러 ♠8 위로 옮겨 보세요.',
-      why: '타블로에는 숫자가 1씩 작아지면서 빨강(♥♦)과 검정(♠♣)이 번갈아 놓인 카드만 올릴 수 있어요. ♥7을 ♠8 위로 옮기면, ♥7이 있던 3번째 줄 아래에 뒤집혀 있던 ♦5가 앞면으로 열려요.',
+      tag: '옮기기',
+      what: '3번째 줄의 ♥7을 눌러 ♠8 위로 옮기세요.',
+      why: '아랫줄에는 숫자가 하나씩 작아지고 빨강·검정이 번갈아 오는 카드만 올릴 수 있어요. ♥7을 옮기면 그 밑에 뒤집혀 있던 ♦5가 앞면으로 열려요.',
       targetLabel: '♥7 카드',
+      phase: function () { return (sel && sel.z === 't' && sel.c === 2) ? 2 : 1; },
+      pointer: function () { return (sel && sel.z === 't' && sel.c === 2) ? '② 여기에 놓으세요' : '① ♥7 카드를 누르세요'; },
       targets: function () {
         if (sel && sel.z === 't' && sel.c === 2) return document.querySelector('#tabRow .col[data-c="1"]');
         return tutUpCard(2, 1);
@@ -1483,12 +1492,18 @@
         return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="2"][data-i="1"]'));
       },
       done: function () { return tutIs(state.tab[1].length === 2 && state.tab[2].length === 1 && state.tab[2][0].faceUp); },
-      wrong: '지금은 반짝이는 ♥7 카드를 눌러 ♠8 위로 옮겨 보세요 — 빨강과 검정이 번갈아 내림차순이어야 해요.'
+      wrong: function () {
+        if (sel && sel.z === 't' && sel.c === 2) return '이제 반짝이는 2번째 줄(♠8이 있는 줄)을 누르세요.';
+        return '지금은 반짝이는 ♥7 카드를 먼저 누르세요.';
+      }
     },
     {
-      what: '왼쪽 위 덱(뒤집힌 카드 더미)을 눌러 카드를 뽑고, 뽑힌 카드를 이을 수 있는 줄로 옮겨 보세요.',
-      why: '덱을 누르면 카드가 버린 카드 더미로 한 장 나와요. 버린 더미 맨 위의 카드도 타블로 규칙(내림차순·색 교차)에 맞으면 줄에 이어 붙일 수 있어요.',
-      targetLabel: '덱(뽑기 더미)',
+      tag: '덱에서 뽑기',
+      what: '왼쪽 위 덱을 눌러 카드를 한 장 뽑은 뒤, 뽑힌 ♦6을 눌러 5번째 줄 ♣7 위로 옮기세요.',
+      why: '덱을 누르면 버린 더미 위로 카드가 한 장 나와요. 그 카드도 아랫줄 규칙(작아지는 숫자·색 번갈아)에 맞으면 줄에 이어 붙일 수 있어요.',
+      targetLabel: '덱 / 뽑힌 ♦6 카드',
+      phase: function () { return state.waste.length === 0 ? 1 : 2; },
+      pointer: function () { return state.waste.length === 0 ? '① 덱을 누르세요' : '② 뽑힌 ♦6 카드를 누르세요'; },
       targets: function () {
         if (state.waste.length === 0) return document.querySelector('.stock-pile');
         return document.querySelector('.waste-pile .playing-card[data-z="waste"]');
@@ -1500,14 +1515,17 @@
       done: function () { return tutIs(state.tab[4].length === 2 && state.tab[4][1].r === 6 && state.tab[4][1].s === 2); },
       wrong: function () {
         return state.waste.length === 0
-          ? '지금은 반짝이는 덱(뒤집힌 카드 더미)을 눌러 카드를 뽑아 보세요.'
-          : '뽑은 ♦6 카드는 5번째 줄의 ♣7 위로 이어 붙일 수 있어요 — 반짝이는 카드를 눌러 보세요.';
+          ? '지금은 반짝이는 왼쪽 위 덱을 먼저 누르세요.'
+          : '뽑은 ♦6은 5번째 줄 ♣7 위로 갈 수 있어요. 반짝이는 카드를 누르세요.';
       }
     },
     {
-      what: '4번째 줄의 ♦K를 누른 뒤, 비어 있는 7번째 줄을 눌러 보세요.',
-      why: '비어 있는 타블로 줄에는 K(킹)만 놓을 수 있어요. 빈 줄에 ♦K를 옮기면 그 위로 Q, J…를 차례로 쌓을 자리가 생겨요. (맨 아래 카드가 K일 때만 빈 줄을 쓸 수 있어요.)',
+      tag: '빈 줄에 놓기',
+      what: '4번째 줄의 ♦K를 눌러 비어 있는 7번째 줄로 옮기세요.',
+      why: '빈 줄에는 K만 놓을 수 있어요. ♦K를 옮기면 그 위에 Q, J…를 차례로 쌓을 자리가 생겨요. (맨 아래 카드가 K일 때만 빈 줄을 쓸 수 있어요.)',
       targetLabel: '♦K 카드',
+      phase: function () { return (sel && sel.z === 't' && sel.c === 3) ? 2 : 1; },
+      pointer: function () { return (sel && sel.z === 't' && sel.c === 3) ? '② 여기에 놓으세요' : '① ♦K 카드를 누르세요'; },
       targets: function () {
         if (sel && sel.z === 't' && sel.c === 3) return document.querySelector('#tabRow .col[data-c="6"]');
         return tutUpCard(3, 0);
@@ -1518,11 +1536,11 @@
       },
       done: function () { return tutIs(state.tab[6].length === 1 && state.tab[6][0].r === 13); },
       wrong: function () {
-        if (sel && sel.z === 't' && sel.c === 3) return '이제 비어 있는 7번째 줄(반짝이는 칸)을 눌러 ♦K를 옮겨 보세요 — 빈 줄에는 K만 놓을 수 있어요.';
-        return '지금은 반짝이는 ♦K 카드를 눌러 선택해 보세요 — 빈 줄에는 K만 놓을 수 있어요.';
+        if (sel && sel.z === 't' && sel.c === 3) return '이제 반짝이는 비어 있는 7번째 줄을 누르세요.';
+        return '지금은 반짝이는 ♦K 카드를 먼저 누르세요.';
       }
     },
-    { final: true, doneText: 'A 올리기, 색 교차 내림차순으로 옮겨 뒤집힌 카드 열기, 덱에서 뽑아 잇기, 빈 줄에 K 놓기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: 'A를 홈칸에 올리기, 색을 번갈아 내림차순으로 옮기기, 덱에서 뽑아 잇기, 빈 줄에 K 놓기까지 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
   ];
 
   MD.tutorial.register({

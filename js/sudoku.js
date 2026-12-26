@@ -921,9 +921,12 @@
 
   var tutSteps = [
     {
-      what: '1번째 줄(가로)을 보면 1~9 중 하나만 비어 있어요. 반짝이는 빈칸을 누르고 빠진 숫자를 넣어 보세요.',
-      why: '스도쿠는 가로 줄·세로 줄·3×3 박스마다 1~9가 한 번씩만 들어가야 해요. 1번째 줄에는 5,3,4,7,8,9,1,2가 있으니 — 빠진 숫자는 6 하나예요.',
+      tag: '숫자 넣기',
+      what: '1번째 줄(가로)을 보세요. 1~9 중 빠진 숫자가 하나예요. 반짝이는 빈칸을 누르고 그 숫자를 넣으세요.',
+      why: '스도쿠는 가로 줄·세로 줄·3×3 칸마다 1~9가 한 번씩만 들어가요. 1번째 줄에는 5,3,4,·,7,8,9,1,2가 있으니 빠진 숫자는 6이에요.',
       targetLabel: '빈칸(1번째 줄)',
+      phase: function () { return state.selected === 3 ? 2 : 1; },
+      pointer: function () { return state.selected === 3 ? '② 숫자 6을 누르세요' : '① 빈칸을 누르세요'; },
       targets: function () {
         if (state.selected !== 3) return tutCell(3);
         return tutNum(6);
@@ -936,14 +939,17 @@
       key: function (e) { return state.selected === 3 && e.key === '6'; },
       done: function () { return tutIs(state.grid[3] === 6); },
       wrong: function () {
-        if (state.selected !== 3) return '지금은 반짝이는 1번째 줄의 빈칸을 먼저 눌러 보세요 — 1~9 중 빠진 숫자를 찾아야 해요.';
-        return '1번째 줄에 빠진 숫자는 6이에요 — 숫자 6을 눌러 보세요.';
+        if (state.selected !== 3) return '지금은 반짝이는 1번째 줄의 빈칸을 먼저 누르세요.';
+        return '1번째 줄에 빠진 숫자는 6이에요. 반짝이는 숫자 6을 누르세요.';
       }
     },
     {
-      what: '5번째 줄의 왼쪽 빈칸을 누르고 들어갈 숫자를 넣어 보세요.',
-      why: '가로 줄만 보면 3과 4가 후보인데, 그 칸의 세로 줄과 3×3 박스에 이미 3이 있어요. 그래서 3은 들어갈 수 없고 — 남은 건 4 하나예요. 이것이 소거법이에요.',
+      tag: '숫자 찾기',
+      what: '5번째 줄의 왼쪽 빈칸을 누르고, 들어갈 숫자를 넣으세요.',
+      why: '가로 줄만 보면 3과 4가 후보인데, 그 칸의 세로 줄과 3×3 칸에 이미 3이 있어요. 3은 들어갈 수 없으니 남은 건 4 하나예요.',
       targetLabel: '빈칸(5번째 줄)',
+      phase: function () { return state.selected === 36 ? 2 : 1; },
+      pointer: function () { return state.selected === 36 ? '② 숫자 4를 누르세요' : '① 빈칸을 누르세요'; },
       targets: function () {
         if (state.selected !== 36) return tutCell(36);
         return tutNum(4);
@@ -956,17 +962,45 @@
       key: function (e) { return state.selected === 36 && e.key === '4'; },
       done: function () { return tutIs(state.grid[36] === 4); },
       wrong: function () {
-        if (state.selected !== 36) return '지금은 반짝이는 5번째 줄의 왼쪽 빈칸을 먼저 눌러 보세요.';
-        return '이 칸에 들어갈 숫자는 4예요 — 3은 세로 줄과 박스에 이미 있어요. 숫자 4를 눌러 보세요.';
+        if (state.selected !== 36) return '지금은 반짝이는 5번째 줄의 왼쪽 빈칸을 먼저 누르세요.';
+        return '이 칸에 들어갈 숫자는 4예요. 3은 세로 줄과 3×3 칸에 이미 있어요. 숫자 4를 누르세요.';
       }
     },
     {
-      what: '8번째 줄의 왼쪽 빈칸을 누르고, 메모(연필)를 켠 뒤 후보 숫자 두 개를 작게 적어 보세요.',
-      why: '후보가 2개로 좁혀진 칸은 바로 정하지 말고 메모(연필)로 후보를 적어 두면 좋아요. 이 칸은 가로·세로·박스를 봐도 2와 8이 둘 다 가능해서, 아직 정답을 단정할 수 없어요.',
-      targetLabel: '빈칸(8번째 줄)',
+      tag: '메모 켜기',
+      what: '8번째 줄의 왼쪽 빈칸을 누르세요. 이어서 아래의 ‘메모’(연필) 단추를 눌러 메모를 켜요.',
+      why: '답이 하나로 정해지지 않은 칸은 바로 정하지 말고, 후보 숫자를 메모로 작게 적어 두면 좋아요. 이 칸은 2와 8이 둘 다 가능해서 아직 답을 정할 수 없어요.',
+      targetLabel: '빈칸(8번째 줄) → 메모 단추',
+      phase: function () { return state.selected === 63 ? 2 : 1; },
+      pointer: function () {
+        if (state.selected !== 63) return '① 빈칸을 누르세요';
+        return state.memo ? '② 메모가 켜졌어요' : '② 메모 단추를 누르세요';
+      },
       targets: function () {
         if (state.selected !== 63) return tutCell(63);
         if (!state.memo) return document.getElementById('btn-memo');
+        return tutCell(63);
+      },
+      allow: function (el) {
+        if (!el || !el.closest) return false;
+        if (state.selected !== 63) return !!el.closest('.s-cell[data-i="63"]');
+        if (!state.memo) return !!el.closest('#btn-memo');
+        return false;
+      },
+      done: function () { return tutIs(state.selected === 63 && state.memo === true); },
+      wrong: function () {
+        if (state.selected !== 63) return '지금은 반짝이는 8번째 줄의 왼쪽 빈칸을 먼저 누르세요.';
+        return '이제 반짝이는 ‘메모’(연필) 단추를 누르세요.';
+      }
+    },
+    {
+      tag: '후보 적기',
+      what: '메모가 켜졌어요. 이제 이 칸에 후보 숫자 2와 8을 차례로 눌러 작게 적으세요.',
+      why: '메모로 적어 두면 나중에 숫자를 정할 때 헷갈리지 않아요. 메모를 끄려면 ‘메모’ 단추를 다시 누르면 돼요.',
+      targetLabel: '숫자 2와 8',
+      phase: function () { return (state.notes[63] & (1 << 1)) ? 2 : 1; },
+      pointer: function () { return (state.notes[63] & (1 << 1)) ? '② 숫자 8을 누르세요' : '① 숫자 2를 누르세요'; },
+      targets: function () {
         var out = [];
         if (!(state.notes[63] & (1 << 1))) out.push(tutNum(2));
         if (!(state.notes[63] & (1 << 7))) out.push(tutNum(8));
@@ -974,8 +1008,7 @@
       },
       allow: function (el) {
         if (!el || !el.closest) return false;
-        if (state.selected !== 63) return !!el.closest('.s-cell[data-i="63"]');
-        if (!state.memo) return !!el.closest('#btn-memo');
+        if (!state.memo) return false;
         return !!(el.closest('.numpad-btn[data-n="2"]') || el.closest('.numpad-btn[data-n="8"]'));
       },
       key: function (e) {
@@ -984,16 +1017,18 @@
       },
       done: function () { return tutIs((state.notes[63] & ((1 << 1) | (1 << 7))) === ((1 << 1) | (1 << 7))); },
       wrong: function () {
-        if (state.selected !== 63) return '지금은 반짝이는 8번째 줄의 왼쪽 빈칸을 먼저 눌러 보세요.';
-        if (!state.memo) return '메모(연필) 버튼을 눌러 메모 모드를 켜 보세요 — 후보 숫자를 작게 적을 수 있어요.';
-        return '메모 모드에서 이 칸의 후보 숫자 2와 8을 차례로 눌러 적어 보세요.';
+        if (!state.memo) return '메모가 꺼졌어요. 반짝이는 ‘메모’(연필) 단추를 누르세요.';
+        return '메모 모드에서 이 칸의 후보 숫자 2와 8을 차례로 누르세요.';
       },
-      onDone: function () { state.memo = false; }
+      onDone: function () { state.memo = false; syncButtons(); render(); }
     },
     {
-      what: '마지막으로 오른쪽 아래 빈칸을 눌러 9를 넣어 보세요.',
-      why: '이 칸에 9를 넣으면 판 위의 9 아홉 칸이 모두 채워져요. 그 순간 9칸이 반짝이며 “숫자 9 완성!” 배지와 상승음이 터져요 — 스도쿠의 작은 성취감이에요.',
+      tag: '숫자 완성',
+      what: '마지막으로 오른쪽 아래 빈칸을 누르고 9를 넣으세요.',
+      why: '9를 넣으면 판 위의 9 아홉 칸이 모두 채워져요. 그 순간 9칸이 반짝이며 ‘숫자 9 완성!’ 소식이 떠요.',
       targetLabel: '빈칸(오른쪽 아래)',
+      phase: function () { return state.selected === 80 ? 2 : 1; },
+      pointer: function () { return state.selected === 80 ? '② 숫자 9를 누르세요' : '① 빈칸을 누르세요'; },
       targets: function () {
         if (state.selected !== 80) return tutCell(80);
         return tutNum(9);
@@ -1006,11 +1041,11 @@
       key: function (e) { return state.selected === 80 && e.key === '9'; },
       done: function () { return tutIs(!!(state.digitDone && state.digitDone[9])); },
       wrong: function () {
-        if (state.selected !== 80) return '지금은 반짝이는 오른쪽 아래 빈칸을 먼저 눌러 보세요.';
-        return '9번째 줄에 빠진 숫자는 9예요 — 숫자 9를 눌러 보세요.';
+        if (state.selected !== 80) return '지금은 반짝이는 오른쪽 아래 빈칸을 먼저 누르세요.';
+        return '9번째 줄에 빠진 숫자는 9예요. 반짝이는 숫자 9를 누르세요.';
       }
     },
-    { final: true, doneText: '가로·세로·박스에 1~9를 겹치지 않게 채우기, 소거법, 메모(연필), 숫자 완성 피드백까지 모두 해 봤어요. 이제 실전 퍼즐에 도전해 보세요!' }
+    { final: true, doneText: '가로·세로·3×3 칸에 1~9를 겹치지 않게 채우기, 후보 줄이기, 메모(연필), 숫자 9 완성까지 해 봤어요. 이제 실전 퍼즐에 도전해 보세요!' }
   ];
 
   MD.tutorial.register({

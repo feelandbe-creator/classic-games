@@ -1423,9 +1423,12 @@
 
   var tutSteps = [
     {
-      what: '2번째 줄 맨 위의 ♠6을 눌러 1번째 줄 ♠7 아래로 옮겨 보세요.',
-      why: '스파이더에서는 숫자가 1씩 작아지는 내림차순이면 무늬가 달라도 다른 카드 아래로 옮길 수 있어요. ♠7 아래 ♠6이 딱 맞아요.',
+      tag: '옮기기',
+      what: '2번째 줄 맨 위의 ♠6을 눌러 1번째 줄 ♠7 아래로 옮기세요.',
+      why: '스파이더는 무늬가 달라도 숫자가 하나씩 작아지면 다른 카드 아래로 옮길 수 있어요. ♠7 아래에는 ♠6이 딱 맞아요.',
       targetLabel: '♠6 카드',
+      phase: function () { return (sel && sel.z === 't' && sel.c === 1) ? 2 : 1; },
+      pointer: function () { return (sel && sel.z === 't' && sel.c === 1) ? '② 여기에 놓으세요' : '① ♠6 카드를 누르세요'; },
       targets: function () {
         if (sel && sel.z === 't' && sel.c === 1) return document.querySelector('#tabRow .col[data-c="0"]');
         return tutUpCard(1, 1);
@@ -1435,12 +1438,18 @@
         return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="1"][data-i="1"]'));
       },
       done: function () { return tutIs(state.tab[0].length === 2 && state.tab[0][1].r === 6 && state.tab[1].length === 1 && state.tab[1][0].faceUp); },
-      wrong: '지금은 반짝이는 ♠6 카드를 눌러 1번째 줄 ♠7 아래로 옮겨 보세요 — 숫자가 1씩 작아지면 옮길 수 있어요.'
+      wrong: function () {
+        if (sel && sel.z === 't' && sel.c === 1) return '이제 반짝이는 1번째 줄(♠7이 있는 줄)을 누르세요.';
+        return '지금은 반짝이는 ♠6 카드를 먼저 누르세요.';
+      }
     },
     {
-      what: '3번째 줄의 ♥10을 눌러 같은 무늬로 이어진 ♥10♥9♥8 세 장을 4번째 줄 ♠J 위로 통째로 옮겨 보세요.',
-      why: '같은 무늬로 내림차순(♥10♥9♥8)으로 이어져 있으면 맨 위 카드를 누를 때 묶음 전체가 함께 움직여요. 무늬가 섞여 있으면 맨 위 한 장만 움직여요.',
+      tag: '묶음 옮기기',
+      what: '3번째 줄의 ♥10을 누르세요. 같은 무늬로 이어진 ♥10♥9♥8 세 장이 4번째 줄 ♠J 위로 한꺼번에 옮겨져요.',
+      why: '같은 무늬로 내림차순(10, 9, 8…)으로 이어진 카드는 맨 위 카드를 누를 때 묶음째 움직여요. 무늬가 섞이면 맨 위 한 장만 움직여요. (♥10 카드의 윗부분을 누르세요.)',
       targetLabel: '♥10 카드',
+      phase: function () { return (sel && sel.z === 't' && sel.c === 2) ? 2 : 1; },
+      pointer: function () { return (sel && sel.z === 't' && sel.c === 2) ? '② 여기에 놓으세요' : '① ♥10 카드를 누르세요'; },
       targets: function () {
         if (sel && sel.z === 't' && sel.c === 2) return document.querySelector('#tabRow .col[data-c="3"]');
         return tutUpCard(2, 1);
@@ -1450,12 +1459,18 @@
         return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="2"][data-i="1"]'));
       },
       done: function () { return tutIs(state.tab[3].length === 4 && state.tab[3][1].r === 10 && state.tab[2].length === 1 && state.tab[2][0].faceUp); },
-      wrong: '지금은 반짝이는 ♥10 카드를 눌러 ♥10♥9♥8 묶음을 4번째 줄 ♠J 위로 옮겨 보세요 — 같은 무늬로 이어진 묶음은 통째로 움직여요.'
+      wrong: function () {
+        if (sel && sel.z === 't' && sel.c === 2) return '이제 반짝이는 4번째 줄(♠J가 있는 줄)을 누르세요.';
+        return '지금은 반짝이는 ♥10 카드를 먼저 누르세요. ♥10 카드의 윗부분(숫자가 보이는 곳)이에요.';
+      }
     },
     {
-      what: '6번째 줄의 ♣A를 눌러 5번째 줄 ♣2 아래로 옮겨 보세요.',
-      why: '같은 무늬 K→A 13장이 한 줄에 완성되면 그 세트가 완성 슬롯으로 날아가 사라져요. 목표는 이렇게 8세트(♠♥♦♣ 각 2세트씩)를 모으는 거예요.',
+      tag: '세트 완성',
+      what: '6번째 줄의 ♣A를 눌러 5번째 줄 ♣2 아래로 옮기세요. ♣K부터 ♣A까지 13장이 모이면 세트가 완성돼요.',
+      why: '같은 무늬 K→A 13장이 한 줄로 완성되면 완성 칸으로 날아가 사라져요. 이렇게 8세트(♠♥♦♣ 각 2세트)를 모으면 이겨요.',
       targetLabel: '♣A 카드',
+      phase: function () { return (sel && sel.z === 't' && sel.c === 5) ? 2 : 1; },
+      pointer: function () { return (sel && sel.z === 't' && sel.c === 5) ? '② 여기에 놓으세요' : '① ♣A 카드를 누르세요'; },
       targets: function () {
         if (sel && sel.z === 't' && sel.c === 5) return document.querySelector('#tabRow .col[data-c="4"]');
         return tutUpCard(5, 1);
@@ -1465,18 +1480,22 @@
         return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="5"][data-i="1"]'));
       },
       done: function () { return tutIs(state.completed.length === 1); },
-      wrong: '지금은 반짝이는 ♣A 카드를 눌러 5번째 줄 ♣2 아래로 옮겨 보세요 — ♣K부터 ♣A까지 13장이 완성돼요.'
+      wrong: function () {
+        if (sel && sel.z === 't' && sel.c === 5) return '이제 반짝이는 5번째 줄(♣2가 있는 줄)을 누르세요.';
+        return '지금은 반짝이는 ♣A 카드를 먼저 누르세요.';
+      }
     },
     {
-      what: '왼쪽 위 덱(뒤집힌 카드 더미)을 눌러 10개 줄에 카드를 1장씩 나눠 받아 보세요.',
-      why: '더 옮길 수 없는 막힌 상황에서는 덱을 눌러 모든 줄에 카드를 1장씩(총 10장) 받아 새 길을 열어요. 단, 빈 줄이 하나라도 있으면 나눌 수 없으니 빈 줄을 먼저 채워야 해요.',
-      targetLabel: '덱(뽑기 더미)',
+      tag: '덱 나누기',
+      what: '왼쪽 위 덱을 눌러 10개 줄에 카드를 1장씩 나눠 받으세요.',
+      why: '옮길 곳이 없을 때 덱을 누르면 모든 줄에 카드를 1장씩(총 10장) 받아 새 길이 열려요. 단, 빈 줄이 하나라도 있으면 나눌 수 없어요.',
+      targetLabel: '덱',
       targets: function () { return document.querySelector('.sp-stock'); },
       allow: function (el) { return !!(el && el.closest && el.closest('.sp-stock')); },
       done: function () { return tutIs(state.stock.length === 0 && state.completed.length === 1); },
-      wrong: '지금은 반짝이는 덱(왼쪽 위 뒤집힌 카드 더미)을 눌러 10장을 나눠 받아 보세요.'
+      wrong: '지금은 반짝이는 왼쪽 위 덱을 눌러 10장을 나누어 받으세요.'
     },
-    { final: true, doneText: '내림차순 옮기기, 같은 무늬 묶음 통째로 옮기기, K→A 13장 세트 완성, 덱에서 10장 나눠 받기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: '내림차순으로 옮기기, 같은 무늬 묶음 통째로 옮기기, K→A 13장 세트 완성, 덱에서 10장 나눠 받기까지 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
   ];
 
   MD.tutorial.register({

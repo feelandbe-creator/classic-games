@@ -1299,9 +1299,12 @@
 
   var tutSteps = [
     {
-      what: '반짝이는 ♠A 카드를 눌러 파운데이션으로 올려 보세요.',
-      why: '파운데이션(오른쪽 위 홈)은 같은 무늬를 A부터 K까지 순서대로 쌓는 곳이에요. A가 올라가야 그 위에 2, 3…을 올릴 수 있어요.',
+      tag: '탭하기',
+      what: '반짝이는 ♠A 카드를 누르세요. 오른쪽 위 홈칸으로 저절로 올라가요.',
+      why: '오른쪽 위 4개의 빈칸은 같은 무늬를 A부터 K까지 차례로 쌓는 곳(홈칸)이에요. A가 올라가야 그 위에 2, 3…을 올릴 수 있어요.',
       targetLabel: '♠A 카드',
+      phase: function () { return (sel && sel.z === 't' && sel.c === 0) ? 2 : 1; },
+      pointer: function () { return (sel && sel.z === 't' && sel.c === 0) ? '② 여기에 놓으세요' : '① ♠A 카드를 누르세요'; },
       targets: function () {
         if (sel && sel.z === 't' && sel.c === 0) return document.querySelector('.foundation-pile[data-s="0"]');
         return document.querySelector('#tabRow .playing-card[data-z="t"][data-c="0"][data-i="1"]');
@@ -1311,12 +1314,18 @@
         return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="0"][data-i="1"]'));
       },
       done: function () { return tutIs(state.found[0] === 1); },
-      wrong: '지금은 반짝이는 ♠A 카드를 눌러 파운데이션으로 올려 보세요 — A가 올라가야 그 위에 2, 3…을 올릴 수 있어요.'
+      wrong: function () {
+        if (sel && sel.z === 't' && sel.c === 0) return '이제 반짝이는 오른쪽 위 홈칸(♠ 자리)을 누르세요.';
+        return '지금은 반짝이는 ♠A 카드를 먼저 누르세요.';
+      }
     },
     {
-      what: '2번째 줄의 ♥6을 눌러 ♠7 위로 옮겨 보세요.',
-      why: '캐스케이드 줄에는 숫자가 1씩 작아지면서 빨강(♥♦)과 검정(♠♣)이 번갈아 놓인 카드만 올릴 수 있어요. ♠7 위에는 빨간 ♥6이 딱 맞아요.',
+      tag: '옮기기',
+      what: '2번째 줄의 ♥6을 눌러 ♠7 위로 옮기세요.',
+      why: '아랫줄에는 숫자가 하나씩 작아지고 빨강(♥♦)과 검정(♠♣)이 번갈아 오는 카드만 올릴 수 있어요. ♠7 위에는 빨간 ♥6이 딱 맞아요.',
       targetLabel: '♥6 카드',
+      phase: function () { return (sel && sel.z === 't' && sel.c === 2) ? 2 : 1; },
+      pointer: function () { return (sel && sel.z === 't' && sel.c === 2) ? '② 여기에 놓으세요' : '① ♥6 카드를 누르세요'; },
       targets: function () {
         if (sel && sel.z === 't' && sel.c === 2) return document.querySelector('#tabRow .col[data-c="1"]');
         return document.querySelector('#tabRow .playing-card[data-z="t"][data-c="2"][data-i="1"]');
@@ -1326,12 +1335,18 @@
         return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="2"][data-i="1"]'));
       },
       done: function () { return tutIs(state.tab[1].length === 2 && state.tab[2].length === 1); },
-      wrong: '지금은 반짝이는 ♥6 카드를 눌러 ♠7 위로 옮겨 보세요 — 빨강과 검정이 번갈아 내림차순이어야 해요.'
+      wrong: function () {
+        if (sel && sel.z === 't' && sel.c === 2) return '이제 반짝이는 2번째 줄(♠7이 있는 줄)을 누르세요.';
+        return '지금은 반짝이는 ♥6 카드를 먼저 누르세요.';
+      }
     },
     {
-      what: '3번째 줄 맨 위의 ♣9를 눌러 빈 프리셀(왼쪽 위 빈칸)로 잠시 치워 보세요.',
-      why: '아래에 있는 ♠2를 꺼내려면 그 위를 막고 있는 ♣9부터 옮겨야 해요. 프리셀은 카드 한 장을 잠시 넣어 두는 4개의 빈칸이에요.',
+      tag: '빈칸에 치우기',
+      what: '3번째 줄 맨 위의 ♣9를 눌러 왼쪽 위 빈칸에 잠시 놓으세요.',
+      why: '아래에 있는 ♠2를 꺼내려면 그 위를 막고 있는 ♣9부터 옮겨야 해요. 왼쪽 위 4개의 빈칸은 카드 한 장을 잠시 놓아 두는 곳이에요.',
       targetLabel: '♣9 카드',
+      phase: function () { return (sel && sel.z === 't' && sel.c === 3 && sel.i === 1) ? 2 : 1; },
+      pointer: function () { return (sel && sel.z === 't' && sel.c === 3 && sel.i === 1) ? '② 여기에 놓으세요' : '① ♣9 카드를 누르세요'; },
       targets: function () {
         if (sel && sel.z === 't' && sel.c === 3 && sel.i === 1) return document.querySelector('.slot-free[data-i="0"]');
         return document.querySelector('#tabRow .playing-card[data-z="t"][data-c="3"][data-i="1"]');
@@ -1341,12 +1356,18 @@
         return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="3"][data-i="1"]'));
       },
       done: function () { return tutIs(!!(state.free[0] && state.free[0].r === 9 && state.free[0].s === 3)); },
-      wrong: '지금은 반짝이는 ♣9 카드를 눌러 빈 프리셀로 잠시 치워 보세요 — 아래 ♠2를 꺼내려면 위를 막은 카드부터 옮겨야 해요.'
+      wrong: function () {
+        if (sel && sel.z === 't' && sel.c === 3 && sel.i === 1) return '이제 반짝이는 왼쪽 위 빈칸을 누르세요.';
+        return '지금은 반짝이는 ♣9 카드를 먼저 누르세요.';
+      }
     },
     {
-      what: '이제 드러난 ♠2를 눌러 파운데이션으로 올려 보세요.',
-      why: '방해 카드를 치웠더니 아래의 ♠2가 드러났어요. ①에서 올린 ♠A 위에는 같은 무늬 ♠2를 올릴 수 있어요 — 작은 카드부터 올릴수록 판이 시원하게 트여요.',
+      tag: '홈칸에 올리기',
+      what: '이제 드러난 ♠2를 눌러 오른쪽 위 홈칸으로 올리세요.',
+      why: '막은 카드를 치웠더니 아래의 ♠2가 드러났어요. 아까 올린 ♠A 위에는 같은 무늬 ♠2를 올릴 수 있어요. 작은 카드부터 홈칸에 올릴수록 판이 시원하게 트여요.',
       targetLabel: '♠2 카드',
+      phase: function () { return (sel && sel.z === 't' && sel.c === 3) ? 2 : 1; },
+      pointer: function () { return (sel && sel.z === 't' && sel.c === 3) ? '② 여기에 놓으세요' : '① ♠2 카드를 누르세요'; },
       targets: function () {
         if (sel && sel.z === 't' && sel.c === 3) return document.querySelector('.foundation-pile[data-s="0"]');
         return document.querySelector('#tabRow .playing-card[data-z="t"][data-c="3"][data-i="0"]');
@@ -1356,9 +1377,12 @@
         return !!(el && el.closest && el.closest('.playing-card[data-z="t"][data-c="3"][data-i="0"]'));
       },
       done: function () { return tutIs(state.found[0] === 2); },
-      wrong: '지금은 반짝이는 ♠2 카드를 눌러 파운데이션으로 올려 보세요 — ♠A 위에는 같은 무늬 ♠2가 올라가요.'
+      wrong: function () {
+        if (sel && sel.z === 't' && sel.c === 3) return '이제 반짝이는 오른쪽 위 홈칸(♠ 자리)을 누르세요.';
+        return '지금은 반짝이는 ♠2 카드를 먼저 누르세요.';
+      }
     },
-    { final: true, doneText: '파운데이션에 A 올리기, 빨강·검정 번갈아 내림차순 쌓기, 빈 프리셀 활용까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: 'A를 홈칸에 올리기, 빨강·검정 번갈아 내림차순으로 옮기기, 왼쪽 위 빈칸에 잠시 치우기까지 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
   ];
 
   MD.tutorial.register({

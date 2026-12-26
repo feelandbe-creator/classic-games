@@ -951,42 +951,46 @@
   function gval(r, c) { var g = gridFromTiles(state.tiles, state.n); return g[r * state.n + c]; }
   var tutSteps = [
     {
-      what: '방향 패드의 왼쪽(←) 버튼을 눌러 보세요.',
-      why: '왼쪽으로 밀면 같은 숫자 타일이 서로 만나 하나로 합쳐져요. 2와 2가 만나 4가 되고, 4와 4가 만나 8이 됩니다. 한 번 밀면 각 타일은 한 번만 합쳐져요.',
-      targetLabel: '왼쪽(←) 버튼',
+      tag: '방향 선택',
+      what: '방향 패드의 왼쪽(←) 단추를 누르세요.',
+      why: '왼쪽으로 밀면 같은 숫자 타일이 서로 만나 하나로 합쳐져요. 2와 2가 만나 4, 4와 4가 만나 8이 돼요. 한 번 밀면 타일은 한 번만 합쳐져요.',
+      targetLabel: '왼쪽(←) 단추',
       targets: function () { return padBtn('left'); },
       allow: function (el) { return !!(el && el.closest && el.closest('.g2048-dir[data-dir="left"]')); },
       done: function () { return state.moves >= 1 && gval(0, 0) === 4 && gval(0, 1) === 8; },
-      wrong: function () { return '지금은 반짝이는 왼쪽(←) 버튼을 눌러 보세요.'; }
+      wrong: function () { return '지금은 반짝이는 왼쪽(←) 단추를 누르세요.'; }
     },
     {
-      what: '이번엔 위쪽(↑) 버튼을 눌러 보세요.',
-      why: '위로 밀면 세로줄에서 같은 숫자가 합쳐져요. 왼쪽으로 밀어 만든 4끼리, 8끼리 만나 8과 16이 됩니다.',
-      targetLabel: '위쪽(↑) 버튼',
+      tag: '방향 선택',
+      what: '이번엔 위쪽(↑) 단추를 누르세요.',
+      why: '위로 밀면 세로줄에서 같은 숫자가 합쳐져요. 방금 왼쪽으로 밀어 만든 4끼리, 8끼리 만나 8과 16이 돼요.',
+      targetLabel: '위쪽(↑) 단추',
       targets: function () { return padBtn('up'); },
       allow: function (el) { return !!(el && el.closest && el.closest('.g2048-dir[data-dir="up"]')); },
       done: function () { return state.moves >= 2 && gval(0, 0) === 8 && gval(0, 1) === 16; },
-      wrong: function () { return '지금은 반짝이는 위쪽(↑) 버튼을 눌러 보세요.'; }
+      wrong: function () { return '지금은 반짝이는 위쪽(↑) 단추를 누르세요.'; }
     },
     {
-      what: '이번엔 오른쪽(→) 버튼을 눌러 보세요.',
-      why: '방향을 바꾸면 타일이 다른 쪽 끝으로 모여요. 실제 게임에서는 한 번 밀 때마다 빈 칸에 새 타일(2 또는 4)이 하나 나타나요.',
-      targetLabel: '오른쪽(→) 버튼',
+      tag: '방향 선택',
+      what: '이번엔 오른쪽(→) 단추를 누르세요.',
+      why: '방향을 바꾸면 타일이 그쪽 끝으로 모여요. 실전에서는 한 번 밀 때마다 빈칸에 새 타일(2 또는 4)이 하나 나타나요.',
+      targetLabel: '오른쪽(→) 단추',
       targets: function () { return padBtn('right'); },
       allow: function (el) { return !!(el && el.closest && el.closest('.g2048-dir[data-dir="right"]')); },
       done: function () { return state.moves >= 3 && gval(0, 2) === 8 && gval(0, 3) === 16; },
-      wrong: function () { return '지금은 반짝이는 오른쪽(→) 버튼을 눌러 보세요.'; }
+      wrong: function () { return '지금은 반짝이는 오른쪽(→) 단추를 누르세요.'; }
     },
     {
-      what: '마지막으로 아래쪽(↓) 버튼을 눌러 보세요.',
-      why: '가장 큰 타일을 한쪽 구석에 두고 한 방향 위주로 밀면 줄이 흐트러지지 않아요. 이런 식으로 2048 타일을 만들 때까지 계속 밀어 보세요.',
-      targetLabel: '아래쪽(↓) 버튼',
+      tag: '방향 선택',
+      what: '마지막으로 아래쪽(↓) 단추를 누르세요.',
+      why: '가장 큰 타일을 한쪽 구석에 두고 한 방향 위주로 밀면 판이 어지럽지 않아요. 이렇게 계속 밀어 2048 타일을 만들어 보세요.',
+      targetLabel: '아래쪽(↓) 단추',
       targets: function () { return padBtn('down'); },
       allow: function (el) { return !!(el && el.closest && el.closest('.g2048-dir[data-dir="down"]')); },
       done: function () { return state.moves >= 4 && gval(3, 2) === 8 && gval(3, 3) === 16; },
-      wrong: function () { return '지금은 반짝이는 아래쪽(↓) 버튼을 눌러 보세요.'; }
+      wrong: function () { return '지금은 반짝이는 아래쪽(↓) 단추를 누르세요.'; }
     },
-    { final: true, doneText: '네 방향으로 밀기와 합치기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: '네 방향으로 밀기와 같은 숫자 합치기까지 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
   ];
   MD.tutorial.register({
     game: 'game-2048', steps: tutSteps,

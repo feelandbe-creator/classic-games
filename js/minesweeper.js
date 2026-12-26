@@ -1102,19 +1102,23 @@
 
   var tutSteps = [
     {
-      what: '반짝이는 칸(2번째 줄·4번째 칸)을 눌러 열어 보세요.',
-      why: '첫 칸은 지뢰가 아니에요. 열린 칸에 숫자가 있으면 그 칸 주변 8칸에 지뢰가 몇 개 있는지 알려줘요 — 숫자 1은 “주변에 지뢰가 1개”라는 뜻이에요.',
-      targetLabel: '열 칸',
+      tag: '칸 열기',
+      what: '반짝이는 칸(2번째 줄·4번째 칸)을 눌러 여세요.',
+      why: '첫 칸은 지뢰가 아니에요. 열린 칸의 숫자는 그 주변 8칸에 지뢰가 몇 개 있는지 알려줘요. 숫자 1은 ‘주변에 지뢰 1개’라는 뜻이에요.',
+      targetLabel: '2번째 줄·4번째 칸',
       targets: function () { return tutCell(12); },
       allow: function (el) { return !!(el && el.closest && el.closest('.ms-cell[data-i="12"]')); },
       done: function () { return tutIs(state.cells[12].revealed); },
-      wrong: '지금은 반짝이는 칸(2번째 줄·4번째 칸)을 눌러 열어 보세요.'
+      wrong: '지금은 반짝이는 칸(2번째 줄·4번째 칸)을 누르세요.'
     },
     {
-      what: '4번째 줄·5번째 칸의 숫자 1 주위를 보세요 — 아직 닫힌 칸이 딱 1개예요. 그 칸(5번째 줄·5번째 칸)에 깃발을 꽂아 보세요.',
-      why: '숫자 1은 주변 8칸에 지뢰가 1개 있다는 뜻이에요. 주변 8칸 중 닫힌 칸이 하나뿐이면 그 칸은 100% 지뢰예요. [깃발] 버튼을 눌러 깃발 모드로 바꾼 뒤 그 칸을 누르거나, 그 칸을 우클릭(스마트폰은 길게 누르기)하면 깃발을 꽂을 수 있어요.',
-      targetLabel: '지뢰 칸(5번째 줄·5번째 칸)',
-      targets: function () { return tutCell(40); },
+      tag: '깃발 꽂기',
+      what: '4번째 줄·5번째 칸의 숫자 1을 보세요. 그 주변에서 아직 닫힌 칸은 5번째 줄·5번째 칸 하나뿐이라, 그 칸이 100% 지뢰예요. 깃발을 꽂아 표시해 두세요.',
+      why: '숫자 1은 주변 8칸에 지뢰가 1개 있다는 뜻이에요. 먼저 ‘깃발’ 단추를 눌러 깃발 모드를 켠 뒤 그 칸을 누르세요. (PC는 칸을 우클릭, 스마트폰은 길게 눌러도 꽂혀요.) 지뢰 칸을 그냥 누르면 펑 터져요.',
+      targetLabel: '깃발 단추 → 지뢰 칸',
+      phase: function () { return state.flagMode ? 2 : 1; },
+      pointer: function () { return state.flagMode ? '② 지뢰 칸을 누르세요' : '① 깃발 단추를 누르세요'; },
+      targets: function () { return state.flagMode ? tutCell(40) : document.getElementById('btn-flag'); },
       allow: function (el, kind) {
         if (!el || !el.closest) return false;
         if (el.closest('#btn-flag')) return true;                 // 깃발 모드 켜고 끄기
@@ -1122,12 +1126,18 @@
         return kind === 'contextmenu' || state.flagMode === true || kind === 'hold';
       },
       done: function () { return tutIs(state.cells[40].flagged === true); },
-      wrong: '지뢰가 확실한 칸을 그냥 누르면 펑! 하고 터져요. [깃발] 버튼을 눌러 깃발 모드를 켠 뒤 그 칸을 누르거나, 그 칸을 우클릭(스마트폰은 길게 누르기)해서 깃발을 꽂아 보세요.'
+      wrong: function (el) {
+        if (state.flagMode) return '이제 반짝이는 지뢰 칸(5번째 줄·5번째 칸)을 누르세요.';
+        if (el && el.closest && el.closest('.ms-cell[data-i="40"]')) return '지뢰 칸을 그냥 누르면 펑 터져요! 먼저 반짝이는 깃발 단추를 눌러 깃발 모드를 켜세요.';
+        return '지금은 반짝이는 깃발 단추를 먼저 누르세요.';
+      }
     },
     {
-      what: '이제 4번째 줄·4번째 칸의 숫자 1 주변에 남은 안전한 두 칸(3번째 줄·3번째 칸과 4번째 칸)을 열어 보세요.',
-      why: '그 숫자 1 주변의 지뢰 1개에 이미 깃발을 꽂았으니, 나머지 닫힌 두 칸은 모두 안전해요. 반짝이는 칸을 하나씩 눌러도 되고, 숫자 1 칸(4번째 줄·4번째 칸)을 더블클릭하면 주변의 안전한 칸을 한 번에 열 수도 있어요.',
+      tag: '안전한 칸 열기',
+      what: '깃발을 꽂았으니 이제 4번째 줄·4번째 칸 숫자 1 주변의 남은 두 칸(3번째 줄 3번째 칸과 4번째 칸)은 모두 안전해요. 반짝이는 두 칸을 눌러 여세요.',
+      why: '숫자 1 주변의 지뢰 1개에 깃발을 꽂았으니 나머지 닫힌 칸에는 지뢰가 없어요. 깃발을 단서로 삼아 안전한 칸을 여는 게 지뢰찾기의 기본이에요. 숫자 칸을 두 번 누르면 주변 안전한 칸을 한 번에 열 수도 있어요.',
       targetLabel: '안전한 칸',
+      pointer: function () { return state.cells[20].revealed ? '이제 두 번째 칸을 누르세요' : '① 안전한 칸을 누르세요'; },
       targets: function () {
         var out = [];
         if (!state.cells[20].revealed) out.push(tutCell(20));
@@ -1143,11 +1153,10 @@
       enter: function () { if (state.flagMode) { state.flagMode = false; syncButtons(); render(); } },
       done: function () { return tutIs(state.cells[20].revealed && state.cells[21].revealed); },
       wrong: function () {
-        var msg = '지금은 반짝이는 안전한 칸을 눌러 열어 보세요 — 깃발을 꽂은 지뢰 옆의 나머지 칸은 모두 안전해요.';
-        return msg;
+        return '지금은 반짝이는 안전한 두 칸을 눌러 여세요. 깃발을 꽂은 지뢰 옆의 나머지 칸은 모두 안전해요.';
       }
     },
-    { final: true, doneText: '첫 칸 열기, 숫자 1 주변의 마지막 닫힌 칸은 100% 지뢰라는 점, 깃발 꽂기, 깃발이 채워진 숫자 주변의 안전한 칸 열기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: '첫 칸 열기, 숫자 1 주변의 마지막 닫힌 칸은 100% 지뢰라는 점, 깃발 꽂기, 깃발을 단서로 안전한 칸 열기까지 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
   ];
 
   MD.tutorial.register({

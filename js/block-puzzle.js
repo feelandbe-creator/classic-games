@@ -1207,9 +1207,12 @@
 
   var tutSteps = [
     {
-      what: '아래 조각대의 첫 번째 조각(한 칸 블록)을 누르고, 보드의 반짝이는 빈칸에 놓아 보세요.',
-      why: '조각을 누르면 선택되고, 이어서 보드의 빈칸을 누르면 그 자리에 놓여요. (조각을 손가락·마우스로 끌어다 놓아도 돼요.) 한 줄이 가로나 세로로 꽉 차면 그 줄이 지워져요.',
+      tag: '조각 놓기',
+      what: '아래 조각대의 첫 번째 조각(한 칸 블록)을 누르고, 보드의 반짝이는 빈칸을 누르세요.',
+      why: '조각을 누르면 선택되고, 이어서 보드의 빈칸을 누르면 그 자리에 놓여요. (조각을 손가락이나 마우스로 끌어다 놓아도 돼요.) 한 줄이 가로나 세로로 꽉 차면 그 줄이 지워져요.',
       targetLabel: '한 칸 조각',
+      phase: function () { return state.selected === 0 ? 2 : 1; },
+      pointer: function () { return state.selected === 0 ? '② 빈칸을 누르세요' : '① 조각을 누르세요'; },
       targets: function () {
         if (state.selected !== 0) return tutPiece(0);
         return tutCell(52);
@@ -1221,14 +1224,17 @@
       },
       done: function () { return tutIs(!state.pieces[0] && state.board[52] !== 0); },
       wrong: function () {
-        if (state.selected !== 0) return '지금은 반짝이는 첫 번째 조각(한 칸 블록)을 눌러 선택해 보세요.';
-        return '이제 반짝이는 보드의 빈칸(5번째 줄 3번째 칸)을 눌러 조각을 놓아 보세요.';
+        if (state.selected !== 0) return '지금은 반짝이는 첫 번째 조각(한 칸 블록)을 먼저 누르세요.';
+        return '이제 반짝이는 보드의 빈칸을 눌러 조각을 놓으세요.';
       }
     },
     {
-      what: '두 번째 조각(가로 세 칸 막대)을 누르고, 맨 아래 줄의 오른쪽 빈 세 칸에 놓아 가로 1줄을 완성해 지워 보세요.',
-      why: '맨 아래 줄은 왼쪽 7칸이 이미 채워져 있어요. 가로 세 칸 막대를 오른쪽 빈칸 세 곳에 놓으면 맨 아래 줄이 꽉 차서 지워져요 — 블록 퍼즐의 기본 점수는 이렇게 줄을 완성해서 얻어요.',
+      tag: '줄 지우기',
+      what: '두 번째 조각(가로 세 칸 막대)을 누르고, 맨 아래 줄의 오른쪽 빈 세 칸에 놓으세요. 가로 1줄이 지워져요.',
+      why: '맨 아래 줄은 왼쪽 7칸이 이미 채워져 있어요. 오른쪽 빈 세 칸에 막대를 놓으면 줄이 꽉 차서 지워져요. 점수는 이렇게 줄을 완성해서 얻어요.',
       targetLabel: '가로 세 칸 막대',
+      phase: function () { return state.selected === 1 ? 2 : 1; },
+      pointer: function () { return state.selected === 1 ? '② 오른쪽 빈칸을 누르세요' : '① 막대 조각을 누르세요'; },
       targets: function () {
         if (state.selected !== 1) return tutPiece(1);
         return tutCell(97);
@@ -1240,14 +1246,17 @@
       },
       done: function () { return tutIs(!state.pieces[1] && state.lines >= 1 && !state.clearing); },
       wrong: function () {
-        if (state.selected !== 1) return '지금은 반짝이는 두 번째 조각(가로 세 칸 막대)을 눌러 선택해 보세요.';
-        return '이제 반짝이는 맨 아래 줄의 오른쪽 빈칸(8번째 칸)을 눌러 세 칸 막대를 놓아 보세요 — 맨 아래 줄이 완성돼 지워져요.';
+        if (state.selected !== 1) return '지금은 반짝이는 두 번째 조각(가로 세 칸 막대)을 먼저 누르세요.';
+        return '이제 반짝이는 맨 아래 줄의 오른쪽 빈칸을 눌러 막대를 놓으세요. 맨 아래 줄이 완성돼 지워져요.';
       }
     },
     {
-      what: '세 번째 조각(2×2 정사각형)을 누르고, 오른쪽 아래 모서리에 놓아 보세요.',
-      why: '이번엔 가로(8번째 줄)와 세로(8·9번째 열)가 동시에 꽉 차요 — 한 번에 3줄을 지우는 콤보 보너스가 터져요. 가로·세로 두 방향을 함께 노리면 점수가 훨씬 커져요.',
+      tag: '한 번에 3줄',
+      what: '세 번째 조각(2×2 정사각형)을 누르고, 오른쪽 아래 모서리에 놓으세요.',
+      why: '이번엔 가로 1줄과 세로 2줄이 동시에 꽉 차서 한 번에 3줄이 지워져요. 가로·세로를 함께 노리면 점수가 훨씬 커져요.',
       targetLabel: '2×2 정사각형',
+      phase: function () { return state.selected === 2 ? 2 : 1; },
+      pointer: function () { return state.selected === 2 ? '② 오른쪽 아래 모서리를 누르세요' : '① 정사각형 조각을 누르세요'; },
       targets: function () {
         if (state.selected !== 2) return tutPiece(2);
         return tutCell(88);
@@ -1265,14 +1274,17 @@
         renderAll();
       },
       wrong: function () {
-        if (state.selected !== 2) return '지금은 반짝이는 세 번째 조각(2×2 정사각형)을 눌러 선택해 보세요.';
-        return '이제 반짝이는 오른쪽 아래 모서리(8번째 줄 9번째 칸)를 눌러 2×2 조각을 놓아 보세요 — 3줄이 한 번에 지워져요.';
+        if (state.selected !== 2) return '지금은 반짝이는 세 번째 조각(2×2 정사각형)을 먼저 누르세요.';
+        return '이제 반짝이는 오른쪽 아래 모서리 칸을 눌러 2×2 조각을 놓으세요. 3줄이 한 번에 지워져요.';
       }
     },
     {
-      what: '큰 3×3 정사각형 조각이 나왔어요. 첫 번째 조각을 눌러 왼쪽 위의 넓은 빈 공간(맨 윗줄 왼쪽 끝)에 놓아 보세요.',
-      why: '큰 조각은 한 번에 9칸이 필요해서 자리가 좁아지면 아예 놓을 수 없어요. 이렇게 판 한쪽(왼쪽 위)에 넓은 빈 공간을 미리 남겨 두면 큰 조각이 나와도 막히지 않아요.',
+      tag: '큰 조각 대비',
+      what: '큰 3×3 정사각형 조각이 나왔어요. 첫 번째 조각을 누르고, 왼쪽 위 맨 윗줄 왼쪽 끝에 놓으세요.',
+      why: '큰 조각은 9칸이 한 번에 필요해서 자리가 좁으면 아예 놓을 수 없어요. 판 한쪽(왼쪽 위)에 넓은 빈 공간을 미리 남겨 두면 큰 조각이 나와도 막히지 않아요.',
       targetLabel: '3×3 정사각형',
+      phase: function () { return state.selected === 0 ? 2 : 1; },
+      pointer: function () { return state.selected === 0 ? '② 왼쪽 위 맨 윗줄 끝을 누르세요' : '① 3×3 조각을 누르세요'; },
       targets: function () {
         if (state.selected !== 0) return tutPiece(0);
         return tutCell(0);
@@ -1284,11 +1296,11 @@
       },
       done: function () { return tutIs(!state.pieces[0] && state.board[0] !== 0 && state.board[11] !== 0 && state.board[22] !== 0); },
       wrong: function () {
-        if (state.selected !== 0) return '지금은 반짝이는 3×3 큰 조각을 눌러 선택해 보세요.';
-        return '이제 반짝이는 왼쪽 위 빈 공간(맨 윗줄 왼쪽 끝)을 눌러 큰 조각을 놓아 보세요.';
+        if (state.selected !== 0) return '지금은 반짝이는 3×3 큰 조각을 먼저 누르세요.';
+        return '이제 반짝이는 왼쪽 위 맨 윗줄 왼쪽 끝 칸을 눌러 큰 조각을 놓으세요.';
       }
     },
-    { final: true, doneText: '조각 고르기·놓기, 가로 1줄 지우기, 가로·세로 3줄 동시 콤보, 큰 조각을 위한 빈 공간 남기기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: '조각 고르기·놓기, 가로 1줄 지우기, 가로·세로 3줄을 한 번에 지우기, 큰 조각을 위한 빈 공간 남기기까지 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
   ];
 
   MD.tutorial.register({

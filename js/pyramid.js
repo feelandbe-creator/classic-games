@@ -993,18 +993,22 @@
   function tutPlayReal() { newGame({ recycleLimit: recyclePref }); }
   var tutSteps = [
     {
-      what: '맨 아래줄 왼쪽 끝의 ♥K 카드를 눌러 보세요.',
-      why: 'K는 숫자가 13이라 다른 카드와 짝을 짓지 않고 한 장만으로 바로 없앨 수 있어요. 맨 아래줄 카드는 처음부터 모두 열려 있습니다.',
+      tag: '탭하기',
+      what: '맨 아래줄 왼쪽 끝의 ♥K를 누르세요. K는 한 장만으로 바로 없어져요.',
+      why: 'K는 숫자가 13이라 짝 없이 혼자 없앨 수 있어요. 맨 아래줄 카드는 처음부터 모두 열려 있어요.',
       targetLabel: '♥K 카드',
       targets: function () { return tutCardEl(ROW_START[6] + 0); },
       allow: function (el) { return !!(el && el.closest && el.closest('.py-card[data-p="' + (ROW_START[6] + 0) + '"]')); },
       done: function () { return !state.pyramid[ROW_START[6] + 0]; },
-      wrong: function () { return '지금은 반짝이는 맨 아래줄 왼쪽의 ♥K 카드를 눌러 보세요.'; }
+      wrong: function () { return '지금은 반짝이는 맨 아래줄 왼쪽 끝의 ♥K 카드를 누르세요.'; }
     },
     {
-      what: '이제 ♠6 카드를 누르고, 이어서 ♥7 카드를 눌러 두 장을 함께 없애 보세요.',
-      why: '♠6과 ♥7은 합이 6 + 7 = 13이라 짝이 돼요. 두 장 모두 아래 두 칸이 비어 있어 열린 카드입니다.',
+      tag: '짝 맞추기',
+      what: '♠6을 누르고 이어서 ♥7을 누르세요. 두 장을 합하면 13이 돼요.',
+      why: '합이 13이 되는 두 장은 짝이 돼 함께 사라져요. 6 + 7 = 13이에요. 두 장 모두 아래 두 칸이 비어 있어 열려 있어요.',
       targetLabel: '♠6 → ♥7',
+      phase: function () { var p6 = ROW_START[6] + 1; return !!(state.sel && state.sel.z === 'py' && state.sel.p === p6) ? 2 : 1; },
+      pointer: function () { var p6 = ROW_START[6] + 1; return !!(state.sel && state.sel.z === 'py' && state.sel.p === p6) ? '② 짝 카드(♥7)를 누르세요' : '① ♠6 카드를 누르세요'; },
       targets: function () {
         var p6 = ROW_START[6] + 1, p7 = ROW_START[6] + 2;
         var sel6 = !!(state.sel && state.sel.z === 'py' && state.sel.p === p6);
@@ -1018,36 +1022,39 @@
         return !!el.closest('.py-card[data-p="' + p7 + '"]');
       },
       done: function () { return !state.pyramid[ROW_START[6] + 1] && !state.pyramid[ROW_START[6] + 2]; },
-      wrong: function () { var p6 = ROW_START[6] + 1; var sel6 = !!(state.sel && state.sel.z === 'py' && state.sel.p === p6); return (state.pyramid[p6] && !sel6) ? '먼저 반짝이는 ♠6 카드를 눌러 선택해 보세요.' : '이제 반짝이는 ♥7 카드를 눌러 두 장을 함께 없애 보세요.'; }
+      wrong: function () { var p6 = ROW_START[6] + 1; var sel6 = !!(state.sel && state.sel.z === 'py' && state.sel.p === p6); return (state.pyramid[p6] && !sel6) ? '먼저 반짝이는 ♠6 카드를 누르세요.' : '이제 반짝이는 ♥7 카드를 누르세요.'; }
     },
     {
-      what: '이제 가려져 있던 A♣ 카드를 눌러 보세요. (바로 위 ♠6·♥7이 사라져 열렸어요)',
-      why: '카드는 아래 두 칸이 모두 비어야 열려요. 방금 ♠6과 ♥7을 없앴더니 그 위에 있던 A♣이 열려 바로 선택할 수 있게 되었어요.',
+      tag: '열린 카드 고르기',
+      what: '이제 가려져 있던 A♣이 열렸어요. 반짝이는 A♣을 누르세요.',
+      why: '카드는 바로 아래 두 칸이 모두 비어야 열려요. 방금 ♠6과 ♥7을 없앴더니 그 위에 있던 A♣이 열려 고를 수 있게 됐어요.',
       targetLabel: 'A♣ 카드',
       targets: function () { return tutCardEl(ROW_START[5] + 0); },
       allow: function (el) { return !!(el && el.closest && el.closest('.py-card[data-p="' + (ROW_START[5] + 0) + '"]')); },
       done: function () { return state.sel && state.sel.z === 'py' && state.sel.p === ROW_START[5] + 0; },
-      wrong: function () { return '반짝이는 A♣ 카드를 눌러 선택해 보세요 — 합이 13이 되는 Q♣이 맨 아래줄에 있어요.'; }
+      wrong: function () { return '반짝이는 A♣ 카드를 누르세요. 오른쪽 아래에 합이 13이 되는 Q♣이 있어요.'; }
     },
     {
-      what: '같은 줄 오른쪽의 Q♣ 카드를 눌러 A♣과 함께 없애 보세요.',
-      why: 'A는 1, Q는 12라 합이 13이에요. 덱 대신 버린 카드 더미의 맨 위 카드와도 짝을 지을 수 있으니, 열린 카드와 덱을 함께 살펴보는 것이 요령이에요.',
+      tag: '짝 맞추기',
+      what: '같은 줄 오른쪽의 Q♣을 누르세요. A(1) + Q(12) = 13이라 A♣과 함께 없어져요.',
+      why: 'Q는 12, A는 1이라 합이 13이에요. 덱에서 뽑은 카드(버린 더미 맨 위)와도 짝을 지을 수 있으니, 열린 카드와 덱을 함께 살펴보는 게 요령이에요.',
       targetLabel: 'Q♣ 카드',
       targets: function () { return tutCardEl(ROW_START[6] + 3); },
       allow: function (el) { return !!(el && el.closest && el.closest('.py-card[data-p="' + (ROW_START[6] + 3) + '"]')); },
       done: function () { return !state.pyramid[ROW_START[5] + 0] && !state.pyramid[ROW_START[6] + 3]; },
-      wrong: function () { return '반짝이는 Q♣ 카드를 눌러 A♣과 함께 없애 보세요.'; }
+      wrong: function () { return '반짝이는 Q♣ 카드를 눌러 A♣과 함께 없애세요.'; }
     },
     {
-      what: '마지막으로 덱(스톡)을 눌러 카드를 한 장 뽑아 보세요.',
-      why: '지금 열린 카드 중에 합이 13이 되는 짝이 없으면 덱에서 카드를 한 장 뽑아 버린 카드 더미 맨 위 카드를 새로 만들어요. 덱이 비면 버린 카드 더미를 뒤집어 다시 돌릴 수 있습니다.',
-      targetLabel: '덱(스톡)',
+      tag: '카드 뽑기',
+      what: '열린 카드 중에 합이 13인 짝이 없으면 덱을 누르세요. 덱을 누르면 카드를 한 장 뽑아요.',
+      why: '뽑은 카드는 버린 더미 맨 위에 놓이고, 열린 카드와 합이 13이면 짝을 지을 수 있어요. 덱이 비면 버린 더미를 뒤집어 다시 돌릴 수 있어요.',
+      targetLabel: '덱',
       targets: function () { return tutStockEl(); },
       allow: function (el) { return !!(el && el.closest && el.closest('.py-stock')); },
       done: function () { return state.waste.length >= 1 && state.stock.length === 1; },
-      wrong: function () { return '반짝이는 덱(스톡)을 눌러 카드를 한 장 뽑아 보세요.'; }
+      wrong: function () { return '반짝이는 덱을 눌러 카드를 한 장 뽑으세요.'; }
     },
-    { final: true, doneText: 'K 한 장 없애기, 합이 13이 되는 두 장 없애기, 가려진 카드 열기, 덱에서 카드 뽑기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: 'K 한 장 없애기, 합이 13인 두 장 없애기, 가려진 카드 열기, 덱에서 카드 뽑기까지 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
   ];
   MD.tutorial.register({
     game: 'pyramid', steps: tutSteps,

@@ -4604,10 +4604,32 @@
   //  · 강조된 대상만 게임으로 전달하고 그 밖을 누르면 친절한 안내만 띄운다(튜토리얼 판 보호).
   //  · 튜토리얼 중에는 게임의 자동 저장(persistSave)을 각 게임이 MD.tutorial.active() 로 막는다.
   // =======================================================================
-  var TUT = { def: null, active: false, idx: 0, done: false, card: null, obs: null, hl: [], timers: [], wrongAt: 0, fbHide: 0, lastKeyMsg: '' };
+  var TUT = { def: null, active: false, idx: 0, done: false, card: null, obs: null, hl: [], timers: [], wrongAt: 0, fbHide: 0, lastKeyMsg: '', hlSig: '' };
 
   function tutStep() { return (TUT.def && TUT.def.steps) ? TUT.def.steps[TUT.idx] : null; }
   function tutIsActive() { return !!TUT.active; }
+
+  // 20261226a · 초보자 눈높이 개편 보조
+  //  · phase(): 두 단계로 누르는 단계(고르기 → 놓을 곳)에서 지금이 1단계인지 2단계인지 알려 줍니다.
+  //  · pointer: 반짝이는 대상 옆에 붙는 말풍선 문구(없으면 ‘여기를 누르세요’).
+  //  · tag: 안내 카드 첫머리에 붙는 짧은 행동 이름(탭하기 · 짝 맞추기 · 방향 선택 등).
+  function tutStageOf(st) {
+    if (!st || typeof st.phase !== 'function') return 0;
+    try { return st.phase() || 0; } catch (e) { return 0; }
+  }
+  function tutPointerLabel(st) {
+    if (!st) return '';
+    if (typeof st.pointer === 'function') { try { return st.pointer() || ''; } catch (e) { return ''; } }
+    if (typeof st.pointer === 'string') return st.pointer;
+    return '';
+  }
+  function tutJosa(word, withB, withoutB) {
+    var s = String(word == null ? '' : word).replace(/\s+$/, '');
+    if (!s) return withB;
+    var ch = s.charCodeAt(s.length - 1);
+    if (ch < 0xAC00 || ch > 0xD7A3) return withB;
+    return ((ch - 0xAC00) % 28) ? withB : withoutB;
+  }
 
   function tutClearTimers() {
     for (var i = 0; i < TUT.timers.length; i++) { try { clearTimeout(TUT.timers[i]); } catch (e) {} }
@@ -4648,19 +4670,127 @@
   }
   function tutClearHighlight() {
     var stale = document.querySelectorAll('.tut-target');
-    for (var i = 0; i < stale.length; i++) stale[i].classList.remove('tut-target');
+    for (var i = 0; i < stale.length; i++) { stale[i].classList.remove('tut-target'); stale[i].classList.remove('tut-stage-2'); }
     TUT.hl = [];
+    TUT.hlSig = '';
+    tutHidePointer();
+  }
+
+  // 20261226a · ‘여기를 누르세요’ 말풍선 — 반짝이는 대상 바로 위(공간이 없으면 아래)에 붙습니다.
+  var TUT_PTR = null;
+  function tutPointerEl() {
+    if (TUT_PTR && TUT_PTR.parentNode) return TUT_PTR;
+    TUT_PTR = document.getElementById('tutPointer');
+    if (!TUT_PTR) {
+      TUT_PTR = document.createElement('div');
+      TUT_PTR.id = 'tutPointer';
+      TUT_PTR.className = 'tut-pointer';
+      TUT_PTR.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(TUT_PTR);
+    }
+    return TUT_PTR;
+  }
+  function tutHidePointer() {
+    var p = TUT_PTR || document.getElementById('tutPointer');
+    if (p) p.classList.remove('on', 'stage-2', 'below');
+  }
+  function tutUpdatePointer() {
+    if (!TUT.active || TUT.done) { tutHidePointer(); return; }
+    var st = tutStep();
+    if (!st || st.final || !TUT.hl.length) { tutHidePointer(); return; }
+    var el = TUT.hl[0];
+    var r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) { tutHidePointer(); return; }
+    var vw = window.innerWidth, vh = window.innerHeight;
+    if (r.bottom < 0 || r.top > vh) { tutHidePointer(); return; }
+    var p = tutPointerEl();
+    var stg = tutStageOf(st);
+    p.textContent = tutPointerLabel(st) || '여기를 누르세요';
+    p.classList.toggle('stage-2', stg === 2);
+    p.classList.add('on');
+    var pw = p.offsetWidth, ph = p.offsetHeight;
+    var hdr = 0;
+    try { var hd = document.querySelector('.site-header'); if (hd) { var hr = hd.getBoundingClientRect(); if (hr.height > 0) hdr = Math.min(hr.height, Math.max(0, hr.bottom)); } } catch (e) {}
+    if (TUT.card) {
+      try {
+        var cr = TUT.card.getBoundingClientRect();
+        if (cr.height > 0 && cr.bottom > hdr) hdr = Math.max(hdr, Math.min(cr.bottom, vh));
+      } catch (eC) {}
+    }
+    var minTop = hdr + 6;
+    var left = r.left + r.width / 2 - pw / 2;
+    left = Math.max(6, Math.min(left, vw - pw - 6));
+    var top = r.top - ph - 12;
+    var below = false;
+    if (top < minTop) { top = r.bottom + 12; below = true; }
+    if (top + ph > vh - 4) {
+      var up = r.top - ph - 12;
+      if (up >= minTop) { top = up; below = false; }
+      else { top = Math.max(minTop, vh - ph - 4); }
+    }
+    p.classList.toggle('below', below);
+    p.style.left = Math.round(left) + 'px';
+    p.style.top = Math.round(top) + 'px';
+    var tip = r.left + r.width / 2 - left;
+    p.style.setProperty('--ptr-x', Math.round(Math.max(12, Math.min(pw - 12, tip))) + 'px');
+  }
+
+  // 20261226a · 대상이 화면 밖(아래 접힘)에 있으면 안내 카드 밑 안전 영역 가운데로 부드럽게 스크롤해 옵니다.
+  function tutEnsureVisible() {
+    if (!TUT.active || TUT.done || !TUT.hl.length) return;
+    var el = TUT.hl[0];
+    var r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return;
+    var hdr = 0;
+    try { var hd = document.querySelector('.site-header'); if (hd) { var hr = hd.getBoundingClientRect(); hdr = Math.max(0, Math.min(hr.height, hr.bottom)); } } catch (e) {}
+    var card = TUT.card ? TUT.card.getBoundingClientRect() : null;
+    var topLimit = hdr + 8;
+    if (card && card.height > 0) topLimit = Math.max(topLimit, card.bottom + 10);
+    var bottomLimit = window.innerHeight - 10;
+    try {
+      var tb = document.getElementById('thumbBar');
+      if (tb && getComputedStyle(tb).display !== 'none') { var tr = tb.getBoundingClientRect(); if (tr.height > 0 && tr.top > 0) bottomLimit = Math.min(bottomLimit, tr.top - 10); }
+    } catch (e2) {}
+    var avail = bottomLimit - topLimit;
+    if (avail < 80) { topLimit = hdr + 8; avail = bottomLimit - topLimit; }
+    if (r.top >= topLimit && r.bottom <= bottomLimit) return;
+    var want = (r.height <= avail) ? (topLimit + (avail - r.height) / 2) : topLimit;
+    var dy = r.top - want;
+    var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    var targetY = Math.max(0, Math.min(maxY, window.scrollY + dy));
+    if (Math.abs(targetY - window.scrollY) < 4) return;
+    try { window.scrollTo({ top: targetY, behavior: 'smooth' }); } catch (e3) { window.scrollTo(0, targetY); }
+    tutLater(tutUpdatePointer, 70); tutLater(tutUpdatePointer, 220); tutLater(tutUpdatePointer, 420); tutLater(tutUpdatePointer, 700);
+  }
+  function tutHlSignature(st) {
+    var out = [];
+    for (var i = 0; i < TUT.hl.length; i++) out.push(TUT.hl[i].id || TUT.hl[i].className || TUT.hl[i].tagName);
+    return (st ? (st.what || '') : '') + '|' + tutStageOf(st) + '|' + tutPointerLabel(st) + '|' + out.join(',');
   }
   function tutHighlight() {
     if (!TUT.active) return;
     tutClearHighlight();
-    if (TUT.done) return;
+    if (TUT.done) { tutHidePointer(); return; }
+    var st = tutStep();
     var want = tutEls();
+    var stage = tutStageOf(st);
     for (var i = 0; i < want.length; i++) {
       want[i].classList.add('tut-target');
+      if (stage === 2) want[i].classList.add('tut-stage-2');
       TUT.hl.push(want[i]);
     }
+    tutUpdatePointer();
+    var sig = tutHlSignature(st);
+    if (sig !== TUT.hlSig) { TUT.hlSig = sig; tutEnsureVisible(); }
   }
+  try {
+    var tutPtrRaf = 0;
+    window.addEventListener('scroll', function () {
+      if (!TUT.active || tutPtrRaf) return;
+      tutPtrRaf = requestAnimationFrame(function () { tutPtrRaf = 0; tutUpdatePointer(); });
+    }, { passive: true });
+    window.addEventListener('resize', function () { if (TUT.active) tutUpdatePointer(); });
+  } catch (eTutPtr) { /* noop */ }
 
   function tutSetFeedback(msg, shake) {
     var fb = document.getElementById('tutFeedback');
@@ -4694,12 +4824,13 @@
       var tgt = (st && st.targets) ? tutEls() : [];
       var inBoard = false;
       try { var m = TUT.def && TUT.def.mount ? TUT.def.mount() : null; inBoard = !!(m && el && m.contains && m.contains(el)); } catch (e) { inBoard = false; }
+      var lab = (st && st.targetLabel) || '곳';
       if (el && el.closest && el.closest('.game-toolbar, .game-bar, .thumb-bar, #thumbBar, .status-line')) {
-        msg = '배우기 중에는 아래 안내 카드의 [배우기 종료]를 누른 뒤 이용해 주세요.';
+        msg = '지금은 안내 카드와 반짝이는 곳만 누를 수 있어요. 그만 보려면 [배우기 종료]를 눌러 주세요.';
       } else if (!inBoard) {
-        msg = '지금은 강조된 곳을 눌러 보세요.';
+        msg = '지금은 반짝이는 ' + lab + '만 눌러 보세요!';
       } else {
-        msg = '지금은 반짝이는 ' + ((st && st.targetLabel) || '곳') + '을(를) 눌러 보세요.';
+        msg = '지금은 반짝이는 ' + lab + tutJosa(lab, '을', '를') + ' 먼저 눌러 보세요!';
       }
     }
     tutSetFeedback(msg, true);
@@ -4821,7 +4952,12 @@
     var cDone = document.getElementById('tutDone');
     var cWhat = document.getElementById('tutWhat');
     var cWhy = document.getElementById('tutWhy');
-    if (cCount) cCount.textContent = TUT.done ? '완료' : ((TUT.idx + 1) + ' / ' + total);
+    var cTag = document.getElementById('tutTag');
+    if (cCount) cCount.textContent = TUT.done ? '완료' : ((TUT.idx + 1) + ' / ' + total + '단계');
+    if (cTag) {
+      if (!TUT.done && st && st.tag) { cTag.textContent = st.tag; cTag.hidden = false; }
+      else { cTag.textContent = ''; cTag.hidden = true; }
+    }
     if (cDots) {
       var dh = '';
       for (var i = 0; i < total; i++) {
@@ -4873,7 +5009,7 @@
         '<button type="button" class="tut-exit" id="tutExit">' + icon('close', 13) + '<span>배우기 종료</span></button>' +
       '</div>' +
       '<div class="tut-main" id="tutMain">' +
-        '<p class="tut-what" id="tutWhat"></p>' +
+        '<p class="tut-what"><span class="tut-tag" id="tutTag" hidden></span><span id="tutWhat"></span></p>' +
         '<p class="tut-why" id="tutWhy"></p>' +
       '</div>' +
       '<p class="tut-feedback" id="tutFeedback" aria-live="polite"></p>' +
@@ -4918,10 +5054,12 @@
     var cMain = document.getElementById('tutMain'), cDone = document.getElementById('tutDone');
     var cWhat = document.getElementById('tutWhat'), cWhy = document.getElementById('tutWhy');
     var cCount = document.getElementById('tutCount'), cDoneText = document.getElementById('tutDoneText');
+    var cTag = document.getElementById('tutTag');
     var fb = document.getElementById('tutFeedback');
     if (!cMain || !cDone || !cWhat || !cWhy || !fb) return;
     var before = { pWhat: cWhat.textContent, pWhy: cWhy.textContent, pCount: cCount ? cCount.textContent : '',
                    pDoneText: cDoneText ? cDoneText.textContent : '', pFb: fb.textContent, pFbOn: fb.classList.contains('on'),
+                   pTag: cTag ? cTag.textContent : '', pTagHidden: cTag ? cTag.hidden : true,
                    mainHidden: cMain.hidden, doneHidden: cDone.hidden };
     card.style.minHeight = '';
     var maxH = 0;
@@ -4932,18 +5070,21 @@
       if (!st || st.final) continue;
       cWhat.textContent = st.what || '';
       cWhy.textContent = st.why || '';
+      if (cTag) { if (st.tag) { cTag.textContent = st.tag; cTag.hidden = false; } else { cTag.textContent = ''; cTag.hidden = true; } }
       measure();
-      fb.textContent = '지금은 반짝이는 곳을 눌러 보세요. 배우기 중에는 아래 안내 카드의 [배우기 종료]를 누른 뒤 이용해 주세요.'; fb.classList.add('on');
+      fb.textContent = '지금은 안내 카드와 반짝이는 곳만 누를 수 있어요. 그만 보려면 [배우기 종료]를 눌러 주세요.'; fb.classList.add('on');
       measure();
     }
     fb.textContent = ''; fb.classList.remove('on');
     cMain.hidden = true; cDone.hidden = false;
+    if (cTag) { cTag.textContent = ''; cTag.hidden = true; }
     if (cCount) cCount.textContent = '완료';
     if (cDoneText) cDoneText.textContent = (steps[steps.length - 1] && steps[steps.length - 1].doneText) || '이제 실제 게임판에서 한 판 시작해 볼까요?';
     measure();
     cWhat.textContent = before.pWhat; cWhy.textContent = before.pWhy;
     if (cCount) cCount.textContent = before.pCount;
     if (cDoneText) cDoneText.textContent = before.pDoneText;
+    if (cTag) { cTag.textContent = before.pTag; cTag.hidden = before.pTagHidden; }
     fb.textContent = before.pFb; fb.classList.toggle('on', before.pFbOn);
     cMain.hidden = before.mainHidden; cDone.hidden = before.doneHidden;
     card.style.minHeight = Math.ceil(maxH) + 'px';
@@ -4952,7 +5093,7 @@
   function tutStart() {
     if (!TUT.def) return false;
     if (TUT.active) return true;
-    TUT.active = true; TUT.idx = 0; TUT.done = false; TUT.wrongAt = 0;
+    TUT.active = true; TUT.idx = 0; TUT.done = false; TUT.wrongAt = 0; TUT.hlSig = '';
     try { TUT.def.enter(); } catch (e) { /* noop */ }
     tutEnsureCard();
     tutSyncLearnBtn();
@@ -4972,6 +5113,9 @@
     if (st && st.final) { TUT.done = true; tutPaint(); }
     else tutEnterStep();
     tutStabilizeHeight();
+    // 높이 고정 뒤 카드 높이가 바꿔 안전 영역을 다시 재어 스크롤합니다.
+    tutLater(tutEnsureVisible, 40);
+    tutLater(tutUpdatePointer, 60);
     tutScheduleCheck();
     return true;
   }
@@ -4981,7 +5125,7 @@
     if (TUT.obs) { try { TUT.obs.disconnect(); } catch (e) {} TUT.obs = null; }
     tutClearTimers();
     if (TUT.fbHide) { clearTimeout(TUT.fbHide); TUT.fbHide = 0; }
-    TUT.active = false; TUT.done = false; TUT.idx = 0;
+    TUT.active = false; TUT.done = false; TUT.idx = 0; TUT.hlSig = '';
     tutClearHighlight();
     try { TUT.def.exit(); } catch (e2) {}
     if (TUT.card && TUT.card.parentNode) TUT.card.parentNode.removeChild(TUT.card);
@@ -4992,7 +5136,7 @@
 
   function tutRestart() {
     if (!TUT.active) return false;
-    TUT.idx = 0; TUT.done = false;
+    TUT.idx = 0; TUT.done = false; TUT.hlSig = '';
     tutClearTimers();
     tutSetFeedback('', false);
     try { TUT.def.restart(); } catch (e) {}
@@ -5023,7 +5167,10 @@
       active: !!TUT.active, idx: TUT.idx, total: steps.length, done: !!TUT.done,
       final: !!(st && st.final), what: TUT.done ? '' : ((st && st.what) || ''),
       why: TUT.done ? '' : ((st && st.why) || ''),
-      count: TUT.done ? '완료' : ((TUT.idx + 1) + ' / ' + steps.length),
+      count: TUT.done ? '완료' : ((TUT.idx + 1) + ' / ' + steps.length + '단계'),
+      tag: (st && !TUT.done && st.tag) || '',
+      stage: tutStageOf(st),
+      pointer: (!TUT.done && st && !st.final) ? (tutPointerLabel(st) || '여기를 누르세요') : '',
       targets: tutEls().length,
       card: !!TUT.card
     };

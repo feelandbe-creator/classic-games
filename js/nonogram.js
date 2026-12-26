@@ -953,42 +953,46 @@
   function tutCellEl(i) { return gridEl.querySelector('.ng-cell[data-i="' + i + '"]'); }
   var tutSteps = [
     {
-      what: '둘째 줄(보통 가운데)의 단서 [5]를 떠올리며, 반짝이는 3번째 줄 가운데 칸을 눌러 칠해 보세요.',
-      why: '3번째 줄의 단서는 5예요. 한 줄이 5칸뿐인데 5칸을 이어서 칠해야 하니, 그 줄의 다섯 칸은 모두 칠해야 한다는 것이 바로 확정돼요.',
+      tag: '칸 칠하기',
+      what: '3번째 줄 옆의 단서 [5]를 보세요. 한 줄이 5칸인데 5칸을 이어서 칠해야 하니, 반짝이는 3번째 줄 가운데 칸을 눌러 칠하세요.',
+      why: '노노그램은 줄 옆 숫자(단서)만큼 이어서 칠하는 퍼즐이에요. 3번째 줄의 단서가 5라면 그 줄의 다섯 칸을 모두 칠해야 한다는 뜻이에요.',
       targetLabel: '3번째 줄 가운데 칸',
       targets: function () { return tutCellEl(12); },
       allow: function (el) { return !!(el && el.closest && el.closest('.ng-cell[data-i="12"]')); },
       done: function () { return state.cells[12] === 1; },
-      wrong: function () { return '지금은 반짝이는 3번째 줄 가운데 칸을 눌러 채워 보세요.'; }
+      wrong: function () { return '지금은 반짝이는 3번째 줄 가운데 칸을 눌러 칠하세요.'; }
     },
     {
-      what: '아래 도구에서 ‘X 표시’ 버튼을 눌러 X 표시 도구로 바꿔 보세요.',
-      why: '칠하지 않을 칸에 X를 표시해 두면 나중에 추리하기 쉬워요. 모바일은 버튼으로 채우기·X 표시를 오가고, PC는 오른쪽 클릭이 X 표시예요.',
-      targetLabel: 'X 표시 버튼',
+      tag: 'X 표시 도구',
+      what: '아래 도구에서 ‘X 표시’ 단추를 눌러 X 표시 도구로 바꾸세요.',
+      why: '칠하지 않을 칸에 X를 표시해 두면 나중에 헷갈리지 않아요. 모바일은 단추로 채우기·X 표시를 오가고, PC는 오른쪽 클릭이 X 표시예요.',
+      targetLabel: 'X 표시 단추',
       targets: function () { return btnCross; },
       allow: function (el) { return !!(el && el.closest && (el.closest('#btn-cross'))); },
       done: function () { return state.tool === 'cross'; },
-      wrong: function () { return '지금은 반짝이는 ‘X 표시’ 버튼을 눌러 보세요.'; }
+      wrong: function () { return '지금은 반짝이는 ‘X 표시’ 단추를 누르세요.'; }
     },
     {
-      what: 'X 표시 도구로 맨 윗줄 왼쪽 끝 칸을 눌러 X를 표시해 보세요.',
-      why: '맨 윗줄의 단서는 [1, 1]이에요. 1칸을 칠하고 한 칸 띄우고 다시 1칸을 칠해야 하니, 왼쪽 끝 모서리처럼 칠하기 어려운 칸에는 X를 미리 표시해 둘 수 있어요.',
+      tag: 'X 표시하기',
+      what: 'X 표시 도구로 맨 윗줄 왼쪽 끝 칸을 눌러 X를 표시하세요.',
+      why: '맨 윗줄의 단서는 [1, 1]이에요. 1칸을 칠하고 한 칸 띄우고 다시 1칸을 칠해야 하니, 왼쪽 끝 모서리처럼 칠하기 어려운 칸에는 미리 X를 표시해 둘 수 있어요.',
       targetLabel: '맨 윗줄 왼쪽 끝 칸',
       targets: function () { return tutCellEl(0); },
       allow: function (el) { return !!(el && el.closest && el.closest('.ng-cell[data-i="0"]')); },
       done: function () { return state.cells[0] === 2; },
-      wrong: function () { return '지금은 반짝이는 맨 윗줄 왼쪽 끝 칸을 눌러 X를 표시해 보세요.'; }
+      wrong: function () { return '지금은 반짝이는 맨 윗줄 왼쪽 끝 칸을 눌러 X를 표시하세요.'; }
     },
     {
-      what: '다시 ‘채우기’ 버튼을 눌러 채우기 도구로 돌아와 보세요.',
-      why: '채우기와 X 표시를 자유롭게 오가며 칸을 표시해요. 완성된 줄은 단서 숫자가 자동으로 회색이 되고, 모든 칸이 정답과 같아지면 숨은 그림이 컬러로 공개돼요.',
-      targetLabel: '채우기 버튼',
+      tag: '채우기 도구',
+      what: '다시 ‘채우기’ 단추를 눌러 채우기 도구로 돌아오세요.',
+      why: '채우기와 X 표시를 자유롭게 오가며 칸을 표시해요. 완성된 줄은 단서 숫자가 회색으로 바뀌고, 모든 칸을 정답과 똑같이 채우면 숨은 그림이 컬러로 나타나요.',
+      targetLabel: '채우기 단추',
       targets: function () { return btnFill; },
       allow: function (el) { return !!(el && el.closest && (el.closest('#btn-fill'))); },
       done: function () { return state.tool === 'fill'; },
-      wrong: function () { return '지금은 반짝이는 ‘채우기’ 버튼을 눌러 보세요.'; }
+      wrong: function () { return '지금은 반짝이는 ‘채우기’ 단추를 누르세요.'; }
     },
-    { final: true, doneText: '단서를 읽고 칸을 채우기, X 표시로 바꾸기, X 표시하기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: '단서를 읽고 칸 칠하기, X 표시로 바꾸기, X 표시하기, 채우기 도구로 돌아오기까지 해 봤어요. 이제 실전 퍼즐에 도전해 보세요!' }
   ];
   MD.tutorial.register({
     game: 'nonogram', steps: tutSteps,

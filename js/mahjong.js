@@ -1388,38 +1388,45 @@
 
   var tutSteps = [
     {
-      what: '왼쪽 끝의 만수 1 패(반짝이는 패)를 눌러 선택해 보세요.',
-      why: '마작은 양옆이 비어 있는 “열린 패”만 고를 수 있어요. 왼쪽 끝에 있는 만수 1 패는 왼쪽이 비어 있어서 지금 고를 수 있는 열린 패예요. (밝게 빛나는 패가 열린 패예요.)',
-      targetLabel: '만수 1 패',
+      tag: '패 고르기',
+      what: '왼쪽 끝의 만수 1 패를 누르세요. 양옆 중 한쪽이 비어 있어 고를 수 있는 패(열린 패)예요.',
+      why: '마작은 양옆 중 한쪽이 비어 있는 패만 고를 수 있어요. 왼쪽 끝에 있는 만수 1 패는 왼쪽이 비어 있어서 지금 고를 수 있답니다. (밝게 빛나는 패가 고를 수 있는 패예요.)',
+      targetLabel: '왼쪽 끝 만수 1 패',
       targets: function () { return tutTile(0); },
       allow: function (el) { return !!(el && el.closest && el.closest('.mj-tile[data-i="0"]')); },
       done: function () { return tutIs(state.selected === 0); },
-      wrong: '지금은 반짝이는 왼쪽 끝 만수 1 패를 눌러 보세요 — 양옆 중 한쪽이 비어 있는 열린 패만 고를 수 있어요.'
+      wrong: '지금은 반짝이는 왼쪽 끝 만수 1 패를 누르세요. 양옆 중 한쪽이 비어 있는 패만 고를 수 있어요.'
     },
     {
-      what: '이제 오른쪽 끝의 만수 1 패를 눌러, 같은 그림 두 패를 맞춰 지워 보세요.',
-      why: '같은 그림의 패 두 장을 차례로 고르면 한 쌍이 되어 사라져요. 오른쪽 끝의 만수 1 패도 오른쪽이 비어 있어 열린 패예요.',
+      tag: '짝 맞추기',
+      what: '이제 오른쪽 끝의 만수 1 패를 누르세요. 같은 그림 두 장이 한 쌍이 되어 사라져요.',
+      why: '같은 그림의 패 두 장을 차례로 누르면 짝이 되어 없어져요. 오른쪽 끝의 만수 1 패도 오른쪽이 비어 있어 고를 수 있어요.',
       targetLabel: '오른쪽 끝 만수 1 패',
       targets: function () { return tutTile(5); },
       allow: function (el) { return !!(el && el.closest && el.closest('.mj-tile[data-i="5"]')); },
       done: function () { return tutIs(!state.present[0] && !state.present[5]); },
-      wrong: '지금은 반짝이는 오른쪽 끝 만수 1 패를 눌러 같은 그림 짝을 지워 보세요.'
+      wrong: '지금은 반짝이는 오른쪽 끝 만수 1 패를 눌러 같은 그림 짝을 지우세요.'
     },
     {
-      what: '가운데 삭수 3 패를 한번 눌러 보세요 — 아무 일도 일어나지 않고 패가 흔들릴 거예요.',
-      why: '가운데 삭수 3 패는 왼쪽(통수 2)과 오른쪽(통수 2)이 모두 다른 패로 막혀 있어요. 마작은 양옆 중 최소 한쪽이 비어 있어야만 고를 수 있어서, 막힌 패는 눌러도 선택되지 않아요.',
+      tag: '막힌 패 눌러 보기',
+      what: '가운데 삭수 3 패를 한번 눌러 보세요. 아무 일도 일어나지 않고 패가 흔들려요.',
+      why: '가운데 삭수 3 패는 왼쪽(통수 2)과 오른쪽(통수 2)이 모두 다른 패로 막혀 있어요. 마작은 양옆 중 한쪽이라도 비어 있어야 고를 수 있어요.',
       targetLabel: '막힌 삭수 3 패',
+      pointer: '눌러서 확인해 보세요',
       targets: function () { return tutTile(2); },
       probe: function (el) { return !!(el && el.closest && el.closest('.mj-tile[data-i="2"]')); },
       onProbe: function () { tutProbed = true; },
       allow: function () { return false; },
       done: function () { return tutIs(tutProbed === true); },
-      wrong: '지금은 반짝이는 가운데 삭수 3 패를 눌러 보세요 — 양옆이 막힌 패는 고를 수 없다는 걸 직접 확인해 봐요.'
+      wrong: '지금은 반짝이는 가운데 삭수 3 패를 눌러 보세요. 양옆이 막힌 패는 고를 수 없다는 걸 직접 확인해 봐요.'
     },
     {
-      what: '아래쪽 위층의 계절 가을 패를 누르고, 이어서 계절 겨울 패를 눌러 두 패를 지워 보세요.',
-      why: '아래층 패 위에 다른 패가 덮여 있으면 위층 패를 먼저 치워야 해요. 또 계절패(봄·여름·가을·겨울)는 그림이 달라도 계절패끼리 짝이 돼요 — 지금은 가을·겨울 두 패가 서로 짝이에요.',
-      targetLabel: '계절 가을 패',
+      tag: '짝 맞추기',
+      what: '아래쪽 위층의 계절 가을 패를 누르고, 이어서 계절 겨울 패를 누르세요. 두 패가 짝이에요.',
+      why: '아래층 패 위에 다른 패가 덮여 있으면 위층 패를 먼저 치워야 해요. 계절패(봄·여름·가을·겨울)는 그림이 달라도 계절패끼리 짝이 돼요.',
+      targetLabel: '계절 가을 패 → 계절 겨울 패',
+      phase: function () { return state.selected === 10 ? 2 : 1; },
+      pointer: function () { return state.selected === 10 ? '② 계절 겨울 패를 누르세요' : '① 계절 가을 패를 누르세요'; },
       targets: function () {
         if (state.selected === 10) return tutTile(11);
         return tutTile(10);
@@ -1431,14 +1438,17 @@
       },
       done: function () { return tutIs(!state.present[10] && !state.present[11]); },
       wrong: function () {
-        if (state.selected === 10) return '이제 반짝이는 계절 겨울 패를 눌러 보세요 — 그림은 달라도 같은 계절 무리라 짝이 돼요.';
-        return '지금은 반짝이는 위층의 계절 가을 패를 눌러 보세요 — 아래층 패를 열려면 덮고 있는 위층 패부터 치워야 해요.';
+        if (state.selected === 10) return '이제 반짝이는 계절 겨울 패를 누르세요. 그림은 달라도 같은 계절 무리라 짝이 돼요.';
+        return '지금은 반짝이는 위층의 계절 가을 패를 먼저 누르세요. 아래층 패를 열려면 덮고 있는 위층 패부터 치워야 해요.';
       }
     },
     {
-      what: '아래쪽 양 끝의 화패 매(梅)와 난(蘭)을 차례로 눌러 지워 보세요.',
-      why: '화패(梅·蘭·菊·竹)는 그림이 달라도 꽃 무리끼리 짝이 돼요. 양 끝의 꽃패를 치우면 그 사이에 있던 계절 봄·여름 패도 양옆이 트여 열린 패가 돼요.',
-      targetLabel: '화패 매(梅)',
+      tag: '짝 맞추기',
+      what: '아래쪽 양 끝의 꽃패 매(梅)와 난(蘭)을 차례로 눌러 지우세요.',
+      why: '꽃패(매·난·국·죽)는 그림이 달라도 꽃패끼리 짝이 돼요. 양 끝 꽃패를 치우면 그 사이에 있던 계절 봄·여름 패도 양옆이 트여 고를 수 있게 돼요.',
+      targetLabel: '화패 매(梅) → 화패 난(蘭)',
+      phase: function () { return state.selected === 6 ? 2 : 1; },
+      pointer: function () { return state.selected === 6 ? '② 꽃패 난(蘭)을 누르세요' : '① 꽃패 매(梅)를 누르세요'; },
       targets: function () {
         if (state.selected === 6) return tutTile(9);
         return tutTile(6);
@@ -1450,11 +1460,11 @@
       },
       done: function () { return tutIs(!state.present[6] && !state.present[9]); },
       wrong: function () {
-        if (state.selected === 6) return '이제 반짝이는 화패 난(蘭)을 눌러 보세요 — 그림은 달라도 같은 꽃 무리라 짝이 돼요.';
-        return '지금은 반짝이는 화패 매(梅)를 눌러 보세요.';
+        if (state.selected === 6) return '이제 반짝이는 꽃패 난(蘭)을 누르세요. 그림은 달라도 같은 꽃 무리라 짝이 돼요.';
+        return '지금은 반짝이는 꽃패 매(梅)를 먼저 누르세요.';
       }
     },
-    { final: true, doneText: '열린 패 고르기, 같은 그림 짝 지우기, 양옆이 막힌 패는 고를 수 없다는 점, 위층 패 먼저 치우기, 화패·계절패는 같은 무리끼리 짝이 된다는 점까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: '고를 수 있는 패 고르기, 같은 그림 짝 지우기, 막힌 패는 고를 수 없다는 점, 위층 패 먼저 치우기, 계절패·꽃패는 같은 무리끼리 짝이 된다는 점까지 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
   ];
 
   MD.tutorial.register({

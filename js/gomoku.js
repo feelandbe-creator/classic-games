@@ -1296,56 +1296,61 @@
 
   var tutSteps = [
     {
-      what: '반짝이는 가운데 교차점(H8)을 눌러 흑돌을 놓아 보세요.',
-      why: '오목은 가로·세로·대각선 어느 방향으로든 5목(돌 5개 연속)을 먼저 만드는 사람이 이겨요. 첫 수는 사방으로 길을 열어 주는 가운데(천원)가 가장 좋아요.',
+      tag: '돌 놓기',
+      what: '반짝이는 판 한가운데(H8)를 눌러 검은 돌을 놓으세요.',
+      why: '오목은 가로·세로·대각선 어느 쪽이든 내 돌 5개를 먼저 이으면 이겨요. 첫 수는 사방으로 길을 열 수 있는 한가운데가 좋아요.',
       targetLabel: '가운데 교차점(H8)',
       targets: function () { return tutBusy ? [] : tutPt(7, 7); },
       allow: function (el) { return !tutBusy && !!(el && el.closest && el.closest('.go-pt[data-r="7"][data-c="7"]')); },
       done: function () { return tutIs(state.grid[tutCellOf(7, 7)] === BLACK); },
       onDone: function () { tutWhiteReply(12, 5); },
-      wrong: function () { return tutBusy ? '잠시만요 — 상대(백)가 응수하고 있어요.' : '지금은 반짝이는 가운데 교차점(H8)을 눌러 흑돌을 놓아 보세요.'; }
+      wrong: function () { return tutBusy ? '잠시만요. 상대(흰 돌)가 두는 중이에요.' : '지금은 반짝이는 가운데 칸(H8)을 눌러 검은 돌을 놓으세요.'; }
     },
     {
-      what: 'H8 바로 오른쪽 교차점(I8)을 눌러 흑돌을 한 개 더 놓아 보세요.',
-      why: '가로로 두 개가 이어졌어요(2목). 이어서 세 개가 되면 상대는 양쪽 끝 중 한 곳을 막을 수밖에 없어요 — 이렇게 양쪽 끝이 트인 3목을 “열린 3”이라고 해요.',
+      tag: '돌 놓기',
+      what: 'H8 바로 오른쪽 칸(I8)을 눌러 검은 돌을 한 개 더 놓으세요.',
+      why: '가로로 두 개가 이어졌어요(2목). 세 개가 이어지면 상대는 양쪽 끝 중 한 곳을 막을 수밖에 없어요.',
       targetLabel: 'I8 교차점',
       targets: function () { return tutBusy ? [] : tutPt(7, 8); },
       allow: function (el) { return !tutBusy && !!(el && el.closest && el.closest('.go-pt[data-r="7"][data-c="8"]')); },
       done: function () { return tutIs(state.grid[tutCellOf(7, 8)] === BLACK); },
       onDone: function () { tutWhiteReply(13, 5); },
-      wrong: function () { return tutBusy ? '잠시만요 — 상대(백)가 응수하고 있어요.' : '지금은 반짝이는 H8 바로 오른쪽 교차점(I8)을 눌러 보세요.'; }
+      wrong: function () { return tutBusy ? '잠시만요. 상대(흰 돌)가 두는 중이에요.' : '지금은 반짝이는 H8 바로 오른쪽 칸(I8)을 누르세요.'; }
     },
     {
-      what: 'H8 바로 왼쪽 교차점(G8)을 눌러 열린 3목을 완성해 보세요.',
-      why: '흑돌 세 개가 가로로 이어지고 양쪽 끝이 모두 비었어요 — 열린 3이에요. 다음에 어느 쪽 끝에 두어도 열린 4가 되어 이길 수 있어요.',
+      tag: '3목 만들기',
+      what: 'H8 바로 왼쪽 칸(G8)을 눌러 가로로 3목을 만드세요.',
+      why: '검은 돌 세 개가 가로로 이어지고 양쪽 끝이 모두 비었어요. 이렇게 양쪽 끝이 뚫린 3목은 다음 수에 어느 쪽 끝에 두어도 이길 수 있어 상대가 막기 어려워요.',
       targetLabel: 'G8 교차점',
       targets: function () { return tutBusy ? [] : tutPt(7, 6); },
       allow: function (el) { return !tutBusy && !!(el && el.closest && el.closest('.go-pt[data-r="7"][data-c="6"]')); },
       done: function () { return tutIs(state.grid[tutCellOf(7, 6)] === BLACK); },
       onDone: function () { tutWhiteReply(14, 5); },
-      wrong: function () { return tutBusy ? '잠시만요 — 상대(백)가 응수하고 있어요.' : '지금은 반짝이는 H8 바로 왼쪽 교차점(G8)을 눌러 열린 3목을 만들어 보세요.'; }
+      wrong: function () { return tutBusy ? '잠시만요. 상대(흰 돌)가 두는 중이에요.' : '지금은 반짝이는 H8 바로 왼쪽 칸(G8)을 눌러 3목을 만드세요.'; }
     },
     {
-      what: '아래쪽의 흰 돌 세 개(세로 3목)를 막아 보세요 — 반짝이는 교차점(F12)을 눌러 흑돌을 놓으세요.',
-      why: '상대(백)가 세로로 3목을 만들었어요. 아래쪽 끝은 판의 벽이라 더 뻗을 수 없고, 위쪽 끝(F12) 한 곳만 막으면 4목이 되지 못해요. 이렇게 상대가 4목을 만들기 전에 끝을 막는 것이 방어예요.',
+      tag: '상대 막기',
+      what: '아래쪽의 흰 돌 세 개(세로 3목)를 막으세요. 반짝이는 칸(F12)을 눌러 검은 돌을 놓으세요.',
+      why: '상대(흰 돌)가 세로로 3목을 만들었어요. 아래쪽 끝은 판의 벽이라 더 뻗을 수 없고, 위쪽 끝 F12 한 곳만 막으면 4목이 되지 못해요.',
       targetLabel: 'F12 교차점',
       targets: function () { return tutBusy ? [] : tutPt(11, 5); },
       allow: function (el) { return !tutBusy && !!(el && el.closest && el.closest('.go-pt[data-r="11"][data-c="5"]')); },
       done: function () { return tutIs(state.grid[tutCellOf(11, 5)] === BLACK); },
       onDone: function () { tutBusy = false; state.turn = BLACK; render(); },
-      wrong: function () { return tutBusy ? '잠시만요 — 상대(백)가 응수하고 있어요.' : '지금은 반짝이는 아래쪽 흰 돌 3목의 위쪽 끝(F12)을 눌러 막아 보세요.'; }
+      wrong: function () { return tutBusy ? '잠시만요. 상대(흰 돌)가 두는 중이에요.' : '지금은 반짝이는 아래쪽 흰 돌 3목의 위쪽 끝(F12)을 눌러 막으세요.'; }
     },
     {
-      what: 'J8 교차점을 눌러 양쪽 끝이 모두 열린 4목을 만들어 보세요.',
-      why: '양 끝이 모두 비어 있는 “열린 4”를 만들면 이겼어요 — 상대가 한쪽을 막아도 다른 쪽에 5목을 완성할 수 있어요. 참고로 렌주룰에서는 흑이 한 수로 열린 3 두 개(3-3)나 4 두 개(4-4)를 만드는 수는 금수(둘 수 없는 자리)예요.',
+      tag: '결정타 놓기',
+      what: 'J8 칸을 눌러 양쪽 끝이 모두 열린 4목을 만드세요.',
+      why: '양쪽 끝이 모두 비어 있는 4목을 만들면 이겨요. 상대가 한쪽을 막아도 다른 쪽에 5목을 완성할 수 있어요. (참고로 렌주룰에서는 검은 돌이 한 수로 양쪽 끝이 뚫린 3을 두 개 만들거나 4를 두 개 만드는 자리는 둘 수 없어요.)',
       targetLabel: 'J8 교차점',
       targets: function () { return tutBusy ? [] : tutPt(7, 9); },
       allow: function (el) { return !tutBusy && !!(el && el.closest && el.closest('.go-pt[data-r="7"][data-c="9"]')); },
       done: function () { return tutIs(state.grid[tutCellOf(7, 9)] === BLACK); },
       onDone: function () { tutBusy = false; },
-      wrong: function () { return tutBusy ? '잠시만요 — 상대(백)가 응수하고 있어요.' : '지금은 반짝이는 J8 교차점을 눌러 열린 4목을 만들어 보세요.'; }
+      wrong: function () { return tutBusy ? '잠시만요. 상대(흰 돌)가 두는 중이에요.' : '지금은 반짝이는 J8 칸을 눌러 양쪽 끝이 열린 4목을 만드세요.'; }
     },
-    { final: true, doneText: '돌 두기, 열린 3 만들기, 상대 3목 막기, 열린 4(결정타) 만들기와 렌주룰 금수까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: '돌 놓기, 양쪽 끝이 뚫린 3목 만들기, 상대 3목 막기, 양쪽 끝이 뚫린 4목 만들기까지 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
   ];
 
   MD.tutorial.register({

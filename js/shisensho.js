@@ -1399,9 +1399,12 @@
 
   var tutSteps = [
     {
-      what: '바로 옆에 붙어 있는 같은 패 두 장(1번째 줄 맨 왼쪽의 만수 1)을 차례로 눌러 지워 보세요.',
-      why: '사천성은 같은 패 두 장을 2번 이하로 꺾이는 길(직선 · 1번 꺾임 · 2번 꺾임)로 이으면 지울 수 있어요. 옆에 붙어 있으면 사이에 아무것도 없으니 곧바로 직선으로 이어져요.',
+      tag: '짝 맞추기',
+      what: '바로 옆에 붙어 있는 만수 1 두 장(1번째 줄 맨 왼쪽)을 차례로 눌러 지우세요.',
+      why: '사천성은 같은 패 두 장을 2번 이하로 꺾이는 길(직선·1번 꺾임·2번 꺾임)로 이으면 지울 수 있어요. 옆에 붙어 있으면 사이에 아무것도 없어 곧바로 직선으로 이어져요.',
       targetLabel: '만수 1 패',
+      phase: function () { return state.selected === 0 ? 2 : 1; },
+      pointer: function () { return state.selected === 0 ? '② 옆의 만수 1 패를 누르세요' : '① 만수 1 패를 누르세요'; },
       targets: function () {
         if (state.selected === 0) return tutTile(1);
         return tutTile(0);
@@ -1413,14 +1416,17 @@
       },
       done: function () { return tutIs(!state.present[0] && !state.present[1]); },
       wrong: function () {
-        if (state.selected === 0) return '이제 반짝이는 바로 옆 만수 1 패를 눌러 두 패를 지워 보세요.';
-        return '지금은 반짝이는 1번째 줄 맨 왼쪽의 만수 1 패를 먼저 눌러 보세요.';
+        if (state.selected === 0) return '이제 반짝이는 바로 옆 만수 1 패를 눌러 두 패를 지우세요.';
+        return '지금은 반짝이는 1번째 줄 맨 왼쪽의 만수 1 패를 먼저 누르세요.';
       }
     },
     {
-      what: '2번째 줄 양 끝의 통수 2 두 패를 차례로 눌러 보세요.',
-      why: '두 패 사이를 가로로 곧게 막고 있어서 직선으로는 못 이어요. 그렇지만 빈칸이 뻥 뚫린 3번째 줄로 내려갔다가 올라오면 — 딱 2번 꺾이는 길로 이어져요. 이렇게 2번 이하로 꺾이면 지울 수 있어요.',
+      tag: '2번 꺾어 잇기',
+      what: '2번째 줄 양 끝의 통수 2 두 패를 차례로 눌러 지우세요.',
+      why: '두 패 사이를 다른 패들이 가로로 막고 있어서 직선으로는 못 이어요. 그렇지만 빈칸이 뻥 뚫린 3번째 줄로 내려갔다가 올라오면 딱 2번 꺾이는 길로 이어져요.',
       targetLabel: '통수 2 패',
+      phase: function () { return state.selected === 6 ? 2 : 1; },
+      pointer: function () { return state.selected === 6 ? '② 맨 오른쪽 통수 2 패를 누르세요' : '① 맨 왼쪽 통수 2 패를 누르세요'; },
       targets: function () {
         if (state.selected === 6) return tutTile(10);
         return tutTile(6);
@@ -1432,14 +1438,17 @@
       },
       done: function () { return tutIs(!state.present[6] && !state.present[10]); },
       wrong: function () {
-        if (state.selected === 6) return '이제 반짝이는 2번째 줄 맨 오른쪽의 통수 2 패를 눌러 보세요 — 3번째 줄로 돌아가면 2번 꺾임으로 이어져요.';
-        return '지금은 반짝이는 2번째 줄 맨 왼쪽의 통수 2 패를 먼저 눌러 보세요.';
+        if (state.selected === 6) return '이제 반짝이는 2번째 줄 맨 오른쪽의 통수 2 패를 누르세요. 3번째 줄로 돌아가면 2번 꺾임으로 이어져요.';
+        return '지금은 반짝이는 2번째 줄 맨 왼쪽의 통수 2 패를 먼저 누르세요.';
       }
     },
     {
-      what: '1번째 줄 가운데의 삭수 3 패를 누르고, 4번째 줄 가운데의 같은 삭수 3 패를 눌러 보세요 — 이어지지 않는다는 안내가 나올 거예요.',
-      why: '이 두 삭수 3 패는 세로로 곧게 이어져 있지만, 사이를 다른 패(통수 4)가 막고 있어요. 돌아가려 해도 3번 이상 꺾어야 해서 지울 수 없어요 — 사천성은 2번 꺾임까지만 길로 인정해요.',
+      tag: '막힌 짝 확인',
+      what: '1번째 줄 가운데의 삭수 3 패를 누르고, 이어서 4번째 줄 가운데의 같은 삭수 3 패를 누르세요. 이어지지 않는다는 안내가 나올 거예요.',
+      why: '두 삭수 3 패는 세로로 곧게 이어져 있지만 사이를 다른 패(통수 4)가 막고 있어요. 돌아가려 해도 3번 이상 꺾어야 해서 지울 수 없어요. 사천성은 2번 꺾임까지만 길로 인정해요.',
       targetLabel: '가운데 삭수 3 패',
+      phase: function () { return state.selected === 3 ? 2 : 1; },
+      pointer: function () { return state.selected === 3 ? '② 4번째 줄 삭수 3 패를 눌러 보세요' : '① 1번째 줄 삭수 3 패를 누르세요'; },
       targets: function () {
         if (state.selected === 3) return tutTile(21);
         return tutTile(3);
@@ -1455,43 +1464,57 @@
       allow: function () { return false; },
       done: function () { return tutIs(tutTried === true); },
       wrong: function () {
-        if (state.selected === 3) return '이제 반짝이는 4번째 줄 가운데의 삭수 3 패를 눌러 보세요 — 길이 막혀 있다는 안내가 나와요.';
-        return '지금은 반짝이는 1번째 줄 가운데의 삭수 3 패를 먼저 눌러 보세요.';
+        if (state.selected === 3) return '이제 반짝이는 4번째 줄 가운데의 삭수 3 패를 누르세요. 길이 막혀 있다는 안내가 나와요.';
+        return '지금은 반짝이는 1번째 줄 가운데의 삭수 3 패를 먼저 누르세요.';
       }
     },
     {
-      what: '막고 있는 통수 4 두 패를 먼저 지운 뒤(1번째 줄 오른쪽 ↔ 2번째 줄 가운데), 길이 열린 삭수 3 두 패를 눌러 지워 보세요.',
-      why: '길을 막고 있는 중간 패를 먼저 지우면, 세로로 곧게 이어지던 삭수 3 두 패가 이제 직선으로 이어져 지울 수 있어요. 막혔을 때는 이렇게 “가운데를 막은 패부터” 치우는 게 사천성의 기본 전략이에요.',
+      tag: '막은 패부터 치우기',
+      what: '길을 막고 있는 통수 4 두 패를 먼저 지우세요. 2번째 줄 가운데 패를 누르고, 이어서 1번째 줄 오른쪽 패를 누르면 돼요.',
+      why: '길을 막은 중간 패를 먼저 치우면, 세로로 곧게 이어지던 삭수 3 두 패가 이제 직선으로 이어져 지울 수 있어요. 막혔을 때는 이렇게 ‘가운데를 막은 패부터’ 치우는 게 사천성의 기본 요령이에요.',
       targetLabel: '통수 4 패',
+      phase: function () { return state.selected === 9 ? 2 : 1; },
+      pointer: function () { return state.selected === 9 ? '② 1번째 줄 오른쪽 통수 4 패를 누르세요' : '① 2번째 줄 가운데 통수 4 패를 누르세요'; },
       targets: function () {
-        if (state.present[9] && state.present[4]) {
-          if (state.selected === 9) return tutTile(4);
-          return tutTile(9);
-        }
+        if (state.selected === 9) return tutTile(4);
+        return tutTile(9);
+      },
+      allow: function (el) {
+        if (!el || !el.closest) return false;
+        if (state.selected === 9) return !!el.closest('.ss-tile[data-i="4"]');
+        return !!el.closest('.ss-tile[data-i="9"]');
+      },
+      enter: function () { if (state.selected != null) { state.selected = null; refresh(); } },
+      done: function () { return tutIs(!state.present[9] && !state.present[4]); },
+      wrong: function () {
+        if (state.selected === 9) return '이제 반짝이는 1번째 줄 오른쪽의 통수 4 패를 눌러 지우세요. 2번 꺾임 길로 이어져요.';
+        return '지금은 반짝이는 2번째 줄 가운데의 통수 4 패를 먼저 누르세요. 길을 막은 패를 먼저 치워요.';
+      }
+    },
+    {
+      tag: '길 열린 짝 지우기',
+      what: '길이 열렸어요. 이제 1번째 줄 가운데의 삭수 3 패를 누르고, 이어서 4번째 줄 가운데의 삭수 3 패를 눌러 지우세요.',
+      why: '사이를 막던 통수 4 패가 사라져 이제 세로로 곧게 이어져요. 사천성은 같은 패 두 장을 2번 이하로 꺾이는 길로 이으면 지울 수 있어요. 이제는 꺾지 않고 직선으로 이어져요.',
+      targetLabel: '가운데 삭수 3 패',
+      phase: function () { return state.selected === 3 ? 2 : 1; },
+      pointer: function () { return state.selected === 3 ? '② 4번째 줄 삭수 3 패를 누르세요' : '① 1번째 줄 삭수 3 패를 누르세요'; },
+      targets: function () {
         if (state.selected === 3) return tutTile(21);
         return tutTile(3);
       },
       allow: function (el) {
         if (!el || !el.closest) return false;
-        if (state.present[9] && state.present[4]) {
-          if (state.selected === 9) return !!el.closest('.ss-tile[data-i="4"]');
-          return !!el.closest('.ss-tile[data-i="9"]');
-        }
         if (state.selected === 3) return !!el.closest('.ss-tile[data-i="21"]');
         return !!el.closest('.ss-tile[data-i="3"]');
       },
       enter: function () { if (state.selected != null) { state.selected = null; refresh(); } },
       done: function () { return tutIs(!state.present[3] && !state.present[21]); },
       wrong: function () {
-        if (state.present[9] && state.present[4]) {
-          if (state.selected === 9) return '이제 반짝이는 1번째 줄 오른쪽의 통수 4 패를 눌러 지워 보세요 — 2번 꺾임 길로 이어져요.';
-          return '지금은 반짝이는 2번째 줄 가운데의 통수 4 패를 먼저 눌러 보세요 — 길을 막은 패를 먼저 치워요.';
-        }
-        if (state.selected === 3) return '이제 길이 열린 반짝이는 4번째 줄 가운데의 삭수 3 패를 눌러 지워 보세요 — 이제는 직선으로 이어져요.';
-        return '지금은 반짝이는 1번째 줄 가운데의 삭수 3 패를 눌러 보세요.';
+        if (state.selected === 3) return '이제 반짝이는 4번째 줄 가운데의 삭수 3 패를 눌러 지우세요. 이제는 직선으로 이어져요.';
+        return '지금은 반짝이는 1번째 줄 가운데의 삭수 3 패를 먼저 누르세요.';
       }
     },
-    { final: true, doneText: '붙은 짝 지우기, 2번 꺾임으로 이어지는 길 찾기, 3번 이상 꺾이면 막힌다는 점, 막은 패부터 치우기까지 모두 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
+    { final: true, doneText: '붙은 짝 지우기, 2번 꺾어 이어지는 길 찾기, 3번 이상 꺾이면 막힌다는 점, 막은 패부터 치우기까지 해 봤어요. 이제 실전 한 판을 시작해 보세요!' }
   ];
 
   MD.tutorial.register({
