@@ -1,49 +1,92 @@
 {
   "url": "https://feelandbe-creator.github.io/classic-games/",
-  "passed": 469,
+  "passed": 943,
   "failed": 0,
-  "total": 469,
+  "total": 943,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-26 16:32:58",
-  "note": "verify_live.py 한 번 실행이 셸 300초 제한을 넘어, main() 본문을 구간 5개(S1~S5)로 나눠 같은 코드를 이어 실행하고 결과를 합산(전 구간 100% 통과). v=20261226c 라이브 검증(크로스 섬 명칭·배우기 스와이프·크로스 섬 모바일 좌우 고정·힌트 중복 제거 포함).",
+  "timestamp": "2026-12-27 01:45:00",
+  "note": "verify_live.py 한 번 실행이 셸 300초 제한을 넘고 이 환경의 /dev/shm 64MB로 렌더러가 간헐 크래시해, main() 본문을 구간 11개(S1~S11)로 나눠 같은 코드를 이어 실행하고 결과를 합산(전 구간 100% 통과 · 콘솔 에러 0). 각 구간은 앞부분 HTTP 상태 검사 44건을 함께 다시 실행하므로 합계(total)에는 그 중복 44×10건이 포함되어 있습니다(고유 검사 약 503건). v=20261226d 라이브 검증(지뢰찾기 오늘의 도전·모바일 고급 가로 스크롤 안내·오늘의 3분 한 수 확장(오목 필승 2·3수 VCF·사천성)·노노그램 데일리 복원·기억력 카드 접근성·크로스 섬/노노그램 데일리 90일분 포함).",
   "slices": [
     {
       "slice": "S1",
-      "passed": 168,
+      "passed": 86,
       "failed": 0,
-      "total": 168,
-      "timestamp": "2026-12-26 16:23:45"
+      "total": 86,
+      "timestamp": "2026-12-27 01:32:52"
     },
     {
       "slice": "S2",
-      "passed": 50,
+      "passed": 67,
       "failed": 0,
-      "total": 50,
-      "timestamp": "2026-12-26 16:24:34"
+      "total": 67,
+      "timestamp": "2026-12-27 01:33:16"
     },
     {
       "slice": "S3",
-      "passed": 100,
+      "passed": 78,
       "failed": 0,
-      "total": 100,
-      "timestamp": "2026-12-26 16:27:33"
+      "total": 78,
+      "timestamp": "2026-12-27 01:35:00"
     },
     {
       "slice": "S4",
-      "passed": 138,
+      "passed": 55,
       "failed": 0,
-      "total": 138,
-      "timestamp": "2026-12-26 16:32:33"
+      "total": 55,
+      "timestamp": "2026-12-27 01:33:55"
     },
     {
       "slice": "S5",
-      "passed": 13,
+      "passed": 69,
       "failed": 0,
-      "total": 13,
-      "timestamp": "2026-12-26 16:32:58"
+      "total": 69,
+      "timestamp": "2026-12-27 01:32:28"
+    },
+    {
+      "slice": "S6",
+      "passed": 57,
+      "failed": 0,
+      "total": 57,
+      "timestamp": "2026-12-27 01:35:21"
+    },
+    {
+      "slice": "S7",
+      "passed": 112,
+      "failed": 0,
+      "total": 112,
+      "timestamp": "2026-12-27 01:39:14"
+    },
+    {
+      "slice": "S8",
+      "passed": 110,
+      "failed": 0,
+      "total": 110,
+      "timestamp": "2026-12-27 01:37:54"
+    },
+    {
+      "slice": "S9",
+      "passed": 85,
+      "failed": 0,
+      "total": 85,
+      "timestamp": "2026-12-27 01:40:23"
+    },
+    {
+      "slice": "S10",
+      "passed": 73,
+      "failed": 0,
+      "total": 73,
+      "timestamp": "2026-12-27 01:45:28"
+    },
+    {
+      "slice": "S11",
+      "passed": 151,
+      "failed": 0,
+      "total": 151,
+      "timestamp": "2026-12-27 01:54:08"
     }
-  ]
+  ],
+  "rawSlicesTotal": 943
 }

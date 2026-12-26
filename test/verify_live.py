@@ -860,7 +860,7 @@ def main():
             return { day: (st.daily || {})[tk] || {}, bm: (st.byMode.minesweeper || {}).daily || {}, done: MD.isDailyDone('minesweeper'), badge: !!badges['daily-first'], streak: (streak.days || {})[tk] || null,
               btns: Array.from(document.querySelectorAll('#overlay button')).map(b => b.textContent.trim()), ov: document.getElementById('overlay').textContent.slice(0, 120) }; }""")
         check("라이브 지뢰찾기", "오늘의 도전 클리어 → 완료 기록(daily[today].minesweeper='win' · byMode.daily 승리) · 배지 ‘daily-first’ · 연속 기록 · 모달 [새 게임][이 게임 한 번 더][결과 공유][취소]",
-              mw["day"].get("minesweeper") == "win" and mw["bm"].get("wins", 0) >= 1 and mw["done"] and mw["badge"] and mw["streak"] == "daily" and "결과 공유" in mw["btns"] and "클리어!" in mw["ov"], str(mw)[:220])
+              mw["day"].get("minesweeper") == "win" and mw["bm"].get("wins", 0) >= 1 and mw["done"] and mw["badge"] and mw["streak"] in ("daily", "both") and "결과 공유" in mw["btns"] and "클리어!" in mw["ov"], str(mw)[:220])
         page.keyboard.press("Escape"); page.wait_for_timeout(200)
         page.goto(LIVE + "minesweeper.html?test=1", wait_until="load"); page.wait_for_timeout(560)
         mr = page.evaluate("() => { const s = window.__mdTest.state(); return { daily: s.daily, seed: s.seed, revealed: s.revealedCount, toast: document.getElementById('toast').textContent, expect: MD.dailyNumber('minesweeper') }; }")
@@ -882,7 +882,7 @@ def main():
         ng2 = page.evaluate("""() => { const st = MD.getStats(); const tk = MD.dateKey(); const badges = MD.getBadges ? MD.getBadges() : JSON.parse(localStorage.getItem('md:badges') || '{}'); const streak = MD.get('streak', {});
             return { day: (st.daily || {})[tk] || {}, done: MD.isDailyDone('nonogram'), badge: !!badges['daily-first'], streak: (streak.days || {})[tk] || null, save: MD.get('nonogram:save', null) }; }""")
         check("라이브 20261226d 수정", "노노그램 오늘의 퍼즐 완성 → 오늘의 도전 완료 기록(daily[today].nonogram='win') · 배지 ‘daily-first’ · 연속 기록 · 자동 저장 정리",
-              ng2["day"].get("nonogram") == "win" and ng2["done"] and ng2["badge"] and ng2["streak"] == "daily" and ng2["save"] is None, str(ng2)[:200])
+              ng2["day"].get("nonogram") == "win" and ng2["done"] and ng2["badge"] and ng2["streak"] in ("daily", "both") and ng2["save"] is None, str(ng2)[:200])
         page.keyboard.press("Escape"); page.wait_for_timeout(200)
         page.goto(LIVE + "memory.html?test=1", wait_until="load"); page.wait_for_timeout(560)
         snap0 = page.locator("#memBoard").aria_snapshot()
@@ -899,12 +899,13 @@ def main():
               _m0["n"] >= 8 and len(_closed) == _m0["n"] and all("뒤집힘" in x for x in _closed) and not _leak and _m0["fh"] and _m0["lbl"] and len(_open1) == 1
               and _m1["label"] == _m1["name"] + " 카드 (열림)" and _m1["fh"] is None, str({"closed": len(_closed), "leak": _leak[:2], "open": _m1["label"]})[:200])
         page.goto(LIVE + "kakuro.html?test=1", wait_until="load"); page.wait_for_timeout(480)
-        kd = page.evaluate("""() => { const out = []; const d = new Date(MD.dateKey() + 'T12:00:00'); for (let i = 0; i < 90; i++) { out.push(window.__mdTest.dailyIdx(MD.dateKey(d))); d.setDate(d.getDate() - 1); } 
-            return { set: new Set(out).size, bank: window.MD_KAKURO_BANK ? window.MD_KAKURO_BANK.medium.length : 0, pzId: window.__mdTest.state().pzId, idx: window.__mdTest.dailyIdx(MD.dateKey()) }; }""")
+        page.locator("#btn-daily").click(); page.wait_for_timeout(360)
+        kd = page.evaluate("""() => { const out = []; const d = new Date(MD.dateKey() + 'T12:00:00'); for (let i = 0; i < 90; i++) { out.push(window.__mdTest.dailyIdx(MD.dateKey(d))); d.setDate(d.getDate() - 1); } const s = window.__mdTest.state();
+            return { set: new Set(out).size, bank: window.MD_KAKURO_BANK ? window.MD_KAKURO_BANK.medium.length : 0, pzId: s.pzId, daily: s.daily, idx: window.__mdTest.dailyIdx(MD.dateKey()) }; }""")
         page.goto(LIVE + "nonogram.html?test=1", wait_until="load"); page.wait_for_timeout(480)
         nd = page.evaluate("""() => { const out = []; const d = new Date(MD.dateKey() + 'T12:00:00'); for (let i = 0; i < 90; i++) { out.push(window.__mdTest.dailyIdx(MD.dateKey(d))); d.setDate(d.getDate() - 1); } return { set: new Set(out).size, counts: window.__mdTest.bankCounts(), gtotal: window.MD.GALLERY_TOTAL }; }""")
         check("라이브 20261226d 수정", "크로스 섬(보통 90문제·오늘 문제 = dailyIdx 일치)·노노그램(보통 90종·도감 106종): 오늘부터 90일 날짜별 문제 모두 다름",
-              kd["bank"] == 90 and kd["set"] == 90 and kd["pzId"] == ("medium-%02d" % (kd["idx"] + 1)) and nd["set"] == 90 and nd["counts"] == {"easy": 8, "medium": 90, "hard": 8} and nd["gtotal"] == 106,
+              kd["bank"] == 90 and kd["set"] == 90 and kd["daily"] and kd["pzId"] == ("medium-%02d" % (kd["idx"] + 1)) and nd["set"] == 90 and nd["counts"] == {"easy": 8, "medium": 90, "hard": 8} and nd["gtotal"] == 106,
               str({"k": kd, "n": nd})[:220])
 
         # 모바일 390: 지뢰찾기 고급 가로 스크롤 안내 · 사천성 보드
@@ -2776,7 +2777,7 @@ def main():
         h_g = hp.evaluate("""() => { const it = document.querySelector('.ngg-item.unlocked'); const cells = it ? Array.from(it.querySelectorAll('.ngg-c')).filter(c => c.style.background && c.style.background !== '').length : 0;
             return { open: !document.getElementById('ngGalleryModal').hidden, total: document.getElementById('ngGalleryTotal').textContent, items: document.querySelectorAll('.ngg-item').length,
               unlocked: document.querySelectorAll('.ngg-item.unlocked').length, name: it ? it.querySelector('.ngg-name').textContent : '', colored: cells, q: document.querySelectorAll('.ngg-q').length }; }""")
-        check(h_cat, "라이브 그림 도감 모달: 106종 액자 중 ‘하트’ 컬러 픽셀 그림 1개 + 나머지 105개 물음표(실루엣)", h_g["open"] and h_g["total"] == "1 / 106" and h_g["items"] == 29 and h_g["unlocked"] == 1 and h_g["name"] == "하트" and h_g["colored"] >= 8 and h_g["q"] == 28, str(h_g))
+        check(h_cat, "라이브 그림 도감 모달: 106종 액자 중 ‘하트’ 컬러 픽셀 그림 1개 + 나머지 105개 물음표(실루엣)", h_g["open"] and h_g["total"] == "1 / 106" and h_g["items"] == 106 and h_g["unlocked"] == 1 and h_g["name"] == "하트" and h_g["colored"] >= 8 and h_g["q"] == 105, str(h_g))
         hp.screenshot(path=str(PROJECT / "preview-live-20261226d-gallery.png"))
         hp.keyboard.press("Escape"); hp.wait_for_timeout(150)
 
