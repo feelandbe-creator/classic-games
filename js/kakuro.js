@@ -261,7 +261,7 @@
     var land = MD.landscapeCompact && MD.landscapeCompact();
     var mobile = vw <= 720;
     var n = state.n;
-    var availW = land ? (vw - 170) : (mobile ? Math.min(vw - 24, 560) : Math.min(vw - 330, 640));
+    var availW = land ? (vw - 170) : (mobile ? Math.min(vw - 44, 560) : Math.min(vw - 330, 640));
     var top = 0;
     try { top = gridEl.getBoundingClientRect().top + (window.scrollY || 0); } catch (e) { top = 0; }
     var availH = land ? (vh - 16) : Math.max(220, vh - Math.min(top, vh * 0.5) - (mobile ? 230 : 90));
