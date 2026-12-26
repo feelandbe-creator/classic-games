@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""카쿠로(Kakuro) 퍼즐 뱅크 생성기 — v=20261226b
+"""크로스 섬(Cross Sums) 퍼즐 뱅크 생성기 — v=20261226b
 
 실행: python3 projects/classic-games/tools/build_kakuro_puzzles.py
 출력: projects/classic-games/js/kakuro-puzzles.js  (window.MD_KAKURO_BANK)
@@ -339,7 +339,7 @@ def load_existing():
 
 
 def save_bank(bank):
-    OUT.write_text("// 카쿠로(Kakuro) 퍼즐 뱅크 — tools/build_kakuro_puzzles.py 로 생성·검증\n"
+    OUT.write_text("// 크로스 섬(Cross Sums) 퍼즐 뱅크 — tools/build_kakuro_puzzles.py 로 생성·검증\n"
                    "// (유일해: 백트래킹 솔버로 확인 · 논리 풀이 가능: 조합 후보 소거 전파로 끝까지 풀림)\n"
                    "// 각 항목: { id, n(격자 크기), black[1=검은 단서 칸], sol[흰 칸 해답 1~9] }\n"
                    "window.MD_KAKURO_BANK = " + json.dumps(bank, separators=(",", ":")) + ";\n", encoding="utf-8")

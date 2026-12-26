@@ -384,16 +384,13 @@
     state.hint = { cards: [h.a, h.b], final: false };
     MD.sound('select');
     render();
-    setMsg('힌트 1단계 · ' + where);
+    // 20261226c · 힌트 문장은 #hintBar(힌트 안내바)에만 표시하고 상태 줄(.status-line)에는 같은 문장을 겹쳐 쓰지 않습니다.
     MD.hintFlow({
       where: where, why: why, answer: answer,
       onStep: function (step) {
         if (!state || state.won) return;
         if (state.hint) state.hint = { cards: [h.a, h.b], final: step >= 2 };
         render();
-        if (step === 0) setMsg('힌트 1단계 · ' + where);
-        else if (step === 1) setMsg('힌트 2단계 · ' + why);
-        else setMsg('힌트 3단계 · ' + answer);
       }
     });
   }

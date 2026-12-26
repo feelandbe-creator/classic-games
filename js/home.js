@@ -67,7 +67,7 @@
     { id: 'mahjong', file: 'mahjong.html', name: '마작 솔리테어', line: '거북이·성·피라미드 — 짝을 이어 144패 정리', icon: 'mahjong' },
     { id: 'shisensho', file: 'shisensho.html', name: '사천성', line: '같은 패를 두 번 이하로 꺾어 이어 없애요', icon: 'shisensho' },
     { id: 'gomoku', file: 'gomoku.html', name: '오목', line: 'AI 초급·중급·고급과 한 판, 2인 대전도', icon: 'gomoku' },
-    { id: 'kakuro', file: 'kakuro.html', name: '카쿠로', line: '합계 단서에 맞춰 1~9를 채우는 숫자 퍼즐', icon: 'kakuro' },
+    { id: 'kakuro', file: 'kakuro.html', name: '크로스 섬', line: '합계 단서에 맞춰 1~9를 채우는 숫자 퍼즐', icon: 'kakuro' },
     { id: 'pyramid', file: 'pyramid.html', name: '피라미드 솔리테어', line: '합이 13이 되는 두 장(또는 K 한 장)을 없애요', icon: 'pyramid' },
     { id: 'nonogram', file: 'nonogram.html', name: '노노그램', line: '숫자 단서로 숨은 픽셀 그림을 완성해요', icon: 'nonogram' },
     { id: 'memory', file: 'memory.html', name: '기억력 짝 맞추기', line: '카드를 두 장씩 뒤집어 같은 짝 찾기', icon: 'memory' }

@@ -49,6 +49,42 @@ def check(cat, name, ok, detail=""):
     return bool(ok)
 
 
+# ---- 20261226c · 힌트 문구 중복 제거 검증 도우미 ----
+# #hintBar(힌트 안내바) 말풍선의 문구는 상태 줄(.status-line, #status-msg)과 같은 내용을 겹쳐 쓰지 않습니다.
+_HINT_LABEL_RE = re.compile(r"^\s*[123]단계\s*·\s*(?:어디를 볼지|왜 그런지|정답)\s*")
+
+
+def hint_body(hint_text):
+    """#hintBar 말풍선 문구에서 '1단계 · 어디를 볼지' 머리말을 떼고 본문만 돌려줍니다."""
+    t = re.sub(r"\s+", " ", (hint_text or "")).strip()
+    return _HINT_LABEL_RE.sub("", t).strip()
+
+
+def hint_dup(hint_text, status_msg):
+    """#hintBar 힌트 문구와 .status-line 문구가 겹쳐 나오는지 판정합니다.
+    상태 줄에 '힌트 N단계'·'N단계 ·' 머리말이 있거나, 힌트 본문(12자 이상)이 그대로 들어 있으면 True."""
+    sm = re.sub(r"\s+", " ", (status_msg or "")).strip()
+    if not sm:
+        return False
+    if re.search(r"힌트\s*[123]단계", sm) or re.search(r"[123]단계\s*·", sm):
+        return True
+    body = hint_body(hint_text)
+    if body and body in sm:
+        return True
+    n = min(len(body), len(sm))
+    for k in range(n, 11, -1):
+        for i in range(0, len(body) - k + 1):
+            if body[i:i + k] in sm:
+                return True
+    return False
+
+
+def hint_not_dup(hint_text, status_msg):
+    """힌트 문구가 #hintBar에만 있고 .status-line에는 중복되지 않았는지(true면 정상)."""
+    sm = status_msg or ""
+    return ("힌트 1단계" not in sm) and ("힌트 2단계" not in sm) and ("힌트 3단계" not in sm) and not hint_dup(hint_text, sm)
+
+
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -236,7 +272,7 @@ def test_index_desktop(page):
           card_info["n"] == 12 and card_info["svg"] == 12 and card_info["line"] and card_info["stat"] == 12
           and all(k == 4 for k in card_info["kids"]) and not card_info["hasBtn"] and card_info["footKids"], str(card_info))
     diff_txt = (page.locator(".diff-line").text_content() or "")
-    check(cat, "차별점 안내(20261226b 킬링포인트): 3단계 이유 설명 힌트 · 방해(광고·팝업) 없음 · 한국 로컬 게임(오목·사천성) · 큰 글씨 · 가입 없이 바로",
+    check(cat, "차별점 안내(20261226c 킬링포인트): 3단계 이유 설명 힌트 · 방해(광고·팝업) 없음 · 한국 로컬 게임(오목·사천성) · 큰 글씨 · 가입 없이 바로",
           "3단계 이유 설명 힌트" in diff_txt and "방해(광고·팝업) 없음" in diff_txt and "한국 로컬 게임" in diff_txt and "오목" in diff_txt and "사천성" in diff_txt
           and "큰 글씨" in diff_txt and "가입 없이 바로" in diff_txt, diff_txt.strip())
     bottom = page.evaluate("""() => { const d = document.getElementById('updatesDetails'); const l = document.querySelector('.update-list');
@@ -382,7 +418,8 @@ def test_freecell(page):
     page.locator("#btn-hint").click(); page.wait_for_timeout(150)
     msg = page.locator("#status-msg").text_content() or ""
     hint_els = page.locator(".hint-from, .hint-to").count()
-    check(cat, "힌트 표시", "힌트" in msg and hint_els >= 2, f"msg={msg[:40]} els={hint_els}")
+    h_bub = page.evaluate("() => (document.querySelector('#hintBubble .hb-text') || {}).textContent || ''")
+    check(cat, "힌트 표시(#hintBar 1단계 말풍선 · 상태 줄에 중복 없음)", "1단계" in h_bub and hint_els >= 2 and hint_not_dup(h_bub, msg), f"bubble={h_bub[:44]} msg={msg[:30]} els={hint_els}")
     if page.locator(".hint-to").count() > 0:
         page.locator(".hint-to").first.click(); page.wait_for_timeout(200)
     check(cat, "힌트 이동 실행", int(page.locator("#stat-moves").text_content() or "0") >= 1, f"moves={page.locator('#stat-moves').text_content()}")
@@ -444,13 +481,14 @@ def test_klondike(page):
     # 힌트
     page.locator("#btn-hint").click(); page.wait_for_timeout(150)
     msg = page.locator("#status-msg").text_content() or ""
-    check(cat, "힌트 표시", "힌트" in msg, msg[:50])
+    h_bub = page.evaluate("() => (document.querySelector('#hintBubble .hb-text') || {}).textContent || ''")
+    check(cat, "힌트 표시(#hintBar 1단계 말풍선 · 상태 줄에 중복 없음)", "1단계" in h_bub and hint_not_dup(h_bub, msg), f"bubble={h_bub[:50]} msg={msg[:30]}")
     if page.locator(".hint-to").count() > 0:
         page.locator(".hint-to").first.click(); page.wait_for_timeout(200)
         check(cat, "힌트 이동 실행", int(page.locator("#stat-moves").text_content() or "0") >= 1)
         page.locator("#btn-undo").click(); page.wait_for_timeout(120)
     else:
-        check(cat, "힌트(덱 뽑기 안내)", "덱" in msg or "뽑" in msg, msg[:60])
+        check(cat, "힌트(덱 뽑기 안내)", "덱" in h_bub or "뽑" in h_bub, h_bub[:60])
 
     # 덱 소진 후 재활용: 시드 고정 후 덱 끝까지 뽑기 (1장 모드로 전환)
     more_click(page, "#btn-draw1", 200)
@@ -503,18 +541,19 @@ def test_spider(page):
     page.wait_for_timeout(450)
     top.click(); page.wait_for_timeout(100)
     check(cat, "선택 해제", page.locator(".playing-card.selected").count() == 0)
-    # 20261226b · 원탭 OFF의 ‘두 번 누르기(400ms)=자동 이동’ 판정이 끝난 뒤 힌트를 눌러야 합니다(같은 카드를 연달아 누르는 시간차 경합 제거).
+    # 20261226c · 원탭 OFF의 ‘두 번 누르기(400ms)=자동 이동’ 판정이 끝난 뒤 힌트를 눌러야 합니다(같은 카드를 연달아 누르는 시간차 경합 제거).
     page.wait_for_timeout(430)
     page.locator("#btn-hint").click(); page.wait_for_timeout(150)
     msg = page.locator("#status-msg").text_content() or ""
-    check(cat, "힌트 표시", "힌트" in msg, msg[:60])
+    h_bub = page.evaluate("() => (document.querySelector('#hintBubble .hb-text') || {}).textContent || ''")
+    check(cat, "힌트 표시(#hintBar 1단계 말풍선 · 상태 줄에 중복 없음)", "1단계" in h_bub and hint_not_dup(h_bub, msg), f"bubble={h_bub[:50]} msg={msg[:30]}")
     if page.locator(".hint-to").count() > 0:
         page.locator(".hint-to").first.click(); page.wait_for_timeout(200)
         check(cat, "힌트 이동 실행", int(page.locator("#stat-moves").text_content() or "0") >= 1, f"moves={page.locator('#stat-moves').text_content()}")
         page.locator("#btn-undo").click(); page.wait_for_timeout(120)
         check(cat, "힌트 이동 Undo", page.locator("#stat-moves").text_content() == "0")
     else:
-        check(cat, "힌트(덱 나누기 안내)", "덱" in msg, msg[:60])
+        check(cat, "힌트(덱 나누기 안내)", "덱" in h_bub, h_bub[:60])
 
     # 시드 결정성
     set_seed(page, "777", 250)
@@ -1209,7 +1248,7 @@ def test_mobile(browser):
     # 모바일 중급 16×16: 정사각 유지 + 화면 폭 맞춤
     page.locator("#btn-intermediate").tap(); page.wait_for_timeout(220)
     mi = page.evaluate("() => { const b = document.getElementById('msBoard'); const s = document.getElementById('msScroll'); return {orient: b.dataset.orient, cols: b.dataset.cols, rows: b.dataset.rows, cell: parseFloat(getComputedStyle(b).getPropertyValue('--cell')), sw: s.scrollWidth, cw: s.clientWidth, right: b.getBoundingClientRect().right, count: b.querySelectorAll('.ms-cell').length, docSW: document.documentElement.scrollWidth, ovx: getComputedStyle(s).overflowX}; }")
-    # 20261226b · 모바일 터치 개선: 중급은 칸을 30px로 키우고 보드 안에서 가로로 밀어 보게 합니다(페이지 가로 넘침 0).
+    # 20261226c · 모바일 터치 개선: 중급은 칸을 30px로 키우고 보드 안에서 가로로 밀어 보게 합니다(페이지 가로 넘침 0).
     check(cat, "모바일 중급 16×16 정사각 · 터치용 30px 칸 · 보드 안 가로 스크롤(페이지 넘침 0)", mi["orient"] == "normal" and mi["cols"] == "16" and mi["rows"] == "16" and mi["count"] == 256 and mi["cell"] >= 30 and mi["sw"] > mi["cw"] and mi["sw"] <= 540 and mi["ovx"] in ("auto", "scroll") and mi["docSW"] <= 391, str(mi))
 
     # 모바일 고급(30×16) → 16열 × 30행 세로 배치로 자동 회전
@@ -1335,8 +1374,8 @@ def test_mahjong(page):
 
     # 힌트
     page.locator("#btn-hint").click(); page.wait_for_timeout(160)
-    hi = page.evaluate("() => ({hint: document.querySelectorAll('.mj-tile.hint').length, msg: document.getElementById('status-msg').textContent})")
-    check(cat, "힌트 → 가능한 쌍 2장 강조", hi["hint"] == 2 and "힌트" in hi["msg"], hi["msg"][:46])
+    hi = page.evaluate("() => ({hint: document.querySelectorAll('.mj-tile.hint').length, msg: document.getElementById('status-msg').textContent, bub: (document.querySelector('#hintBubble .hb-text') || {}).textContent || ''})")
+    check(cat, "힌트 → 가능한 쌍 2장 강조 + #hintBar 1단계 말풍선(상태 줄 중복 없음)", hi["hint"] == 2 and "1단계" in hi["bub"] and hint_not_dup(hi["bub"], hi["msg"]), (hi["bub"][:46] + " | " + hi["msg"][:26]))
 
     # 섞기 + Undo
     k0 = page.evaluate("() => window.__mdTest.kinds().join(',')")
@@ -1532,11 +1571,11 @@ def test_shisensho(page):
     page.locator("#btn-hint").click(); page.wait_for_timeout(220)
     hi1 = page.evaluate("""() => ({ hint: document.querySelectorAll('.ss-tile.hint').length, show: document.getElementById('hintBubble').classList.contains('show'),
         text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', preview: !!document.querySelector('#ssBeam .ss-path-preview'), step: Number(document.getElementById('hintBubble').dataset.step || 0) }) """)
-    check(cat, "힌트 1단계: 추천 쌍 2장 강조 + 연결 경로 점선 + ‘어디를 볼지’ 말풍선", hi1["hint"] == 2 and hi1["show"] and hi1["preview"] and "1단계" in hi1["text"] and "보세요" in hi1["text"] and "힌트" in hi1["msg"] and hi1["step"] == 1, hi1["text"][:70])
+    check(cat, "힌트 1단계: 추천 쌍 2장 강조 + 연결 경로 점선 + ‘어디를 볼지’ 말풍선 · 상태 줄 중복 없음", hi1["hint"] == 2 and hi1["show"] and hi1["preview"] and "1단계" in hi1["text"] and "보세요" in hi1["text"] and hint_not_dup(hi1["text"], hi1["msg"]) and hi1["step"] == 1, hi1["text"][:70])
     hint_next(page, 1)
     hi = page.evaluate("""() => ({ hint: document.querySelectorAll('.ss-tile.hint').length, show: document.getElementById('hintBubble').classList.contains('show'),
         text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', preview: !!document.querySelector('#ssBeam .ss-path-preview'), step: Number(document.getElementById('hintBubble').dataset.step || 0) }) """)
-    check(cat, "힌트 2단계: 연결 이유 말풍선(꺾임 수 + 막힌 길을 여는 쌍)", hi["hint"] == 2 and hi["show"] and hi["preview"] and "2단계" in hi["text"] and ("꺾임" in hi["text"] or "직선" in hi["text"]) and "막힌 길을 여는 쌍" in hi["text"] and hi["step"] == 2, hi["text"][:80])
+    check(cat, "힌트 2단계: 연결 이유 말풍선(꺾임 수 + 막힌 길을 여는 쌍) · 상태 줄 중복 없음", hi["hint"] == 2 and hi["show"] and hi["preview"] and "2단계" in hi["text"] and ("꺾임" in hi["text"] or "직선" in hi["text"]) and "막힌 길을 여는 쌍" in hi["text"] and hint_not_dup(hi["text"], hi["msg"]) and hi["step"] == 2, hi["text"][:80])
     hint_next(page, 1)
     hi3 = page.evaluate("""() => ({ text: document.getElementById('hintBubble').textContent || '', step: Number(document.getElementById('hintBubble').dataset.step || 0), final: document.getElementById('hintBubble').classList.contains('hint-final') }) """)
     check(cat, "힌트 3단계: 정답 안내 말풍선", hi3["step"] == 3 and hi3["final"] and "3단계" in hi3["text"] and "제거하세요" in hi3["text"], hi3["text"][:70])
@@ -1725,11 +1764,11 @@ def test_gomoku(page):
     page.locator("#btn-hint").click(); page.wait_for_timeout(260)
     h1a = page.evaluate("""() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '',
         hint: Array.from(document.querySelectorAll('.go-pt.hint')).map(e => e.dataset.r + ',' + e.dataset.c), step: Number(document.getElementById('hintBubble').dataset.step || 0) })""")
-    check(cat, "힌트 1단계: 추천 자리 강조(H8) + ‘어디를 볼지’ 말풍선", h1a["show"] and "1단계" in h1a["text"] and "교차점" in h1a["text"] and "힌트" in h1a["msg"] and h1a["hint"] == ["7,7"] and h1a["step"] == 1, str(h1a["text"][:70]))
+    check(cat, "힌트 1단계: 추천 자리 강조(H8) + ‘어디를 볼지’ 말풍선 · 상태 줄 중복 없음", h1a["show"] and "1단계" in h1a["text"] and "교차점" in h1a["text"] and hint_not_dup(h1a["text"], h1a["msg"]) and h1a["hint"] == ["7,7"] and h1a["step"] == 1, str(h1a["text"][:70]))
     hint_next(page, 1)
     h1 = page.evaluate("""() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '',
         hint: Array.from(document.querySelectorAll('.go-pt.hint')).map(e => e.dataset.r + ',' + e.dataset.c) })""")
-    check(cat, "힌트 2단계: 상대 열린 3을 막으며 내 3줄을 잇는 자리 이유 말풍선", h1["show"] and "상대의 열린 3을 막으면서 동시에 내 3줄을 잇는 자리예요" in h1["text"] and "2단계" in h1["text"] and "힌트" in h1["msg"] and h1["hint"] == ["7,7"], str(h1["text"][:70]))
+    check(cat, "힌트 2단계: 상대 열린 3을 막으며 내 3줄을 잇는 자리 이유 말풍선 · 상태 줄 중복 없음", h1["show"] and "상대의 열린 3을 막으면서 동시에 내 3줄을 잇는 자리예요" in h1["text"] and "2단계" in h1["text"] and hint_not_dup(h1["text"], h1["msg"]) and h1["hint"] == ["7,7"], str(h1["text"][:70]))
     page.evaluate("() => window.__mdTest.setBoard([[7,3,1],[7,4,1],[7,5,1],[7,6,1],[8,8,2],[8,9,2]], 1, {mode:'two'})"); page.wait_for_timeout(160)
     page.locator("#btn-hint").click(); page.wait_for_timeout(260)
     hint_next(page, 1)
@@ -2084,7 +2123,7 @@ def test_mobile_compact(browser):
     # 1) 모든 게임 페이지: 1줄 컴팩트 머리(게임 이름 + 규칙·FAQ) · 옛 머리/탭/소개 토글 제거 · 규칙·FAQ는 접힌 섹션
     for path, name in [("freecell.html", "프리셀"), ("klondike.html", "클론다이크"), ("spider.html", "스파이더"), ("pyramid.html", "피라미드 솔리테어"),
                        ("sudoku.html", "스도쿠"), ("minesweeper.html", "지뢰찾기"), ("mahjong.html", "마작 솔리테어"),
-                       ("shisensho.html", "사천성"), ("gomoku.html", "오목"), ("kakuro.html", "카쿠로"),
+                       ("shisensho.html", "사천성"), ("gomoku.html", "오목"), ("kakuro.html", "크로스 섬"),
                        ("nonogram.html", "노노그램"), ("memory.html", "기억력 카드 짝 맞추기")]:
         goto(page, path, "mc-" + path)
         page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(140)
@@ -2170,7 +2209,7 @@ def test_mobile_compact(browser):
     check(cat, "지뢰찾기: 초급 보드가 첫 화면 상단에서 시작 · 화면 폭 맞춤", b0["top"] <= 240 and b0["right"] <= 390 and b0["orient"] == "normal" and b0["cols"] == "9" and b0["sw"] <= b0["cw"] + 1 and b0["cell"] >= 34, str(b0))
     page.locator("#btn-expert").tap(); page.wait_for_timeout(250)
     b1 = page.evaluate("() => { const b = document.getElementById('msBoard'); const s = document.getElementById('msScroll'); const r = b.getBoundingClientRect(); return {top: r.top, right: r.right, orient: b.dataset.orient, cols: b.dataset.cols, rows: b.dataset.rows, cell: parseFloat(getComputedStyle(b).getPropertyValue('--cell')), sw: s.scrollWidth, cw: s.clientWidth, docSW: document.documentElement.scrollWidth}; }")
-    check(cat, "지뢰찾기: 고급 선택 → 16×30 세로 회전 · 터치용 30px 칸 · 보드 안 가로 스크롤(20261226b)", b1["orient"] == "rotated" and b1["cols"] == "16" and b1["rows"] == "30" and b1["top"] <= 240 and b1["cell"] >= 30 and b1["sw"] > b1["cw"] and b1["docSW"] <= 391, str(b1))
+    check(cat, "지뢰찾기: 고급 선택 → 16×30 세로 회전 · 터치용 30px 칸 · 보드 안 가로 스크롤(20261226c)", b1["orient"] == "rotated" and b1["cols"] == "16" and b1["rows"] == "30" and b1["top"] <= 240 and b1["cell"] >= 30 and b1["sw"] > b1["cw"] and b1["docSW"] <= 391, str(b1))
 
     # 5) 스도쿠: 390×844 한 화면에 보드·키패드·메모 토글
     goto(page, "sudoku.html", "mcm-su"); page.evaluate("() => window.scrollTo(0, 0)"); page.wait_for_timeout(180)
@@ -2183,7 +2222,7 @@ def test_mobile_compact(browser):
               numpadRight: Math.max(...btns.map(b => b.right)), memoBottom: toggles[0].bottom, toggleRight: Math.max(...toggles.map(b => b.right)), boardTop: board.top,
               toggleCount: toggles.length, eraseBtns: document.querySelectorAll('[data-erase], #btn-erase').length, allVisible: btns.every(b => b.width > 0 && b.height > 0)};
     }""")
-    check(cat, "스도쿠: 보드·키패드·메모 토글 모두 390×844 첫 화면 안(스크롤 0) · 지우기 버튼은 키패드 안 한 곳뿐(20261226b 중복 제거)", su["gridTop"] >= 0 and su["gridBottom"] <= 844 and su["numpadBottom"] <= 844 and su["memoBottom"] <= 844 and su["numpadRight"] <= 390 and su["toggleRight"] <= 390 and su["toggleCount"] == 3 and su["eraseBtns"] == 1 and su["allVisible"], str({k: round(v) if isinstance(v, (int, float)) else v for k, v in su.items()}))
+    check(cat, "스도쿠: 보드·키패드·메모 토글 모두 390×844 첫 화면 안(스크롤 0) · 지우기 버튼은 키패드 안 한 곳뿐(20261226c 중복 제거)", su["gridTop"] >= 0 and su["gridBottom"] <= 844 and su["numpadBottom"] <= 844 and su["memoBottom"] <= 844 and su["numpadRight"] <= 390 and su["toggleRight"] <= 390 and su["toggleCount"] == 3 and su["eraseBtns"] == 1 and su["allVisible"], str({k: round(v) if isinstance(v, (int, float)) else v for k, v in su.items()}))
     check(cat, "스도쿠: 보드가 첫 화면 상단에서 시작", su["boardTop"] <= 240, f"top={round(su['boardTop'])}")
 
     # 6) 스마트 원탭(1-Tap) 자동 이동 — 시드 고정으로 우선순위 검증
@@ -2307,19 +2346,19 @@ def test_html_static():
     check(cat, "HTML 18개(게임 12종 + 홈·소개·문의·개인정보·오늘의 3분 한 수·공략)", html_cnt == 18, str(html_cnt))
     # 사천성·오목 반영 일관성: 모든 HTML의 사이드바·푸터·sitemap·manifest·sw
     nav_bad = [f.name for f in PROJECT.glob("*.html") if 'href="shisensho.html"' not in f.read_text(encoding="utf-8") or 'href="gomoku.html"' not in f.read_text(encoding="utf-8") or 'href="kakuro.html"' not in f.read_text(encoding="utf-8") or 'href="pyramid.html"' not in f.read_text(encoding="utf-8") or 'href="nonogram.html"' not in f.read_text(encoding="utf-8") or 'href="memory.html"' not in f.read_text(encoding="utf-8")]
-    check(cat, "모든 페이지에서 사천성·오목·카쿠로·피라미드·노노그램·기억력 카드 페이지 링크 확인", not nav_bad, str(nav_bad))
+    check(cat, "모든 페이지에서 사천성·오목·크로스 섬·피라미드·노노그램·기억력 카드 페이지 링크 확인", not nav_bad, str(nav_bad))
     sitemap = (PROJECT / "sitemap.xml").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     man = (PROJECT / "manifest.json").read_text(encoding="utf-8")
-    check(cat, "sitemap·manifest·sw.js: 카쿠로·기억력(신규 2종)·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261226b",
+    check(cat, "sitemap·manifest·sw.js: 크로스 섬·기억력(신규 2종)·신규 페이지(daily-puzzle·guides)·무추측 풀·OG 이미지 반영 · 캐시 버징 20261226c",
           "shisensho.html" in sitemap and "gomoku.html" in sitemap and "kakuro.html" in sitemap and "daily-puzzle.html" in sitemap and "guides.html" in sitemap
-          and "사천성" in man and "오목" in man and "카쿠로" in man and "기억력" in man and "2026-12-24" in sitemap
+          and "사천성" in man and "오목" in man and "크로스 섬" in man and "기억력" in man and "2026-12-24" in sitemap
           and "shisensho.html" in sw and "gomoku.html" in sw and "kakuro.html" in sw and "js/shisensho.js" in sw and "js/gomoku.js" in sw and "js/kakuro.js" in sw
           and "pyramid.html" in sitemap and "nonogram.html" in sitemap and "memory.html" in sitemap
           and "피라미드" in man and "노노그램" in man and "12종" in man
           and "pyramid.html" in sw and "nonogram.html" in sw and "memory.html" in sw and "js/pyramid.js" in sw and "js/nonogram.js" in sw and "js/memory.js" in sw
           and "daily-puzzle.html" in sw and "guides.html" in sw and "js/daily-puzzle.js" in sw and "js/guides.js" in sw
-          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261226b" in sw)
+          and "js/minesweeper-pool.js" in sw and "assets/og-cover.png" in sw and "20261226c" in sw)
     # 화면 단순화(20261223a): 시스템 테마 버튼 삭제 · 홈 중복 섹션 삭제 · 초슬림 푸터 · 사이드바 하단 정리
     html_files = sorted(PROJECT.glob("*.html"))
     theme_bad = [f.name for f in html_files if f.read_text(encoding="utf-8").count("theme-switch-btn") != 2 or 'data-theme-value="system"' in f.read_text(encoding="utf-8") or "시스템</button>" in f.read_text(encoding="utf-8")]
@@ -2339,15 +2378,15 @@ def test_html_static():
     home_txt = (PROJECT / "index.html").read_text(encoding="utf-8")
     check(cat, "홈 HTML: 데일리·내 기록·최근 플레이·접힌 소개/FAQ·플레이 버튼 삭제",
           all(x not in home_txt for x in ['id="daily"', 'id="records"', "recordsGrid", "recentList", "daily-link", "homeMore", "home-faq", '<span class="go">', "플레이 →"])
-          and home_txt.count('data-card-stat=') == 12 and "v=20261226b" in home_txt)
+          and home_txt.count('data-card-stat=') == 12 and "v=20261226c" in home_txt)
     check(cat, "홈 HTML 개편 요소: 태그라인·큰 버튼·장면 영역·차별점·접힌 업데이트 · 이어하기/내 전적 박스 없음",
           "가볍게 즐기는 두뇌 게임 12종, 막힐 때는 차근차근 이유까지." in home_txt and 'id="btn-3min"' in home_txt and 'href="daily-puzzle.html"' in home_txt
           and 'id="sceneArea"' in home_txt and 'id="sceneGrid"' in home_txt and 'class="diff-line"' in home_txt
           and 'id="quickPlay"' in home_txt and 'id="quickGo"' in home_txt and 'id="homeStreak"' in home_txt and 'id="homeBadges"' in home_txt
           and 'id="updatesDetails"' in home_txt and '<details class="updates-details"' in home_txt and 'class="gc-preview-svg"' in home_txt and "큰 글씨" in home_txt and "가입 없이 바로" in home_txt
           and all(x not in home_txt for x in ['id="continueArea"', 'id="continueGrid"', 'id="progressHead"', 'id="statsDetails"', 'id="stats-summary"', 'id="btn-backup"', 'id="btn-daily-cal"', 'data-stat-cell', 'id="stats"', 'class="home-stats"', "이어하기"]))
-    ver_bad = [f.name for f in html_files if "v=20261226b" not in f.read_text(encoding="utf-8") or "v=20261225e" in f.read_text(encoding="utf-8") or "v=20261225d" in f.read_text(encoding="utf-8") or "v=20261225c" in f.read_text(encoding="utf-8") or "v=20261225b" in f.read_text(encoding="utf-8") or "v=20261224i" in f.read_text(encoding="utf-8") or "v=20261224h" in f.read_text(encoding="utf-8") or "v=20261224g" in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
-    check(cat, "모든 HTML 캐시 버스팅 v=20261226b", not ver_bad, str(ver_bad))
+    ver_bad = [f.name for f in html_files if "v=20261226c" not in f.read_text(encoding="utf-8") or "v=20261225e" in f.read_text(encoding="utf-8") or "v=20261225d" in f.read_text(encoding="utf-8") or "v=20261225c" in f.read_text(encoding="utf-8") or "v=20261225b" in f.read_text(encoding="utf-8") or "v=20261224i" in f.read_text(encoding="utf-8") or "v=20261224h" in f.read_text(encoding="utf-8") or "v=20261224g" in f.read_text(encoding="utf-8") or "v=20261224f" in f.read_text(encoding="utf-8") or "v=20261224e" in f.read_text(encoding="utf-8") or "v=20261224d" in f.read_text(encoding="utf-8") or "v=20261223i" in f.read_text(encoding="utf-8")]
+    check(cat, "모든 HTML 캐시 버스팅 v=20261226c", not ver_bad, str(ver_bad))
     tag_bad = [f.name for f in html_files if "잠깐 쉬어가는 한 판" in f.read_text(encoding="utf-8") or "막히면 이유까지 알려드립니다" in f.read_text(encoding="utf-8")]
     og_src = (PROJECT / "tools" / "make_og.py").read_text(encoding="utf-8")
     check(cat, "태그라인 교체(20261225b): 새 문구 ‘가볍게 즐기는 두뇌 게임 12종, 막힐 때는 차근차근 이유까지.’ 홈 반영 · 옛 태그라인 모든 HTML 0건 · make_og.py HEAD2 동일 · ‘지금 바로 한 판’ 문구 유지",
@@ -2716,7 +2755,7 @@ def test_diff_features(browser):
 
     # ---------- 1) 큰 글씨 모드 + 화면·테마 패널 ----------
     goto(page, "freecell.html?test=1", "diff-fc"); page.wait_for_timeout(250)
-    page.evaluate(ALL_THEMES_JS)  # 20261226b · 보상 해금 테마·카드 뒷면을 모두 열어 둔 상태로 확인
+    page.evaluate(ALL_THEMES_JS)  # 20261226c · 보상 해금 테마·카드 뒷면을 모두 열어 둔 상태로 확인
     check(cat, "화면·테마 버튼(1줄 툴바) · 풀리는 판 배지 제거(문구는 규칙·FAQ에 유지)",
           page.locator("#btn-settings").is_visible() and page.locator("#solvable-badge, .solvable-badge").count() == 0
           and "모든 판이 정말 풀 수 있나요?" in page.evaluate("() => document.getElementById('guideFaq').textContent"))
@@ -2872,12 +2911,12 @@ def test_diff_features(browser):
     set_seed(page, "12345", 240)
     page.locator("#btn-hint").click(); page.wait_for_timeout(180)
     fc1 = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', hl: document.querySelectorAll('.hint-from, .hint-to').length, step: Number(document.getElementById('hintBubble').dataset.step || 0) })")
-    check(cat, "프리셀 힌트 1단계: ‘어디를 볼지’ + 이동 강조(어디를 옮길지)",
-          fc1["show"] and fc1["step"] == 1 and "1단계" in fc1["text"] and "보세요" in fc1["text"] and "힌트" in fc1["msg"] and fc1["hl"] >= 1, str(fc1["text"][:70]))
+    check(cat, "프리셀 힌트 1단계: ‘어디를 볼지’ + 이동 강조(어디를 옮길지) · 상태 줄 중복 없음",
+          fc1["show"] and fc1["step"] == 1 and "1단계" in fc1["text"] and "보세요" in fc1["text"] and hint_not_dup(fc1["text"], fc1["msg"]) and fc1["hl"] >= 1, str(fc1["text"][:70]))
     hint_next(page, 1)
     fcb = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', hl: document.querySelectorAll('.hint-from, .hint-to').length, step: Number(document.getElementById('hintBubble').dataset.step || 0) })")
-    check(cat, "프리셀 힌트 2단계: 이유 말풍선(스페이드 A를 홈(파운데이션)으로 바로 올릴 수 있어요)",
-          fcb["show"] and fcb["step"] == 2 and "2단계" in fcb["text"] and "스페이드 A를 홈(파운데이션)으로 바로 올릴 수 있어요" in fcb["text"] and "스페이드 A를 홈(파운데이션)" in fcb["msg"] and fcb["hl"] >= 1, str(fcb["text"][:90]))
+    check(cat, "프리셀 힌트 2단계: 이유 말풍선(스페이드 A를 홈(파운데이션)으로 바로 올릴 수 있어요) · 상태 줄 중복 없음",
+          fcb["show"] and fcb["step"] == 2 and "2단계" in fcb["text"] and "스페이드 A를 홈(파운데이션)으로 바로 올릴 수 있어요" in fcb["text"] and "스페이드 A를 홈(파운데이션)" not in fcb["msg"] and hint_not_dup(fcb["text"], fcb["msg"]) and fcb["hl"] >= 1, str(fcb["text"][:90]))
     hint_next(page, 1)
     fc3 = page.evaluate("() => ({ text: document.getElementById('hintBubble').textContent || '', step: Number(document.getElementById('hintBubble').dataset.step || 0), final: document.getElementById('hintBubble').classList.contains('hint-final') })")
     check(cat, "프리셀 힌트 3단계: 정답 실행 안내(파운데이션으로 올리세요)", fc3["step"] == 3 and fc3["final"] and "올리세요" in fc3["text"], str(fc3["text"][:80]))
@@ -2887,22 +2926,22 @@ def test_diff_features(browser):
     page.locator("#btn-hint").click(); page.wait_for_timeout(180)
     hint_next(page, 1)
     klb = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', step: Number(document.getElementById('hintBubble').dataset.step || 0) })")
-    check(cat, "클론다이크 힌트 2단계: 홈(파운데이션)·이유 말풍선",
-          klb["show"] and klb["step"] == 2 and "홈(파운데이션)" in klb["text"] and "힌트" in klb["msg"], str(klb["text"][:70]))
+    check(cat, "클론다이크 힌트 2단계: 홈(파운데이션)·이유 말풍선 · 상태 줄 중복 없음",
+          klb["show"] and klb["step"] == 2 and "홈(파운데이션)" in klb["text"] and hint_not_dup(klb["text"], klb["msg"]), str(klb["text"][:70]))
 
     goto(page, "spider.html", "diff-h-sp"); page.wait_for_timeout(250)
     page.locator("#btn-hint").click(); page.wait_for_timeout(180)
     hint_next(page, 1)
     spb = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', hl: document.querySelectorAll('.playing-card.hint-to').length, step: Number(document.getElementById('hintBubble').dataset.step || 0) })")
-    check(cat, "스파이더 힌트 2단계: 같은 무늬 줄·뒤집힌 카드 이유 말풍선",
-          spb["show"] and spb["step"] == 2 and ("같은 무늬끼리 이어져" in spb["text"] or "뒤집힌 카드를 여는 이동이에요" in spb["text"]) and "힌트" in spb["msg"] and spb["hl"] >= 1, str(spb["text"][:70]))
+    check(cat, "스파이더 힌트 2단계: 같은 무늬 줄·뒤집힌 카드 이유 말풍선 · 상태 줄 중복 없음",
+          spb["show"] and spb["step"] == 2 and ("같은 무늬끼리 이어져" in spb["text"] or "뒤집힌 카드를 여는 이동이에요" in spb["text"]) and hint_not_dup(spb["text"], spb["msg"]) and spb["hl"] >= 1, str(spb["text"][:70]))
 
     goto(page, "sudoku.html?test=1", "diff-h-su"); page.wait_for_timeout(250)
     page.locator("#btn-hint").click(); page.wait_for_timeout(180)
     hint_next(page, 1)
     sub = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', hl: document.querySelectorAll('.s-cell.hint').length, step: Number(document.getElementById('hintBubble').dataset.step || 0) })")
-    check(cat, "스도쿠 힌트 2단계: 단독/숨은 단독 후보 이유 말풍선 + 칸 강조",
-          sub["show"] and sub["step"] == 2 and ("단독 후보" in sub["text"] or "후보가" in sub["text"]) and "힌트" in sub["msg"] and sub["hl"] == 1, str(sub["text"][:70]))
+    check(cat, "스도쿠 힌트 2단계: 단독/숨은 단독 후보 이유 말풍선 + 칸 강조 · 상태 줄 중복 없음",
+          sub["show"] and sub["step"] == 2 and ("단독 후보" in sub["text"] or "후보가" in sub["text"]) and hint_not_dup(sub["text"], sub["msg"]) and sub["hl"] == 1, str(sub["text"][:70]))
     filled_before = page.locator(".s-cell .sv").count()
     hint_next(page, 1)
     page.wait_for_timeout(120)
@@ -2912,10 +2951,10 @@ def test_diff_features(browser):
     goto(page, "minesweeper.html?test=1", "diff-h-ms"); page.wait_for_timeout(250)
     page.locator("#btn-hint").click(); page.wait_for_timeout(160)
     pre1 = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', hl: document.querySelectorAll('.ms-cell.hint').length, step: Number(document.getElementById('hintBubble').dataset.step || 0) })")
-    check(cat, "지뢰찾기 힌트 1단계: 가운데 칸 강조 + ‘어디를 볼지’", pre1["show"] and pre1["step"] == 1 and "1단계" in pre1["text"] and "힌트" in pre1["msg"] and pre1["hl"] == 1, str(pre1["text"][:60]))
+    check(cat, "지뢰찾기 힌트 1단계: 가운데 칸 강조 + ‘어디를 볼지’ · 상태 줄 중복 없음", pre1["show"] and pre1["step"] == 1 and "1단계" in pre1["text"] and hint_not_dup(pre1["text"], pre1["msg"]) and pre1["hl"] == 1, str(pre1["text"][:60]))
     hint_next(page, 1)
     pre = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', hl: document.querySelectorAll('.ms-cell.hint').length })")
-    check(cat, "지뢰찾기 힌트 2단계: 첫 클릭 안전 이유 안내", pre["show"] and "첫 클릭은 항상 안전해요" in pre["text"] and "첫 클릭은 항상 안전해요" in pre["msg"] and pre["hl"] == 1, str(pre["text"][:60]))
+    check(cat, "지뢰찾기 힌트 2단계: 첫 클릭 안전 이유 안내 · 상태 줄 중복 없음", pre["show"] and "첫 클릭은 항상 안전해요" in pre["text"] and "첫 클릭은 항상 안전해요" not in pre["msg"] and hint_not_dup(pre["text"], pre["msg"]) and pre["hl"] == 1, str(pre["text"][:60]))
     page.locator('#msBoard .ms-cell[data-i="40"]').click(); page.wait_for_timeout(220)
     tgt = page.evaluate("""() => { const st = window.__mdTest.state(); const W = st.w, H = st.h;
       const nb = i => { const r = Math.floor(i / W), c = i % W, out = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < H && cc >= 0 && cc < W) out.push(rr * W + cc); } return out; };
@@ -2933,7 +2972,7 @@ def test_diff_features(browser):
             return { show: h.classList.contains('show'), text: h.textContent || '', hintIdx: cell ? +cell.dataset.i : null, mine: cell ? st.cells[+cell.dataset.i].mine : null, msg: document.getElementById('status-msg').textContent || '', step: Number(h.dataset.step || 0) }; }""")
         check(cat, "지뢰찾기 힌트 2단계: 깃발 수 일치 → 안전 확정 이유 말풍선 + 칸 강조",
               hb["show"] and hb["step"] == 2 and "주변 숫자의 깃발 수와 남은 빈 칸이 일치해 안전이 확정된 칸이에요" in hb["text"]
-              and hb["hintIdx"] == tgt["safe"] and hb["mine"] is False and "주변 숫자의 깃발 수" in hb["msg"],
+              and hb["hintIdx"] == tgt["safe"] and hb["mine"] is False and "주변 숫자의 깃발 수" not in hb["msg"] and hint_not_dup(hb["text"], hb["msg"]),
               str({k: hb[k] for k in ("hintIdx", "mine")}) + f" want={tgt['safe']}")
     else:
         check(cat, "지뢰찾기 힌트: 깃발 추론용 단서 칸 준비", False, "no target")
@@ -2942,16 +2981,16 @@ def test_diff_features(browser):
     page.locator("#btn-hint").click(); page.wait_for_timeout(180)
     hint_next(page, 1)
     mjb = page.evaluate("() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '', hl: document.querySelectorAll('.mj-tile.hint').length, step: Number(document.getElementById('hintBubble').dataset.step || 0) })")
-    check(cat, "마작 힌트 2단계: 윗층·좌우 열림 우선 패 이유 말풍선 + 두 패 강조",
-          mjb["show"] and mjb["step"] == 2 and "윗층을 누르고 있거나 좌우가 열려 다음 패들을 풀어주는 우선 패예요" in mjb["text"] and "힌트" in mjb["msg"] and mjb["hl"] == 2, str(mjb["text"][:70]))
+    check(cat, "마작 힌트 2단계: 윗층·좌우 열림 우선 패 이유 말풍선 + 두 패 강조 · 상태 줄 중복 없음",
+          mjb["show"] and mjb["step"] == 2 and "윗층을 누르고 있거나 좌우가 열려 다음 패들을 풀어주는 우선 패예요" in mjb["text"] and hint_not_dup(mjb["text"], mjb["msg"]) and mjb["hl"] == 2, str(mjb["text"][:70]))
 
     goto(page, "shisensho.html?test=1", "diff-h-ss"); page.wait_for_timeout(350)
     page.locator("#btn-hint").click(); page.wait_for_timeout(200)
     hint_next(page, 1)
     ssb2 = page.evaluate("""() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '',
         hl: document.querySelectorAll('.ss-tile.hint').length, preview: !!document.querySelector('#ssBeam .ss-path-preview'), step: Number(document.getElementById('hintBubble').dataset.step || 0) })""")
-    check(cat, "사천성 힌트 2단계: 꺾임 수·이유 말풍선 + 두 패 강조 + 연결 경로 점선",
-          ssb2["show"] and ssb2["step"] == 2 and ("꺾임" in ssb2["text"] or "직선" in ssb2["text"]) and "막힌 길을 여는 쌍" in ssb2["text"] and "힌트" in ssb2["msg"] and ssb2["hl"] == 2 and ssb2["preview"], str(ssb2["text"][:70]))
+    check(cat, "사천성 힌트 2단계: 꺾임 수·이유 말풍선 + 두 패 강조 + 연결 경로 점선 · 상태 줄 중복 없음",
+          ssb2["show"] and ssb2["step"] == 2 and ("꺾임" in ssb2["text"] or "직선" in ssb2["text"]) and "막힌 길을 여는 쌍" in ssb2["text"] and hint_not_dup(ssb2["text"], ssb2["msg"]) and ssb2["hl"] == 2 and ssb2["preview"], str(ssb2["text"][:70]))
 
     goto(page, "gomoku.html?test=1", "diff-h-go"); page.wait_for_timeout(350)
     page.evaluate("""() => window.__mdTest.setBoard([[7,9,2],[7,10,2],[5,7,1],[6,7,1]], 1, {mode:'two'})"""); page.wait_for_timeout(150)
@@ -2959,8 +2998,8 @@ def test_diff_features(browser):
     hint_next(page, 1)
     gob2 = page.evaluate("""() => ({ show: document.getElementById('hintBubble').classList.contains('show'), text: document.getElementById('hintBubble').textContent || '', msg: document.getElementById('status-msg').textContent || '',
         hint: Array.from(document.querySelectorAll('.go-pt.hint')).map(e => e.dataset.r + ',' + e.dataset.c), step: Number(document.getElementById('hintBubble').dataset.step || 0) })""")
-    check(cat, "오목 힌트 2단계: 상대 열린 3을 막으며 내 3줄을 잇는 자리 이유 말풍선",
-          gob2["show"] and gob2["step"] == 2 and "상대의 열린 3을 막으면서 동시에 내 3줄을 잇는 자리예요" in gob2["text"] and "힌트" in gob2["msg"] and gob2["hint"] == ["7,7"], str(gob2["text"][:70]))
+    check(cat, "오목 힌트 2단계: 상대 열린 3을 막으며 내 3줄을 잇는 자리 이유 말풍선 · 상태 줄 중복 없음",
+          gob2["show"] and gob2["step"] == 2 and "상대의 열린 3을 막으면서 동시에 내 3줄을 잇는 자리예요" in gob2["text"] and hint_not_dup(gob2["text"], gob2["msg"]) and gob2["hint"] == ["7,7"], str(gob2["text"][:70]))
 
     # ---------- 7) 홈·소개·개인정보 문구 ----------
     goto(page, "index.html", "diff-home"); page.wait_for_timeout(250)
@@ -2971,7 +3010,7 @@ def test_diff_features(browser):
           and "가볍게 즐기는 두뇌 게임 12종" in home_txt and "이어하기" not in home_txt and "내 전적" not in home_txt and page.locator(".gc-preview-svg").count() == 12)
     goto(page, "about.html", "diff-about"); page.wait_for_timeout(200)
     about_txt = page.locator("main").inner_text()
-    check(cat, "소개(20261226b 현행화): 방해 없음 원칙 · 큰 글씨 · 해법 검증된 판 · 테마 7종 · 카드 뒷면 5종 · 3단계 이유 힌트 · 한국 로컬 게임 · 라이트/다크 2단 테마",
+    check(cat, "소개(20261226c 현행화): 방해 없음 원칙 · 큰 글씨 · 해법 검증된 판 · 테마 7종 · 카드 뒷면 5종 · 3단계 이유 힌트 · 한국 로컬 게임 · 라이트/다크 2단 테마",
           "전면 동영상 광고" in about_txt and "하트/에너지 제한 없음" in about_txt and "큰 글씨 모드" in about_txt and "테이블 테마 7종" in about_txt
           and "해법 검증된 판" in about_txt and "카드 뒷면 5종" in about_txt and "3단계 힌트" in about_txt and "한국 로컬 게임" in about_txt and "방해(광고·팝업) 없음" in about_txt and "그림 도감 29종" in about_txt
           and "라이트·다크" in about_txt and "3단 테마" not in about_txt and "시스템·라이트·다크" not in about_txt and "테이블 테마 4종" not in about_txt and "풀리는 판 보장" not in about_txt)
@@ -3010,7 +3049,7 @@ def test_diff_features(browser):
           mpop["vis"] and mpop["left"] >= 0 and mpop["right"] <= 390 and mpop["sw"] <= 391, str(mpop))
     mp.locator("#opt-bigfont").tap(); mp.wait_for_timeout(120)
     mp.locator('.theme-swatch[data-table-theme="navy"]').tap(); mp.wait_for_timeout(160)
-    mp.keyboard.press("Escape"); mp.wait_for_timeout(150)   # 20261226b: 설정 팝오버를 열면 ⋯ 패널이 접혀 버튼이 숨으므로 Esc로 닫습니다
+    mp.keyboard.press("Escape"); mp.wait_for_timeout(150)   # 20261226c: 설정 팝오버를 열면 ⋯ 패널이 접혀 버튼이 숨으므로 Esc로 닫습니다
     fc_m = mp.evaluate("""() => { const b = document.getElementById('board'); const cs = getComputedStyle(b); const card = document.querySelector('#board .playing-card');
         return { big: document.documentElement.dataset.bigfont, theme: document.documentElement.dataset.tableTheme, felt: cs.getPropertyValue('--felt-1').trim(),
                  sz: parseFloat(getComputedStyle(card).fontSize), cw: parseFloat(cs.getPropertyValue('--cw')), sw: document.documentElement.scrollWidth,
@@ -3543,9 +3582,9 @@ def test_stage1_ui(browser):
     shot(mp, "stage1-thumb-bar-mobile")
     # 엄지 바 → 힌트 동작 · 이동 3회 미만 새 게임은 확인 없이 바로
     mp.locator("#tb-hint").tap(); mp.wait_for_timeout(280)
-    hint_ok = mp.evaluate("() => ({ from: document.querySelectorAll('.hint-from').length, msg: document.getElementById('status-msg').textContent || '' })")
-    check(cat, "엄지 바 '힌트' 탭 → 상단 툴바 힌트와 동일 동작(힌트 카드 강조·안내)", hint_ok["from"] >= 1 and "힌트" in hint_ok["msg"], str(hint_ok))
-    # 20261226b: 모바일에서는 힌트 안내바가 아래에 열리며 엄지 바를 잠시 숨김(hint-open) → 다 본 뒤 닫으면 엄지 바 복귀
+    hint_ok = mp.evaluate("() => ({ from: document.querySelectorAll('.hint-from').length, msg: document.getElementById('status-msg').textContent || '', bub: (document.querySelector('#hintBubble .hb-text') || {}).textContent || '' })")
+    check(cat, "엄지 바 '힌트' 탭 → 상단 툴바 힌트와 동일 동작(힌트 카드 강조·#hintBar 1단계 말풍선 · 상태 줄 중복 없음)", hint_ok["from"] >= 1 and "1단계" in hint_ok["bub"] and hint_not_dup(hint_ok["bub"], hint_ok["msg"]), str({k: hint_ok[k][:44] for k in ("bub", "msg")}))
+    # 20261226c: 모바일에서는 힌트 안내바가 아래에 열리며 엄지 바를 잠시 숨김(hint-open) → 다 본 뒤 닫으면 엄지 바 복귀
     hb_m = mp.evaluate("() => ({ open: document.body.classList.contains('hint-open'), barTop: Math.round(document.getElementById('hintBar').getBoundingClientRect().top), thumb: getComputedStyle(document.getElementById('thumbBar')).display })")
     check(cat, "모바일 힌트 안내바 열림 → body.hint-open · 안내바가 화면 아래에 · 엄지 바는 잠시 숨김", hb_m["open"] and hb_m["barTop"] >= 700 and hb_m["thumb"] == "none", str(hb_m))
     mp.locator("#hintBubble .hb-close").tap(); mp.wait_for_timeout(240)
@@ -3786,7 +3825,7 @@ def test_stage1_record_tools(browser):
                yDone: yCell ? yCell.classList.contains('done') : null, yLabel: yCell ? yCell.getAttribute('aria-label') : '', todayCheck: todayCell ? !!todayCell.querySelector('.cal-check') : false,
                nextDisabled: document.getElementById('calNext').disabled, cells: document.querySelectorAll('#calGrid .cal-cell:not(.cal-pad)').length, sum: document.getElementById('calSum').textContent }; }""")
     check(cat, "게임 화면 ‘지난 도전’ → 달력 모달(화면 안) · 이번 달 표시 · 게임 칩 11개(클리어 기록 있는 11게임) · 오늘/어제 클리어한 날짜에 ✓ 표시",
-          cal["shown"] and cal["inside"] and cal["month"] == cal["nowMonth"] and cal["chips"] == ["프리셀*", "클론다이크", "스파이더", "스도쿠", "마작 솔리테어", "사천성", "오목", "카쿠로", "피라미드 솔리테어", "노노그램", "기억력 짝 맞추기"]
+          cal["shown"] and cal["inside"] and cal["month"] == cal["nowMonth"] and cal["chips"] == ["프리셀*", "클론다이크", "스파이더", "스도쿠", "마작 솔리테어", "사천성", "오목", "크로스 섬", "피라미드 솔리테어", "노노그램", "기억력 짝 맞추기"]
           and cal["todayDone"] and cal["yDone"] and cal["todayCheck"] and "클리어" in cal["yLabel"] and cal["nextDisabled"] and "연속" in cal["sum"], str(cal))
     shot(page, "stage1-calendar-modal")
     # 게임 칩 전환: 스도쿠(오늘만 클리어) · 클론다이크(클리어 없음)
@@ -3981,7 +4020,7 @@ def test_stage2_noguess(browser):
                hl: hl ? +hl.dataset.i : -1, hlMine: hl ? hl.classList.contains('hint-mine') : false, bubbleShow: document.getElementById('hintBubble').classList.contains('show'), step: Number(document.getElementById('hintBubble').dataset.step || 0) }; }""")
     check(cat, "부분집합 추론 힌트(2단계): '숫자 1 주변과 2 주변을 겹쳐 보면 … 1칸은 모두 지뢰' 이유 말풍선 + 지뢰 칸 빨간 강조",
           sub["idx"] == 22 and sub["action"] == "mine" and "부분집합 추론" in (sub["text"] or "") and "2 주변에서 1 주변을 뺀 1칸은 모두 지뢰" in (sub["text"] or "")
-          and sub["bubbleShow"] and sub["step"] == 2 and "부분집합 추론" in (sub["bubble"] or "") and sub["hl"] == 22 and sub["hlMine"] and "힌트" in (sub["msg"] or ""), str(sub))
+          and sub["bubbleShow"] and sub["step"] == 2 and "부분집합 추론" in (sub["bubble"] or "") and sub["hl"] == 22 and sub["hlMine"] and "부분집합 추론" not in (sub["msg"] or "") and hint_not_dup(sub["bubble"], sub["msg"] or ""), str(sub))
     page.evaluate("() => { window.scrollTo(0, 0); }"); page.wait_for_timeout(120)
     shot(page, "stage2-minesweeper-noguess-hint")
     ctx.close()
@@ -5345,7 +5384,7 @@ def test_new_features_20261224(browser):
           res["ok"] and want_kind in res["res"] and res["cell"] == str(dp["sd"]["digit"]) and dp["date"] in res["rec"] and res["rec"][dp["date"]].get("sudoku", {}).get("done")
           and "스도쿠 ✓" in res["chip"], str({k: res[k] for k in ("res", "tech", "chip")})[:200])
     shot(page, "daily-sudoku")
-    # 20261226b: 정답 → 완료 모달(#dpDoneModal, 핵심 풀이 요약·공유)이 뜨므로 닫고 오목 탭으로 이동합니다.
+    # 20261226c: 정답 → 완료 모달(#dpDoneModal, 핵심 풀이 요약·공유)이 뜨므로 닫고 오목 탭으로 이동합니다.
     page.locator("#dpDoneClose").click(); page.wait_for_timeout(260)
     # 오목 탭
     page.locator("#dpTabGomoku").click(); page.wait_for_timeout(200)
@@ -5476,9 +5515,9 @@ def MD_today_js(page):
 
 
 def test_kakuro(browser):
-    """카쿠로(Kakuro) — 유일해·논리 풀이 검증 퍼즐 뱅크(24개) · 렌더 · 선택/입력/메모/지우기/되돌리기 · 실수 경고 ·
+    """크로스 섬(Cross Sums) — 유일해·논리 풀이 검증 퍼즐 뱅크(24개) · 렌더 · 선택/입력/메모/지우기/되돌리기 · 실수 경고 ·
     3단계 힌트(보드 아래 #hintBar) · 자동 저장·복원 · 승리 모달 · 난이도 3종 · 오늘의 도전 · 공유·장면."""
-    cat = "카쿠로(데스크톱 1440)"
+    cat = "크로스 섬(데스크톱 1440)"
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
     page = ctx.new_page()
     attach_listeners(page, "kk")
@@ -5572,7 +5611,7 @@ def test_kakuro(browser):
         return { inBar: !!(bar && bar.querySelector('#hintBubble')), show: b && b.classList.contains('show'), step: b && +(b.dataset.step || 0), text: b && b.querySelector('.hb-text').textContent, hl: document.querySelectorAll('#kkGrid .kk-cell.hint').length,
           barTop: Math.round(r.top), boardBottom: Math.round(bd.bottom), msg: document.getElementById('status-msg').textContent, hint: window.__mdTest.state().hint }; }""")
     check(cat, "힌트 1단계(보드 아래 #hintBar): '어디를 볼지' + 칸 강조(.hint) · 말풍선이 보드를 가리지 않음(barTop ≥ boardBottom)",
-          h1["inBar"] and h1["show"] and h1["step"] == 1 and h1["text"].startswith("1단계") and h1["hl"] >= 1 and h1["barTop"] >= h1["boardBottom"] - 1 and "힌트 1단계" in h1["msg"] and h1["hint"] and h1["hint"]["final"] is False, str(h1)[:260])
+          h1["inBar"] and h1["show"] and h1["step"] == 1 and h1["text"].startswith("1단계") and h1["hl"] >= 1 and h1["barTop"] >= h1["boardBottom"] - 1 and hint_not_dup(h1["text"], h1["msg"]) and h1["hint"] and h1["hint"]["final"] is False, str(h1)[:260])
     page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(240)
     h2 = page.evaluate("() => { const b = document.getElementById('hintBubble'); return { step: +b.dataset.step, text: b.querySelector('.hb-text').textContent }; }")
     check(cat, "힌트 2단계: '왜 그런지' — 가로/세로 합과 조합 이유 설명", h2["step"] == 2 and h2["text"].startswith("2단계") and "합" in h2["text"], str(h2["text"])[:200])
@@ -5586,8 +5625,8 @@ def test_kakuro(browser):
         return { won: window.__mdTest.state().won, shown: !ov.hidden, text: card ? card.textContent : '', btns: Array.from(ov.querySelectorAll('button')).filter(b => b.getBoundingClientRect().width > 0).map(b => b.textContent.trim()),
           save: localStorage.getItem('md:kakuro:save'), total: box.querySelector('[data-gs-total]').textContent.trim(), dailyToday: box.querySelector('[data-gs-cell="daily:today"]').textContent.trim(),
           mistakes: window.__mdTest.state().mistakes, stars: card ? card.querySelectorAll('.ov-star, .ov-stars, .ov-stats > div').length : 0 }; }""")
-    check(cat, "전 칸 완성 → 승리 모달('카쿠로 완성!' · 시간·난이도·실수) · 버튼 [새 게임][이 게임 한 번 더][결과 공유][취소] · 자동 저장 삭제 · 전적 오늘의 도전 1승",
-          w["won"] and w["shown"] and "카쿠로 완성!" in w["text"] and "실수" in w["text"] and w["btns"][:2] == ["새 게임", "이 게임 한 번 더"] and "결과 공유" in w["btns"] and w["btns"][-1] == "취소"
+    check(cat, "전 칸 완성 → 승리 모달('크로스 섬 완성!' · 시간·난이도·실수) · 버튼 [새 게임][이 게임 한 번 더][결과 공유][취소] · 자동 저장 삭제 · 전적 오늘의 도전 1승",
+          w["won"] and w["shown"] and "크로스 섬 완성!" in w["text"] and "실수" in w["text"] and w["btns"][:2] == ["새 게임", "이 게임 한 번 더"] and "결과 공유" in w["btns"] and w["btns"][-1] == "취소"
           and w["save"] is None and w["dailyToday"] == "1승" and "오늘 1승" in w["total"], str({k: w[k] for k in ("btns", "total", "dailyToday", "save")}))
     shot(page, "kakuro-win")
     seedWon = page.evaluate("() => window.__mdTest.state().seed")
@@ -5646,8 +5685,8 @@ def test_kakuro(browser):
 
 
 def test_kakuro_mobile(browser):
-    """카쿠로 모바일 390×844 — 한 화면 격자·숫자 패드·엄지 조작 바 · 탭 입력 · 힌트바(보드 안 가림) · 가로 몰입 뷰."""
-    cat = "카쿠로(모바일 390×844)"
+    """크로스 섬 모바일 390×844 — 한 화면 격자·숫자 패드·엄지 조작 바 · 탭 입력 · 힌트바(보드 안 가림) · 가로 몰입 뷰."""
+    cat = "크로스 섬(모바일 390×844)"
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     page = ctx.new_page()
     attach_listeners(page, "kk-m")
@@ -6136,19 +6175,19 @@ def test_20261224d_autosave_modal_motion(browser):
           gor["seed"] == go0["seed"] and gor["mode"] == go0["mode"] and gor["level"] == go0["level"] and gor["moves"] == 0 and not gor["overlay"], str(gor))
     c.close()
 
-    # ================= 9) 카쿠로 =================
+    # ================= 9) 크로스 섬 =================
     c, page = open_game("kakuro")
     fi = page.evaluate("() => { const s = window.__mdTest.state(); const i = s.black.findIndex(x => !x); window.__mdTest.select(i); return { i: i, d: s.sol[i] }; }")
     page.evaluate("(d) => window.__mdTest.input(d)", fi["d"]); page.wait_for_timeout(320)
     kk0 = page.evaluate("() => ({ filled: window.__mdTest.state().grid.filter(x => x).length, moves: window.__mdTest.state().moves, save: JSON.parse(localStorage.getItem('md:kakuro:save') || 'null'), undoDisabled: document.getElementById('btn-undo').disabled })")
-    check(cat, "카쿠로: 숫자 입력 후 자동 저장(격자·이동·undo 스택) + md:progress",
+    check(cat, "크로스 섬: 숫자 입력 후 자동 저장(격자·이동·undo 스택) + md:progress",
           kk0["moves"] == 1 and kk0["save"] is not None and kk0["save"].get("moves") == 1 and isinstance(kk0["save"].get("hist"), list) and len(kk0["save"]["hist"]) >= 1 and prog(page, "kakuro") is not None and not kk0["undoDisabled"], str(kk0["moves"]))
     page.reload(wait_until="load"); page.wait_for_timeout(540)
     kk1 = page.evaluate("() => ({ grid: window.__mdTest.state().grid.join(','), moves: window.__mdTest.state().moves, msg: document.getElementById('status-msg').textContent, undoDisabled: document.getElementById('btn-undo').disabled })")
-    check(cat, "카쿠로: 새로고침 후 격자·이동·undo 스택 그대로 복원 · '이어서' 안내",
+    check(cat, "크로스 섬: 새로고침 후 격자·이동·undo 스택 그대로 복원 · '이어서' 안내",
           kk1["grid"] == page.evaluate("(g) => g", kk1["grid"]) and kk1["moves"] == 1 and kk1["grid"].split(",")[fi["i"]] == str(fi["d"]) and "이어서" in kk1["msg"] and not kk1["undoDisabled"], str({k: kk1[k] for k in ("moves", "msg")}))
     page.locator("#btn-undo").click(); page.wait_for_timeout(260)
-    check(cat, "카쿠로: 복원된 undo 스택으로 되돌리기 → 입력 0·이동 0",
+    check(cat, "크로스 섬: 복원된 undo 스택으로 되돌리기 → 입력 0·이동 0",
           page.evaluate("() => window.__mdTest.state().moves") == 0 and page.evaluate("() => window.__mdTest.state().grid.filter(x => x).length") == 0)
     c.close()
 
@@ -6276,15 +6315,15 @@ def test_20261224e_dopamine(browser):
     page.evaluate("() => MD.stopCelebrate()")
     c.close()
 
-    # ================= 2) 카쿠로: 실수 없이 클리어 → '카쿠로 달인' 배지 + 승리음 =================
-    cat = "20261224e 카쿠로 달인 배지·승리음"
+    # ================= 2) 크로스 섬: 실수 없이 클리어 → '크로스 섬 달인' 배지 + 승리음 =================
+    cat = "20261224e 크로스 섬 달인 배지·승리음"
     c, page = open_ctx("e-combo")
     goto(page, "kakuro.html?test=1", "e-kk"); page.wait_for_timeout(380)
     page.evaluate("() => { MD.clearSoundLog(); window.__mdTest.solve(); }"); page.wait_for_timeout(180)
     kk = page.evaluate("""() => ({ won: window.__mdTest.state().won, mistakes: window.__mdTest.state().mistakes, badges: Object.keys(MD.getBadges()), log: MD.getSoundLog().map(x => x.name),
         toast: document.getElementById('badgeToast') ? { id: document.getElementById('badgeToast').dataset.badge, show: document.getElementById('badgeToast').classList.contains('show'), text: document.getElementById('badgeToast').textContent } : null,
         msg: document.getElementById('status-msg').textContent })""")
-    check(cat, "카쿠로 실수 0회 완주 → '카쿠로 달인'(kakuro-clear) 배지 획득 + 획득 토스트 + 승리음(win) · '실수 0회' 안내 · 힌트 안 쓴 완주는 '무힌트 클리어'도 함께",
+    check(cat, "크로스 섬 실수 0회 완주 → '크로스 섬 달인'(kakuro-clear) 배지 획득 + 획득 토스트 + 승리음(win) · '실수 0회' 안내 · 힌트 안 쓴 완주는 '무힌트 클리어'도 함께",
           kk["won"] and kk["mistakes"] == 0 and "kakuro-clear" in kk["badges"] and "no-hint" in kk["badges"] and kk["toast"] and kk["toast"]["show"] and "배지 획득" in kk["toast"]["text"]
           and "win" in kk["log"] and "실수 0회" in kk["msg"], str(kk))
     page.screenshot(path=str(PROJECT / "preview-e-kakuro-badge.png"))
@@ -6407,7 +6446,7 @@ def test_20261224e_dopamine(browser):
     goto(page, "index.html", "e-home0"); page.wait_for_timeout(360)
     h0 = page.evaluate("""() => ({ badges: MD.BADGES.length, ids: MD.BADGES.map(b => b.id), streak: document.getElementById('homeStreakText').textContent,
         badgeTxt: document.getElementById('homeBadgesText').textContent })""")
-    check(cat, "배지 12종 정의(9종 공통 + 게임별 — 카쿠로 달인 kakuro-clear 포함, 옛 quad-line 제거) · 첫 방문 홈: '0일 연속' · '0 / 12' 배지 칩",
+    check(cat, "배지 12종 정의(9종 공통 + 게임별 — 크로스 섬 달인 kakuro-clear 포함, 옛 quad-line 제거) · 첫 방문 홈: '0일 연속' · '0 / 12' 배지 칩",
           h0["badges"] == 12 and len(set(h0["ids"])) == 12 and {"first-win", "no-hint", "combo3", "kakuro-clear", "gomoku3", "streak3", "daily3"} <= set(h0["ids"]) and "quad-line" not in h0["ids"]
           and h0["streak"] == "0일 연속" and h0["badgeTxt"] == "0 / 12", str(h0))
     page.locator("#homeBadges").click(); page.wait_for_timeout(220)
@@ -6659,7 +6698,7 @@ def test_20261224e_dopamine(browser):
     fin = page.evaluate("() => ({ timer: MD.challengeTimerOn(), store: localStorage.getItem('md:challenge-timer'), clock: document.getElementById('challengeClock') ? !document.getElementById('challengeClock').hidden : false, running: document.body.classList.contains('challenge-running') })")
     check(cat, "타임어택 끄기 → 새 게임에서 시계 없음 · 기본 플레이 복귀 · 저장값 false", (not fin["timer"]) and fin["store"] == "false" and (not fin["clock"]) and (not fin["running"]), str(fin))
 
-    # 무힌트 챌린지: 게임 쪽 showHint도 막힘 (카쿠로)
+    # 무힌트 챌린지: 게임 쪽 showHint도 막힘 (크로스 섬)
     goto(page, "kakuro.html?test=1", "e-ch-bp"); page.wait_for_timeout(380)
     page.evaluate("() => MD.setChallengeNoHint(true)"); page.wait_for_timeout(100)
     blk = page.evaluate("() => { window.__mdTest.showHint(); return { bubble: document.getElementById('hintBubble') ? document.getElementById('hintBubble').classList.contains('show') : false, toast: document.getElementById('toast').textContent, used: !!window.__mdTest.state().hintUsed }; }")
@@ -6742,7 +6781,7 @@ def _tut_click_target(page, game, mobile=False):
         return False
     bb = loc.bounding_box()
     if bb and bb["height"] >= 30 and bb["width"] >= 26:
-        # 20261226b · 겹쳐 놓인 카드·타일은 항상 윗부분(인덱스가 보이는 곳)이 열린 곳입니다.
+        # 20261226c · 겹쳐 놓인 카드·타일은 항상 윗부분(인덱스가 보이는 곳)이 열린 곳입니다.
         kw = {"position": {"x": min(24, bb["width"] * 0.4), "y": min(8, bb["height"] * 0.25)}}
     else:
         kw = {}
@@ -6863,8 +6902,8 @@ def test_20261224f_tutorial(browser):
              ("minesweeper", 1, "preview-20261224f-tut-minesweeper.png"), ("gomoku", 3, "preview-20261224f-tut-gomoku.png"),
              ("shisensho", 1, "preview-20261224f-tut-shisensho.png"), ("klondike", 1, "preview-20261224f-tut-klondike.png"),
              ("spider", 2, "preview-20261224f-tut-spider.png"),
-             ("pyramid", 1, "preview-20261226b-tut-pyramid.png"), ("nonogram", 1, "preview-20261226b-tut-nonogram.png"),
-             ("memory", 1, "preview-20261226b-tut-memory.png")]
+             ("pyramid", 1, "preview-20261226c-tut-pyramid.png"), ("nonogram", 1, "preview-20261226c-tut-nonogram.png"),
+             ("memory", 1, "preview-20261226c-tut-memory.png")]
     c = browser.new_context(viewport={"width": 1440, "height": 900})
     page = c.new_page(); attach_listeners(page, "tut-shot")
     for g, clicks, out in shots:
@@ -6905,7 +6944,7 @@ def test_20261224f_tutorial(browser):
     mc.close()
 
 # ---------------------------------------------------------------------------
-# 20261226b · 🎓 배우기 초보자 눈높이 전면 개편 — 12종 전수(데스크톱 1440×900 · 모바일 390×844)
+# 20261226c · 🎓 배우기 초보자 눈높이 전면 개편 — 12종 전수(데스크톱 1440×900 · 모바일 390×844)
 #  · 진행 표시 ‘1 / 5단계’ · 행동 태그(탭하기·짝 맞추기·방향 선택 등) · ‘여기를 누르세요’ 말풍선 ·
 #    ① 누르기 → ② 놓기(파란 강조) 구분 · 안내 카드가 화면 위에 붙어( sticky ) 따라오며 대상이 화면 밖이면
 #    자동으로 스크롤 · 모바일 배우기 중 엄지 조작 바 숨김(가림 0) · 12종 모두 모바일에서도 끝까지 클릭/탭으로 완주.
@@ -6940,8 +6979,8 @@ TUT_A_SHOTS = {  # view -> {game: step idx}
 }
 
 
-def test_20261226b_tutorial_beginner(browser):
-    cat = "20261226b 배우기 초보자 개편"
+def test_20261226c_tutorial_beginner(browser):
+    cat = "20261226c 배우기 초보자 개편"
     css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
     gcom = (PROJECT / "assets" / "games-common.js").read_text(encoding="utf-8")
     js_files = ["freecell", "klondike", "spider", "pyramid", "sudoku", "minesweeper", "mahjong", "shisensho", "gomoku", "kakuro", "nonogram", "memory"]
@@ -6963,9 +7002,11 @@ def test_20261226b_tutorial_beginner(browser):
     check(cat, "12종 전 게임 단계마다 행동 태그(태그 3개 이상) · 손놀이 게임 9종은 ①→② phase · 옛 전문 용어(파운데이션·타블로·캐스케이드·네이키드) 노출 0",
           not no_tag and not no_phase and not bad_terms, str((no_tag, no_phase, bad_terms)))
 
-    for view in ("desktop", "mobile"):
+    # 개발 중 부분 실행: MD_TUT_VIEW=desktop 또는 mobile 로 한쪽 화면만 먼저 돌려 볼 수 있습니다(비우면 둘 다).
+    _tut_views_env = [v.strip() for v in (os.environ.get("MD_TUT_VIEW") or "").split(",") if v.strip()]
+    for view in (_tut_views_env or ("desktop", "mobile")):
         mobile = view == "mobile"
-        catv = f"20261226b 배우기 {view} 12종"
+        catv = f"20261226c 배우기 {view} 12종"
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True) if mobile \
             else browser.new_context(viewport={"width": 1440, "height": 900})
         page = ctx.new_page(); attach_listeners(page, "tut-a-" + view); page.set_default_timeout(9000)
@@ -7000,7 +7041,7 @@ def test_20261226b_tutorial_beginner(browser):
                 if txt.startswith("②"): has2 += 1
                 if any(t["stage2"] for t in m["tgs"]): hasS2 += 1
                 if g in shots_needed and shots_needed[g] == st["idx"] and g not in showed:
-                    page.screenshot(path=str(PROJECT / f"preview-20261226b-tut-{view}-{g}.png"))
+                    page.screenshot(path=str(PROJECT / f"preview-20261226c-tut-{view}-{g}.png"))
                     showed.add(g)
                 if not _tut_click_target(page, g, mobile):
                     step_ok = False; details.append(("NO_TARGET", st["idx"])); break
@@ -7030,7 +7071,7 @@ def test_20261226b_tutorial_beginner(browser):
     missing = []
     for view, d in TUT_A_SHOTS.items():
         for g in d:
-            if not (PROJECT / f"preview-20261226b-tut-{view}-{g}.png").exists():
+            if not (PROJECT / f"preview-20261226c-tut-{view}-{g}.png").exists():
                 missing.append(f"{view}:{g}")
     check(cat, "개선된 배우기 대표 스크린샷 저장(데스크톱·모바일 14장)", not missing, str(missing))
 
@@ -7261,7 +7302,7 @@ def test_20261224g_toolbar_stable(browser):
                     break
                 tp.wait_for_timeout(600)
             hs = sorted(set(x["h"] for x in snaps)); bs = sorted(set(x["btop"] for x in snaps))
-            # 20261226b · 안내 카드는 sticky(스크롤 따라옴)라 화면 기준 top 대신 카드 높이(h)·게임판 문서 위치(btop)로 레이아웃 고정을 확인합니다.
+            # 20261226c · 안내 카드는 sticky(스크롤 따라옴)라 화면 기준 top 대신 카드 높이(h)·게임판 문서 위치(btop)로 레이아웃 고정을 확인합니다.
             check(cat, f"{vw}×{vh} {g}: 배우기 단계·완료 화면 {len(snaps)}개를 거쳐도 안내 카드 높이·게임판 배치 위치 불변(스크롤해도 카드가 붙어 따라오며 레이아웃은 그대로)",
                   len(snaps) >= 3 and snaps[-1]["done"] and len(hs) == 1 and len(bs) == 1, str((hs, bs, snaps[-1])))
             tp.locator("#tutExit").click(); tp.wait_for_timeout(160)
@@ -7430,7 +7471,7 @@ def test_20261224h_dark_contrast(browser):
           bool(okc) and okc["cell"]["bg"] == "rgb(20, 55, 40)" and okc["cell"]["txt"] == str(dp["digit"]) and ok_cell_cr >= 7.0 and ok_res_cr >= 7.0,
           f"cellCr={ok_cell_cr:.2f} resCr={ok_res_cr:.2f} " + (f"{okc['cell']['fg']}/{okc['cell']['bg']}" if okc else "None"))
     shot(page, "daily-sudoku-dark")
-    # 20261226b: 정답 → 완료 모달이 뜨므로 닫고 오목 탭 다크 점검
+    # 20261226c: 정답 → 완료 모달이 뜨므로 닫고 오목 탭 다크 점검
     page.keyboard.press("Escape"); page.wait_for_timeout(240)
     # 오목 탭 다크: 저대비 0건
     page.locator("#dpTabGomoku").click(); page.wait_for_timeout(260)
@@ -7845,7 +7886,7 @@ def test_20261225b_toolbar_preview(browser):
           ss.count("#b6a983") >= 30 and 'stroke="#f59e0b"' in ss and 'stroke="#22c55e"' in ss and '#16a34a' in ss and "M" in ss and ss.count("V") >= 1 and "萬" in ss)
     check(cat, "오목 미리보기: 나뭇결 바둑판(#dba245 계열) · 화점 5개 · 입체 광택 흑돌·백돌 · 마지막 수 빨간 표시",
           "pvgo-wood" in go and "#dba245" in go and go.count('fill="#4a2c0c"') == 5 and "pvgo-b" in go and "pvgo-w" in go and "#ef4444" in go)
-    check(cat, "카쿠로 미리보기: 5×5 격자 · 검은 단서 칸(#1e293b)과 합계 숫자 · 선택 칸 강조(#fef3c7·#f59e0b) · 채운 숫자(#1d4ed8·#b45309) · 문구",
+    check(cat, "크로스 섬 미리보기: 5×5 격자 · 검은 단서 칸(#1e293b)과 합계 숫자 · 선택 칸 강조(#fef3c7·#f59e0b) · 채운 숫자(#1d4ed8·#b45309) · 문구",
           "pvkk-bg" in bp and "#1e293b" in bp and "#fef3c7" in bp and "#f59e0b" in bp and "#b45309" in bp and "#1d4ed8" in bp
           and all(t in bp for t in (">7<", ">9<", ">3<", ">11<")) and "합계에 맞게 1~9를 채우는 숫자 퍼즐" in bp and bp.count("<rect") >= 25, f"len={len(bp)}")
     check(cat, "피라미드 미리보기: 7줄 계단식 피라미드 · 합 13 짝 강조(#fde047) · 덱 24장·버린 카드 더미 · 카드 무늬(♠♥)",
@@ -8049,7 +8090,7 @@ def test_20261225c_flip_motion(browser):
         window.__mdTest.setState({ tab: tab, stock: [], completed: [] }); }""")
     page.wait_for_timeout(260)
     page.locator('#tabRow .col[data-c="1"] .playing-card[data-i="0"]').click(position={"x": 20, "y": 14})
-    # 20261226b · 2단계 연출: ① 착지(320ms) 동안 완성 13장이 한 줄로 보인 뒤 → ② 걷어가기(set-fly) 시작
+    # 20261226c · 2단계 연출: ① 착지(320ms) 동안 완성 13장이 한 줄로 보인 뒤 → ② 걷어가기(set-fly) 시작
     page.wait_for_timeout(130)
     land_sp = page.evaluate("() => ({ done: window.__mdTest.state().completed.length, col0: window.__mdTest.state().tab[0].length, fly: document.querySelectorAll('.playing-card.set-fly').length, busy: window.__mdTest.setSweeping() })")
     check(cat, "스파이더 세트 완성 ① 착지: 13장이 완성된 채 잠시 보임(세트 0 · col0 14장 · 아직 set-fly 0 · 잠금)",
@@ -8317,7 +8358,7 @@ def test_20261225c_cleared_no_repeat(browser):
                 window.__mdTest.setState({ tab: [[C(10,0,true), C(5,1)], [C(6,1)], [C(9,0)], [C(9,1)], [C(8,0)], [C(8,1)], [C(7,0)], [C(7,1)], [C(6,0)], [C(6,2)]], stock: [], completed: [] }); }""")
             page.wait_for_timeout(240); page.evaluate("() => window.__mdTest.move({ z: 't', c: 0, i: 1 }, { z: 't', c: 1 })")
         elif gid == "mahjong":
-            # 20261226b · 이후 solve()가 해법 순서대로 끝까지 풀 수 있도록 ‘해법의 첫 짝’을 한 수로 둡니다(임의의 짝을 먼저 지우면 해법의 짝이 끊겨 날짜(시드)에 따라 남는 패가 생김).
+            # 20261226c · 이후 solve()가 해법 순서대로 끝까지 풀 수 있도록 ‘해법의 첫 짝’을 한 수로 둡니다(임의의 짝을 먼저 지우면 해법의 짝이 끊겨 날짜(시드)에 따라 남는 패가 생김).
             pj = page.evaluate("() => window.__mdTest.state().solution[0].slice(0, 2)")
             page.evaluate("(p) => window.__mdTest.removePair(p[0], p[1])", pj)
         elif gid == "shisensho":
@@ -8392,7 +8433,7 @@ def test_20261225c_cleared_no_repeat(browser):
           and gob["seed"] != go0["seed"] and gob["moves"] == 0 and (not gob["ended"]) and save_raw(page, "gomoku") is None, f"go0={go0} gob={gob} gone={go_gone}")
     c.close()
 
-    # 카쿠로
+    # 크로스 섬
     c, page = fresh_ctx("nr-bp"); attach_listeners(page, "nr-bp")
     goto(page, "kakuro.html?test=1", "nr-bp"); page.wait_for_timeout(340)
     bp0 = st(page)
@@ -8554,7 +8595,7 @@ def test_20261225d_landscape_modal(browser):
         ("mahjong", "mahjong.html?test=1", "() => { window.__mdTest.deal(777,'turtle',false); setTimeout(function () { window.__mdTest.solve(); }, 350); }", 2000, "클리어!"),
         ("shisensho", "shisensho.html?test=1", "() => window.__mdTest.solve()", 1800, "클리어!"),
         ("gomoku", "gomoku.html?test=1", "() => window.__mdTest.finish(1, [])", 1900, "승리!"),
-        ("kakuro", "kakuro.html?test=1", "() => window.__mdTest.solve()", 1700, "카쿠로 완성!"),
+        ("kakuro", "kakuro.html?test=1", "() => window.__mdTest.solve()", 1700, "크로스 섬 완성!"),
         ("pyramid", "pyramid.html?test=1", "() => window.__mdTest.win()", 2700, None),
         ("nonogram", "nonogram.html?test=1", "() => window.__mdTest.win()", 1500, "그림 완성!"),
         ("memory", "memory.html?test=1", "() => window.__mdTest.win()", 1700, "모든 짝을 맞췄어요!"),
@@ -8589,7 +8630,7 @@ def test_20261225d_landscape_modal(browser):
 def test_20261225e_icons(browser):
     """20261225e — 웹앱·파비콘·홈 화면 아이콘 3안(아이보리 타일 & 스페이드) 적용 확인.
     PWA 아이콘 3종(512·192·180) 규격·색·원본 LANCZOS 일치·maskable 안전 영역, favicon.svg 3안 벡터(이전 카드 파비콘 0),
-    manifest 아이콘 목록, HTML 18개·sw.js 아이콘 링크 ?v=20261226b, CREDITS 기록, 브라우저에서 파비콘 로드·렌더 확인."""
+    manifest 아이콘 목록, HTML 18개·sw.js 아이콘 링크 ?v=20261226c, CREDITS 기록, 브라우저에서 파비콘 로드·렌더 확인."""
     from PIL import Image
     cat = "20261225e 아이콘 3안"
     src = PROJECT / "tools" / "icon-source-1024.png"
@@ -8640,13 +8681,13 @@ def test_20261225e_icons(browser):
     html_bad = []
     for f in sorted(PROJECT.glob("*.html")):
         t = f.read_text(encoding="utf-8")
-        if ('href="assets/favicon.svg?v=20261226b"' not in t or 'href="assets/apple-touch-icon.png?v=20261226b"' not in t
-                or 'href="manifest.json?v=20261226b"' not in t or 'href="assets/favicon.svg?v=20261225d"' in t):
+        if ('href="assets/favicon.svg?v=20261226c"' not in t or 'href="assets/apple-touch-icon.png?v=20261226c"' not in t
+                or 'href="manifest.json?v=20261226c"' not in t or 'href="assets/favicon.svg?v=20261225d"' in t):
             html_bad.append(f.name)
-    check(cat, "HTML 18개: favicon.svg · apple-touch-icon.png · manifest.json 링크 모두 ?v=20261226b (이전 ?v=20261225d 0건)", not html_bad, str(html_bad))
+    check(cat, "HTML 18개: favicon.svg · apple-touch-icon.png · manifest.json 링크 모두 ?v=20261226c (이전 ?v=20261225d 0건)", not html_bad, str(html_bad))
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
-    check(cat, "sw.js VERSION '20261226b' · 프리캐시에 favicon.svg · icon-192 · icon-512 · apple-touch-icon 포함",
-          "const VERSION = '20261226b';" in sw and all(x in sw for x in ["'assets/favicon.svg'", "'assets/icon-192.png'", "'assets/icon-512.png'", "'assets/apple-touch-icon.png'"]))
+    check(cat, "sw.js VERSION '20261226c' · 프리캐시에 favicon.svg · icon-192 · icon-512 · apple-touch-icon 포함",
+          "const VERSION = '20261226c';" in sw and all(x in sw for x in ["'assets/favicon.svg'", "'assets/icon-192.png'", "'assets/icon-512.png'", "'assets/apple-touch-icon.png'"]))
     cred = (PROJECT / "CREDITS_AND_RIGHTS.md").read_text(encoding="utf-8")
     check(cat, "CREDITS_AND_RIGHTS.md: 아이콘 시안 3안(아이보리 타일 · 스페이드 · 금빛 스파크) · 원본 icon-source-1024.png · LANCZOS · favicon 64×64 벡터 기록",
           all(k in cred for k in ["시안 3안", "아이보리 타일", "스페이드", "스파크", "icon-source-1024.png", "LANCZOS", "64×64 벡터"]))
@@ -8657,11 +8698,11 @@ def test_20261225e_icons(browser):
     goto(page, "index.html", "icon25e")
     info = page.evaluate("""async () => {
       const link = document.querySelector('link[rel="icon"]'), apple = document.querySelector('link[rel="apple-touch-icon"]'), man = document.querySelector('link[rel="manifest"]');
-      const urls = ['assets/favicon.svg?v=20261226b', 'assets/icon-192.png?v=20261226b', 'assets/icon-512.png?v=20261226b', 'assets/apple-touch-icon.png?v=20261226b'];
+      const urls = ['assets/favicon.svg?v=20261226c', 'assets/icon-192.png?v=20261226c', 'assets/icon-512.png?v=20261226c', 'assets/apple-touch-icon.png?v=20261226c'];
       const res = {};
       for (const u of urls) { const r = await fetch(u, {cache: 'no-store'}); res[u] = { status: r.status, type: (r.headers.get('content-type') || '').split(';')[0], len: (await r.blob()).size }; }
-      const svg = await fetch('assets/favicon.svg?v=20261226b').then(r => r.text());
-      const img = new Image(); img.src = 'assets/favicon.svg?v=20261226b'; await img.decode();
+      const svg = await fetch('assets/favicon.svg?v=20261226c').then(r => r.text());
+      const img = new Image(); img.src = 'assets/favicon.svg?v=20261226c'; await img.decode();
       const c = document.createElement('canvas'); c.width = 64; c.height = 64; const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, 64, 64);
       const d = cx.getImageData(0, 0, 64, 64).data; let ivory = 0, green = 0, gold = 0;
       for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i+1], b = d[i+2];
@@ -8672,9 +8713,9 @@ def test_20261225e_icons(browser):
     }""")
     ok_res = all(v["status"] == 200 and v["len"] > 500 for v in info["res"].values())
     tc = {u: v["type"] for u, v in info["res"].items()}
-    check(cat, "브라우저 홈: <link rel=icon>·apple-touch-icon·manifest href = ?v=20261226b · 아이콘 4종 fetch 200(image/svg+xml · image/png) · SVG가 64×64로 디코드",
-          info["icon"] == "assets/favicon.svg?v=20261226b" and info["apple"] == "assets/apple-touch-icon.png?v=20261226b" and info["manifest"] == "manifest.json?v=20261226b"
-          and ok_res and tc.get("assets/favicon.svg?v=20261226b") == "image/svg+xml"
+    check(cat, "브라우저 홈: <link rel=icon>·apple-touch-icon·manifest href = ?v=20261226c · 아이콘 4종 fetch 200(image/svg+xml · image/png) · SVG가 64×64로 디코드",
+          info["icon"] == "assets/favicon.svg?v=20261226c" and info["apple"] == "assets/apple-touch-icon.png?v=20261226c" and info["manifest"] == "manifest.json?v=20261226c"
+          and ok_res and tc.get("assets/favicon.svg?v=20261226c") == "image/svg+xml"
           and all(tc.get(u) == "image/png" for u in tc if u.endswith(".png"))
           and info["img"] == {"w": 64, "h": 64} and info["spade"] and not info["old"], str({"icon": info["icon"], "res": info["res"], "img": info["img"]}))
     check(cat, "favicon.svg 64×64 캔버스 렌더: 아이보리 타일 · 포레스트/에메랄드 그린 · 금빛 스파크 픽셀 모두 존재(빈 이미지 아님)",
@@ -8682,22 +8723,22 @@ def test_20261225e_icons(browser):
     try:
         page.set_viewport_size({"width": 560, "height": 240})
         page.set_content("<body style='margin:0;background:#8a8f8c;height:240px;box-sizing:border-box;display:flex;gap:16px;align-items:flex-end;padding:16px;font:12px sans-serif;color:#fff'>" + "".join(
-            f"<div style='text-align:center'><img src='{BASE}assets/favicon.svg?v=20261226b' width='{s}' height='{s}' style='display:block'><div>{s}px</div></div>" for s in (16, 32, 64, 128, 180)) + "</body>")
+            f"<div style='text-align:center'><img src='{BASE}assets/favicon.svg?v=20261226c' width='{s}' height='{s}' style='display:block'><div>{s}px</div></div>" for s in (16, 32, 64, 128, 180)) + "</body>")
         page.wait_for_timeout(350)
-        shot(page, "20261226b-favicon-sizes")
+        shot(page, "20261226c-favicon-sizes")
     except Exception:
         pass
     ctx.close()
 
 
 # ---------------------------------------------------------------------------
-# 20261226b · 페이지 안 브랜드 로고(헤더·사이드바) — 웹앱 아이콘 3안(아이보리 타일 & 스페이드)
+# 20261226c · 페이지 안 브랜드 로고(헤더·사이드바) — 웹앱 아이콘 3안(아이보리 타일 & 스페이드)
 # ---------------------------------------------------------------------------
 def test_20261225f_logo(browser):
-    """20261226b — 상단 헤더·사이드바 브랜드 로고를 아이콘 3안(아이보리 타일 & 스페이드) 인라인 SVG로 교체 확인.
+    """20261226c — 상단 헤더·사이드바 브랜드 로고를 아이콘 3안(아이보리 타일 & 스페이드) 인라인 SVG로 교체 확인.
     HTML 18개 전수(로고 자리 2곳 · 그라데이션 id 8개 겹침 0 · 옛 카드 로고 0), styles.css, 빌더, 브라우저
     라이트·다크·모바일에서 크기(40·36)와 캔버스 렌더 색(아이보리·포레스트 그린·금빛 스파크)을 확인합니다."""
-    cat = "20261226b 페이지 로고 3안"
+    cat = "20261226c 페이지 로고 3안"
     html_files = sorted(PROJECT.glob("*.html"))
     shape_bad, id_bad, old_bad, ver_bad = [], [], [], []
     for f in html_files:
@@ -8713,18 +8754,18 @@ def test_20261225f_logo(browser):
         if ('rect x="7.5" y="2.8"' in t or 'M12.75 7 14.6 9.3' in t or 'class="logo-mark"><svg viewBox="0 0 24 24"' in t
                 or 'linear-gradient(145deg, #1f8a52' in t or ('hmb-logo-h-bg' in t and 'url(#hmb-logo-h-bg)' not in t)):
             old_bad.append(f.name)
-        if 'v=20261225e' in t or 'v=20261226b' not in t:
+        if 'v=20261225e' in t or 'v=20261226c' not in t:
             ver_bad.append(f.name)
     check(cat, "HTML 18개 전수: 로고 자리 2곳(헤더 .logo + 사이드바 .sidebar-brand)에 3안 인라인 SVG — 64×64 뷰박스 · 스페이드·스파크 패스 · 자리별 아이보리 타일 채움",
           not shape_bad, str(shape_bad))
     check(cat, "HTML 18개 전수: 그라데이션 id 접미사 h/s 8개가 문서 안에서 모두 고유(겹침 0) — 헤더·사이드바 같은 도안",
           not id_bad, str(id_bad))
-    check(cat, "HTML 18개 전수: 옛 카드 모양 로고(rect 7.5·2.8 · M12.75 7 · viewBox 0 0 24 24 로고 · 옛 초록 그라데이션) 0건 · 캐시 v=20261226b",
+    check(cat, "HTML 18개 전수: 옛 카드 모양 로고(rect 7.5·2.8 · M12.75 7 · viewBox 0 0 24 24 로고 · 옛 초록 그라데이션) 0건 · 캐시 v=20261226c",
           not old_bad and not ver_bad, str((old_bad, ver_bad)))
     bp = (PROJECT / "tools" / "build_pages.py").read_text(encoding="utf-8")
-    check(cat, "build_pages.py: logo_mark(sfx) 빌더 · 헤더 logo_mark('h') · 사이드바 logo_mark('s') · 옛 ICONS['logo'] 제거 · VERSION 20261226b",
+    check(cat, "build_pages.py: logo_mark(sfx) 빌더 · 헤더 logo_mark('h') · 사이드바 logo_mark('s') · 옛 ICONS['logo'] 제거 · VERSION 20261226c",
           "def logo_mark(sfx)" in bp and "logo_mark('h')" in bp and "logo_mark('s')" in bp and "ICONS['logo']" not in bp
-          and '"logo":' not in bp and 'VERSION = "20261226b"' in bp and "M32 22.2" in bp and "M38.8 21.4" in bp)
+          and '"logo":' not in bp and 'VERSION = "20261226c"' in bp and "M32 22.2" in bp and "M38.8 21.4" in bp)
     css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
     check(cat, "styles.css: .logo-mark 는 옛 초록 배경 제거 · overflow hidden + 그림자 · .logo-mark .logo-svg 100% 채움 · 다크 모드 밝은 테두리 링 · 모바일 36×36 유지",
           "linear-gradient(145deg, #1f8a52" not in css and ".logo-mark .logo-svg { display: block; width: 100%; height: 100%; }" in css
@@ -8766,7 +8807,7 @@ def test_20261225f_logo(browser):
     }""")
     check(cat, "헤더 로고 64×64 캔버스 렌더: 아이보리 타일 · 포레스트/에메랄드 그린 · 금빛 스파크 픽셀 존재 · 빈 이미지 아님(투명 0)",
           rend["ivory"] > 500 and rend["green"] > 500 and rend["gold"] > 5 and rend["transparent"] == 0 and rend["nw"] == 40 and rend["nh"] == 40, str(rend))
-    page.locator(".site-header").screenshot(path=str(PROJECT / "preview-20261226b-logo-header-light.png"))
+    page.locator(".site-header").screenshot(path=str(PROJECT / "preview-20261226c-logo-header-light.png"))
 
     # ---- 데스크톱 다크 모드: 밝은 테두리 링으로 어두운 헤더에서도 로고 사각형이 보인다 ----
     page.evaluate("() => { try { localStorage.setItem('md:theme', 'dark'); } catch (e) {} }")
@@ -8775,7 +8816,7 @@ def test_20261225f_logo(browser):
       return { theme: document.documentElement.dataset.theme, shadow: cs.boxShadow, w: Math.round(h.getBoundingClientRect().width) }; }""")
     check(cat, "데스크톱 다크 모드: 로고 40×40 유지 · 밝은 테두리 링(box-shadow 1px rgba(190,242,210,.24)) 추가로 어두운 헤더에서도 윤곽이 보임",
           dk["theme"] == "dark" and dk["w"] == 40 and "190, 242, 210" in dk["shadow"] and "0px 0px 0px 1px" in dk["shadow"], str(dk))
-    page.locator(".site-header").screenshot(path=str(PROJECT / "preview-20261226b-logo-header-dark.png"))
+    page.locator(".site-header").screenshot(path=str(PROJECT / "preview-20261226c-logo-header-dark.png"))
     page.evaluate("() => { try { localStorage.setItem('md:theme', 'light'); } catch (e) {} }")
 
     # ---- 대표 페이지 전수: 브라우저에서 로고 2곳이 실제로 그려진다 ----
@@ -8801,7 +8842,7 @@ def test_20261225f_logo(browser):
     check(cat, "모바일 390 헤더: 로고 36×36 · 둥근 모서리 11px · svg 36×36 · 테마 스위치와 겹침 없음 · 가로 넘침 0",
           m["w"] == 36 and m["h"] == 36 and m["radius"] == "11px" and m["svgW"] == 36 and m["vb"] == "0 0 64 64"
           and m["logoRight"] <= m["tsLeft"] and m["tsLeft"] >= 0 and m["tsRight"] <= 390 and m["sw"] <= 391, str(m))
-    mp.screenshot(path=str(PROJECT / "preview-20261226b-logo-mobile.png"))
+    mp.screenshot(path=str(PROJECT / "preview-20261226c-logo-mobile.png"))
     mp.locator("#nav-toggle").tap(); mp.wait_for_timeout(420)
     mb = mp.evaluate("""() => { const b = document.querySelector('.sidebar-brand'); const bm = b ? b.querySelector('.logo-mark') : null; const svg = bm ? bm.querySelector('svg.logo-svg') : null;
       const br = b ? b.getBoundingClientRect() : null, cr = document.querySelector('.sidebar-close').getBoundingClientRect(), r = bm ? bm.getBoundingClientRect() : null;
@@ -8809,12 +8850,12 @@ def test_20261225f_logo(browser):
                right: br ? Math.round(br.right) : 0, closeLeft: Math.round(cr.left), vis: getComputedStyle(sb).visibility, sw: document.documentElement.scrollWidth }; }""")
     check(cat, "모바일 드로어 사이드바: 브랜드 로고 36×36 · 3안 svg.logo-svg 64×64 · 닫기 버튼과 겹침 없음 · 가로 넘침 0",
           mb["w"] == 36 and mb["h"] == 36 and mb["svg"] and mb["vb"] == "0 0 64 64" and mb["right"] <= mb["closeLeft"] and mb["vis"] == "visible" and mb["sw"] <= 391, str(mb))
-    mp.screenshot(path=str(PROJECT / "preview-20261226b-logo-mobile-drawer.png"))
+    mp.screenshot(path=str(PROJECT / "preview-20261226c-logo-mobile-drawer.png"))
     mctx.close()
 
 
 # ---------------------------------------------------------------------------
-# 20261226b · 신규 3종 게임 — 피라미드 솔리테어 · 노노그램 · 2048 (총 12종)
+# 20261226c · 신규 3종 게임 — 피라미드 솔리테어 · 노노그램 · 2048 (총 12종)
 # ---------------------------------------------------------------------------
 NEW3_20261225G = ["pyramid", "nonogram", "memory"]
 
@@ -8831,8 +8872,8 @@ _PY_CLICK_HINT_JS = r"""() => {
 }"""
 
 
-def test_20261226b_new_games(browser):
-    """20261226b — 피라미드 솔리테어 · 노노그램 · 기억력 카드 짝 맞추기: 정적 반영 · 실제 조작(힌트 3단계·Undo·모드) ·
+def test_20261226c_new_games(browser):
+    """20261226c — 피라미드 솔리테어 · 노노그램 · 기억력 카드 짝 맞추기: 정적 반영 · 실제 조작(힌트 3단계·Undo·모드) ·
     자동 저장 · 클리어 후 중복 방지 · 공유/장면 저장 · 챌린지 · 모바일 390/375/360 · 가로 844×390."""
     def _more(pg, want_open):
         """⋯ 더 보기(툴바 부가 패널)를 원하는 상태로 맞춥니다."""
@@ -8840,13 +8881,13 @@ def test_20261226b_new_games(browser):
         if bool(cur) != bool(want_open):
             pg.locator("#btn-tb-more").click(); pg.wait_for_timeout(170)
 
-    cat = "20261226b 신규 3종 정적"
+    cat = "20261226c 신규 3종 정적"
     bp = (PROJECT / "tools" / "build_pages.py").read_text(encoding="utf-8")
     gcom = (PROJECT / "assets" / "games-common.js").read_text(encoding="utf-8")
     sw = (PROJECT / "sw.js").read_text(encoding="utf-8")
     css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
-    check(cat, "build_pages.py VERSION 20261226b · 미리보기 빌더(_pv_pyramid·_pv_nonogram·_pv_kakuro·_pv_memory) · 홈 태그라인 12종",
-          'VERSION = "20261226b"' in bp and "def _pv_pyramid" in bp and "def _pv_nonogram" in bp and "def _pv_kakuro" in bp and "def _pv_memory" in bp
+    check(cat, "build_pages.py VERSION 20261226c · 미리보기 빌더(_pv_pyramid·_pv_nonogram·_pv_kakuro·_pv_memory) · 홈 태그라인 12종",
+          'VERSION = "20261226c"' in bp and "def _pv_pyramid" in bp and "def _pv_nonogram" in bp and "def _pv_kakuro" in bp and "def _pv_memory" in bp
           and "가볍게 즐기는 두뇌 게임 12종, 막힐 때는 차근차근 이유까지." in bp and bp.count('id="btn-rec5"') == 1 and 'id="btn-xmode"' in bp)
     gflat = gcom.replace(" ", "")
     check(cat, "games-common.js: GAME_IDS 12종 순서 · GAME_MODES에 kakuro(입문/보통/어려움/오늘의 도전)·memory(쉬움/보통/어려움/오늘의 도전) · 모바일 상태 배치 반영 · 옛 block-puzzle/game-2048 0건",
@@ -8863,21 +8904,21 @@ def test_20261226b_new_games(browser):
         t = (PROJECT / f"{gid}.html").read_text(encoding="utf-8")
         need = ['class="game-toolbar"', 'id="overlay"', 'id="gameStats"', 'id="btn-learn"', 'id="btn-share"', 'id="btn-save-scene"',
                 'id="btn-new"', 'id="btn-hint"', 'id="btn-daily"', 'id="btn-cal"', 'id="btn-settings"', 'id="btn-tb-more"', 'id="btn-share-num"', 'id="btn-share-kakao"',
-                f'js/{gid}.js?v=20261226b', f'data-page="{gid}"', 'class="tb-main"', 'class="tb-extra-panel"',
+                f'js/{gid}.js?v=20261226c', f'data-page="{gid}"', 'class="tb-main"', 'class="tb-extra-panel"',
                 'href="pyramid.html"', 'href="nonogram.html"', 'href="kakuro.html"', 'href="memory.html"', 'id="panel-guide"', 'id="panel-faq"']
         if gid in ("pyramid", "nonogram", "kakuro"):
             need += ['id="btn-undo"', 'id="btn-sound"']
         if any(x not in t for x in need):
             comp_bad.append((gid, [x for x in need if x not in t]))
-    check(cat, "신규 3종 HTML: 공통 부품(툴바·오버레이·전적·배우기·공유 3종·장면 저장·설정·규칙/FAQ) · 12종 사이드바 링크 · v=20261226b", not comp_bad, str(comp_bad))
-    check(cat, "sw.js v=20261226b 프리캐시에 신규 HTML 3 · JS 3 포함",
-          "const VERSION = '20261226b';" in sw and all(x in sw for x in ("'pyramid.html'", "'nonogram.html'", "'memory.html'", "'js/pyramid.js'", "'js/nonogram.js'", "'js/memory.js'")))
-    check(cat, "styles.css: 피라미드(.game-board.pyramid·.py-card·pyVanish) · 노노그램(.ng-grid-wrap·.ng-cell.filled/.cross·ngHint) · 기억력(.mem-board·.mem-card·memPop) · 카쿠로(.kk-grid·.kk-cell·.kk-clue) · guides-all",
+    check(cat, "신규 3종 HTML: 공통 부품(툴바·오버레이·전적·배우기·공유 3종·장면 저장·설정·규칙/FAQ) · 12종 사이드바 링크 · v=20261226c", not comp_bad, str(comp_bad))
+    check(cat, "sw.js v=20261226c 프리캐시에 신규 HTML 3 · JS 3 포함",
+          "const VERSION = '20261226c';" in sw and all(x in sw for x in ("'pyramid.html'", "'nonogram.html'", "'memory.html'", "'js/pyramid.js'", "'js/nonogram.js'", "'js/memory.js'")))
+    check(cat, "styles.css: 피라미드(.game-board.pyramid·.py-card·pyVanish) · 노노그램(.ng-grid-wrap·.ng-cell.filled/.cross·ngHint) · 기억력(.mem-board·.mem-card·memPop) · 크로스 섬(.kk-grid·.kk-cell·.kk-clue) · guides-all",
           ".game-board.pyramid" in css and ".py-card" in css and "pyVanish" in css and ".ng-grid-wrap" in css and ".ng-cell.filled" in css and ".ng-cell.cross" in css
           and "ngHint" in css and ".mem-board" in css and ".mem-card" in css and "memPop" in css and ".kk-grid" in css and ".kk-cell" in css and ".kk-clue" in css and ".guides-all" in css)
 
     # ------------------------------------------------------------------ 데스크톱 1440
-    cat2 = "20261226b 피라미드 솔리테어"
+    cat2 = "20261226c 피라미드 솔리테어"
     c = browser.new_context(viewport={"width": 1440, "height": 900})
     page = c.new_page(); attach_listeners(page, "g25-desk")
     goto(page, "pyramid.html?test=1", "g25-py"); page.wait_for_timeout(260)
@@ -8893,7 +8934,7 @@ def test_20261226b_new_games(browser):
     h1 = page.evaluate("""() => { const b = document.getElementById('hintBubble'); const c = document.querySelectorAll('#pyramid .playing-card.hint-from, .py-stock.hint-to, .py-waste.hint-to').length;
         return { show: b.classList.contains('show'), step: +(b.dataset.step || 0), text: b.querySelector('.hb-text').textContent, hl: c, info: window.__mdTest.hintInfo(), msg: document.getElementById('status-msg').textContent }; }""")
     check(cat2, "힌트 1단계: 어디를 볼지 — 합 13 짝/K 카드 노란 테두리 강조 + 말풍선 1단계",
-          h1["show"] and h1["step"] == 1 and h1["hl"] >= 1 and h1["text"].startswith("1단계") and h1["info"] and len(h1["info"]["cards"]) >= 1 and "힌트 1단계" in h1["msg"], str(h1)[:220])
+          h1["show"] and h1["step"] == 1 and h1["hl"] >= 1 and h1["text"].startswith("1단계") and h1["info"] and len(h1["info"]["cards"]) >= 1 and hint_not_dup(h1["text"], h1["msg"]), str(h1)[:220])
     page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(260)
     h2 = page.evaluate("""() => { const b = document.getElementById('hintBubble'); return { step: +b.dataset.step, text: b.querySelector('.hb-text').textContent }; }""")
     check(cat2, "힌트 2단계: 왜 그렇게 두는지 — 합이 13이 되는 이유 설명",
@@ -8901,7 +8942,7 @@ def test_20261226b_new_games(browser):
     page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(260)
     h3 = page.evaluate("""() => { const b = document.getElementById('hintBubble'); return { step: +b.dataset.step, text: b.querySelector('.hb-text').textContent, final: b.classList.contains('hint-final'), info: window.__mdTest.hintInfo(), msg: document.getElementById('status-msg').textContent }; }""")
     check(cat2, "힌트 3단계: 실행 안내 — 노란 테두리 카드(두 장 또는 K 한 장·덱)를 누르라고 안내 · final 표시",
-          h3["step"] == 3 and h3["final"] and h3["info"] and h3["info"]["final"] and "노란 테두리" in h3["text"] and "누르세요" in h3["text"] and "힌트 3단계" in h3["msg"], str(h3)[:220])
+          h3["step"] == 3 and h3["final"] and h3["info"] and h3["info"]["final"] and "노란 테두리" in h3["text"] and "누르세요" in h3["text"] and hint_not_dup(h3["text"], h3["msg"]), str(h3)[:220])
     clicked = page.evaluate(_PY_CLICK_HINT_JS); page.wait_for_timeout(420)
     p1 = page.evaluate("""() => ({ moves: window.__mdTest.state().moves, left: window.__mdTest.state().pyramid.filter(Boolean).length, cards: document.querySelectorAll('#pyramid .py-card .playing-card').length,
         open: document.querySelectorAll('#pyramid .py-card.py-open').length, undoDisabled: document.getElementById('btn-undo').disabled, msg: document.getElementById('status-msg').textContent,
@@ -8953,10 +8994,10 @@ def test_20261226b_new_games(browser):
     scn = page.evaluate("() => { const s = window.__mdTest.sceneState(); window.__mdTest.newGame({seed: 999}); const ok = window.__mdTest.restoreSave(s); return { ok: ok, seed: window.__mdTest.state().seed, moves: window.__mdTest.state().moves }; }")
     check(cat2, "공유 정보(gameName·seed·mode) · 장면 저장/복원 왕복(다른 판으로 갔다가 저장 장면 되돌리기)",
           sh and sh.get("gameName") == "피라미드 솔리테어" and sh.get("seed") == 12345 and scn["ok"] and scn["seed"] == 12345, f"{sh} {scn}")
-    page.screenshot(path=str(PROJECT / "preview-20261226b-pyramid-desktop.png"))
+    page.screenshot(path=str(PROJECT / "preview-20261226c-pyramid-desktop.png"))
 
     # ---------- 노노그램 ----------
-    cat3 = "20261226b 노노그램"
+    cat3 = "20261226c 노노그램"
     goto(page, "nonogram.html?test=1", "g25-ng"); page.wait_for_timeout(300)
     n0 = page.evaluate("""() => { const t = window.__mdTest; const s = t.state(); return { n: s.size, cells: document.querySelectorAll('#ngGrid .ng-cell').length, topClues: document.querySelectorAll('#ngCluesTop .ng-ct').length,
         leftClues: document.querySelectorAll('#ngCluesLeft .ng-cl').length, counts: t.bankCounts(), name: t.puzzle().name, sw: document.documentElement.scrollWidth,
@@ -8977,7 +9018,7 @@ def test_20261226b_new_games(browser):
     g1 = page.evaluate("""() => { const b = document.getElementById('hintBubble'); return { show: b.classList.contains('show'), step: +b.dataset.step, text: b.querySelector('.hb-text').textContent,
         hlCells: document.querySelectorAll('#ngGrid .ng-cell.ng-hint').length, hlClue: document.querySelectorAll('#ngCluesTop .ng-ct.ng-hint, #ngCluesLeft .ng-cl.ng-hint').length, info: window.__mdTest.hintInfo(), msg: document.getElementById('status-msg').textContent }; }""")
     check(cat3, "힌트 1단계: 어디를 볼지 — 줄 단서와 그 줄 칸 강조 · 말풍선 1단계",
-          g1["show"] and g1["step"] == 1 and g1["hlCells"] >= 1 and g1["hlClue"] == 1 and g1["text"].startswith("1단계") and g1["info"] and g1["msg"].startswith("힌트 1단계"), str(g1)[:200])
+          g1["show"] and g1["step"] == 1 and g1["hlCells"] >= 1 and g1["hlClue"] == 1 and g1["text"].startswith("1단계") and g1["info"] and hint_not_dup(g1["text"], g1["msg"]), str(g1)[:200])
     page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(260)
     g2 = page.evaluate("""() => { const b = document.getElementById('hintBubble'); return { step: +b.dataset.step, text: b.querySelector('.hb-text').textContent }; }""")
     check(cat3, "힌트 2단계: 왜 그렇게 칠하는지 — 가능한 배열 모두에서 확정된다는 논리 이유",
@@ -9019,7 +9060,7 @@ def test_20261226b_new_games(browser):
                  text: (document.querySelector('#overlay .overlay-text, #overlay p') || {}).textContent || '', btns: Array.from(document.querySelectorAll('#overlay button')).map(b => b.textContent.trim()) }; }""")
     check(cat3, "그림 완성 → 컬러 그림 공개(칸 색칠) · 자동 저장 정리 · 결과 모달 '그림 완성!' + 그림 제목",
           wg["won"] and wg["colored"] >= 8 and wg["save"] is None and wg["title"] == "그림 완성!" and ("하트" in wg["text"]) and wg["btns"][:2] == ["새 게임", "이 게임 한 번 더"] and wg["btns"][-1] == "취소", str(wg)[:260])
-    page.screenshot(path=str(PROJECT / "preview-20261226b-nonogram-win.png"))
+    page.screenshot(path=str(PROJECT / "preview-20261226c-nonogram-win.png"))
     page.locator("#overlay button", has_text="새 게임").click(); page.wait_for_timeout(320)
     check(cat3, "모달 '새 게임' → 새 퍼즐(빈 판 · 이동 0)", page.evaluate("() => window.__mdTest.state().moves === 0 && window.__mdTest.state().cells.every(x => x === 0)") and page.locator("#ngGrid .ng-cell.filled").count() == 0)
     # 오늘의 퍼즐
@@ -9037,7 +9078,7 @@ def test_20261226b_new_games(browser):
           shn and shn.get("gameName") == "노노그램" and shn.get("seed") == 3 and scnn["ok"] and scnn["cells"] == 1 and scnn["size"] == 5, f"{shn} {scnn}")
 
     # ---------- 기억력 카드 짝 맞추기 (memory) ----------
-    cat4 = "20261226b 기억력 카드 짝 맞추기"
+    cat4 = "20261226c 기억력 카드 짝 맞추기"
     goto(page, "memory.html?test=1", "g25-mem"); page.wait_for_timeout(360)
     m0 = page.evaluate("""() => { const t = window.__mdTest; const s = t.state(); const b = document.getElementById('memBoard'); const r = b.getBoundingClientRect();
         const c = b.querySelector('.mem-card').getBoundingClientRect();
@@ -9077,7 +9118,7 @@ def test_20261226b_new_games(browser):
         return { inBar: !!(bar && bar.querySelector('#hintBubble')), show: b && b.classList.contains('show'), step: b && +(b.dataset.step || 0), text: b && b.querySelector('.hb-text').textContent, hl: document.querySelectorAll('#memBoard .mem-card.hint').length,
           barTop: Math.round(r.top), boardBottom: Math.round(bd.bottom), hint: window.__mdTest.state().hint, msg: document.getElementById('status-msg').textContent }; }""")
     check(cat4, "힌트 1단계(보드 아래 #hintBar): '어디를 볼지' + 두 카드 반짝임(.hint 2장) · 말풍선이 보드를 가리지 않음",
-          h1m["inBar"] and h1m["show"] and h1m["step"] == 1 and h1m["text"].startswith("1단계") and h1m["hl"] == 2 and h1m["barTop"] >= h1m["boardBottom"] - 1 and "힌트 1단계" in h1m["msg"] and h1m["hint"] and h1m["hint"]["final"] is False, str(h1m)[:280])
+          h1m["inBar"] and h1m["show"] and h1m["step"] == 1 and h1m["text"].startswith("1단계") and h1m["hl"] == 2 and h1m["barTop"] >= h1m["boardBottom"] - 1 and hint_not_dup(h1m["text"], h1m["msg"]) and h1m["hint"] and h1m["hint"]["final"] is False, str(h1m)[:280])
     page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(240)
     h2m = page.evaluate("() => { const b = document.getElementById('hintBubble'); return { step: +b.dataset.step, text: b.querySelector('.hb-text').textContent }; }")
     check(cat4, "힌트 2단계: '왜 그런지' — 같은 짝 카드의 위치와 이유 설명", h2m["step"] == 2 and h2m["text"].startswith("2단계") and ("짝" in h2m["text"]), str(h2m["text"])[:200])
@@ -9117,11 +9158,11 @@ def test_20261226b_new_games(browser):
     check(cat4, "승리 모달('모든 짝을 맞췄어요!' · 시간·난이도·뒤집기·최고 콤보) · 버튼 [새 게임][이 게임 한 번 더][결과 공유][취소] · 자동 저장 삭제 · 전적 오늘의 도전 1승",
           wm["won"] and wm["shown"] and wm["title"] == "모든 짝을 맞췄어요!" and "뒤집기" in wm["text"] and wm["btns"][:2] == ["새 게임", "이 게임 한 번 더"] and "결과 공유" in wm["btns"] and wm["btns"][-1] == "취소"
           and wm["save"] is None and wm["dailyToday"] == "1승" and "오늘 1승" in wm["total"], str({k: wm[k] for k in ("title", "btns", "save", "total", "dailyToday")}))
-    page.screenshot(path=str(PROJECT / "preview-20261226b-memory-desktop.png"))
+    page.screenshot(path=str(PROJECT / "preview-20261226c-memory-desktop.png"))
     page.locator("#overlay button", has_text="취소").click(); page.wait_for_timeout(300)
 
     # ---------- 클리어/종료 후 중복 방지 (3종) ----------
-    cat5 = "20261226b 클리어 판 중복 방지(3종)"
+    cat5 = "20261226c 클리어 판 중복 방지(3종)"
     for gid, winjs in (("pyramid", "window.__mdTest.win()"), ("nonogram", "window.__mdTest.win()"), ("memory", "window.__mdTest.win()")):
         goto(page, gid + ".html?test=1", "g25-nr-a-" + gid); page.wait_for_timeout(300)
         page.evaluate("(g) => { localStorage.removeItem('md:' + g + ':cleared'); }", gid)
@@ -9136,7 +9177,7 @@ def test_20261226b_new_games(browser):
               gone["save"] is None and gone["prog"] is None and gone["cleared"] and again["seed"] != sd0 and "이어서" not in again["msg"] and (not again["ended"]), str((gone, again)))
 
     # ---------- 챌린지(무힌트·3분 타임어택) 훅 (3종) ----------
-    cat6 = "20261226b 챌린지(무힌트·3분 타임어택)"
+    cat6 = "20261226c 챌린지(무힌트·3분 타임어택)"
     for gid in NEW3_20261225G:
         goto(page, gid + ".html?test=1", "g25-ch-" + gid); page.wait_for_timeout(280)
         page.evaluate("() => { MD.setChallengeNoHint(true); }"); page.wait_for_timeout(140)
@@ -9155,7 +9196,7 @@ def test_20261226b_new_games(browser):
     c.close()
 
     # ------------------------------------------------------------------ 모바일 390 / 375 / 360
-    cat7 = "20261226b 신규 3종 모바일(390·375·360)"
+    cat7 = "20261226c 신규 3종 모바일(390·375·360)"
     for vw, vh in ((390, 844), (375, 667), (360, 740)):
         mc = browser.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=2, is_mobile=True, has_touch=True)
         mp = mc.new_page(); attach_listeners(mp, "g25-m-%d" % vw); mp.set_default_timeout(9000)
@@ -9194,7 +9235,7 @@ def test_20261226b_new_games(browser):
         mc.close()
 
     # ------------------------------------------------------------------ 가로 844×390 몰입 뷰
-    cat8 = "20261226b 신규 3종 가로 844×390"
+    cat8 = "20261226c 신규 3종 가로 844×390"
     lc = browser.new_context(viewport={"width": 844, "height": 390}, device_scale_factor=2, is_mobile=True, has_touch=True)
     lp = lc.new_page(); attach_listeners(lp, "g25-land"); lp.set_default_timeout(9000)
     for gid in NEW3_20261225G:
@@ -9215,18 +9256,18 @@ def test_20261226b_new_games(browser):
         if gid == "nonogram":
             ln = lp.evaluate("""() => { const g = document.getElementById('ngGrid').getBoundingClientRect(); const t = document.getElementById('ngTools').getBoundingClientRect(); return { gridIn: g.left >= 0 && g.top >= 0 && g.bottom <= 390 && g.right <= 844, toolsIn: t.left >= 0 && t.right <= 844 && t.top >= 0 && t.bottom <= 390, cell: window.__mdTest.layoutInfo().cell }; }""")
             check(cat8, "nonogram 가로: 격자+단서 · 도구 막대 모두 390 높이 안", ln["gridIn"] and ln["toolsIn"], str(ln))
-    lp.screenshot(path=str(PROJECT / "preview-20261226b-landscape-844x390.png"))
+    lp.screenshot(path=str(PROJECT / "preview-20261226c-landscape-844x390.png"))
     lc.close()
 
 
 # ---------------------------------------------------------------------------
-# 20261226b · 스파이더 K→A 13장 완성 2단계 연출 — ① 착지(13장이 한 줄로 보임) → ② 걷어가기(완성 슬롯으로 비행)
+# 20261226c · 스파이더 K→A 13장 완성 2단계 연출 — ① 착지(13장이 한 줄로 보임) → ② 걷어가기(완성 슬롯으로 비행)
 # ---------------------------------------------------------------------------
-def test_20261226b_spider_set_landing(browser):
-    """20261226b — 스파이더에서 K→A 13장이 완성되면 ① 마지막 카드(더미)가 줄 아래로 착지해 13장이 한 줄로 완성된 모습을
+def test_20261226c_spider_set_landing(browser):
+    """20261226c — 스파이더에서 K→A 13장이 완성되면 ① 마지막 카드(더미)가 줄 아래로 착지해 13장이 한 줄로 완성된 모습을
     약 320ms 보여 준 뒤 ② 완성 슬롯으로 걷어 가는지(FLIP 720ms), 그동안 입력이 잠기는지 확인합니다.
     · 마지막 한 장(오토 무브) · 카드 더미(묶음) 이동 · 덱 나누기로 완성 — 세 경로 모두 확인."""
-    cat = "20261226b 스파이더 K→A 2단계(착지→걷어가기)"
+    cat = "20261226c 스파이더 K→A 2단계(착지→걷어가기)"
     css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
     sjs = (PROJECT / "js" / "spider.js").read_text(encoding="utf-8")
     check(cat, "구현 점검: spider.js — 착지 대기 SET_LAND_MS(250~350ms) · setSweepBusy 잠금(포인터·덱·되돌리기·힌트) · 시작 위치 캡처(fl.start)",
@@ -9265,7 +9306,7 @@ def test_20261226b_spider_set_landing(browser):
           land["busy"] and land["done"] == 0 and land["col0"] == 14 and land["dom0"] == 14 and land["top13"] == "13,12,11,10,9,8,7,6,5,4,3,2,1"
           and land["faceTop13"] and land["fly"] == 0 and land["moves"] == 1 and ("완성" in land["msg"]) and ("잠시" in land["msg"] or "잠깐" in land["msg"])
           and land["domCards"].split("|")[-1] == "1-2" and land["domCards"].split("|")[-13] == "13-2", str({k: land[k] for k in ("busy", "done", "col0", "dom0", "fly", "msg")}))
-    page.screenshot(path=str(PROJECT / "preview-20261226b-spider-set-landing.png"))
+    page.screenshot(path=str(PROJECT / "preview-20261226c-spider-set-landing.png"))
     # 잠금 확인: 착지 중 다른 카드·덱 클릭이 먹히지 않음
     page.locator('#tabRow .col[data-c="4"] .playing-card').last.click(position={"x": 20, "y": 14}); page.wait_for_timeout(40)
     lock1 = page.evaluate("() => ({ moves: window.__mdTest.state().moves, sel: !!document.querySelector('.playing-card.selected'), busy: window.__mdTest.setSweeping() })")
@@ -9279,7 +9320,7 @@ def test_20261226b_spider_set_landing(browser):
     check(cat, "② 걷어가기: 착지 직후 13장이 완성 슬롯으로 차례로 비행(.set-fly 13장 · transform 720ms · 지연 시차 z 900+) · 세트 1 완성 · 줄에는 10♠만 남음(자동 앞면 공개)",
           sweep["done"] == 1 and sweep["col0"] == 1 and sweep["dom0"] == 1 and sweep["fly"] == 13 and "720ms" in sweep["flyTr"] and sweep["flyZ"] >= 900
           and "1세트를 완성했습니다" in sweep["msg"] and sweep["busy"], str({k: sweep[k] for k in ("done", "col0", "dom0", "fly", "flyTr", "flyZ", "msg")}))
-    page.screenshot(path=str(PROJECT / "preview-20261226b-spider-set-sweep.png"))
+    page.screenshot(path=str(PROJECT / "preview-20261226c-spider-set-sweep.png"))
     sweep_guard = page.evaluate("() => ({ moves: window.__mdTest.state().moves, busy: window.__mdTest.setSweeping() })")
     page.wait_for_function("() => !window.__mdTest.setSweeping()", timeout=4000)
     page.wait_for_timeout(260)
@@ -9346,14 +9387,14 @@ def test_20261226b_spider_set_landing(browser):
 
 
 # ---------------------------------------------------------------------------
-# 20261226b · 홈칸(파운데이션)·버린 더미 '쌓임' 언더레이 — 날아가는 동안 직전 카드가 목적지에 깔려 보임
+# 20261226c · 홈칸(파운데이션)·버린 더미 '쌓임' 언더레이 — 날아가는 동안 직전 카드가 목적지에 깔려 보임
 # ---------------------------------------------------------------------------
-def test_20261226b_foundation_stack(browser):
-    """20261226b — 카드가 홈칸(파운데이션)으로 날아가는 동안, 목적지 홈칸에 직전 맨 위 카드가 그대로 깔려 있어
+def test_20261226c_foundation_stack(browser):
+    """20261226c — 카드가 홈칸(파운데이션)으로 날아가는 동안, 목적지 홈칸에 직전 맨 위 카드가 그대로 깔려 있어
     텅 비어 보이지 않고 '기존 더미 위에 새 카드가 얹히는' 느낌이 나는지 확인합니다(클론다이크·프리셀).
     · 클론다이크 버린 카드 더미(1장 뽑기)에서도 직전 카드가 아래에 깔려 보이는지 확인.
     · 비행이 끝나면 언더레이는 사라지고 카드 수는 정상(1장)으로 돌아오는지 확인."""
-    cat = "20261226b 홈칸 쌓임 언더레이"
+    cat = "20261226c 홈칸 쌓임 언더레이"
     gcom = (PROJECT / "assets" / "games-common.js").read_text(encoding="utf-8")
     kljs = (PROJECT / "js" / "klondike.js").read_text(encoding="utf-8")
     fcjs = (PROJECT / "js" / "freecell.js").read_text(encoding="utf-8")
@@ -9389,7 +9430,7 @@ def test_20261226b_foundation_stack(browser):
     page.locator('#tabRow .col[data-c="0"] .playing-card[data-i="1"]').click(position={"x": 20, "y": 14})
     page.wait_for_timeout(110)
     k1 = page.evaluate(PAGE_JS, '.foundation-pile[data-s="0"]')
-    page.screenshot(path=str(PROJECT / "preview-20261226b-klondike-foundation-stack.png"))
+    page.screenshot(path=str(PROJECT / "preview-20261226c-klondike-foundation-stack.png"))
     check(cat, "클론다이크: 2♠가 날아가는 동안 홈칸에 A♠ 언더레이(.found-under · data-card 1-0 · 클릭 통과 pointer-events none · aria-hidden) + 위에서 2♠ 비행(.flipping) — 홈칸이 비어 보이지 않음",
           k1["n"] == 2 and k1["underN"] == 1 and k1["underCard"] == "1-0" and k1["underPE"] == "none" and k1["underAria"] == "true" and k1["underUid"] is False
           and k1["topCard"] == "2-0" and k1["topFlipping"] and abs(k1["topDy"]) + abs(k1["topDx"]) >= 8 and k1["underDy"] == 0, str(k1))
@@ -9462,15 +9503,15 @@ def test_20261226b_foundation_stack(browser):
 
 
 # ---------------------------------------------------------------------------
-# 20261226b · 도파민 보상 4종(두뇌 점수·티어 / 테마·카드 뒷면 해금 / 노노그램 그림 도감 / 직전 기록 추월·실시간 페이스)
+# 20261226c · 도파민 보상 4종(두뇌 점수·티어 / 테마·카드 뒷면 해금 / 노노그램 그림 도감 / 직전 기록 추월·실시간 페이스)
 #             + 백업 코드 확장 · 백업 파일(.json) 저장/불러오기 왕복 · 모바일 390 · 가로 844×390 · 다크
 # ---------------------------------------------------------------------------
-def test_20261226b_rewards(browser):
-    """20261226b — 도파민 보상 4종 + 백업 파일(.json) 통합을 로컬에서 검증합니다."""
+def test_20261226c_rewards(browser):
+    """20261226c — 도파민 보상 4종 + 백업 파일(.json) 통합을 로컬에서 검증합니다."""
     gcom = (PROJECT / "assets" / "games-common.js").read_text(encoding="utf-8")
     ngjs = (PROJECT / "js" / "nonogram.js").read_text(encoding="utf-8")
     css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
-    cat0 = "20261226b 구현 점검"
+    cat0 = "20261226c 구현 점검"
     check(cat0, "MD 구현: BRAIN_TIERS 5단계 · addBrainXp·showTierUp·checkUnlocks·overtakeFx·updatePace·recordGalleryEntry·parseBackupFileText·downloadBackupFile",
           all(k in gcom for k in ["BRAIN_TIERS", "function addBrainXp", "function showTierUp", "function checkUnlocks", "function overtakeFx", "function updatePace", "function recordGalleryEntry", "function parseBackupFileText", "function downloadBackupFile", "function unlockProgress"])
           and "브론즈" in gcom and "마스터" in gcom and "function galleryPixHtml" in ngjs and "btn-ng-gallery" in ngjs)
@@ -9478,7 +9519,7 @@ def test_20261226b_rewards(browser):
           all(k in css for k in ['data-table-theme="emerald"', 'data-table-theme="sky"', 'data-table-theme="gold"', 'data-cardback="hanji"', 'data-cardback="nightsky"', 'data-cardback="gold"', ".md-float.overtake", ".overtake-shine", ".tierup-banner", ".pace-chip", ".ngg-frame", ".sw-lock", ".bm-tier"]))
 
     # ================= 1) 🧠 두뇌 점수 & 티어 =================
-    cat = "20261226b 두뇌 점수·티어"
+    cat = "20261226c 두뇌 점수·티어"
     c = browser.new_context(viewport={"width": 1440, "height": 900})
     page = c.new_page(); attach_listeners(page, "h-brain"); page.set_default_timeout(9000)
     goto(page, "index.html", "h-home0")
@@ -9498,7 +9539,7 @@ def test_20261226b_rewards(browser):
         hasBar: !!document.querySelector('#badgeTier .bmt-bar') })""")
     check(cat, "티어 칩 → ‘내 배지’ 모달에 현재 티어·두뇌 점수·다음 티어까지 남은 점수 프로그레스 바 표시",
           bm0["open"] and bm0["name"] == "브론즈 티어" and bm0["xp"] == "두뇌 점수 0점" and bm0["next"] == "실버까지 150점 (0%)" and bm0["pct"] == "0%" and bm0["aria"] == "0" and bm0["hasBar"], str(bm0))
-    shot(page, "20261226b-home-tier-modal")
+    shot(page, "20261226c-home-tier-modal")
     page.keyboard.press("Escape"); page.wait_for_timeout(150)
 
     goto(page, "freecell.html?test=1", "h-fc")
@@ -9521,7 +9562,7 @@ def test_20261226b_rewards(browser):
           tr["xp"] == 170 and tr["info"]["name"] == "실버" and tr["r"]["tierUp"] and tr["r"]["tierUp"]["toName"] == "실버"
           and tr["banner"] and tr["banner"]["show"] and "티어 승급!" in tr["banner"]["txt"] and "실버" in tr["banner"]["txt"] and tr["banner"]["tier"] == "silver"
           and "tierup" in tr["log"] and "실버 티어" in tr["gsTxt"] and tr["bar"] == "7%", str(tr))
-    shot(page, "20261226b-tier-up-banner")
+    shot(page, "20261226c-tier-up-banner")
     page.wait_for_timeout(300)
     goto(page, "index.html", "h-home1"); page.wait_for_timeout(350)
     h1 = page.evaluate("() => ({ tier: document.getElementById('homeTierText').textContent, score: document.getElementById('homeTierScore').textContent, bar: document.getElementById('homeTierBar').style.width, id: document.getElementById('homeTier').dataset.tier })")
@@ -9529,7 +9570,7 @@ def test_20261226b_rewards(browser):
           h1["tier"] == "실버 티어" and h1["score"] == "170점" and h1["bar"] == "7%" and h1["id"] == "silver", str(h1))
 
     # ================= 2) 🎨 카드 뒷면·보드 테마 해금 (새 컨텍스트) =================
-    cat2 = "20261226b 테마·카드 뒷면 해금"
+    cat2 = "20261226c 테마·카드 뒷면 해금"
     c2 = browser.new_context(viewport={"width": 1440, "height": 900})
     p2 = c2.new_page(); attach_listeners(p2, "h-unlock"); p2.set_default_timeout(9000)
     goto(p2, "freecell.html?test=1", "h-fc2")
@@ -9547,7 +9588,7 @@ def test_20261226b_rewards(browser):
           and "누적 3승 · 현재 0/3" in sw["navyTxt"] and "누적 7승 · 현재 0/7" in sw["skyTxt"] and "3일 연속 · 현재 0/3" in sw["emTxt"]
           and "그림" not in sw["goldTxt"] and "골드 티어 · 현재 브론즈" in sw["goldTxt"] and "5종 게임 클리어 · 현재 0/5" in sw["whiteTxt"]
           and "누적 3승 · 현재 0/3" in sw["hanjiTxt"] and "누적 7승 · 현재 0/7" in sw["nightTxt"], str(sw))
-    shot(p2, "20261226b-theme-locked")
+    shot(p2, "20261226c-theme-locked")
     p2.locator('.theme-swatch[data-table-theme="navy"]').click(); p2.wait_for_timeout(180)
     lk = p2.evaluate("() => ({ tt: document.documentElement.dataset.tableTheme, toast: document.getElementById('toast').textContent, cb: document.documentElement.dataset.cardback })")
     check(cat2, "잠긴 테마(미드나잇 네이비) 클릭 → 적용되지 않고 ‘잠긴 테마예요 — 누적 3승 시 해금 · 현재 0/3’ 토스트",
@@ -9574,7 +9615,7 @@ def test_20261226b_rewards(browser):
     ut = p2.evaluate("() => { const t = document.getElementById('badgeToast'); return t ? { unlock: t.dataset.unlock, badge: t.dataset.badge, txt: t.textContent, cls: t.className, show: t.classList.contains('show') } : null; }")
     check(cat2, "3승 달성 순간 ‘새 테마 해금! … — 바로 적용해 보세요!’ 안내 토스트(#badgeToast.unlock.show)",
           got_unlock and ut and "새 테마 해금!" in ut["txt"] and "바로 적용해 보세요!" in ut["txt"] and ut["unlock"] in ("navy", "hanji") and "unlock" in ut["cls"], str(ut))
-    shot(p2, "20261226b-unlock-toast")
+    shot(p2, "20261226c-unlock-toast")
     u3 = p2.evaluate("() => ({ u: MD.getUnlocked(), navyText: MD.unlockTextFor('themes', 'navy'), hanjiText: MD.unlockTextFor('backs', 'hanji') })")
     check(cat2, "3승 → 보드 테마 ‘미드나잇 네이비’ + 카드 뒷면 ‘한지 아이보리’ 해금 저장(md:unlocks)",
           "navy" in u3["u"]["themes"] and "hanji" in u3["u"]["backs"] and u3["navyText"] == "" and u3["hanjiText"] == "", str(u3))
@@ -9589,11 +9630,11 @@ def test_20261226b_rewards(browser):
     check(cat2, "해금된 네이비 테마·한지 카드 뒷면 적용 → 배경·카드 뒷면 무늬 변화 · 잠금 표시 사라짐 · md:cardback 저장",
           ap["tt"] == "navy" and ap["cb"] == "hanji" and ap["storeCb"] == "hanji" and ap["navChecked"] == "true" and (not ap["navLocked"]) and ap["navLockHidden"]
           and ap["felt"] == "#24437f" and ap["bg"] != cb_before and "한지" in ap["toast"], str({k: ap[k] for k in ("tt", "cb", "felt", "toast", "navLocked")}))
-    shot(p2, "20261226b-theme-unlocked")
+    shot(p2, "20261226c-theme-unlocked")
     p2.keyboard.press("Escape"); p2.wait_for_timeout(120)
 
     # ================= 3) 🖼️ 노노그램 그림 도감 =================
-    cat3 = "20261226b 노노그램 그림 도감"
+    cat3 = "20261226c 노노그램 그림 도감"
     goto(p2, "nonogram.html?test=1", "h-ng")
     n0 = p2.evaluate("() => ({ count: document.getElementById('ngGalleryCount').textContent, btn: !!document.getElementById('btn-ng-gallery'), txt: document.getElementById('btn-ng-gallery').textContent.replace(/\\s+/g, ' ').trim() })")
     check(cat3, "노노그램 화면에 ‘그림 도감 0 / 29’ 버튼 표시", n0["btn"] and n0["count"] == "0 / 29" and "그림 도감" in n0["txt"], str(n0))
@@ -9606,7 +9647,7 @@ def test_20261226b_rewards(browser):
     check(cat3, "그림 도감 모달: 29종 액자(입문 8·보통 13·어려움 8) · 모두 잠김 — 실루엣 + 물음표(?) + 이름 ‘???’로 수집 욕구 자극",
           g0["open"] and g0["total"] == "0 / 29" and g0["items"] == 29 and g0["locked"] == 29 and g0["unlocked"] == 0 and g0["q"] == 29 and g0["sil"] > 30
           and g0["secs"] == 3 and g0["names"] == ["???"] and "완성하면 열려요" in g0["meta"], str(g0))
-    shot(p2, "20261226b-nonogram-gallery-locked")
+    shot(p2, "20261226c-nonogram-gallery-locked")
     p2.locator("#ngGalleryClose").click(); p2.wait_for_timeout(150)
     p2.evaluate("() => window.__mdTest.newGame({ mode: 'easy', idx: 0 })"); p2.wait_for_timeout(260)
     p2.evaluate("() => { const s = window.__mdTest.state(); s.elapsed = 42; s.moves = 18; window.__mdTest.win(); }")
@@ -9626,7 +9667,7 @@ def test_20261226b_rewards(browser):
     check(cat3, "도감에서 완성 그림(컬러 픽셀 하트 — 색 칠한 칸 9개) + 제목 ‘하트’ + 난이도·달성일 표시 · 나머지 28개는 물음표",
           g1["open"] and g1["total"] == "1 / 29" and g1["unlocked"] == 1 and g1["name"] == "하트" and g1["key"] == "easy:0" and g1["colored"] >= 8 and g1["cells"] == 25
           and "입문" in g1["meta"] and n1["today"] in g1["meta"] and g1["q"] == 28, str(g1))
-    shot(p2, "20261226b-nonogram-gallery-1")
+    shot(p2, "20261226c-nonogram-gallery-1")
     p2.keyboard.press("Escape"); p2.wait_for_timeout(150)
     # 같은 도안을 다시 더 빠르게 → 개수는 그대로, 최고 시간만 갱신
     p2.evaluate("() => { if (window.__mdTest.state().won) { const b = document.querySelector('#overlay button:nth-child(3)'); } }")
@@ -9638,7 +9679,7 @@ def test_20261226b_rewards(browser):
     p2.keyboard.press("Escape"); p2.wait_for_timeout(200)
 
     # ================= 4) ⚡ 직전 기록 추월 & 실시간 페이스 =================
-    cat4 = "20261226b 직전 기록 추월·페이스"
+    cat4 = "20261226c 직전 기록 추월·페이스"
     c4 = browser.new_context(viewport={"width": 1440, "height": 900})
     p4 = c4.new_page(); attach_listeners(p4, "h-overtake"); p4.set_default_timeout(9000)
     goto(p4, "freecell.html?test=1", "h-fc-o1")
@@ -9656,7 +9697,7 @@ def test_20261226b_rewards(browser):
     check(cat4, "더 빠른 클리어(30초→12초): 크라운 플로팅 배지 ‘내 최고 기록보다 18초 빨라졌어요! 🔥 · 신기록 갱신! (+272점) …’ + 보드 테두리 반짝임(.overtake-shine) + 특별 사운드(overtake)",
           "내 최고 기록보다 18초 빨라졌어요! 🔥" in ovfx["float"] and "신기록 갱신! (+272점)" in ovfx["float"] and ovfx["ico"]
           and ovfx["shine"] and ovfx["shineId"] == "board" and "overtake" in ovfx["log"], str(ovfx))
-    shot(p4, "20261226b-overtake-crown")
+    shot(p4, "20261226c-overtake-crown")
     p4.wait_for_timeout(2250)
     ob2 = p4.evaluate("() => { const b = document.querySelector('#overlay .ov-best'); return b ? { txt: b.textContent, crown: b.classList.contains('crown'), svg: !!b.querySelector('svg') } : null; }")
     check(cat4, "결과 모달에 전용 크라운 배너(.ov-best.crown): ‘신기록 갱신! 내 최고 기록보다 18초 빨라졌어요! 🔥 · (+272점) · 이동 수 10수 줄었어요! 🔥’",
@@ -9673,7 +9714,7 @@ def test_20261226b_rewards(browser):
     check(cat4, "실시간 페이스 비교: 진행 5~6초일 때 상태 줄에 ‘내 최고보다 N초 빠른 페이스!’ 칩(.ahead · 초록) · 내 최고 기록 12초 기준",
           pc1["exists"] and (not pc1["hidden"]) and "ahead" in pc1["cls"] and "빠른 페이스" in pc1["txt"] and pc1["ahead"] == "1"
           and "내 최고 기록 00:12" in pc1["title"] and pc1["left"] >= 0 and pc1["right"] <= 1440, str(pc1))
-    shot(p4, "20261226b-pace-ahead")
+    shot(p4, "20261226c-pace-ahead")
     # 최고보다 느려진 페이스 → .behind · 3초 미만은 숨김
     pb = p4.evaluate("""() => { const st = document.getElementById('stat-time'); st.textContent = '00:30'; MD.updatePace();
         const c = document.getElementById('paceChip'); const behind = { cls: c.className, txt: c.textContent, ahead: c.dataset.ahead, hidden: c.hidden };
@@ -9682,13 +9723,13 @@ def test_20261226b_rewards(browser):
     check(cat4, "최고 기록보다 느리면(.behind ‘내 최고보다 18초 느림’) · 시작 3초 미만이면 페이스 칩 숨김",
           (not pb["behind"]["hidden"]) and "behind" in pb["behind"]["cls"] and "느림" in pb["behind"]["txt"] and pb["behind"]["ahead"] == "0" and pb["early"]["hidden"], str(pb))
 
-    # 4b) 시간 기록 추월(카쿠로): 첫 기록(크라운 아님) → 더 빠른 기록 → 크라운 배너 ‘신기록 갱신! 내 최고 기록보다 N초 빨라졌어요!’
+    # 4b) 시간 기록 추월(크로스 섬): 첫 기록(크라운 아님) → 더 빠른 기록 → 크라운 배너 ‘신기록 갱신! 내 최고 기록보다 N초 빨라졌어요!’
     goto(p4, "kakuro.html?test=1", "h-kk-o"); p4.wait_for_timeout(320)
     p4.locator("#btn-medium").click(); p4.wait_for_timeout(320)
     p4.evaluate("() => { const s = window.__mdTest.state(); s.elapsed = 30; s._t0 = null; window.__mdTest.solve(); }")
     p4.wait_for_timeout(1700)
     kk1 = p4.evaluate("() => { const b = document.querySelector('#overlay .ov-best'); return { txt: b ? b.textContent : '', crown: b ? b.classList.contains('crown') : false }; }")
-    check(cat4, "카쿠로 첫 기록(보통 30초): ‘새 최고 기록! 최단 시간 첫 기록’ 배너(크라운 아님)", "새 최고 기록!" in kk1["txt"] and "첫 기록" in kk1["txt"] and not kk1["crown"], str(kk1))
+    check(cat4, "크로스 섬 첫 기록(보통 30초): ‘새 최고 기록! 최단 시간 첫 기록’ 배너(크라운 아님)", "새 최고 기록!" in kk1["txt"] and "첫 기록" in kk1["txt"] and not kk1["crown"], str(kk1))
     p4.locator("#overlay button", has_text="새 게임").click(); p4.wait_for_timeout(700)
     p4.evaluate("""() => { MD.clearSoundLog(); const s = window.__mdTest.state(); s.elapsed = 12; s._t0 = null; window.__mdTest.solve(); }""")
     p4.wait_for_timeout(330)
@@ -9696,13 +9737,13 @@ def test_20261226b_rewards(browser):
         return { float: f ? f.textContent : '', shine: !!sh, shineId: sh ? sh.id : '', log: MD.getSoundLog().map(x => x.name) }; }""")
     p4.wait_for_timeout(2200)
     kkb = p4.evaluate("""() => { const b = document.querySelector('#overlay .ov-best'); return { banner: b ? b.textContent : '', crown: b ? b.classList.contains('crown') : false, svg: b ? !!b.querySelector('svg') : false }; }""")
-    check(cat4, "카쿠로 기록 추월(30초→12초): 크라운 배너(.ov-best.crown) ‘신기록 갱신! 내 최고 기록보다 18초 빨라졌어요!’ + 크라운 플로팅 배지 + 보드 반짝임(#kkGrid) + overtake 사운드",
+    check(cat4, "크로스 섬 기록 추월(30초→12초): 크라운 배너(.ov-best.crown) ‘신기록 갱신! 내 최고 기록보다 18초 빨라졌어요!’ + 크라운 플로팅 배지 + 보드 반짝임(#kkGrid) + overtake 사운드",
           kkb["crown"] and kkb["svg"] and "신기록 갱신!" in kkb["banner"] and "18초 빨라졌어요" in kkb["banner"]
           and "내 최고 기록보다 18초 빨라졌어요! 🔥" in kkfx["float"] and kkfx["shine"] and kkfx["shineId"] == "kkGrid" and "overtake" in kkfx["log"], str((kkb, kkfx)))
     p4.evaluate("() => { MD.hideOverlay(document.getElementById('overlay')); MD.clearEnded(); MD.stopCelebrate && MD.stopCelebrate(); }")
 
     # ================= 5) 💾 백업 코드 확장 + 백업 파일(.json) 저장/불러오기 =================
-    cat5 = "20261226b 백업 코드·파일(.json)"
+    cat5 = "20261226c 백업 코드·파일(.json)"
     # p2 컨텍스트 상태: 3승(네이비·한지 해금) + 노노그램 도감 easy:0 + 두뇌 점수·티어
     st5 = p2.evaluate("() => ({ xp: MD.getBrain().xp, tier: MD.brainInfo().name, u: MD.getUnlocked(), g: MD.getGallery(), wins: MD.getStats().freecell.wins, badges: Object.keys(MD.getBadges()).length, streak: MD.currentStreak() })")
     code = p2.evaluate("() => MD.buildBackupCode()")
@@ -9720,9 +9761,9 @@ def test_20261226b_rewards(browser):
     check(cat5, "기록 백업 모달에 ‘③ 백업 파일(.json)로 저장·불러오기’ — ‘백업 파일로 저장 (.json)’ · ‘백업 파일 불러오기’ 버튼(자체 SVG) + 숨김 파일 입력(.json)",
           "백업 파일로 저장 (.json)" in bm["save"] and bm["load"] == "백업 파일 불러오기" and bm["svgSave"] and bm["svgLoad"] and bm["input"] and ".json" in bm["accept"]
           and "두뇌 점수" in bm["desc"] and "도감" in bm["desc"] and bm["mrect"]["top"] >= 0 and bm["mrect"]["bottom"] <= 900, str(bm))
-    shot(p2, "20261226b-backup-modal")
+    shot(p2, "20261226c-backup-modal")
     # 내보내기: 실제 다운로드 파일
-    bak_path = str(PROJECT / "test" / "_tmp_backup_20261226b.json")
+    bak_path = str(PROJECT / "test" / "_tmp_backup_20261226c.json")
     try:
         with p2.expect_download(timeout=8000) as dl_info:
             p2.locator("#backupFileSave").click()
@@ -9772,7 +9813,7 @@ def test_20261226b_rewards(browser):
     check(cat5, "복원된 새 기기 노노그램: 그림 도감 버튼 ‘1 / 29’",
           p5.evaluate("() => document.getElementById('ngGalleryCount').textContent") == "1 / 29")
     # 잘못된 파일 → 오류 안내, 복원 버튼 없음
-    bad_path = str(PROJECT / "test" / "_tmp_backup_bad_20261226b.json")
+    bad_path = str(PROJECT / "test" / "_tmp_backup_bad_20261226c.json")
     Path(bad_path).write_text("{ this is not json", encoding="utf-8")
     goto(p5, "freecell.html", "h-fc-bad")
     p5.locator("#btn-settings").click(); p5.wait_for_timeout(180)
@@ -9788,7 +9829,7 @@ def test_20261226b_rewards(browser):
         pass
 
     # ================= 6) 💾 백업 안내(첫 3승에 한 번만) =================
-    cat6 = "20261226b 백업 안내(1회)"
+    cat6 = "20261226c 백업 안내(1회)"
     c6 = browser.new_context(viewport={"width": 1440, "height": 900})
     p6 = c6.new_page(); attach_listeners(p6, "h-nudge"); p6.set_default_timeout(9000)
     goto(p6, "freecell.html?test=1", "h-fc-nudge")
@@ -9806,7 +9847,7 @@ def test_20261226b_rewards(browser):
     check(cat6, "4승째에는 같은 안내를 다시 띄우지 않음(과하지 않게)", "백업 파일로 저장해 두세요" not in n_again, n_again)
 
     # ================= 7) 모바일 390×844 · 가로 844×390 · 다크 =================
-    cat7 = "20261226b 모바일·가로·다크"
+    cat7 = "20261226c 모바일·가로·다크"
     mc = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     mp = mc.new_page(); attach_listeners(mp, "h-mobile"); mp.set_default_timeout(9000)
     goto(mp, "index.html", "h-m-home"); mp.wait_for_timeout(400)
@@ -9814,12 +9855,12 @@ def test_20261226b_rewards(browser):
         return { chips: document.querySelectorAll('.quick-meta .quick-chip').length, left: Math.round(r.left), right: Math.round(r.right), w: Math.round(r.width), metaW: Math.round(meta.width), h: Math.round(r.height), sw: document.documentElement.scrollWidth, txt: q.textContent.replace(/\\s+/g, ' ').trim() }; }""")
     check(cat7, "모바일 390 홈: 두뇌 점수·티어 칩이 보조 칩 5번째로 한 줄 전체를 차지(2×2 아래) · 화면 안 · 넘침 0",
           mh["chips"] == 5 and mh["left"] >= 0 and mh["right"] <= 390 and abs(mh["w"] - mh["metaW"]) <= 2 and mh["h"] >= 32 and mh["sw"] <= 391 and "브론즈 티어" in mh["txt"] and "0점" in mh["txt"], str(mh))
-    shot(mp, "20261226b-mobile-home")
+    shot(mp, "20261226c-mobile-home")
     mp.locator("#homeTier").tap(); mp.wait_for_timeout(320)
     mbm = mp.evaluate("""() => { const c = document.querySelector('#badgeModal .md-modal-card'); const r = c.getBoundingClientRect(); const b = document.querySelector('#badgeTier .bmt-bar');
         return { open: !document.getElementById('badgeModal').hidden, left: Math.round(r.left), right: Math.round(r.right), w: Math.round(b.getBoundingClientRect().width), sw: document.documentElement.scrollWidth }; }""")
     check(cat7, "모바일 ‘내 배지’ 모달: 두뇌 점수·티어 패널 + 프로그레스 바 화면 안 · 가로 넘침 0", mbm["open"] and mbm["left"] >= 0 and mbm["right"] <= 390 and mbm["w"] >= 200 and mbm["sw"] <= 391, str(mbm))
-    shot(mp, "20261226b-mobile-badge-modal")
+    shot(mp, "20261226c-mobile-badge-modal")
     mp.locator("#badgeClose").tap(); mp.wait_for_timeout(200)
 
     goto(mp, "freecell.html?test=1", "h-m-fc"); mp.wait_for_timeout(250)
@@ -9831,7 +9872,7 @@ def test_20261226b_rewards(browser):
                  locks: locks.length, lockTxt: locks[0] ? locks[0].textContent.trim() : '', clipped: locks.filter(e => { const b = e.getBoundingClientRect(); return b.right > r.right + 1; }).length }; }""")
     check(cat7, "모바일 화면·테마 팝오버: 테마 7 + 카드 뒷면 5 · 잠긴 항목 10개에 해금 조건 문구가 팝오버 밖으로 잘리지 않음 · 넘침 0",
           msw["board"] == 7 and msw["backs"] == 5 and msw["locks"] == 10 and "현재" in msw["lockTxt"] and msw["clipped"] == 0 and msw["left"] >= 0 and msw["right"] <= 390 and msw["sw"] <= 391, str(msw))
-    shot(mp, "20261226b-mobile-settings")
+    shot(mp, "20261226c-mobile-settings")
     mp.keyboard.press("Escape"); mp.wait_for_timeout(150)
 
     goto(mp, "nonogram.html?test=1", "h-m-ng"); mp.wait_for_timeout(330)
@@ -9844,7 +9885,7 @@ def test_20261226b_rewards(browser):
                  gridW: Math.round(g.width), sw: document.documentElement.scrollWidth, unlocked: document.querySelectorAll('.ngg-item.unlocked').length, name: it ? it.querySelector('.ngg-name').textContent : '' }; }""")
     check(cat7, "모바일 390 그림 도감: 모달 화면 안 · 액자 그리드가 화면 폭에 맞춰 줄어듦 · 완성한 ‘하트’ 컬러 액자 1개 · 넘침 0",
           mg["open"] and mg["left"] >= 0 and mg["right"] <= 390 and mg["top"] >= 0 and mg["bottom"] <= 844 and mg["gridW"] <= 372 and mg["sw"] <= 391 and mg["unlocked"] == 1 and mg["name"] == "하트", str(mg))
-    shot(mp, "20261226b-mobile-gallery")
+    shot(mp, "20261226c-mobile-gallery")
     mc.close()
 
     # 가로 844×390: 내 배지 모달(티어 패널 포함) 한 화면 · 승급 배너 화면 안
@@ -9855,14 +9896,14 @@ def test_20261226b_rewards(browser):
     ltb = lp.evaluate("""() => { const el = document.getElementById('tierUpBanner'); if (!el) return null; const r = el.getBoundingClientRect();
         return { show: el.classList.contains('show'), left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), sw: document.documentElement.scrollWidth, txt: el.textContent }; }""")
     check(cat7, "가로 844×390: 티어 승급 배너가 화면 안(좌우·상하 잘림 0) · 넘침 0", ltb and ltb["show"] and ltb["left"] >= 0 and ltb["right"] <= 844 and ltb["top"] >= 0 and ltb["bottom"] <= 390 and ltb["sw"] <= 845 and "승급" in ltb["txt"], str(ltb))
-    shot(lp, "20261226b-landscape-tierup")
+    shot(lp, "20261226c-landscape-tierup")
     lp.evaluate("() => window.MD.openBadgeModal()"); lp.wait_for_timeout(320)
     lbm = lp.evaluate("""() => { const el = document.getElementById('badgeModal'); if (!el || el.hidden) return null; const c = el.querySelector('.badge-card'); const r = c.getBoundingClientRect();
         return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), scrollH: c.scrollHeight, clientH: c.clientHeight, items: el.querySelectorAll('#badgeGrid .bm-item').length,
                  tier: !!el.querySelector('#badgeTier .bmt-bar'), tierH: Math.round(el.querySelector('#badgeTier').getBoundingClientRect().height) }; }""")
     check(cat7, "가로 844×390 내 배지 모달: 티어 패널(컴팩트) 포함 12종 배지 한 화면 · 상하 잘림 0 · 스크롤 없음",
           lbm and lbm["top"] >= 0 and lbm["bottom"] <= 390 and lbm["left"] >= 0 and lbm["right"] <= 844 and lbm["items"] == 12 and lbm["tier"] and lbm["tierH"] <= 60 and lbm["scrollH"] <= lbm["clientH"] + 1, str(lbm))
-    shot(lp, "20261226b-landscape-badge")
+    shot(lp, "20261226c-landscape-badge")
     lc.close()
 
     # 다크 모드: 설정(잠금 조건 문구)·배지 모달 티어 패널·도감 액자 가독성/대비
@@ -9876,7 +9917,7 @@ def test_20261226b_rewards(browser):
         return { theme: document.documentElement.dataset.theme, lockColor: cs.color, lockBg: ss.backgroundColor, text: lock.textContent.trim(), boardBg: getComputedStyle(document.getElementById('board')).backgroundImage.slice(0, 30) }; }""")
     check(cat7, "다크 모드 설정 팝오버: 잠금 조건 문구가 밝은 색 글씨로 읽힘(다크 표면과 다른 색) · 텍스트 유지",
           dk["theme"] == "dark" and dk["lockColor"] != dk["lockBg"] and "누적 3승" in dk["text"] and "현재 0/3" in dk["text"], str(dk))
-    shot(dp, "20261226b-dark-settings")
+    shot(dp, "20261226c-dark-settings")
     dp.keyboard.press("Escape"); dp.wait_for_timeout(120)
     dp.evaluate("() => { MD.addBrainXp(60, { reason: 'test' }); }"); dp.wait_for_timeout(200)
     dp.evaluate("() => window.MD.openBadgeModal()"); dp.wait_for_timeout(280)
@@ -9884,7 +9925,7 @@ def test_20261226b_rewards(browser):
         return { bg: getComputedStyle(t).backgroundImage.slice(0, 24), name: getComputedStyle(document.getElementById('badgeTierName')).color, xp: getComputedStyle(document.getElementById('badgeTierXp')).color, barW: b.getBoundingClientRect().width, fill: i.getBoundingClientRect().width }; }""")
     check(cat7, "다크 모드 ‘내 배지’ 티어 패널: 이름·점수 색 구분 · 프로그레스 바 채움(60% 폭의 비율) 정상",
           dkb["name"] != dkb["xp"] and dkb["barW"] > 100 and 0 < dkb["fill"] < dkb["barW"], str(dkb))
-    shot(dp, "20261226b-dark-badge")
+    shot(dp, "20261226c-dark-badge")
     dc.close()
 
     try:
@@ -9895,10 +9936,10 @@ def test_20261226b_rewards(browser):
 
 
 
-def test_20261226b_viewopts(browser):
-    """20261226b 보기 옵션·힌트바·공유 — 큰 보드 기본 ON · 줌 75~200% · 전체화면 · 왼손잡이 ·
+def test_20261226c_viewopts(browser):
+    """20261226c 보기 옵션·힌트바·공유 — 큰 보드 기본 ON · 줌 75~200% · 전체화면 · 왼손잡이 ·
     12종 힌트 안내바(#hintBar)가 보드 아래에서 보드를 가리지 않음 · 판 번호 공유 · 카카오톡 공유(공유 창/클립보드)."""
-    cat = "20261226b 보기 옵션·힌트바·공유"
+    cat = "20261226c 보기 옵션·힌트바·공유"
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
     page = ctx.new_page(); attach_listeners(page, "vopt"); page.set_default_timeout(9000)
     goto(page, "freecell.html?test=1", "vopt-fc"); page.wait_for_timeout(360)
@@ -10004,10 +10045,10 @@ def test_20261226b_viewopts(browser):
     mc.close()
 
 
-def test_20261226b_polish(browser):
-    """20261226b 마무리 3건 — ① 사천성 모바일 선택 패 큰 미리보기 칩 ② 오늘의 3분 한 수 완료 모달(핵심 풀이 1줄 요약·결과 공유/복사)
+def test_20261226c_polish(browser):
+    """20261226c 마무리 3건 — ① 사천성 모바일 선택 패 큰 미리보기 칩 ② 오늘의 3분 한 수 완료 모달(핵심 풀이 1줄 요약·결과 공유/복사)
     ③ 홈 스파이더 문구 중복 0 · og-cover.png 12종 재생성(1200×630)."""
-    cat = "20261226b 마무리 3건"
+    cat = "20261226c 마무리 3건"
     import html as htmllib
     css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
     ss_js = (PROJECT / "js" / "shisensho.js").read_text(encoding="utf-8")
@@ -10036,7 +10077,7 @@ def test_20261226b_polish(browser):
           (not pk["hidden"]) and pk["show"] and pk["disp"] == "flex" and pk["pos"] == "fixed" and pk["top"] <= 12 and pk["left"] >= 0 and pk["right"] <= 390
           and pk["chipSvg"] == 1 and pk["chipW"] >= 50 and pk["chipW"] > pk["tw"] * 1.3 and "패" in pk["name"] and "같은 패" in pk["small"] and pk["sw"] <= 391 and pk["parent"]
           and pk["boardTop"] == before["top"] and pk["boardBottom"] == before["bottom"] and before["disp"] == "none", str(pk))
-    mp.screenshot(path=str(PROJECT / "preview-20261226b-shisensho-pickbar-mobile.png"))
+    mp.screenshot(path=str(PROJECT / "preview-20261226c-shisensho-pickbar-mobile.png"))
     other = mp.evaluate("(a) => { const s = window.__mdTest.state(); for (let i = 0; i < s.kinds.length; i++) if (i !== a && s.present[i] && s.kinds[i] !== s.kinds[a]) return i; return -1; }", pr["a"])
     mp.locator(f".ss-tile[data-i='{other}']").tap(); mp.wait_for_timeout(220)
     pk2 = mp.evaluate("() => ({ name: document.getElementById('ssPickName').textContent, show: document.getElementById('ssPickBar').classList.contains('show'), sel: window.__mdTest.state().selected })")
@@ -10073,7 +10114,7 @@ def test_20261226b_polish(browser):
     check(cat, "모달 버튼 3종 화면 안: [결과 공유] [결과 복사] [오목 문제 풀기] · 공유 문구에 날짜·요약·문제 링크(date·gen=1) 포함",
           all(b["in"] for b in d1["btns"]) and d1["btns"][2]["t"] == "오목 문제 풀기" and "결과 공유" in d1["btns"][0]["t"] and "결과 복사" in d1["btns"][1]["t"]
           and "Hey, My Brain! 오늘의 3분 한 수" in d1["share"] and d1["sum"] in d1["share"] and "daily-puzzle.html?" in d1["share"] and "gen=1" in d1["share"], str(d1["btns"]))
-    p2.screenshot(path=str(PROJECT / "preview-20261226b-daily-done-modal.png"))
+    p2.screenshot(path=str(PROJECT / "preview-20261226c-daily-done-modal.png"))
     p2.locator("#dpDoneCopy").click(); p2.wait_for_timeout(320)
     clipD = p2.evaluate("() => navigator.clipboard.readText()")
     td = p2.evaluate("() => document.getElementById('toast').textContent")
@@ -10090,7 +10131,7 @@ def test_20261226b_polish(browser):
     check(cat, "오목 정답 → 완료 모달: 배지 ‘오목 · 결정적 한 수’ · 핵심 풀이 1줄 요약('흑 ○○ — …') · 시도 1회 · [스도쿠 문제 풀기] · 공유 문구에 좌표 포함",
           d3["open"] and d3["badge"] == "오목 · 결정적 한 수" and d3["sum"].startswith("흑 ") and "—" in d3["sum"] and len(d3["sum"]) < 120 and "시도 1회" in d3["meta"]
           and d3["other"] == "스도쿠 문제 풀기" and d3["sum"] in d3["share"] and "오목 · 결정적 한 수" in d3["share"], str(d3)[:300])
-    p2.screenshot(path=str(PROJECT / "preview-20261226b-daily-done-gomoku.png"))
+    p2.screenshot(path=str(PROJECT / "preview-20261226c-daily-done-gomoku.png"))
     p2.keyboard.press("Escape"); p2.wait_for_timeout(240)
     check(cat, "완료 모달 Esc → 닫힘", not p2.evaluate("() => window.__dpTest.doneOpen()"))
     c2.close()
@@ -10106,7 +10147,7 @@ def test_20261226b_polish(browser):
     check(cat, "모바일 390 완료 모달: 화면 안 · 가로 넘침 0 · 요약 1줄 · 버튼 3개(세로 40px+ · 화면 안)",
           dm["open"] and dm["left"] >= 0 and dm["right"] <= 390 and dm["top"] >= 0 and dm["bottom"] <= 844 and dm["sw"] <= 391 and bool(dm["sum"])
           and len(dm["btns"]) == 3 and all(b["in"] and b["h"] >= 40 for b in dm["btns"]), str(dm))
-    p3.screenshot(path=str(PROJECT / "preview-20261226b-daily-done-mobile.png"))
+    p3.screenshot(path=str(PROJECT / "preview-20261226c-daily-done-mobile.png"))
     c3.close()
 
     # ③ 홈 문구 중복 · og-cover.png 재생성
@@ -10114,7 +10155,7 @@ def test_20261226b_polish(browser):
     about = (PROJECT / "about.html").read_text(encoding="utf-8")
     sp_i = home.index("104장 카드로"); sp_home = home[max(0, sp_i - 200):sp_i + 300]
     games_sec = home[home.index('id="games"'):home.index('id="updatesDetails"')]
-    check(cat, "홈 스파이더 문구: '104장 카드로' 한 번만('104장 104장' 0건) · 홈 게임 카드 12장에 카쿠로·기억력 카드 포함(2048·블록 퍼즐 카드 0장)",
+    check(cat, "홈 스파이더 문구: '104장 카드로' 한 번만('104장 104장' 0건) · 홈 게임 카드 12장에 크로스 섬·기억력 카드 포함(2048·블록 퍼즐 카드 0장)",
           "104장 104장" not in home and "104장 104장" not in about and home.count("104장 카드로") == 1 and "104장 카드로" in about and "104장 카드로" in sp_home
           and 'data-game-card="kakuro"' in games_sec and 'data-game-card="memory"' in games_sec and "기억력 카드 짝 맞추기" in games_sec
           and 'data-game-card="2048"' not in home and 'data-game-card="block-puzzle"' not in home and 'data-game-card="game-2048"' not in home, str(games_sec[:80]))
@@ -10137,8 +10178,298 @@ def test_20261226b_polish(browser):
         og_ok = False; og_sz = repr(eog)
     mk = (PROJECT / "tools" / "make_og.py").read_text(encoding="utf-8")
     og_meta = 'og:image' in home and 'assets/og-cover.png' in home
-    check(cat, "og-cover.png 1200×630 PNG · tools/make_og.py에 12종 칩(카쿠로·기억력 짝 포함) · 홈 og:image 연결",
-          og_ok and "카쿠로" in mk and "기억력 짝" in mk and "GAMES_ROW1" in mk and "GAMES_ROW2" in mk and og_meta, str(og_sz))
+    check(cat, "og-cover.png 1200×630 PNG · tools/make_og.py에 12종 칩(크로스 섬·기억력 짝 포함) · 홈 og:image 연결",
+          og_ok and "크로스 섬" in mk and "기억력 짝" in mk and "GAMES_ROW1" in mk and "GAMES_ROW2" in mk and og_meta, str(og_sz))
+
+# ---------------------------------------------------------------------------
+# 20261226c · 12종 전 게임 힌트 문구 중복 제거 — #hintBar 말풍선과 .status-line(.status-msg)
+# ---------------------------------------------------------------------------
+def test_20261226c_hint_dedup(browser):
+    """20261226c — 12종 전 게임에서 힌트 1→2→3단계를 눌렀을 때 #hintBar 말풍선 문구가
+    .status-line(#status-msg)에 같은 문장으로 겹쳐 나오지 않는지 전수 확인합니다."""
+    cat = "20261226c 힌트 문구 중복 제거(12종)"
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    attach_listeners(page, "hint-dedup")
+    games = ["freecell", "klondike", "spider", "pyramid", "sudoku", "kakuro", "minesweeper", "mahjong", "shisensho", "gomoku", "memory", "nonogram"]
+    READ_JS = """() => { const b = document.getElementById('hintBubble'); const t = b ? b.querySelector('.hb-text') : null; const bar = document.getElementById('hintBar');
+        return { show: !!b && b.classList.contains('show'), inBar: !!(bar && bar.querySelector('#hintBubble')), step: b ? +(b.dataset.step || 0) : 0,
+            bubble: t ? (t.textContent || '') : '', msg: (document.getElementById('status-msg') || {}).textContent || '',
+            statusLine: (document.querySelector('.status-line') || {}).textContent || '' }; }"""
+    for g in games:
+        goto(page, g + ".html" + ("" if g == "mahjong" else "?test=1"), "hint-dedup-" + g)
+        page.wait_for_timeout(320)
+        page.locator("#btn-hint").click(); page.wait_for_timeout(320)
+        steps = []
+        for st_i in range(3):
+            steps.append(page.evaluate(READ_JS))
+            if st_i < 2:
+                nx = page.locator("#hintBubble .hb-next")
+                if nx.count() and nx.is_visible():
+                    nx.click(); page.wait_for_timeout(260)
+        ok_steps = all(s["show"] and s["inBar"] and s["step"] == ix + 1 and s["bubble"].startswith(f"{ix + 1}단계") for ix, s in enumerate(steps))
+        dup_steps = [ix + 1 for ix, s in enumerate(steps) if hint_dup(s["bubble"], s["msg"]) or hint_dup(s["bubble"], s["statusLine"]) or ("힌트" in s["msg"] and "단계" in s["msg"])]
+        check(cat, f"{g}: 힌트 1→2→3단계 #hintBar 말풍선 표시 · .status-line에 같은 힌트 문장 중복 없음", ok_steps and not dup_steps,
+              str({"steps": [s["step"] for s in steps], "dup": dup_steps, "bub2": steps[1]["bubble"][:56], "msg": steps[1]["msg"][:36]}))
+        closed_ok = False
+        if page.locator("#hintBubble .hb-close").count():
+            page.locator("#hintBubble .hb-close").click(); page.wait_for_timeout(160)
+            cl = page.evaluate(READ_JS)
+            closed_ok = (not cl["show"]) and hint_not_dup(steps[-1]["bubble"], cl["msg"]) and hint_not_dup(steps[-1]["bubble"], cl["statusLine"])
+        check(cat, f"{g}: 힌트 닫기(✕) → 말풍선 숨김 · .status-line에 힌트 문장 중복 없음", closed_ok)
+    # 제보 사진과 같은 판(입문 easy-08 · 가로 합 7 두 칸) — 2단계 이유 문장이 자연스러운 논리로 읽히는지
+    goto(page, "kakuro.html?test=1", "hint-dedup-kk-easy08"); page.wait_for_timeout(300)
+    kk_e = page.evaluate("""() => { const t = window.__mdTest;
+        const sv = { v:1, mode:'easy', daily:false, dailyKey:null, seed:7, pzId:'', grid:new Array(25).fill(0), notes:new Array(25).fill(0), wrong:new Array(25).fill(false), mistakes:0, moves:0, elapsed:0, memo:false, hintUsed:false, hist:[] };
+        return t.restoreSave(sv); }""")
+    page.wait_for_timeout(220)
+    page.locator("#btn-hint").click(); page.wait_for_timeout(300)
+    page.locator("#hintBubble .hb-next").click(); page.wait_for_timeout(260)
+    kk2 = page.evaluate(READ_JS)
+    kk_body = hint_body(kk2["bubble"])
+    check(cat, "크로스 섬 2단계 이유 문장(입문 easy-08 · 제보 사진과 같은 판): '가로 합 7인 2칸 구간에서 … 서로 다른 두 숫자의 합은 7이에요. 4번째 줄 4번째 칸에는 1만 들어갈 수 있어요. 그래서 이 칸은 6이 돼요.'",
+          kk_e and ("가로 합 7인 2칸 구간" in kk_body) and ("서로 다른 두 숫자의 합은 7" in kk_body) and ("4번째 줄 4번째 칸에는 1만 들어갈 수 있어요" in kk_body) and ("그래서 이 칸은 6이 돼요" in kk_body)
+          and ("두 숫자는" not in kk_body) and ("가에요" not in kk_body) and hint_not_dup(kk2["bubble"], kk2["msg"]), kk_body[:170])
+    ctx.close()
+
+
+# ---------------------------------------------------------------------------
+# 20261226c · 『배우기』 안내 카드 좌우 드래그(스와이프)로 다음·이전 단계
+# ---------------------------------------------------------------------------
+def _tut_swipe_mouse(page, dx, dy, sel="#tutMain", steps=8):
+    box = page.locator(sel).first.bounding_box()
+    if not box:
+        return False
+    x0 = box["x"] + box["width"] / 2; y0 = box["y"] + box["height"] / 2
+    page.mouse.move(x0, y0); page.mouse.down()
+    for i in range(1, steps + 1):
+        page.mouse.move(x0 + dx * i / steps, y0 + dy * i / steps); page.wait_for_timeout(12)
+    page.mouse.up(); page.wait_for_timeout(320)
+    return True
+
+
+def _tut_swipe_touch(page, dx, dy, sel="#tutMain", steps=8):
+    box = page.locator(sel).first.bounding_box()
+    if not box:
+        return False
+    x0 = box["x"] + box["width"] / 2; y0 = box["y"] + box["height"] / 2
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y0, "id": 1}]})
+    for i in range(1, steps + 1):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + dx * i / steps, "y": y0 + dy * i / steps, "id": 1}]})
+        page.wait_for_timeout(12)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.wait_for_timeout(340)
+    return True
+
+
+def test_20261226c_tut_swipe(browser):
+    """20261226c — 『배우기』 안내 카드(#tutCard) 안을 좌우로 드래그(스와이프)하면
+    왼쪽 = 다음 단계 / 오른쪽 = 이전 단계로 오르내립니다. 첫 단계 이전·마지막 이후는 그대로이고,
+    버튼 클릭·세로 스크롤·기울어진 드래그는 방해받지 않습니다."""
+    cat = "20261226c 배우기 카드 좌우 스와이프"
+    SJS = """() => { const s = MD.tutorial.state(); const c = document.getElementById('tutCard'); const h = document.getElementById('tutSwipeHint');
+        const cs = c ? getComputedStyle(c) : null;
+        return { active: s.active, idx: s.idx, total: s.total, done: s.done, count: s.count, what: s.what, targets: s.targets,
+            card: !!c, touchAction: cs ? cs.touchAction : '', hint: h ? h.textContent : '', hintSvg: h ? h.querySelectorAll('svg.ui-svg').length : 0,
+            hintVis: !!h && h.getBoundingClientRect().height > 0, cardRect: c ? (() => { const r = c.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; })() : null,
+            sw: document.documentElement.scrollWidth, vw: innerWidth }; }"""
+    gcom = (PROJECT / "assets" / "games-common.js").read_text(encoding="utf-8")
+    css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
+    check(cat, "공용 엔진: tutSwipeMove/Next/Prev · pointer 이벤트(마우스·터치) · dx 40px 이상 & |dx| > |dy|*1.3 · 버튼 위 드래그 무시 · CSS .tut-card touch-action: pan-y · 안내 문구(#tutSwipeHint)",
+          all(k in gcom for k in ("function tutSwipeMove", "function tutSwipeNext", "function tutSwipePrev", "function tutBindSwipe", "pointerdown", "pointerup", "Math.abs(dx) < 40", "Math.abs(dy) * 1.3", "tutSwipeHint", "좌우로 밀어 이전 · 다음 단계", "isControl(e.target)"))
+          and ".tut-card { touch-action: pan-y" in css and ".tut-swipe" in css, "")
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page(); attach_listeners(page, "tut-swipe")
+    goto(page, "freecell.html?test=1", "tut-swipe-fc"); page.wait_for_timeout(320)
+    page.locator("#btn-learn").click(); page.wait_for_timeout(520)
+    s0 = page.evaluate(SJS)
+    check(cat, "배우기 시작: 안내 카드 · ‘1 / 5단계’ · 좌우 스와이프 안내(#tutSwipeHint, 자체 SVG 아이콘 2개) 보임 · 카드 touch-action: pan-y",
+          s0["active"] and s0["card"] and s0["idx"] == 0 and s0["count"] == "1 / 5단계" and s0["hintVis"] and "좌우로 밀어" in s0["hint"] and s0["hintSvg"] >= 2 and "pan-y" in s0["touchAction"], str(s0)[:200])
+    _tut_swipe_mouse(page, 90, 0)
+    s_first_prev = page.evaluate(SJS)
+    check(cat, "첫 단계에서 오른쪽 드래그(이전) → 그대로 1단계 유지(조용히 무시·튕김 없음)", s_first_prev["idx"] == 0 and s_first_prev["count"] == "1 / 5단계", str({k: s_first_prev[k] for k in ("idx", "count")}))
+    _tut_swipe_mouse(page, -90, 0)
+    s_next = page.evaluate(SJS)
+    check(cat, "안내 카드 안 왼쪽 드래그(dx -90px) → 다음 단계(2 / 5단계) · 설명 문구 갱신 · 강조 대상 표시",
+          s_next["idx"] == 1 and s_next["count"] == "2 / 5단계" and s_next["what"] != s0["what"] and s_next["targets"] >= 1, str({k: s_next[k] for k in ("idx", "count", "what")})[:160])
+    _tut_swipe_mouse(page, 90, 0)
+    s_prev = page.evaluate(SJS); page.wait_for_timeout(800); s_prev2 = page.evaluate(SJS)
+    check(cat, "안내 카드 안 오른쪽 드래그(dx +90px) → 이전 단계(1 / 5단계) 복귀 · 0.8초 기다려도 자동 진행 없이 유지",
+          s_prev["idx"] == 0 and s_prev["count"] == "1 / 5단계" and s_prev2["idx"] == 0 and s_prev2["count"] == "1 / 5단계", str((s_prev["idx"], s_prev2["idx"])))
+    _tut_swipe_mouse(page, 10, 100); s_v = page.evaluate(SJS)
+    _tut_swipe_mouse(page, 70, 60); s_d = page.evaluate(SJS)
+    _tut_swipe_mouse(page, -32, 0); s_s = page.evaluate(SJS)
+    check(cat, "세로 드래그(|dy|>=|dx|) · 기울어진 드래그(|dx|<=|dy|*1.3) · 40px 미만 짧은 드래그 → 단계 그대로(1 / 5단계)",
+          s_v["idx"] == 0 and s_d["idx"] == 0 and s_s["idx"] == 0, str((s_v["idx"], s_d["idx"], s_s["idx"])))
+    _tut_click_target(page, "freecell"); page.wait_for_timeout(520)
+    _tut_click_target(page, "freecell"); page.wait_for_timeout(700)
+    s_done1 = page.evaluate(SJS)
+    _tut_swipe_mouse(page, 90, 0)
+    s_back = page.evaluate(SJS); page.wait_for_timeout(900); s_back2 = page.evaluate(SJS)
+    check(cat, "1단계를 직접 해내면 다음 단계로 진행 · 완료한 1단계로 오른쪽 드래그 복귀 → 0.9초 기다려도 자동 진행 없이 머무름",
+          s_done1["idx"] >= 1 and s_back["idx"] == s_done1["idx"] - 1 and s_back2["idx"] == s_back["idx"] and s_back2["count"] == f"{s_back['idx'] + 1} / 5단계", str((s_done1["idx"], s_back["idx"], s_back2["idx"])))
+    guard = 0
+    while guard < 8:
+        st = page.evaluate(SJS)
+        if st["done"]:
+            break
+        _tut_swipe_mouse(page, -90, 0, "#tutMain" if page.locator("#tutMain").is_visible() else "#tutDone .tut-done-text")
+        guard += 1
+    s_fin = page.evaluate(SJS)
+    _tut_swipe_mouse(page, -90, 0, "#tutDone .tut-done-text")
+    s_fin2 = page.evaluate(SJS)
+    check(cat, "왼쪽 드래그 반복 → 마지막 완료 화면(‘완료’) · 완료 화면에서 왼쪽 드래그(다음)은 그대로 유지",
+          s_fin["done"] and s_fin["count"] == "완료" and page.evaluate("() => !document.getElementById('tutDone').hidden") and s_fin2["done"] and s_fin2["count"] == "완료", str({"swipes": guard, "count": s_fin["count"], "done": s_fin["done"], "done2": s_fin2["done"]}))
+    _tut_swipe_mouse(page, 90, 0, "#tutDone .tut-done-text")
+    s_backlast = page.evaluate(SJS)
+    check(cat, "완료 화면에서 오른쪽 드래그 → 마지막 단계(4 / 5단계)로 복귀 · 완료 화면 닫힘",
+          (not s_backlast["done"]) and s_backlast["idx"] == s_backlast["total"] - 2 and s_backlast["count"] == f"{s_backlast['total'] - 1} / {s_backlast['total']}단계" and page.evaluate("() => document.getElementById('tutDone').hidden"), str({k: s_backlast[k] for k in ("idx", "done", "count")}))
+    idx_before_btn_drag = s_backlast["idx"]
+    box = page.locator("#tutExit").bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2); page.mouse.down()
+    for i in range(1, 9):
+        page.mouse.move(box["x"] + box["width"] / 2 - 100 * i / 8, box["y"] + box["height"] / 2 - 40 * i / 8); page.wait_for_timeout(12)
+    page.mouse.up(); page.wait_for_timeout(240)
+    s_btn_drag = page.evaluate(SJS)
+    _tut_swipe_mouse(page, 90, 0); page.wait_for_timeout(60)
+    page.locator("#tutExit").click(); page.wait_for_timeout(260)
+    s_exit = page.evaluate("() => ({ active: MD.tutorial.state().active, card: !!document.getElementById('tutCard') })")
+    check(cat, "카드 버튼(#tutExit) 위에서 시작한 드래그 → 단계 변화 없음 · 스와이프 직후에도 버튼 클릭 정상(배우기 종료 → 카드 닫힘)",
+          s_btn_drag["idx"] == idx_before_btn_drag and (not s_exit["active"]) and (not s_exit["card"]), str((s_btn_drag["idx"], idx_before_btn_drag, s_exit)))
+    ctx.close()
+
+    mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    mp = mctx.new_page(); attach_listeners(mp, "tut-swipe-m")
+    goto(mp, "sudoku.html?test=1", "tut-swipe-m-sd"); mp.wait_for_timeout(420)
+    mp.locator("#btn-learn").tap(); mp.wait_for_timeout(600)
+    m0 = mp.evaluate(SJS)
+    ok_touch = _tut_swipe_touch(mp, -90, 0)
+    m1 = mp.evaluate(SJS)
+    _tut_swipe_touch(mp, 90, 0)
+    m2 = mp.evaluate(SJS)
+    _tut_swipe_touch(mp, 6, 95)
+    m3 = mp.evaluate(SJS)
+    check(cat, "모바일 390 터치: 카드 화면 안(가로 넘침 0) · 왼쪽 스와이프 → 다음 단계(2 / N단계) · 오른쪽 스와이프 → 1단계 복귀 · 세로 스와이프 → 단계 그대로",
+          m0["cardRect"][0] >= 0 and m0["cardRect"][1] <= 390 and m0["sw"] <= 391 and ok_touch
+          and m1["idx"] == 1 and m1["count"].startswith("2 / ") and m2["idx"] == 0 and m2["count"].startswith("1 / ") and m3["idx"] == 0,
+          str({"touch": ok_touch, "i": [m0["idx"], m1["idx"], m2["idx"], m3["idx"]], "c": [m0["count"], m1["count"], m2["count"]], "sw": m0["sw"], "rect": m0["cardRect"]}))
+    mp.locator("#tutExit").tap(); mp.wait_for_timeout(260)
+    m_exit = mp.evaluate("() => ({ active: MD.tutorial.state().active, card: !!document.getElementById('tutCard') })")
+    check(cat, "모바일 390: 카드 안 [배우기 종료] 탭 정상 동작 → 튜토리얼 닫힘 · 카드 제거", (not m_exit["active"]) and (not m_exit["card"]), str(m_exit))
+    mctx.close()
+
+
+# ---------------------------------------------------------------------------
+# 20261226c · 크로스 섬 모바일 좌우 흔들림 고정 (360·375·390px · 5×5·7×7·9×9)
+# ---------------------------------------------------------------------------
+def test_20261226c_kakuro_stable(browser):
+    """20261226c — 모바일 360·375·390에서 크로스 섬 5×5·7×7·9×9 + 힌트/메모/입력 상태가
+    가로 넘침 없이 딱 고정(scrollWidth <= innerWidth)되고, 화면 높이가 바뀌어도 칸 크기가 흔들리지 않습니다."""
+    cat = "20261226c 크로스 섬 모바일 좌우 고정(360·375·390)"
+    MJS = """() => { const g = document.getElementById('kkGrid'); const gr = g.getBoundingClientRect(); const c = document.querySelector('.kk-card').getBoundingClientRect();
+        const s = document.querySelector('.kk-side').getBoundingClientRect(); const th = document.getElementById('thumbBar');
+        return { vw: innerWidth, vh: innerHeight, deSW: document.documentElement.scrollWidth, bodySW: document.body.scrollWidth, sx: Math.round(window.scrollX),
+            cell: parseInt(g.style.getPropertyValue('--kk-cell') || '0', 10), n: +g.style.getPropertyValue('--kk-n') || 0,
+            gl: Math.round(gr.left), gr: Math.round(gr.right), gt: Math.round(gr.top), gb: Math.round(gr.bottom),
+            cl: Math.round(c.left), cr: Math.round(c.right), sl: Math.round(s.left), sr: Math.round(s.right),
+            hintOpen: document.body.classList.contains('hint-open'), memo: document.getElementById('btn-memo').getAttribute('aria-pressed'),
+            undoDisabled: document.getElementById('btn-undo').disabled }; }"""
+    def _open_more(pg):
+        if pg.evaluate("() => { const t = document.querySelector('.game-toolbar'); return !!t && t.classList.contains('expanded'); }"):
+            return
+        pg.locator("#btn-tb-more").tap(); pg.wait_for_timeout(170)
+    def _stable(m):
+        return (m["deSW"] <= m["vw"] and m["bodySW"] <= m["vw"] and m["sx"] == 0 and m["gl"] >= 0 and m["gr"] <= m["vw"]
+                and m["cl"] >= 0 and m["cr"] <= m["vw"] and m["sl"] >= 0 and m["sr"] <= m["vw"])
+    css = (PROJECT / "assets" / "styles.css").read_text(encoding="utf-8")
+    kkjs = (PROJECT / "js" / "kakuro.js").read_text(encoding="utf-8")
+    check(cat, "코드 반영: applySize 모바일 높이 예산은 주소창을 안 타는 기기 화면 높이(screen.height) 기준 · byW 상한 · CSS .kk-layout/.kk-card/.kk-side max-width 100% · overflow-x: clip",
+          "기기 화면 높이(screen.height)" in kkjs and "window.screen.height" in kkjs and "cell = Math.min(cell, byW)" in kkjs and ".kk-layout, .kk-card, .kk-side { max-width: 100%" in css
+          and 'body[data-page="kakuro"] { overflow-x: clip' in css and 'html:has(body[data-page="kakuro"]) { overflow-x: clip; }' in css, "")
+    for vw in (360, 375, 390):
+        ctx = browser.new_context(viewport={"width": vw, "height": 800}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        pg = ctx.new_page(); attach_listeners(pg, f"kk-stable-{vw}")
+        goto(pg, "kakuro.html?test=1", f"kk-stable-{vw}"); pg.wait_for_timeout(460)
+        for btn, name, n_expect in (("#btn-easy", "5×5", 5), ("#btn-medium", "7×7", 7), ("#btn-hard", "9×9", 9)):
+            _open_more(pg); pg.locator(btn).tap(); pg.wait_for_timeout(380); pg.keyboard.press("Escape"); pg.wait_for_timeout(120)
+            m0 = pg.evaluate(MJS)
+            pg.locator("#btn-hint").tap(); pg.wait_for_timeout(380)
+            m_hint = pg.evaluate(MJS)
+            if pg.locator("#hintBubble .hb-close").count():
+                pg.locator("#hintBubble .hb-close").tap(); pg.wait_for_timeout(240)
+            _open_more(pg); pg.locator("#btn-memo").tap(); pg.wait_for_timeout(150); pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
+            m_memo = pg.evaluate(MJS)
+            _open_more(pg); pg.locator("#btn-memo").tap(); pg.wait_for_timeout(120); pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
+            first = pg.evaluate("() => window.__mdTest.state().black.findIndex(x => !x)")
+            sol = pg.evaluate("(i) => window.__mdTest.state().sol[i]", first)
+            pg.locator(f"#kkGrid .kk-cell[data-i='{first}']").tap(); pg.wait_for_timeout(150)
+            pg.locator(f"#kkNumpad .numpad-btn[data-n='{sol}']").tap(); pg.wait_for_timeout(220)
+            m_in = pg.evaluate(MJS)
+            # iOS Safari 주소창처럼 innerHeight만 바뀌고 기기 화면 높이(screen.height)는 그대로일 때를 흉내 냅니다.
+            pg.evaluate("() => { if (window.__kkOrigIH === undefined) window.__kkOrigIH = window.innerHeight; Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () { return window.__kkOrigIH - 110; } }); window.dispatchEvent(new Event('resize')); }")
+            pg.wait_for_timeout(260)
+            m_h1 = pg.evaluate(MJS)
+            pg.evaluate("() => { Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () { return window.__kkOrigIH; } }); window.dispatchEvent(new Event('resize')); }")
+            pg.wait_for_timeout(260)
+            m_h2 = pg.evaluate(MJS)
+            box = pg.locator("#kkGrid").bounding_box()
+            x0 = box["x"] + box["width"] / 2; y0 = box["y"] + box["height"] / 2
+            cdp = ctx.new_cdp_session(pg)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y0, "id": 1}]})
+            for i in range(1, 9):
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 - 22 * i, "y": y0, "id": 1}]}); pg.wait_for_timeout(12)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); pg.wait_for_timeout(260)
+            m_drag = pg.evaluate(MJS)
+            min_cell = 30
+            check(cat, f"{vw}px {name}: 시작·힌트·메모·입력·가로 드래그 모두 scrollWidth ≤ innerWidth · 격자·카드·패널 화면 안 · 칸 {m0['cell']}px(30px 이상)",
+                  m0["n"] == n_expect and all(_stable(m) for m in (m0, m_hint, m_memo, m_in, m_drag)) and m0["cell"] >= min_cell
+                  and m_hint["hintOpen"] and m_memo["memo"] == "true" and (not m_in["undoDisabled"]),
+                  str({"n": m0["n"], "cell": m0["cell"], "sw": [m0["deSW"], m_hint["deSW"], m_memo["deSW"], m_in["deSW"], m_drag["deSW"]], "g": [m0["gl"], m0["gr"]], "vw": m0["vw"], "sx": m_drag["sx"]}))
+            check(cat, f"{vw}px {name}: 주소창처럼 innerHeight만 110px 바뀌어도 칸 크기({m0['cell']}px)·격자 폭 그대로 · 가로 넘침 0 (iOS 주소창 흔들림 대응)",
+                  m_h1["cell"] == m0["cell"] and m_h2["cell"] == m0["cell"] and m_h1["gr"] == m0["gr"] and m_h2["gr"] == m0["gr"]
+                  and m_h1["deSW"] <= m_h1["vw"] and m_h2["deSW"] <= m_h2["vw"],
+                  str({"cell": [m0["cell"], m_h1["cell"], m_h2["cell"]], "gr": [m0["gr"], m_h1["gr"], m_h2["gr"]], "sw": [m_h1["deSW"], m_h2["deSW"]]}))
+        ctx.close()
+
+
+# ---------------------------------------------------------------------------
+# 20261226c · 사용자 노출 명칭 ‘크로스 섬(Cross Sums)’ 전수 변경(상표 이슈 제거)
+# ---------------------------------------------------------------------------
+def test_20261226c_crosssums_rename(browser):
+    """20261226c — 사용자 노출 명칭을 '카쿠로/Kakuro' → '크로스 섬(Cross Sums)'으로 전수 변경.
+    파일명 kakuro.html·js/kakuro.js·localStorage md:kakuro:*·내부 ID 'kakuro'는 호환성 유지."""
+    cat = "20261226c 크로스 섬(Cross Sums) 명칭 변경"
+    ROOT = PROJECT
+    html_files = sorted(ROOT.glob("*.html"))
+    bad_html = [f.name for f in html_files if ("카쿠로" in f.read_text(encoding="utf-8") or "Kakuro" in f.read_text(encoding="utf-8"))]
+    check(cat, f"생성 HTML {len(html_files)}개 전수: 사용자 노출 텍스트에 '카쿠로'/'Kakuro' 0건", len(html_files) >= 18 and not bad_html, str(bad_html))
+    code_files = ["assets/games-common.js", "assets/styles.css", "js/kakuro.js", "js/home.js", "js/kakuro-puzzles.js", "manifest.json", "sw.js"]
+    bad_code = [rel for rel in code_files if ("카쿠로" in (ROOT / rel).read_text(encoding="utf-8") or "Kakuro" in (ROOT / rel).read_text(encoding="utf-8"))]
+    check(cat, "사이트 JS/CSS/manifest/sw 전수: '카쿠로'/'Kakuro' 0건 (내부 ID·MD_KAKURO_BANK·md:kakuro:* 유지)", not bad_code, str(bad_code))
+    kk = (ROOT / "kakuro.html").read_text(encoding="utf-8"); gcom = (ROOT / "assets/games-common.js").read_text(encoding="utf-8")
+    idx = (ROOT / "index.html").read_text(encoding="utf-8"); ab = (ROOT / "about.html").read_text(encoding="utf-8")
+    gd = (ROOT / "guides.html").read_text(encoding="utf-8"); kkjs = (ROOT / "js/kakuro.js").read_text(encoding="utf-8")
+    mk = (ROOT / "tools/make_og.py").read_text(encoding="utf-8"); man = (ROOT / "manifest.json").read_text(encoding="utf-8")
+    bpages = (ROOT / "tools" / "build_pages.py").read_text(encoding="utf-8")
+    check(cat, "새 이름 반영: 페이지 제목·메타 '크로스 섬 (Cross Sums · 숫자 합계 퍼즐)' · 사이드바/홈 카드/가이드/소개/매니페스트 · aria-label '크로스 섬 퍼즐' · 조사 정리(은/을/과)",
+          "<title>크로스 섬 (Cross Sums · 숫자 합계 퍼즐)" in kk and 'aria-label="크로스 섬 퍼즐"' in kk and "크로스 섬 (Cross Sums · 숫자 합계 퍼즐)" in idx
+          and "<h3>크로스 섬</h3>" in idx and "크로스 섬 (Cross Sums · 숫자 합계 퍼즐)" in ab and "<b>크로스 섬</b>" in gd and "크로스 섬" in man
+          and "<p><b>크로스 섬</b>은 검은 단서" in bpages and "크로스 섬(숫자 합계 퍼즐)을 무료로" in bpages and "퍼즐)</b>과 <b>기억력" in bpages, "")
+    check(cat, "게임 안 문구·배지·공유: 게임 이름 '크로스 섬' · 배지 '크로스 섬 달인'(id kakuro-clear 유지) · 튜토리얼/승리/저장 안내 문장(조사 포함) · OG 칩 '크로스 섬'",
+          "kakuro: '크로스 섬'" in gcom and "name: '크로스 섬 달인'" in gcom and "desc: '크로스 섬 퍼즐을 실수 없이 한 판 클리어'" in gcom and "id: 'kakuro-clear'" in gcom
+          and "'크로스 섬 완성!'" in kkjs and "크로스 섬은 검은 칸" in kkjs and "크로스 섬을 불러왔습니다" in kkjs and "실전 크로스 섬에 도전" in kkjs
+          and '"크로스 섬"' in mk and "GAMES_ROW2" in mk, "")
+    check(cat, "호환성 유지: 파일명 kakuro.html·js/kakuro.js · 내부 ID/키 'kakuro'·md:kakuro:* · localStorage 'kakuro:save' · data-page=\"kakuro\" 그대로",
+          (ROOT / "kakuro.html").exists() and (ROOT / "js/kakuro.js").exists() and "var SAVE_KEY = 'kakuro:save'" in kkjs
+          and "MD.recordWin('kakuro'" in kkjs and 'data-page="kakuro"' in kk and "id: 'kakuro'" in gcom and "window.MD_KAKURO_BANK" in (ROOT / "js/kakuro-puzzles.js").read_text(encoding="utf-8"), "")
+    lic = (ROOT / "LICENSE").read_text(encoding="utf-8"); cred = (ROOT / "CREDITS_AND_RIGHTS.md").read_text(encoding="utf-8")
+    check(cat, "권리 문서: 1950년 미국 Dell 매거진 Cross Sums 기원 · 니코리(Nikoli) 등록 상표 'Kakuro' 미사용 설명 — LICENSE·CREDITS 갱신",
+          "1950년 미국 Dell 매거진" in lic and "니코리(Nikoli)" in lic and "Kakuro" in lic and "1950년 미국 Dell 매거진" in cred and "니코리(Nikoli)" in cred and "Kakuro" in cred, "")
+    og = ROOT / "assets" / "og-cover.png"
+    check(cat, "OG 대표 이미지 재생성: assets/og-cover.png 1200×630 PNG · tools/make_og.py GAMES_ROW2에 '크로스 섬' · 홈 og:image 연결 유지",
+          og.exists() and og.stat().st_size > 50000 and "크로스 섬" in mk and "og-cover.png" in idx, str(og.stat().st_size if og.exists() else 0))
+
 
 def main():
     global BASE
@@ -10174,7 +10505,7 @@ def main():
                 ctx2.close()
 
             # ---- 모바일 390×844 ----
-            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive", "test_landscape_cards", "test_new_features_20261224", "test_20261224b_icons_motion", "test_kakuro", "test_kakuro_mobile", "test_20261224d_autosave_modal_motion", "test_20261224e_dopamine", "test_20261224f_tutorial", "test_20261226b_tutorial_beginner", "test_20261224g_toolbar_stable", "test_20261224h_dark_contrast", "test_20261224i_brand", "test_20261224i_home_flow"):
+            for n in ("test_mobile", "test_mobile_compact", "test_mahjong_mobile", "test_shisensho_mobile", "test_gomoku_mobile", "test_desktop_onetap", "test_upgrades", "test_upgrades_mobile", "test_diff_features", "test_end_banner", "test_card_visibility", "test_card_realism", "test_card_auto_rules", "test_home_stats", "test_game_page_stats", "test_stage1_ui", "test_stage1_record_tools", "test_stage2_noguess", "test_stage2_review", "test_onetap_polish", "test_landscape_immersive", "test_landscape_cards", "test_new_features_20261224", "test_20261224b_icons_motion", "test_kakuro", "test_kakuro_mobile", "test_20261224d_autosave_modal_motion", "test_20261224e_dopamine", "test_20261224f_tutorial", "test_20261226c_tutorial_beginner", "test_20261224g_toolbar_stable", "test_20261224h_dark_contrast", "test_20261224i_brand", "test_20261224i_home_flow"):
                 if want(n): globals()[n](browser)
 
             if want("test_20261225b_toolbar_preview"):
@@ -10198,23 +10529,35 @@ def main():
             if want("test_20261225f_logo"):
                 test_20261225f_logo(browser)
 
-            if want("test_20261226b_new_games"):
-                test_20261226b_new_games(browser)
+            if want("test_20261226c_new_games"):
+                test_20261226c_new_games(browser)
 
-            if want("test_20261226b_spider_set_landing"):
-                test_20261226b_spider_set_landing(browser)
+            if want("test_20261226c_spider_set_landing"):
+                test_20261226c_spider_set_landing(browser)
 
-            if want("test_20261226b_foundation_stack"):
-                test_20261226b_foundation_stack(browser)
+            if want("test_20261226c_foundation_stack"):
+                test_20261226c_foundation_stack(browser)
 
-            if want("test_20261226b_rewards"):
-                test_20261226b_rewards(browser)
+            if want("test_20261226c_rewards"):
+                test_20261226c_rewards(browser)
 
-            if want("test_20261226b_viewopts"):
-                test_20261226b_viewopts(browser)
+            if want("test_20261226c_viewopts"):
+                test_20261226c_viewopts(browser)
 
-            if want("test_20261226b_polish"):
-                test_20261226b_polish(browser)
+            if want("test_20261226c_polish"):
+                test_20261226c_polish(browser)
+
+            if want("test_20261226c_hint_dedup"):
+                test_20261226c_hint_dedup(browser)
+
+            if want("test_20261226c_tut_swipe"):
+                test_20261226c_tut_swipe(browser)
+
+            if want("test_20261226c_kakuro_stable"):
+                test_20261226c_kakuro_stable(browser)
+
+            if want("test_20261226c_crosssums_rename"):
+                test_20261226c_crosssums_rename(browser)
 
             browser.close()
     finally:

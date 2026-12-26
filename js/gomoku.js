@@ -932,15 +932,12 @@
       MD.sound('select');
       var r0 = '첫 수는 중앙(천원, H8)이 가장 좋아요 — 사방으로 길을 열어 주는 자리예요.';
       var where0 = '천원(가운데 교차점, H8)을 보세요.';
-      setMsg('힌트 1단계 · ' + where0);
+      // 20261226c · 힌트 문장은 #hintBar(힌트 안내바)에만 표시하고 상태 줄(.status-line)에는 같은 문장을 겹쳐 쓰지 않습니다.
       MD.hintFlow({
         where: where0, why: r0, answer: '중앙 H8에 ' + (state.turn === BLACK ? '흑' : '백') + '돌을 놓으세요.',
         onStep: function (step) {
           if (!state || state.over) return;
           state.hint = { r: 7, c: 7 }; render();
-          if (step === 0) setMsg('힌트 1단계 · ' + where0);
-          else if (step === 1) setMsg('힌트 2단계 · H8(천원) — ' + r0);
-          else setMsg('힌트 3단계 · 중앙 H8에 돌을 놓으세요.');
         },
         onClose: function () { if (state && !state.over) { state.hint = null; render(); } }
       });
@@ -956,15 +953,11 @@
     var cn = coordName(mv.r, mv.c);
     var where = cn + ' 교차점(청록색 고리를 두른 자리)을 보세요.';
     var answer = cn + '에 ' + (state.turn === BLACK ? '흑' : '백') + '돌을 놓으세요.';
-    setMsg('힌트 1단계 · ' + where);
     MD.hintFlow({
       where: where, why: reason, answer: answer,
       onStep: function (step) {
         if (!state || state.over) return;
         state.hint = { r: mv.r, c: mv.c }; render();
-        if (step === 0) setMsg('힌트 1단계 · ' + where);
-        else if (step === 1) setMsg('힌트 2단계 · ' + cn + ' — ' + reason);
-        else setMsg('힌트 3단계 · ' + answer);
       },
       onClose: function () { if (state && !state.over) { state.hint = null; render(); } }
     });

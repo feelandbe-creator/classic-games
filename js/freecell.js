@@ -538,7 +538,6 @@
     hint = findHint();
     if (!hint) {
       var noMsg = '지금 바로 가능한 이동이 없어요. 한 수 되돌리거나 빈 프리셀을 활용해 보세요.';
-      setMsg(noMsg);
       MD.hintBubble(noMsg);
       MD.toast('가능한 이동을 찾지 못했습니다.');
       render();
@@ -546,16 +545,13 @@
     }
     sel = hint.src;
     render();
-    setMsg('힌트 1단계 · ' + hint.where);
+    // 20261226c · 힌트 문장은 #hintBar(힌트 안내바)에만 표시하고 상태 줄(.status-line)에는 같은 문장을 겹쳐 쓰지 않습니다.
     var h = hint;
     MD.hintFlow({
       where: h.where, why: h.why, answer: h.answer,
       onStep: function (step) {
         if (!state || state.won) return;
         sel = h.src; render();
-        if (step === 0) setMsg('힌트 1단계 · ' + h.where);
-        else if (step === 1) setMsg('힌트 2단계 · ' + h.why);
-        else setMsg('힌트 3단계 · ' + h.answer);
       },
       onClose: function () {
         if (state && !state.won) { sel = null; hint = null; render(); }

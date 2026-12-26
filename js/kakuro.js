@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Hey, My Brain! — 카쿠로 (Kakuro · 숫자 합계 퍼즐)  kakuro.js
+   Hey, My Brain! — 크로스 섬 (Cross Sums · 숫자 합계 퍼즐)  kakuro.js
    2026-12-26 (v=20261226b) · 퍼즐 뱅크: js/kakuro-puzzles.js (tools/build_kakuro_puzzles.py 로
    유일해·논리 풀이 가능성 사전 검증)
    · 입문 5×5 · 보통 7×7 · 어려움 9×9 / 숫자 패드 1~9 · 지우기 · 메모(후보) · 키보드 입력
@@ -136,7 +136,7 @@
     var filled = 0, wh = 0;
     for (var i = 0; i < state.grid.length; i++) { if (!state.black[i]) { wh++; if (state.grid[i]) filled++; } }
     var label = levelLabel();
-    return { title: '카쿠로', note: label + ' · ' + filled + ' / ' + wh + '칸 · ' + MD.fmtTime(getElapsed()), state: null };
+    return { title: '크로스 섬', note: label + ' · ' + filled + ' / ' + wh + '칸 · ' + MD.fmtTime(getElapsed()), state: null };
   }
   function persistSave() {
     if (MD.tutorial && MD.tutorial.active()) return;
@@ -175,7 +175,7 @@
     MD.clearEnded();
     MD.hideOverlay(overlay);
     render();
-    setMsg('이어서 풀기 — 저장해 둔 카쿠로를 불러왔습니다.');
+    setMsg('이어서 풀기 — 저장해 둔 크로스 섬을 불러왔습니다.');
     stats(); syncButtons();
     return true;
   }
@@ -261,13 +261,25 @@
     var land = MD.landscapeCompact && MD.landscapeCompact();
     var mobile = vw <= 720;
     var n = state.n;
+    var gap = 2;
+    // 칸 폭 예산: 모바일은 wrap 좌우 여백(6+6)과 격자 카드 여백(12+12)·테두리를 빼고도 넓이가 남도록 vw - 44.
     var availW = land ? (vw - 170) : (mobile ? Math.min(vw - 44, 560) : Math.min(vw - 330, 640));
+    var byW = Math.floor((availW - gap * (n - 1)) / n);
     var top = 0;
     try { top = gridEl.getBoundingClientRect().top + (window.scrollY || 0); } catch (e) { top = 0; }
-    var availH = land ? (vh - 16) : Math.max(220, vh - Math.min(top, vh * 0.5) - (mobile ? 230 : 90));
-    var gap = 2;
-    var cell = Math.floor(Math.min((availW - gap * (n - 1)) / n, (availH - gap * (n - 1)) / n));
+    // 20261226c · 세로 모바일의 높이 예산은 iOS 주소창이 오르내려도 변하지 않는 기기 화면 높이(screen.height)로 계산합니다.
+    //  (window.innerHeight로 계산하면 주소창이 접힐 때마다 칸 크기·격자 폭이 다시 계산되어 화면이 좌우로 흔들렸습니다.)
+    var sh = vh;
+    if (mobile && !land) {
+      try {
+        var cand = (window.screen && window.screen.height) ? window.screen.height : 0;
+        if (cand >= 320) sh = Math.max(cand, vh);
+      } catch (eS) { sh = vh; }
+    }
+    var availH = land ? (vh - 16) : Math.max(220, sh - Math.min(top, sh * 0.5) - (mobile ? 230 : 90));
+    var cell = Math.floor(Math.min(byW, (availH - gap * (n - 1)) / n));
     cell = Math.max(mobile ? 30 : 34, Math.min(cell, 64));
+    cell = Math.min(cell, byW);   // 어떤 경우에도 가로 폭 예산을 넘으면 안 됨 (9×9 포함 뷰포트 밖 가로 넘침 0)
     gridEl.style.setProperty('--kk-cell', cell + 'px');
     gridEl.dataset.cell = String(cell);
   }
@@ -366,16 +378,16 @@
     render(); stats(); syncButtons();
     var t = Math.round(state.elapsed);
     var levelName = levelLabel();
-    var winInfo = MD.recordWin('kakuro', { time: t, mode: state.daily ? 'daily' : state.mode, daily: state.daily, dateKey: state.dailyKey || undefined, label: '카쿠로 · ' + levelName + (state.daily ? '' : ' (' + state.mode + ')'), noHint: !state.hintUsed, moves: state.moves });
+    var winInfo = MD.recordWin('kakuro', { time: t, mode: state.daily ? 'daily' : state.mode, daily: state.daily, dateKey: state.dailyKey || undefined, label: '크로스 섬 · ' + levelName + (state.daily ? '' : ' (' + state.mode + ')'), noHint: !state.hintUsed, moves: state.moves });
     MD.markClearedSeed('kakuro', state.seed);
     if (MD.awardBadge && state.mistakes === 0) MD.awardBadge('kakuro-clear');
-    setMsg('축하합니다! 카쿠로를 완성했습니다 — ' + MD.fmtTime(t) + ' · 실수 ' + state.mistakes + '회');
+    setMsg('축하합니다! 크로스 섬을 완성했습니다 — ' + MD.fmtTime(t) + ' · 실수 ' + state.mistakes + '회');
     var wonState = state;
     var showModal = function () {
       if (!state || state !== wonState || !state.won) return;
       var st = MD.getStats().kakuro || {};
       MD.showOverlay(overlay, {
-        icon: 'sparkle', title: '카쿠로 완성!',
+        icon: 'sparkle', title: '크로스 섬 완성!',
         text: levelName + ' 퍼즐의 모든 칸을 합계에 맞게 채웠습니다.',
         best: MD.bestSummary(winInfo),
         stats: [
@@ -390,7 +402,7 @@
           extra: (function () {
             var ex = [];
             if (state.daily) ex.push({ label: '📤 결과 공유', cls: '', onClick: function () {
-              MD.shareDaily({ game: 'kakuro', gameName: '카쿠로', seed: state.seed, time: t, moves: state.moves, movesLabel: '입력', dateKey: state.dailyKey, extra: state.mistakes ? '실수 ' + state.mistakes + '회' : '실수 0회' });
+              MD.shareDaily({ game: 'kakuro', gameName: '크로스 섬', seed: state.seed, time: t, moves: state.moves, movesLabel: '입력', dateKey: state.dailyKey, extra: state.mistakes ? '실수 ' + state.mistakes + '회' : '실수 0회' });
             } });
             return ex;
           })()
@@ -519,35 +531,108 @@
   function runText(run) {
     return (run.dir === 'a' ? '가로' : '세로') + ' 합 ' + run.sum + ' · ' + run.cells.length + '칸';
   }
-  function explainCell(i, d) {
-    // 이 칸이 속한 구간들의 후보를 좁혀 d만 남는 이유를 문장으로
-    var rs = state.cellRuns[i] || [];
-    var parts = [];
-    for (var k = 0; k < rs.length; k++) {
-      var run = state.runs[rs[k]];
-      var free = [], used = 0;
-      for (var m = 0; m < run.cells.length; m++) {
-        var ci = run.cells[m];
-        if (ci === i) continue;
-        if (state.grid[ci]) { used += state.grid[ci]; free.push(ci); }
-      }
-      var empty = 0;
-      for (var m2 = 0; m2 < run.cells.length; m2++) if (!state.grid[run.cells[m2]] && run.cells[m2] !== i) empty++;
-      var need = run.sum - used - d;
-      var cs = COMBOS[empty + ':' + need] || [];
-      if (empty === 0) {
-        parts.push((run.dir === 'a' ? '가로' : '세로') + ' 합 ' + run.sum + '에서 남은 숫자는 ' + d + MD.josa(String(d), '이') + '에요');
-      } else if (empty === 1) {
-        var other = null;
-        for (var m3 = 0; m3 < run.cells.length; m3++) if (run.cells[m3] !== i && !state.grid[run.cells[m3]]) other = run.cells[m3];
-        parts.push((run.dir === 'a' ? '가로' : '세로') + ' 합 ' + run.sum + '이고 ' + run.cells.length + '칸이면 이 칸과 ' + posName(other) + '에 들어갈 두 숫자는 ' +
-          (cs.length ? cs.map(function (c) { return c.join('+'); }).join(' 또는 ') + '뿐이에요' : '서로 다른 숫자여야 해요'));
-      } else {
-        parts.push((run.dir === 'a' ? '가로' : '세로') + ' 합 ' + run.sum + '인 ' + run.cells.length + '칸 구간에 ' + d + MD.josa(String(d), '이') + ' 들어가야 해요');
-      }
-      if (k === 0) break;
+  // ---- 20261226c · 힌트 2단계 이유 문장 ----
+  //  · 구간(가로·세로 하나)의 합 규칙과 다른 빈 칸들의 후보(logicState)만 보고,
+  //    이 칸에 들어갈 수 있는 숫자를 계산합니다(남은 빈 칸이 여럿이면 합·서로 다른 숫자 규칙을 재귀로 확인).
+  function canFillBlanks(lists, idx, remain, mask) {
+    if (remain < 0) return false;
+    if (idx >= lists.length) return remain === 0;
+    var l = lists[idx];
+    for (var k = 0; k < l.length; k++) {
+      var v = l[k];
+      if (mask & (1 << v)) continue;
+      if (v > remain) continue;
+      if (canFillBlanks(lists, idx + 1, remain - v, mask | (1 << v))) return true;
     }
-    return parts.join('. ');
+    return false;
+  }
+  function runPossible(i, run, st) {
+    var others = [], used = 0, usedMask = 0, m, ci;
+    for (m = 0; m < run.cells.length; m++) {
+      ci = run.cells[m];
+      if (ci === i) continue;
+      if (state.grid[ci]) { used += state.grid[ci]; usedMask |= (1 << state.grid[ci]); }
+      else others.push(ci);
+    }
+    var candI = (st && st.cand && st.cand[i]) ? st.cand[i] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    var lists = [];
+    for (m = 0; m < others.length; m++) {
+      var cc = (st && st.cand && st.cand[others[m]]) ? st.cand[others[m]] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      var f = [];
+      for (var q = 0; q < cc.length; q++) if (!(usedMask & (1 << cc[q]))) f.push(cc[q]);
+      lists.push(f);
+    }
+    lists.sort(function (a, b) { return a.length - b.length; });
+    var target = run.sum - used, out = [];
+    for (m = 0; m < candI.length; m++) {
+      var v = candI[m];
+      if (usedMask & (1 << v)) continue;
+      if (canFillBlanks(lists, 0, target - v, usedMask | (1 << v))) out.push(v);
+    }
+    return out;
+  }
+  function runHead(run) {
+    return (run.dir === 'a' ? '가로' : '세로') + ' 합 ' + run.sum + '인 ' + run.cells.length + '칸 구간';
+  }
+  // 구간 하나의 설명 — sure=true면 d가 확정되는 이유, soft=true면 합의 규칙만 담담하게
+  function explainByRun(i, d, run, st, soft) {
+    var used = 0, blanks = [], m, ci;
+    for (m = 0; m < run.cells.length; m++) {
+      ci = run.cells[m];
+      if (ci === i) continue;
+      if (state.grid[ci]) used += state.grid[ci]; else blanks.push(ci);
+    }
+    var head = runHead(run);
+    var remaining = run.sum - used;
+    var lead = head + (used > 0 ? '에서 이미 채운 ' + used + MD.josa(String(used), '을') + ' 빼면' : '에서');
+    if (blanks.length === 0) {
+      return lead + ' 남는 숫자는 ' + d + MD.josa(String(d), '이에요') + '.';
+    }
+    if (blanks.length === 1) {
+      var other = blanks[0];
+      var need = remaining - d;
+      var two = lead + ' 이 칸과 ' + posName(other) + '에 들어갈 서로 다른 두 숫자의 합은 ' + remaining + MD.josa(String(remaining), '이에요') + '.';
+      if (soft) return two;
+      var oc = (st && st.cand && st.cand[other]) ? st.cand[other] : null;
+      if (oc && oc.length === 1 && oc[0] === need) {
+        return two + ' ' + posName(other) + '에는 ' + need + '만 들어갈 수 있어요.';
+      }
+      return two + ' 이 구간의 합을 맞추려면 ' + posName(other) + '에는 ' + need + MD.josa(String(need), '이') + ' 들어가야 해요.';
+    }
+    if (soft) {
+      return head + '에 남은 ' + (blanks.length + 1) + '칸을 서로 다른 숫자로 채워야 해요.';
+    }
+    return head + '의 남은 ' + (blanks.length + 1) + '칸에 서로 다른 숫자를 채워 보면 이 칸에는 ' + d + '만 들어갈 수 있어요.';
+  }
+  // explainCell → { text, sure, cands }
+  //  · sure: 이 문장만으로 d가 확정되는 이유가 설명됨
+  //  · cands: 확정 전까지 남는 후보 목록(후보 추천 힌트에서 사용)
+  function explainCell(i, d) {
+    var rs = state.cellRuns[i] || [];
+    if (!rs.length) return { text: '', sure: false, cands: null };
+    var st = logicState(state);
+    var runs = rs.map(function (ri) { return state.runs[ri]; });
+    var poss = runs.map(function (run) { return runPossible(i, run, st); });
+    // ① 구간 하나만으로 d가 확정되는 경우
+    for (var k = 0; k < runs.length; k++) {
+      if (poss[k].length === 1 && poss[k][0] === d) return { text: explainByRun(i, d, runs[k], st, false), sure: true, cands: null };
+    }
+    // ② 가로·세로 두 구간을 함께 봐야 d가 확정되는 경우
+    var inter = poss[0].slice();
+    for (var k2 = 1; k2 < poss.length; k2++) inter = inter.filter(function (v) { return poss[k2].indexOf(v) !== -1; });
+    if (runs.length >= 2 && inter.length === 1 && inter[0] === d) {
+      var parts = runs.map(function (run, ix) {
+        var dir = runHead(run) + '에서는 이 칸에 ';
+        return dir + poss[ix].join(', ') + ' 중 하나' + MD.josa('하나', '이') + ' 들어갈 수 있어요';
+      });
+      return { text: parts.join(', ') + '. 두 구간에 모두 들어가는 숫자는 ' + d + '뿐이에요.', sure: true, cands: null };
+    }
+    // ③ 구간 합 규칙만으로는 d 하나로 확정되지 않음 — 가장 좁은 후보의 구간을 담담하게 설명
+    var bestK = 0;
+    for (var k3 = 1; k3 < runs.length; k3++) {
+      if (poss[k3].length && (poss[bestK].length === 0 || poss[k3].length < poss[bestK].length)) bestK = k3;
+    }
+    return { text: explainByRun(i, d, runs[bestK], st, true), sure: false, cands: inter.length ? inter : (poss[bestK] || null) };
   }
 
   var hintExecuting = false;
@@ -560,22 +645,27 @@
     var where, why, answer;
     if (h.kind === 'wrong') {
       where = posName(h.i) + '에 ' + h.cur + MD.josa(String(h.cur), '이') + ' 들어가 있어요 — 다시 보세요.';
-      why = explainCell(h.i, h.d) + '. 지금 넣은 ' + h.cur + MD.josa(String(h.cur), '은') + ' 구간의 합이나 겹치는 숫자 규칙에 맞지 않아요.';
+      var exW = explainCell(h.i, h.d);
+      why = (exW.text ? exW.text + ' ' : '') + '지금 넣은 ' + h.cur + MD.josa(String(h.cur), '은') + ' 구간의 합이나 겹치는 숫자 규칙에 맞지 않아요.';
       answer = '이 칸을 지우고 ' + h.d + MD.josa(String(h.d), '을') + ' 넣으세요.';
     } else if (h.kind === 'forced') {
       where = posName(h.i) + '을 보세요 — 지금 바로 넣을 수 있는 칸이에요.';
-      why = explainCell(h.i, h.d) + '. 그래서 이 칸은 ' + h.d + MD.josa(String(h.d), '이') + ' 돼요.';
+      var exF = explainCell(h.i, h.d);
+      why = (exF.text ? exF.text + ' ' : '') + '그래서 이 칸은 ' + h.d + MD.josa(String(h.d), '이') + ' 돼요.';
       answer = '이 칸에 ' + h.d + MD.josa(String(h.d), '을') + ' 넣으세요 — 노란 테두리로 강조된 칸입니다.';
     } else {
       where = posName(h.i) + '을 보세요 — 후보가 가장 적은 칸이에요.';
-      why = explainCell(h.i, h.d) + (h.cands && h.cands.length ? '. 지금까지의 단서로는 ' + h.cands.join(', ') + ' 중 하나인데, 다른 구간의 합을 맞춰 보면 ' + h.d + MD.josa(String(h.d), '이') + ' 돼요.' : '.');
+      var exP = explainCell(h.i, h.d);
+      var pc = (exP.cands && exP.cands.length) ? exP.cands : ((h.cands && h.cands.length) ? h.cands : null);
+      if (exP.sure) why = exP.text + ' 그래서 이 칸은 ' + h.d + MD.josa(String(h.d), '이') + ' 돼요.';
+      else why = (exP.text ? exP.text + ' ' : '') + (pc && pc.length > 1 ? '지금 남은 후보는 ' + pc.join(', ') + ' 중 하나예요. ' : '') + '이 칸에 들어갈 숫자는 ' + h.d + MD.josa(String(h.d), '이에요') + '.';
       answer = '이 칸에 ' + h.d + MD.josa(String(h.d), '을') + ' 넣으세요 — 노란 테두리로 강조된 칸입니다.';
     }
     state.hint = { i: h.i, d: h.d, final: false };
     state.selected = h.i;
     MD.sound('select');
     render();
-    setMsg('힌트 1단계 · ' + where);
+    // 20261226c · 힌트 문장은 #hintBar(힌트 안내바)에만 표시하고 상태 줄(.status-line)에는 같은 문장을 겹쳐 쓰지 않습니다.
     MD.hintFlow({
       where: where, why: why, answer: answer,
       onStep: function (step) {
@@ -583,9 +673,6 @@
         if (state.hint) state.hint = { i: h.i, d: h.d, final: step >= 2 };
         if (step >= 1) state.selected = h.i;
         render();
-        if (step === 0) setMsg('힌트 1단계 · ' + where);
-        else if (step === 1) setMsg('힌트 2단계 · ' + why);
-        else setMsg('힌트 3단계 · ' + answer);
       }
     });
   }
@@ -729,17 +816,17 @@
     if (!state || state.won) return null;
     var f = 0, wh = 0;
     for (var i = 0; i < state.grid.length; i++) if (!state.black[i]) { wh++; if (state.grid[i]) f++; }
-    return { game: 'kakuro', title: '카쿠로', note: levelLabel() + ' · ' + f + ' / ' + wh + '칸 · ' + MD.fmtTime(getElapsed()) + ' · 실수 ' + state.mistakes + '회', state: serializeSave() };
+    return { game: 'kakuro', title: '크로스 섬', note: levelLabel() + ' · ' + f + ' / ' + wh + '칸 · ' + MD.fmtTime(getElapsed()) + ' · 실수 ' + state.mistakes + '회', state: serializeSave() };
   });
   MD.setShareInfo(function () {
     if (!state) return null;
-    return { game: 'kakuro', gameName: '카쿠로', seed: state.seed, mode: state.daily ? 'daily' : state.mode, modeLabel: levelLabel(), daily: !!state.daily, dateKey: state.dailyKey || undefined };
+    return { game: 'kakuro', gameName: '크로스 섬', seed: state.seed, mode: state.daily ? 'daily' : state.mode, modeLabel: levelLabel(), daily: !!state.daily, dateKey: state.dailyKey || undefined };
   });
   window.addEventListener('pagehide', function () { if (state && !state.won) persistSave(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && state && !state.won) persistSave(); });
 
   // =====================================================================
-  // 📖 배우기 — 카쿠로 실전 튜토리얼 (초보자 눈높이 5단계)
+  // 📖 배우기 — 크로스 섬 실전 튜토리얼 (초보자 눈높이 5단계)
   //  3×3 미니 판: 해답 (1,1)=1 (1,2)=2 (2,1)=3 (2,2)=4
   //  검은 칸: (0,1) 아래 4 · (0,2) 아래 6 · (1,0) 오른쪽 3 · (2,0) 오른쪽 7 · (0,0) 빈 검은 칸
   // =====================================================================
@@ -779,7 +866,7 @@
     {
       tag: '단서 칸 읽기',
       what: '검은 단서 칸을 눌러 보세요. 2번째 줄 왼쪽 검은 칸에 적힌 숫자는 그 오른쪽 칸들을 더한 합이에요.',
-      why: '카쿠로는 검은 칸의 숫자가 가로·세로 흰 칸들의 합이 되는 퍼즐이에요. 검은 칸 오른쪽 아래 숫자는 가로 합, 왼쪽 위 숫자는 세로 합이에요. 여기서는 2번째 줄 왼쪽 검은 칸의 가로 합이 3이에요.',
+      why: '크로스 섬은 검은 칸의 숫자가 가로·세로 흰 칸들의 합이 되는 퍼즐이에요. 검은 칸 오른쪽 아래 숫자는 가로 합, 왼쪽 위 숫자는 세로 합이에요. 여기서는 2번째 줄 왼쪽 검은 칸의 가로 합이 3이에요.',
       targetLabel: '검은 단서 칸(2번째 줄 왼쪽)',
       phase: function () { return state.cluePick === 3 ? 2 : 1; },
       pointer: function () { return state.cluePick === 3 ? '② 이제 가로 3이 되는 칸을 채워요' : '① 검은 단서 칸을 누르세요'; },
@@ -881,7 +968,7 @@
         return '가로 합 7과 세로 합 4가 함께 가리키는 숫자는 3이에요. 반짝이는 숫자 3을 누르세요.';
       }
     },
-    { final: true, doneText: '단서 칸 읽기, 유일한 조합 찾기, 메모로 후보 적기, 교차점으로 숫자 확정까지 해 봤어요. 이제 실전 카쿠로에 도전해 보세요!' }
+    { final: true, doneText: '단서 칸 읽기, 유일한 조합 찾기, 메모로 후보 적기, 교차점으로 숫자 확정까지 해 봤어요. 이제 실전 크로스 섬에 도전해 보세요!' }
   ];
 
   MD.tutorial.register({

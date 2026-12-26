@@ -20,7 +20,7 @@
   var GAME_NAMES = {
     freecell: '프리셀', klondike: '클론다이크', spider: '스파이더',
     sudoku: '스도쿠', minesweeper: '지뢰찾기', mahjong: '마작 솔리테어',
-    shisensho: '사천성', gomoku: '오목', kakuro: '카쿠로',
+    shisensho: '사천성', gomoku: '오목', kakuro: '크로스 섬',
     pyramid: '피라미드 솔리테어', nonogram: '노노그램', memory: '기억력 짝 맞추기'
   };
 
@@ -3791,7 +3791,7 @@
     { id: 'mahjong', name: '마작 솔리테어', file: 'mahjong.html' },
     { id: 'shisensho', name: '사천성', file: 'shisensho.html' },
     { id: 'gomoku', name: '오목', file: 'gomoku.html' },
-    { id: 'kakuro', name: '카쿠로', file: 'kakuro.html' },
+    { id: 'kakuro', name: '크로스 섬', file: 'kakuro.html' },
     { id: 'pyramid', name: '피라미드 솔리테어', file: 'pyramid.html' },
     { id: 'nonogram', name: '노노그램', file: 'nonogram.html' },
     { id: 'memory', name: '기억력 짝 맞추기', file: 'memory.html' }
@@ -4493,7 +4493,7 @@
     { id: 'first-win', name: '첫 승리', desc: '아무 게임이나 처음으로 한 판을 클리어', icon: 'trophy' },
     { id: 'no-hint', name: '무힌트 클리어', desc: '힌트를 한 번도 쓰지 않고 한 판을 클리어', icon: 'sparkle' },
     { id: 'combo3', name: '3콤보 달성', desc: '연속 콤보·연속 제거·연속 올림 3단계 달성', icon: 'bolt' },
-    { id: 'kakuro-clear', name: '카쿠로 달인', desc: '카쿠로 퍼즐을 실수 없이 한 판 클리어', icon: 'kakuro' },
+    { id: 'kakuro-clear', name: '크로스 섬 달인', desc: '크로스 섬 퍼즐을 실수 없이 한 판 클리어', icon: 'kakuro' },
     { id: 'gomoku3', name: '오목 3승', desc: '오목 AI 대전에서 3승 달성', icon: 'gomoku' },
     { id: 'daily-first', name: '오늘의 도전 클리어', desc: '오늘의 도전 판을 처음으로 클리어', icon: 'calendarCheck' },
     { id: 'daily3', name: '3분 한 수 완료', desc: '오늘의 3분 한 수 문제를 풀기', icon: 'target' },
@@ -4877,7 +4877,7 @@
   //  · 강조된 대상만 게임으로 전달하고 그 밖을 누르면 친절한 안내만 띄운다(튜토리얼 판 보호).
   //  · 튜토리얼 중에는 게임의 자동 저장(persistSave)을 각 게임이 MD.tutorial.active() 로 막는다.
   // =======================================================================
-  var TUT = { def: null, active: false, idx: 0, done: false, card: null, obs: null, hl: [], timers: [], wrongAt: 0, fbHide: 0, lastKeyMsg: '', hlSig: '' };
+  var TUT = { def: null, active: false, idx: 0, done: false, card: null, obs: null, hl: [], timers: [], wrongAt: 0, fbHide: 0, lastKeyMsg: '', hlSig: '', browse: false, actAt: 0, swipeAt: 0 };
 
   function tutStep() { return (TUT.def && TUT.def.steps) ? TUT.def.steps[TUT.idx] : null; }
   function tutIsActive() { return !!TUT.active; }
@@ -5127,6 +5127,17 @@
   // 오작동 방지 가드: 단계에서 허용하지 않은 클릭은 게임에 전달되지 않게 막는다.
   function tutGuard(e) {
     if (!TUT.active) return;
+    // 20261226c · 스와이프로 안내 카드를 끌어 옮긴 직후 따라오는 클릭이 게임판으로 새지 않게 잠깐 막습니다.
+    //  (설명 박스 안의 버튼 클릭은 그대로 통과시켜 ‘배우기 종료’ 같은 버튼이 바로 동작합니다.)
+    if ((e.type === 'click' || e.type === 'dblclick') && TUT.swipeAt && Date.now() - TUT.swipeAt < 400) {
+      var swT = e.target;
+      if (!(swT && swT.closest && swT.closest('#tutCard'))) {
+        if (e.cancelable) e.preventDefault();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        e.stopPropagation();
+        return;
+      }
+    }
     var t = e.target;
     if (t && t.closest && (t.closest('#tutCard') || t.closest('#btn-learn'))) return;
     var kind = e.type;
@@ -5143,6 +5154,7 @@
     var tg = tutEls();
     if (!hasAllow && t && tutInEls(t, tg)) allowed = true;
     if (allowed) {
+      TUT.actAt = Date.now();   // 20261226c · 직접 해낸 단계는 스와이프로 살펴보던 중이어도 다음으로 넘어갑니다.
       // probe(허용하되 정답은 아닌 체험 대상) 클릭이면 단계에 알려 준다.
       var isTg = t && tutInEls(t, tg);
       if (!isTg && st && st.onProbe) { try { st.onProbe(t, kind); } catch (eP) {} }
@@ -5175,7 +5187,7 @@
     if (!gameKey) return;
     var ok = false;
     try { ok = !!(st && st.key && st.key(e)); } catch (eK) { ok = false; }
-    if (ok) { tutScheduleCheck(); return; }
+    if (ok) { TUT.actAt = Date.now(); tutScheduleCheck(); return; }
     e.preventDefault();
     if (e.stopImmediatePropagation) e.stopImmediatePropagation();
     e.stopPropagation();
@@ -5197,17 +5209,80 @@
     var ok = false;
     try { ok = !!(st.done && st.done()); } catch (e) { ok = false; }
     if (!ok) { tutHighlight(); return; }
+    // 20261226c · 스와이프로 옮겨 본 단계는 사용자가 반짝이는 곳을 직접 눌러 해냈을 때만 다음 단계로 넘어갑니다.
+    if (TUT.browse) {
+      if (Date.now() - (TUT.actAt || 0) > 4000) { tutHighlight(); return; }
+      TUT.browse = false;
+    }
+    TUT.actAt = 0;
     try { if (st.onDone) st.onDone(); } catch (e2) {}
     tutAdvance();
   }
 
   function tutAdvance() {
     var steps = TUT.def.steps;
+    TUT.browse = false; TUT.actAt = 0;
     if (TUT.idx + 1 < steps.length) TUT.idx++;
     var nx = steps[TUT.idx];
     tutSetFeedback('', false);
     if (!nx || nx.final) { TUT.done = true; tutClearHighlight(); tutPaint(); return; }
     tutEnterStep();
+  }
+
+  // ---- 20261226c · 배우기 안내 카드 좌우 드래그(스와이프)로 이전·다음 단계 ----
+  //  · 왼쪽으로 40px 이상(가로 이동이 세로 이동의 1.3배 초과) 밀면 다음 단계, 오른쪽으로 밀면 이전 단계.
+  //  · 첫 단계에서 오른쪽(이전) / 마지막(완료 화면 포함)에서 왼쪽(다음)은 조용히 그대로 둡니다.
+  //  · 스와이프로 옮겨 본 단계는 자동으로 넘기지 않고(살펴보기), 그 단계를 직접 해내거나 다시 밀 때까지 머무릅니다.
+  function tutSwipeMove(idx) {
+    if (!TUT.active || !TUT.def || !TUT.def.steps) return false;
+    var steps = TUT.def.steps, last = steps.length - 1;
+    if (idx < 0 || idx > last) return false;
+    var st = steps[idx];
+    var isDoneView = !st || !!st.final;
+    if (idx === TUT.idx && (!!TUT.done === isDoneView)) return false;
+    TUT.idx = idx;
+    TUT.browse = true; TUT.actAt = 0; TUT.hlSig = '';
+    tutSetFeedback('', false);
+    if (isDoneView) { TUT.done = true; tutClearHighlight(); tutPaint(); return true; }
+    TUT.done = false;
+    tutEnterStep();
+    return true;
+  }
+  function tutSwipeNext() { return TUT.active ? tutSwipeMove(TUT.idx + 1) : false; }
+  function tutSwipePrev() { return TUT.active ? tutSwipeMove(TUT.idx - 1) : false; }
+  function tutBindSwipe(card) {
+    var drag = null;
+    function isControl(t) { return !!(t && t.closest && t.closest('button, a, input, select, textarea, label, [role="button"]')); }
+    function endDrag(e, cancel) {
+      if (!drag) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== drag.id) return;
+      var d = drag; drag = null;
+      card.classList.remove('tut-swiping');
+      if (cancel || !TUT.active) return;
+      var dx = (e ? e.clientX : d.x) - d.sx, dy = (e ? e.clientY : d.y) - d.sy;
+      if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.3) return;
+      TUT.swipeAt = Date.now();
+      try { var sel = window.getSelection && window.getSelection(); if (sel && sel.removeAllRanges) sel.removeAllRanges(); } catch (eS) { /* noop */ }
+      if (dx <= -40) tutSwipeNext(); else tutSwipePrev();
+    }
+    card.addEventListener('pointerdown', function (e) {
+      if (!TUT.active || drag) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (isControl(e.target)) return;               // 설명 박스 안 버튼·링킬은 기존 클릭·탭 그대로
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, horiz: false };
+      try { if (card.setPointerCapture) card.setPointerCapture(e.pointerId); } catch (eC) { /* noop */ }
+    });
+    card.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.horiz && Math.abs(dx) >= 10 && Math.abs(dx) > Math.abs(dy) * 1.3) { drag.horiz = true; card.classList.add('tut-swiping'); }
+      if (drag.horiz && e.cancelable) e.preventDefault();   // 가로로 잡힌 뒤에는 텍스트 선택 없이 드래그만
+      drag.x = e.clientX; drag.y = e.clientY;
+    }, { passive: false });
+    card.addEventListener('pointerup', function (e) { endDrag(e, false); });
+    card.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+    card.addEventListener('selectstart', function (e) { if (drag) e.preventDefault(); });
+    card.addEventListener('dragstart', function (e) { e.preventDefault(); });
   }
 
   function tutEnterStep() {
@@ -5301,7 +5376,8 @@
           '<button type="button" class="btn small" id="tutAgain">' + icon('refresh', 14) + '<span>처음부터 다시 배우기</span></button>' +
           '<button type="button" class="btn small ghost" id="tutClose">닫기</button>' +
         '</div>' +
-      '</div>';
+      '</div>' +
+      '<p class="tut-swipe" id="tutSwipeHint">' + icon('prev', 11) + icon('next', 11) + '<span>좌우로 밀어 이전 · 다음 단계</span></p>';
     var anchor = null;
     try {
       var m = TUT.def && TUT.def.mount ? TUT.def.mount() : null;
@@ -5318,6 +5394,7 @@
     el.querySelector('#tutClose').addEventListener('click', function () { tutStop(); });
     el.querySelector('#tutAgain').addEventListener('click', function () { tutRestart(); });
     el.querySelector('#tutPlay').addEventListener('click', function () { tutPlayReal(); });
+    tutBindSwipe(el);   // 20261226c · 안내 카드 좌우 드래그(스와이프)로 이전·다음 단계
     return el;
   }
 
@@ -5374,6 +5451,7 @@
     if (!TUT.def) return false;
     if (TUT.active) return true;
     TUT.active = true; TUT.idx = 0; TUT.done = false; TUT.wrongAt = 0; TUT.hlSig = '';
+    TUT.browse = false; TUT.actAt = 0; TUT.swipeAt = 0;
     try { TUT.def.enter(); } catch (e) { /* noop */ }
     tutEnsureCard();
     tutSyncLearnBtn();
@@ -5406,6 +5484,7 @@
     tutClearTimers();
     if (TUT.fbHide) { clearTimeout(TUT.fbHide); TUT.fbHide = 0; }
     TUT.active = false; TUT.done = false; TUT.idx = 0; TUT.hlSig = '';
+    TUT.browse = false; TUT.actAt = 0; TUT.swipeAt = 0;
     tutClearHighlight();
     try { TUT.def.exit(); } catch (e2) {}
     if (TUT.card && TUT.card.parentNode) TUT.card.parentNode.removeChild(TUT.card);
@@ -5417,6 +5496,7 @@
   function tutRestart() {
     if (!TUT.active) return false;
     TUT.idx = 0; TUT.done = false; TUT.hlSig = '';
+    TUT.browse = false; TUT.actAt = 0; TUT.swipeAt = 0;
     tutClearTimers();
     tutSetFeedback('', false);
     try { TUT.def.restart(); } catch (e) {}

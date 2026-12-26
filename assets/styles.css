@@ -3308,6 +3308,12 @@ body[data-page="minesweeper"] .sp-mineonly { display: flex !important; }
 .tut-done-text { margin-top: 3px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
 .tut-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tut-actions .btn { display: inline-flex; align-items: center; gap: 5px; }
+/* 20261226c · 배우기 안내 카드 좌우 드래그(스와이프)로 이전·다음 단계 — 세로 스크롤은 그대로 */
+.tut-card { touch-action: pan-y; -webkit-user-drag: none; }
+.tut-card.tut-swiping { cursor: grabbing; }
+.tut-swipe { display: flex; align-items: center; gap: 2px; margin-top: 6px; font-size: 11.5px; font-weight: 700; color: var(--ink-2); opacity: .74; line-height: 1.3; user-select: none; -webkit-user-select: none; }
+.tut-swipe .ui-svg { flex: none; opacity: .85; }
+:root[data-theme="dark"] .tut-swipe { color: #fde68a; opacity: .68; }
 .tut-card.tut-shake { animation: tutShake 0.4s ease; }
 @keyframes tutShake {
   0%, 100% { transform: translateX(0); }
@@ -4215,7 +4221,7 @@ html[data-lefthand="on"] .game-toolbar .tb-main { flex-direction: row-reverse; }
 .sp-view-row .view-note { flex: 1 1 100%; font-size: 11.5px; color: var(--muted); font-weight: 600; }
 
 /* =======================================================================
-   20261226b · 기억력 카드 짝 맞추기 (memory) & 카쿠로 (kakuro)
+   20261226b · 기억력 카드 짝 맞추기 (memory) & 크로스 섬 (kakuro)
    ======================================================================= */
 .mem-layout { display: flex; justify-content: center; }
 .mem-board {
@@ -4242,7 +4248,7 @@ html[data-lefthand="on"] .game-toolbar .tb-main { flex-direction: row-reverse; }
 @keyframes hintPulse { 0%, 100% { outline-color: #fde047; } 50% { outline-color: rgba(253, 224, 71, 0.35); } }
 .mem-legend { text-align: center; font-size: 12.5px; color: var(--muted, #64748b); margin-top: 8px; }
 
-/* 카쿠로 */
+/* 크로스 섬 */
 .kk-layout { display: flex; gap: 14px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
 .kk-card {
   background: linear-gradient(180deg, #ffffff 0%, #eef7f4 100%); border: 1px solid #b9d9cf; border-radius: 18px;
@@ -4284,6 +4290,15 @@ html[data-lefthand="on"] .game-toolbar .tb-main { flex-direction: row-reverse; }
   .kk-layout { flex-direction: column; align-items: center; }
   .kk-side { width: 100%; max-width: 420px; }
   .kk-side .numpad { grid-template-columns: repeat(5, 1fr); }
+  /* 20261226c · 크로스 섬 모바일 좌우 흔들림 고정 — 보드·측면 패널이 뷰포트 폭을 넘지 않고 페이지가 수평으로 움직이지 않습니다 */
+  .kk-layout, .kk-card, .kk-side { max-width: 100%; box-sizing: border-box; }
+  .kk-card { min-width: 0; }
+  .kk-side { min-width: 0; }
+  .kk-grid { max-width: 100%; }
+  .kk-side .numpad, .kk-info-row { max-width: 100%; }
+  body[data-page="kakuro"] .play-section > .wrap { overflow-x: clip; }
+  body[data-page="kakuro"] { overflow-x: clip; max-width: 100%; }
+  html:has(body[data-page="kakuro"]) { overflow-x: clip; }
 }
 @media (orientation: landscape) and (max-height: 540px) {
   .kk-layout { flex-wrap: nowrap; }

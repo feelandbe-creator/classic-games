@@ -794,7 +794,6 @@
     if (!state.pairs.length) {
       MD.sound('invalid');
       var noMsg = '지금 바로 이을 수 있는 쌍이 없어요 — 🔀 섞기로 남은 패를 다시 배치해 보세요.';
-      setMsg(noMsg);
       MD.hintFlow({
         where: '남은 패를 둘러보세요 — 지금은 2번 이하로 꺾어 이을 수 있는 쌍이 없어요.',
         why: noMsg,
@@ -845,15 +844,12 @@
     var where = '반짝이는 두 패(' + what + ')와 점선으로 표시된 연결 경로를 보세요.';
     var why = reason + (bestAfter > 0 ? ' 지우면 이을 수 있는 쌍이 ' + bestAfter + '쌍으로 늘어나요.' : '');
     var answer = what + '를 차례로 눌러 제거하세요.';
-    setMsg('힌트 1단계 · ' + where);
+    // 20261226c · 힌트 문장은 #hintBar(힌트 안내바)에만 표시하고 상태 줄(.status-line)에는 같은 문장을 겹쳐 쓰지 않습니다.
     MD.hintFlow({
       where: where, why: why, answer: answer,
       onStep: function (step) {
         if (!state || state.won) return;
         state.hint = [best.a, best.b]; drawPreview(best.path); refresh();
-        if (step === 0) setMsg('힌트 1단계 · ' + where);
-        else if (step === 1) setMsg('힌트 2단계 · ' + what + ' — ' + why);
-        else setMsg('힌트 3단계 · ' + answer + ' (' + what + ')');
       },
       onClose: function () { if (state && !state.won) { state.hint = null; clearPreview(); refresh(); } }
     });

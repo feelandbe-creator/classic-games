@@ -608,32 +608,25 @@
     if (MD.hintBlocked && MD.hintBlocked()) { MD.toast('무힌트 챌린지 중에는 힌트를 쓸 수 없어요 — 챌린지를 끄면 다시 사용할 수 있어요.'); return; }
     state.hintUsed = true;
     hint = findHint();
-    if (!hint) { var noMsg = '지금 가능한 이동이 없어요. 되돌리거나 새 게임을 시작해 보세요.'; setMsg(noMsg); MD.hintBubble(noMsg); MD.toast('가능한 이동을 찾지 못했습니다.'); render(); return; }
+    if (!hint) { var noMsg = '지금 가능한 이동이 없어요. 되돌리거나 새 게임을 시작해 보세요.'; MD.hintBubble(noMsg); MD.toast('가능한 이동을 찾지 못했습니다.'); render(); return; }
     var h = hint;
+    // 20261226c · 힌트 문장은 #hintBar(힌트 안내바)에만 표시하고 상태 줄(.status-line)에는 같은 문장을 겹쳐 쓰지 않습니다.
     if (h.src.z === 'stock') {
       sel = null; hint = null; render();
-      setMsg('힌트 1단계 · ' + h.where);
       MD.hintFlow({
         where: h.where, why: h.why, answer: h.answer,
         onStep: function (step) {
           if (!state || state.won) return;
-          if (step === 0) setMsg('힌트 1단계 · ' + h.where);
-          else if (step === 1) setMsg('힌트 2단계 · ' + h.why);
-          else setMsg('힌트 3단계 · ' + h.answer);
         }
       });
       return;
     }
     sel = h.src; render();
-    setMsg('힌트 1단계 · ' + h.where);
     MD.hintFlow({
       where: h.where, why: h.why, answer: h.answer,
       onStep: function (step) {
         if (!state || state.won) return;
         sel = h.src; render();
-        if (step === 0) setMsg('힌트 1단계 · ' + h.where);
-        else if (step === 1) setMsg('힌트 2단계 · ' + h.why);
-        else setMsg('힌트 3단계 · ' + h.answer);
       },
       onClose: function () {
         if (state && !state.won) { sel = null; hint = null; render(); }

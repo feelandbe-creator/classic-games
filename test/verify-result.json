@@ -1,125 +1,98 @@
 {
-  "passed": 1701,
+  "passed": 1764,
   "failed": 0,
-  "total": 1701,
+  "total": 1764,
   "consoleErrors": [],
   "failedRequests": [],
   "externalRequests": [],
   "failures": [],
-  "timestamp": "2026-12-26 13:38:38",
-  "note": "verify.py 전체 테스트 함수를 MD_ONLY 그룹(16개)으로 나누어 실행한 결과를 합산(모든 함수 1회 이상 실행·전부 통과). v=20261226b(2) 마무리 검증.",
+  "timestamp": "2026-12-26 16:19:48",
+  "note": "verify.py 전체 테스트 함수를 MD_ONLY 그룹(12개)으로 나누어 실행한 결과를 합산(모든 함수 1회 이상 실행·전부 통과; 셸 300초 제한 때문에 분할, test_20261226c_tutorial_beginner는 MD_TUT_VIEW로 desktop/mobile 나눠 실행). v=20261226c(힌트 중복 제거·배우기 스와이프·크로스 섬 명칭 변경·크로스 섬 모바일 좌우 고정) 검증.",
   "chunks": [
     {
       "chunk": "A1",
-      "passed": 170,
+      "passed": 321,
       "failed": 0,
-      "total": 170,
-      "timestamp": "2026-12-26 13:29:37"
+      "total": 321,
+      "timestamp": "2026-12-26 15:35:59"
     },
     {
       "chunk": "A2",
-      "passed": 151,
+      "passed": 271,
       "failed": 0,
-      "total": 151,
-      "timestamp": "2026-12-26 13:30:40"
+      "total": 271,
+      "timestamp": "2026-12-26 15:38:31"
     },
     {
-      "chunk": "M1",
-      "passed": 188,
+      "chunk": "A3",
+      "passed": 96,
       "failed": 0,
-      "total": 188,
-      "timestamp": "2026-12-26 13:32:00"
+      "total": 96,
+      "timestamp": "2026-12-26 15:39:50"
     },
     {
-      "chunk": "M2",
-      "passed": 184,
-      "failed": 0,
-      "total": 184,
-      "timestamp": "2026-12-26 13:34:40"
-    },
-    {
-      "chunk": "M3",
-      "passed": 92,
-      "failed": 0,
-      "total": 92,
-      "timestamp": "2026-12-26 13:37:11"
-    },
-    {
-      "chunk": "M4",
-      "passed": 80,
-      "failed": 0,
-      "total": 80,
-      "timestamp": "2026-12-26 13:38:23"
-    },
-    {
-      "chunk": "M5",
-      "passed": 102,
-      "failed": 0,
-      "total": 102,
-      "timestamp": "2026-12-26 13:25:38"
-    },
-    {
-      "chunk": "M6",
-      "passed": 87,
-      "failed": 0,
-      "total": 87,
-      "timestamp": "2026-12-26 13:09:52"
-    },
-    {
-      "chunk": "M7",
-      "passed": 104,
-      "failed": 0,
-      "total": 104,
-      "timestamp": "2026-12-26 13:16:04"
-    },
-    {
-      "chunk": "M8",
-      "passed": 102,
-      "failed": 0,
-      "total": 102,
-      "timestamp": "2026-12-26 13:13:17"
-    },
-    {
-      "chunk": "M9",
-      "passed": 56,
-      "failed": 0,
-      "total": 56,
-      "timestamp": "2026-12-26 13:28:53"
-    },
-    {
-      "chunk": "M10",
-      "passed": 84,
-      "failed": 0,
-      "total": 84,
-      "timestamp": "2026-12-26 13:19:36"
-    },
-    {
-      "chunk": "M11",
+      "chunk": "A4",
       "passed": 82,
       "failed": 0,
       "total": 82,
-      "timestamp": "2026-12-26 13:20:49"
+      "timestamp": "2026-12-26 15:42:14"
     },
     {
-      "chunk": "M12",
-      "passed": 38,
+      "chunk": "A5",
+      "passed": 95,
       "failed": 0,
-      "total": 38,
-      "timestamp": "2026-12-26 13:21:37"
+      "total": 95,
+      "timestamp": "2026-12-26 15:43:34"
     },
     {
-      "chunk": "M13",
-      "passed": 106,
+      "chunk": "A6",
+      "passed": 207,
       "failed": 0,
-      "total": 106,
-      "timestamp": "2026-12-26 13:22:47"
+      "total": 207,
+      "timestamp": "2026-12-26 16:08:46"
     },
     {
-      "chunk": "M14",
-      "passed": 75,
+      "chunk": "A7",
+      "passed": 102,
       "failed": 0,
-      "total": 75,
-      "timestamp": "2026-12-26 13:24:28"
+      "total": 102,
+      "timestamp": "2026-12-26 16:12:11"
+    },
+    {
+      "chunk": "A9",
+      "passed": 115,
+      "failed": 0,
+      "total": 115,
+      "timestamp": "2026-12-26 15:57:53"
+    },
+    {
+      "chunk": "A10",
+      "passed": 175,
+      "failed": 0,
+      "total": 175,
+      "timestamp": "2026-12-26 16:05:36"
+    },
+    {
+      "chunk": "A11",
+      "passed": 63,
+      "failed": 0,
+      "total": 63,
+      "timestamp": "2026-12-26 16:16:51"
+    },
+    {
+      "chunk": "A12",
+      "passed": 181,
+      "failed": 0,
+      "total": 181,
+      "timestamp": "2026-12-26 16:19:48"
+    },
+    {
+      "chunk": "A8(desktop+mobile 분할)",
+      "passed": 56,
+      "failed": 0,
+      "total": 56,
+      "timestamp": "2026-12-26 16:15:32",
+      "note": "MD_TUT_VIEW=desktop 30 + mobile 30 실행, 공통 정적 검사 4건 중복 제외한 고유 56건 전부 통과"
     }
   ]
 }
